@@ -7,7 +7,6 @@ const FX = preload("res://scripts/fx.gd")
 const Bolt = preload("res://scripts/bolt.gd")
 const SEGS := 9
 const REACH := 14.0
-const FOOT := 1.5                 # where on the arm a ball has to land
 
 var main: Node
 var owner_: Node3D

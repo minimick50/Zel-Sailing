@@ -733,7 +733,7 @@ func _land_blow(charged: bool) -> void:
 	if main.renown.has("arm"):
 		reach += 0.5
 	var how := "charged" if charged else ("spin" if spin else "cut")
-	var dmg: float = ((4.0 if main.has_regulator else 3.0) * a.heft if charged else a.power[combo - 1]) * main.renown.blade_mult() + main.stair.edge()
+	var dmg: float = ((4.0 if main.has_regulator else 3.0) * a.heft if charged else a.power[combo - 1]) * main.renown.blade_mult() * main.homestead.edge() + main.stair.edge()
 	var hit_any := false
 	var grass := true
 	var solid := false

@@ -336,7 +336,7 @@ func _decide(c: int) -> void:
 		0:
 			var pay := 60 + randi() % 5 * 20
 			main.glass += pay
-			main.planks = mini(main.planks + 4, main.PLANK_CAP)
+			main.planks = mini(main.planks + 4, main.plank_cap())
 			main.chain_shot = mini(main.chain_shot + 3, main.AMMO_CAP)
 			line = "You strip her to the ribs: %d doubloons, 4 planks and some chain shot." % pay
 		1:

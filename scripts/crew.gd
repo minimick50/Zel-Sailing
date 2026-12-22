@@ -251,7 +251,7 @@ func refresh() -> void:
 			deck[id] = Fighter.crew(main.boat.visual, id, h.act, h.spot, h.yaw, s)
 	var p = main.player
 	if p:
-		var want: int = 6 + main.heart_upgrades * 2 + extra_health() + main.galley.hearts()
+		var want: int = 6 + main.heart_upgrades * 2 + extra_health() + main.galley.hearts() + main.homestead.hearts()
 		if p.max_health != want:
 			p.health += maxi(want - p.max_health, 0)
 			p.max_health = want

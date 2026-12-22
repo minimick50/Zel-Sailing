@@ -128,8 +128,8 @@ func put_ashore() -> void:
 		main.sail_dye = "Lifeline"
 		main.apply_sail()
 		msg = "Three souls saved! The isles have made you a LIFELINE sail.\nChange it any time at Pell's shop.  +%d doubloons" % pay
-	elif main.castaways_saved % 2 == 0 and main.planks < main.PLANK_CAP:
-		main.planks = mini(main.planks + 3, main.PLANK_CAP)
+	elif main.castaways_saved % 2 == 0 and main.planks < main.plank_cap():
+		main.planks = mini(main.planks + 3, main.plank_cap())
 		msg += ", and 3 planks from the raft"
 	main.hud.show_message(msg, 4.5)
 	timer = randf_range(110.0, 170.0)

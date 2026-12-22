@@ -3,7 +3,6 @@ extends Node
 ## the isles will take them. You can carry three meals, and one at a time will do you
 ## some good for a few minutes.
 
-const BAG := 3
 const FOOD := {
 	"sardine": ["sardine", "sardines"], "snapper": ["red snapper", "red snappers"], "moonfish": ["moonfish", "moonfish"], "galefish": ["golden galefish", "golden galefish"],
 	"toadleg": ["toad leg", "toad legs"], "claw": ["crab claw", "crab claws"], "egg": ["divebird egg", "divebird eggs"], "puffcap": ["puffcap", "puffcaps"],
@@ -108,8 +107,8 @@ func _cook(d: Dictionary) -> void:
 	if not enough(d):
 		_counter(["That wants %s." % _list(d.need)])
 		return
-	if bag.size() >= BAG:
-		_counter(["You've three meals packed already. Eat one first. (%s)" % ", ".join(bag.map(func(id): return dish(id).name))])
+	if bag.size() >= main.homestead.bag():
+		_counter(["You've %s meals packed already. Eat one first. (%s)" % ["five" if main.homestead.bag() == 5 else "three", ", ".join(bag.map(func(id): return dish(id).name))]])
 		return
 	for f in d.need:
 		larder[f] = int(larder[f]) - int(d.need[f])
@@ -121,7 +120,7 @@ func _cook(d: Dictionary) -> void:
 	main.renown.count("meals")
 	main.save_game()
 	var key: String = main.KeyNames.one("T", false)
-	_counter(["%s, wrapped and packed. (%d of %d)\nPress %s on foot to eat it when you need it." % [d.name, bag.size(), BAG, key], "Anything else?"])
+	_counter(["%s, wrapped and packed. (%d of %d)\nPress %s on foot to eat it when you need it." % [d.name, bag.size(), main.homestead.bag(), key], "Anything else?"])
 
 
 # ---------------------------------------------------------------- eating
@@ -148,7 +147,7 @@ func eat(id: String) -> void:
 	bag.erase(id)
 	var d := dish(id)
 	eaten = id
-	left = float(d.mins) * 60.0
+	left = float(d.mins) * 60.0 * main.homestead.savour()
 	mend_t = 0.0
 	main.crew.refresh()
 	main.play_sfx("heart")

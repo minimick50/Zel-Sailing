@@ -99,6 +99,7 @@ const UnderforgeScript = preload("res://scripts/underforge.gd")
 const GalleyScript = preload("res://scripts/galley.gd")
 const FavoursScript = preload("res://scripts/favours.gd")
 const DaybookScript = preload("res://scripts/daybook.gd")
+const HomesteadScript = preload("res://scripts/homestead.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
 const STRAYS := [
@@ -167,6 +168,7 @@ var wind_angle := 1.95
 var wind_target := 1.95
 var wind_timer := 90.0
 var wind_strength := 1.0
+var wind_told := false
 var died_timer := -1.0
 var hurt_by := ""
 var last_shore := {}
@@ -196,6 +198,8 @@ var hunts: Node
 var galley: Node
 var favours: Node
 var daybook: Node
+var homestead: Node3D
+var day_count := 1             # mornings seen
 var pages: Array = []          # which of the Windsmiths' pages you've found
 var has_boots := false
 var underforge: Node3D
@@ -412,6 +416,7 @@ const DECKHAND_PRICE := 175
 var deckhand_timer := 0.0
 var bail_hint := false
 const PLANK_CAP := 15
+const DAWN := 0.27
 var patch_timer := -1.0
 var holed_hint := false
 const TONIC_MAX := 2
@@ -611,6 +616,10 @@ func _ready() -> void:
 	lenswick.main = self
 	add_child(lenswick)
 	lenswick.build()
+	homestead = HomesteadScript.new()
+	homestead.main = self
+	add_child(homestead)
+	homestead.build()
 	var dress := DressScript.new()
 	dress.main = self
 	add_child(dress)
@@ -1043,10 +1052,25 @@ func _mix_pal(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
 	return out
 
 
+func sleep_until(hour: float) -> void:
+	## Straight to that hour, counting any noon and any dawn slept through on the way.
+	var span := fposmod(hour - tod, 1.0)
+	if span < 0.002:
+		span = 1.0
+	if fposmod(0.5 - tod, 1.0) <= span:
+		moon_day += 1
+	if fposmod(DAWN - tod, 1.0) <= span + 0.0001:
+		day_count += 1
+	tod = hour
+	last_tod = hour
+
+
 func _update_atmosphere(delta: float) -> void:
 	tod = fmod(tod + delta / DAY_LENGTH, 1.0)
 	if last_tod < 0.5 and tod >= 0.5:
 		moon_day += 1
+	if last_tod < DAWN and tod >= DAWN:
+		day_count += 1
 	last_tod = tod
 	night = clampf(inverse_lerp(0.28, 0.36, absf(tod - 0.5)), 0.0, 1.0)
 	# Storm gloom near Storm Isle while the Squall King lives, and over the Long Dark while anything does.
@@ -2370,8 +2394,8 @@ func on_flotsam(pos: Vector3) -> void:
 	play_sfx("hit")
 	play_sfx("chime")
 	var roll := randf()
-	if roll < 0.24 and planks < PLANK_CAP:
-		planks = mini(planks + 3, PLANK_CAP)
+	if roll < 0.24 and planks < plank_cap():
+		planks = mini(planks + 3, plank_cap())
 		hud.show_message("A drifting crate: 3 planks", 2.0)
 	elif roll < 0.40 and chain_shot < AMMO_CAP:
 		chain_shot = mini(chain_shot + 3, AMMO_CAP)
@@ -3423,7 +3447,7 @@ func _rest() -> void:
 			if choice == 2:
 				return
 			hud.flash(Color(0, 0, 0, 1), 1.6)
-			tod = 0.845 if choice == 0 else 0.27
+			sleep_until(0.845 if choice == 0 else DAWN)
 			player.health = player.max_health
 			play_sfx("chime")
 			hud.show_message("You wake rested as the stars come out." if choice == 0 else "You wake rested as the sun comes up.", 3.0)
@@ -4159,7 +4183,7 @@ func collect(p: Node) -> void:
 			player.heal(2)
 			play_sfx("heart")
 		"plank":
-			planks = mini(planks + p.value, PLANK_CAP)
+			planks = mini(planks + p.value, plank_cap())
 			play_sfx("chime")
 			hud.show_message("+%d plank%s  (%d)" % [p.value, "" if p.value == 1 else "s", planks], 1.5)
 		"bottle":
@@ -4344,13 +4368,22 @@ func _leave_boat() -> void:
 	gun_buf = 0.0
 
 
+func set_wind(angle: float, secs: float) -> void:
+	## Somebody has told the wind which way to blow. It goes round the short way and stays.
+	wind_target = wind_angle + wrapf(angle - wind_angle, -PI, PI)
+	wind_timer = secs
+	wind_told = true
+
+
 func _update_wind(delta: float) -> void:
 	if not lesson.holds_wind():
 		wind_timer -= delta
 	if wind_timer <= 0.0:
 		wind_timer = rng.randf_range(70.0, 130.0)
 		wind_target = wind_angle + rng.randf_range(0.5, 1.3) * (1.0 if rng.randf() < 0.5 else -1.0)
-	wind_angle = move_toward(wind_angle, wind_target, 0.03 * delta)
+	wind_angle = move_toward(wind_angle, wind_target, (0.16 if wind_told else 0.03) * delta)
+	if wind_angle == wind_target:
+		wind_told = false
 	wind_dir = Vector3(sin(wind_angle), 0, cos(wind_angle))
 	wind_strength = 0.85 + 0.15 * sin(time * 0.11) * sin(time * 0.037 + 1.3)
 	# Turn the sea's wind pattern about the camera rather than the middle of the map,
@@ -4691,8 +4724,12 @@ func _update_lock() -> void:
 		set_lock(null)
 
 
+func plank_cap() -> int:
+	return PLANK_CAP + (10 if homestead.has("store") else 0)
+
+
 func bomb_cap() -> int:
-	return (20 if big_bag else 10) + (5 if renown.has("pockets") else 0)
+	return (20 if big_bag else 10) + (5 if renown.has("pockets") else 0) + (5 if homestead.has("store") else 0)
 
 
 func _throw_bomb() -> void:
@@ -4875,7 +4912,7 @@ func _wrecker_down() -> void:
 		return
 	reach_cleared = true
 	glass += 120
-	planks = mini(planks + 5, PLANK_CAP)
+	planks = mini(planks + 5, plank_cap())
 	play_sfx("pearl")
 	hud.show_message("Wreckers' Reach is free!\nTamsin pays you 120 doubloons and 5 planks. Her shop is open.", 4.5)
 	save_game()
@@ -4889,8 +4926,8 @@ func _talk_tamsin() -> void:
 		return
 	var options: Array = []
 	var actions: Array = []
-	if planks < PLANK_CAP:
-		options.append("Bundle of 5 planks  (12 doubloons, you have %d / %d)" % [planks, PLANK_CAP])
+	if planks < plank_cap():
+		options.append("Bundle of 5 planks  (12 doubloons, you have %d / %d)" % [planks, plank_cap()])
 		actions.append("planks")
 	if fire_shot < AMMO_CAP:
 		options.append("5 fire shot  (45 doubloons, you have %d / %d)" % [fire_shot, AMMO_CAP])
@@ -4916,7 +4953,7 @@ func _talk_tamsin() -> void:
 		var act: String = actions[i] if i >= 0 and i < actions.size() else ""
 		if act == "planks":
 			_buy(12, func():
-				planks = mini(planks + 5, PLANK_CAP)
+				planks = mini(planks + 5, plank_cap())
 				hud.show_message("Planks: %d. Hold H in the boat to patch a hole." % planks, 3.0), "Tamsin the Shipwright")
 		elif act == "fire":
 			_buy(45, func():
@@ -5450,6 +5487,10 @@ func _all_tips() -> Array:
 		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
 	if not weapons.owned.has("Burning Glass") and pearls >= 1:
 		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
+	if not homestead.owned and pearls >= 1:
+		tips.append([4 if glass < HomesteadScript.DEED else 2, "There's an isle for sale, out south-east. Empty. A hundred and fifty doubloons for the deed, and then you can put up whatever you like. I'd have it myself, but I'd have to row there.", true])
+	elif homestead.owned and homestead.built.size() < HomesteadScript.PLANS.size() and planks >= 8:
+		tips.append([4, "Got planks to spare? The plans are on the table, out at your Plot. (%d of %d built)" % [homestead.built.size(), HomesteadScript.PLANS.size()], true])
 	if not daybook.done() and pearls >= 1:
 		tips.append([4, "Bits of an old book keep blowing about. Windsmiths' handwriting, terrible. There's a page on most of the isles, if you look round the back of things. Quill'd give his other glove for the set. (%d of %d)" % [pages.size(), DaybookScript.PAGES.size()], true])
 	if not many_beaten and (tide_slain or pearls >= 3):
@@ -5717,8 +5758,8 @@ func _talk_shop(row := -1) -> void:
 	elif bombs < bomb_cap():
 		options.append("Refill bombs to %d  (20 doubloons)" % bomb_cap())
 		actions.append("bombs")
-	if planks < PLANK_CAP:
-		options.append("Bundle of 5 planks  (20 doubloons, you have %d / %d)" % [planks, PLANK_CAP])
+	if planks < plank_cap():
+		options.append("Bundle of 5 planks  (20 doubloons, you have %d / %d)" % [planks, plank_cap()])
 		actions.append("planks")
 	if pearls >= 1 and chain_shot < AMMO_CAP:
 		options.append("5 chain shot  (30 doubloons, you have %d / %d)" % [chain_shot, AMMO_CAP])
@@ -5808,7 +5849,7 @@ func _talk_shop(row := -1) -> void:
 					hud.show_message("Chain shot: %d. In the boat, press B to load it.\nIt shreds sails and slows ships to a crawl." % chain_shot, 3.5))
 			elif act == "planks":
 				_buy(20, func():
-					planks = mini(planks + 5, PLANK_CAP)
+					planks = mini(planks + 5, plank_cap())
 					hud.show_message("Planks: %d. Hold H in the boat to patch a hole." % planks, 3.0))
 			elif act == "bombs":
 				_buy(20, func():
@@ -6242,7 +6283,7 @@ func completion() -> float:
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
-		[pages.size(), DaybookScript.PAGES.size()], [1 if has_boots else 0, 1], [favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
+		[pages.size(), DaybookScript.PAGES.size()], [1 if has_boots else 0, 1], [homestead.built.size(), HomesteadScript.PLANS.size()], [favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
 		[might.TRACKS.map(func(k): return might.grade(k)).reduce(func(a, b): return a + b, 0), might.TRACKS.size() * might.MAX_GRADE],
 	]
 	var got := 0.0
@@ -6315,6 +6356,7 @@ func progress_rows() -> Array:
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
+		["Collections", "Built on the Plot", "%d / %d" % [homestead.built.size(), HomesteadScript.PLANS.size()], homestead.owned],
 		["Collections", "Daybook pages", "%d / %d" % [pages.size(), DaybookScript.PAGES.size()], not pages.is_empty()],
 		["Collections", "Meals cooked", "%d / %d" % [galley.cooked.size(), GalleyScript.MENU.size()], not galley.cooked.is_empty()],
 		["Collections", "Favours done", "%d / %d" % [favours.done.size(), FavoursScript.LIST.size()], not favours.done.is_empty() or not favours.active.is_empty()],
@@ -6398,7 +6440,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6512,6 +6554,9 @@ func _load_game() -> void:
 	hunts.unpack(papers_up if typeof(papers_up) == TYPE_DICTIONARY else {})
 	var meals: Variant = data.get("galley", {})
 	galley.unpack(meals if typeof(meals) == TYPE_DICTIONARY else {})
+	day_count = int(data.get("day_count", 1))
+	var plot: Variant = data.get("homestead", {})
+	homestead.unpack(plot if typeof(plot) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})
 	favours.unpack(asks if typeof(asks) == TYPE_DICTIONARY else {})
 	var grudges: Variant = data.get("grudges", {})

@@ -316,6 +316,38 @@ func _ready():
 		cam.make_current()
 		main.weapons.ray.heat = 0.2
 		await pic("lens_hand")
+	if "plot" in which:
+		var H = main.homestead
+		var cam := Camera3D.new()
+		cam.fov = 58.0
+		add_child(cam)
+		main.hud.visible = false
+		main.player.global_position = H.POS + Vector3(1.4, 2.3, 7.4)
+		await hold(0.8)
+		cam.look_at_from_position(H.POS + Vector3(-4, 9, 24), H.POS + Vector3(0, 1, -1), Vector3.UP)
+		cam.make_current()
+		await pic("plot_bare")
+		H.owned = true
+		H._dress()
+		await pic("plot_stakes")
+		for k in main.might.GREAT:
+			if k != "crake": main.set(main.might.GREAT[k][0], true)
+		main.tide.beaten = true
+		main.glass = 9000
+		main.might.iron = 40
+		for p in H.PLANS:
+			main.planks = 25
+			H.raise_(p.id)
+		await hold(1.6)
+		main.hud.visible = false
+		await pic("plot_all")
+		main.player.visible = false
+		for q in [["plot_wall", H.sites["wall"].node, Vector3(1.2, 2.6, 6.4), 1.7], ["plot_store", H.sites["store"].node, Vector3(3, 3.4, 8.5), 1.4], ["plot_bench", H.sites["bench"].node, Vector3(1.2, 2.6, 4.6), 0.5], ["plot_smoke", H.sites["smoke"].node, Vector3(2.5, 3.0, 7.0), 1.3], ["plot_garden", H.sites["garden"].node, Vector3(1.0, 3.2, 5.6), 0.3], ["plot_vane", H.sites["vane"].node, Vector3(3.0, 4.4, 4.4), 3.0], ["plot_cottage", H.sites["cottage"].node, Vector3(2.5, 3.2, 9.0), 1.6], ["plot_jetty", H.sites["jetty"].node, Vector3(4, 4.0, 9.0), -0.6]]:
+			var n: Node3D = q[1]
+			cam.look_at_from_position(n.global_transform * (q[2] as Vector3), n.global_position + Vector3.UP * float(q[3]), Vector3.UP)
+			await hold(0.15)
+			await pic(q[0])
+		main.player.visible = true
 	if "pages" in which:
 		var at: Vector3 = main.daybook.spots[3]
 		look(at, Vector3(1.4, 0.2, 2.8))

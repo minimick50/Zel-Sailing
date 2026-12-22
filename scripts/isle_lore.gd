@@ -19,6 +19,7 @@ const LINES := {
 	"Lanternmire": "Everything glows except the lanterns.",
 	"Driftmarket": "A town with no land under it.",
 	"Lenswick": "Somebody left the light on.",
+	"The Plot": "Unfurnished. Sea views, all sides.",
 	"Clinker's Rock": "You can hear it from here. She can't.",
 	"Wolf Skerry": "That howling is not the wind.",
 	"The Kettle": "One barge, one bell, one brother.",
@@ -32,7 +33,7 @@ const DARK := "The Long Dark"
 const HINTS := {
 	"Ruins": "Ruin Isle", "ring of black rocks": COIL, "Coilwater": COIL, "Long Dark": DARK, "Sky Temple": "Windspire Islet", "fighting ring": "Brawler's Ring", "Marlo": "Brawler's Ring",
 	"The Redsails have built a fort": "Redsail Fort", "Crimson Maw is anchored": "Redsail Fort", "Tamsin": "Wreckers' Reach", "Ma Clinker": "Clinker's Rock", "Halla": "Rimehold", "undying fire": "Emberwick Isle",
-	"drowned forest": "Lanternmire",
+	"drowned forest": "Lanternmire", "isle for sale": "The Plot",
 }
 
 

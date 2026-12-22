@@ -248,7 +248,7 @@ func dig_up() -> void:
 	var extra := ""
 	match randi() % 4:
 		0:
-			main.planks = mini(main.planks + 3, main.PLANK_CAP)
+			main.planks = mini(main.planks + 3, main.plank_cap())
 			extra = " and 3 planks"
 		1:
 			main.chain_shot = mini(main.chain_shot + 3, main.AMMO_CAP)

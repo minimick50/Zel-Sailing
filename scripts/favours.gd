@@ -237,7 +237,7 @@ func _hand_over(f: Dictionary) -> void:
 				main.tonics = mini(main.tonics + n, 2)
 				got.append("a Revive Tonic")
 			"plank":
-				main.planks = mini(main.planks + n, main.PLANK_CAP)
+				main.planks = mini(main.planks + n, main.plank_cap())
 				got.append("%d planks" % n)
 			"bomb":
 				main.bombs = mini(main.bombs + n, main.bomb_cap()) if main.has_bombs else main.bombs
