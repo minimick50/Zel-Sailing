@@ -5195,7 +5195,7 @@ func _all_tips() -> Array:
 	if fort_freed and stair.best < 10:
 		tips.append([2, "That well in Redsail Fort? The pirates wouldn't drink from it. They said it goes down for ever and there's something on every floor.", true])
 	if pearls >= 1 and not quiet_beaten:
-		tips.append([2, "There's a barge called the Kettle moored north of Stone Isle, with a copper bell on a crane. The lad aboard says there's a whole town on the sea bed. I say leave it there. But you won't.", true])
+		tips.append([2, "There's a barge called the Kettle moored out past the Coilwater, on the far side, with a copper bell on a crane. The lad aboard says there's a whole town on the sea bed. I say leave it there. But you won't.", true])
 	if pearls >= 1 and not jarl_beaten:
 		tips.append([3, "Past Storm Isle the sea freezes over. There's a harpooner called Halla keeping a fire at Rimehold, and something under the ice she's afraid of. Go slow through the drift ice!", true])
 	if pearls >= 1 and castaways_saved < 3:

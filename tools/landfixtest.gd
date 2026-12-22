@@ -371,7 +371,7 @@ func part_small() -> void:
 			ids[c.chest_id] = true
 	for spot in main.ROCK_SPOTS:
 		ids["rock_" + spot.id] = true
-	for id in ["cave_prize", "vault_prize", "hold_prize", "sky_prize", "flagship"]:
+	for id in ["cave_prize", "vault_prize", "hold_prize", "sky_prize", "flagship", "quiet"]:
 		ids[id] = true
 	ids.erase("storm")
 	ok("chests: %d in the world, %d in the log" % [ids.size(), main.CHEST_TOTAL], ids.size() == main.CHEST_TOTAL)

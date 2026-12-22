@@ -16,7 +16,7 @@ const SextonScript = preload("res://scripts/sexton.gd")
 const ClamScript = preload("res://scripts/clam.gd")
 
 const ORIGIN := Vector3(700, 300, 1800)
-const KETTLE := Vector3(-70, 0, -130)
+const KETTLE := Vector3(-218, 0, -152)
 const YARD := Vector3(0, 0, -82)
 const YARD_R := 18.0
 const AIR_MAX := 55.0

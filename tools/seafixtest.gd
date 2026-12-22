@@ -123,9 +123,11 @@ func wanted():
 	main._board_boat()
 	await run(0.3)
 	check("hopping out and back does not buy a harmless captain", fled and not s.leaving and s.engaged)
+	main.wanted_active = ""
 	s.queue_free()
 	await run(0.1)
 	sail(lair)
+	main.wanted_active = "maddox"
 	await run(0.3)
 	s = main.wanted_ship
 	check("waiting on the lair, she comes from a distance", is_instance_valid(s) and s.global_position.distance_to(b.global_position) > 50.0)
@@ -323,6 +325,8 @@ func phantom():
 		was = was or ph.engaged
 		low = minf(low, Vector2(ph.global_position.x, ph.global_position.z).length())
 		main.boat.global_position = Vector3(-32, 0, 0)
+		main.boat.water = 0.0
+		main.player.health = main.player.max_health
 	check("hunts the boat, round the island", was and low > 16.0, "closest %.1f to a 16 m isle, engaged=%s" % [low, was])
 	ph.hurt = 0.0
 	ph.hit(Vector3.FORWARD, 3)
@@ -339,7 +343,9 @@ func spouts():
 	main.rain_target = 1.0
 	main.race_state = "armed"
 	main.spout_timer = 0.0
-	await run(0.3)
+	for i in 12:
+		main.race_state = "armed"
+		await get_tree().physics_frame
 	check("no waterspout in a race", not is_instance_valid(main.spout))
 	main.race_state = ""
 	main._spawn_waterspout()
