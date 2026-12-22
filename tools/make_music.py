@@ -69,6 +69,31 @@ def voice(kind, f, length, vel=1.0):
         y = sum(np.sin(2 * np.pi * k * ph) * a for k, a in ((1, 0.7), (2, 0.5), (3, 0.42), (4, 0.22), (5, 0.18), (6, 0.10)))
         y += np.convolve(np.random.uniform(-1, 1, n), np.ones(6) / 6, "same") * 0.05
         y *= env(n, 0.030, 0.10, 0.85, 0.05, length)
+    elif kind in ("man", "woman", "crowd"):
+        # A sung "oh": harmonics shaped by the mouth's own resonances, a scoop into the note, some breath.
+        parts = {"man": ((1.0, 0.0),), "woman": ((1.0, 0.0),), "crowd": ((0.992, 0.021), (1.007, 0.0), (0.5, 0.013), (1.013, 0.034), (0.503, 0.027))}[kind]
+        forms = ((520, 90, 1.0), (920, 120, 0.55), (2500, 260, 0.16)) if kind != "woman" else ((600, 110, 1.0), (1080, 140, 0.60), (2800, 300, 0.20))
+        y = np.zeros(n)
+        for det, late in parts:
+            tt = np.maximum(t - late, 0)
+            bend_ = 1 - 0.045 * np.exp(-tt * 16) + 0.006 * np.sin(2 * np.pi * (5.1 + det) * tt) * np.clip((tt - 0.18) / 0.25, 0, 1)
+            ph = 2 * np.pi * np.cumsum(f * det * bend_) / SR
+            for k in range(1, 28):
+                hz = f * det * k
+                if hz > 4200:
+                    break
+                g = sum(a * np.exp(-((hz - c) / (2.2 * w)) ** 2) for c, w, a in forms) + 0.10 / k
+                y += np.sin(k * ph + det * 9) * g / k ** 0.35
+        y += np.convolve(np.random.uniform(-1, 1, n), np.ones(9) / 9, "same") * 0.10
+        y *= 0.34 / len(parts) ** 0.6 * env(n, 0.045, 0.12, 0.85, 0.07, length)
+    elif kind == "stomp":
+        fr = 58 + 60 * np.exp(-t * 34)
+        y = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-t * 13) + np.convolve(np.random.uniform(-1, 1, n), np.ones(10) / 10, "same") * np.exp(-t * 34) * 1.1
+    elif kind == "brass":
+        ph = 2 * np.pi * f * np.cumsum(1 - 0.012 * np.exp(-t * 18)) / SR
+        br = np.clip(t / 0.07, 0, 1)
+        y = sum(np.sin(k * ph) * (0.9 ** k) * (1.0 if k < 3 else br) for k in range(1, 9)) * 0.45
+        y *= env(n, 0.022, 0.14, 0.72, 0.09, length)
     elif kind == "lyre":
         # Plucked gut string (Karplus-Strong).
         N = max(int(SR / f), 2)
@@ -111,6 +136,90 @@ def write(name, y):
         w.setframerate(SR)
         w.writeframes(data.tobytes())
     print(name, len(y) / SR, "s")
+
+
+def fight_theme():
+    """Broadsides: the sea theme's key with its sleeves rolled up. Low strings gallop, brass answers."""
+    e = 0.128
+    bars = [("Dm", [(62, 3), (65, 2), (64, 1)]), ("Dm", [(62, 2), (57, 1), (62, 3)]), ("Bb", [(65, 3), (70, 2), (69, 1)]), ("C", [(67, 6)]),
+            ("Dm", [(69, 3), (74, 2), (72, 1)]), ("F", [(69, 2), (65, 1), (69, 3)]), ("Gm", [(70, 1), (69, 1), (67, 1), (65, 1), (64, 1), (62, 1)]), ("A", [(61, 3), (64, 3)]),
+            ("Dm", [(74, 2), (74, 1), (77, 2), (76, 1)]), ("C", [(76, 2), (72, 1), (67, 3)]), ("Bb", [(74, 2), (74, 1), (70, 2), (74, 1)]), ("F", [(72, 6)]),
+            ("Gm", [(70, 3), (74, 3)]), ("Dm", [(77, 2), (74, 1), (69, 3)]), ("A", [(73, 1), (76, 1), (79, 1), (76, 1), (73, 1), (69, 1)]), ("Dm", [(74, 3), (-1, 3)])]
+    root = {"Dm": 38, "Bb": 34, "C": 36, "F": 41, "Gm": 43, "A": 33}
+    ch = {"Dm": (62, 65, 69), "Bb": (62, 65, 70), "C": (60, 64, 67), "F": (60, 65, 69), "Gm": (62, 67, 70), "A": (61, 64, 69)}
+    ev = []
+    for b, (c, notes) in enumerate(bars * 2):
+        t0, pos = b * 6 * e, 0
+        lead = "brass" if b % 16 < 8 else "fiddle"
+        for m, ln in notes:
+            if m > 0:
+                ev.append((t0 + pos * e, lead, mtof(m if lead == "brass" else m + 12), ln * e * 0.9, 0.20 if lead == "brass" else 0.15))
+                if b >= 16:
+                    ev.append((t0 + pos * e, "fiddle" if lead == "brass" else "brass", mtof(m), ln * e * 0.85, 0.08))
+            pos += ln
+        r = root[c]
+        for k in range(6):
+            ev.append((t0 + k * e, "bass", mtof(r + (12 if k in (2, 5) else 0)), e * 0.75, 0.42 if k % 3 == 0 else 0.26))
+            ev.append((t0 + k * e, "hat", 0, 0.05, 0.10 if k % 3 else 0.18))
+        for k in (0, 3):
+            ev.append((t0 + k * e, "drum", 0, 0.25, 0.42 if k == 0 else 0.28))
+        ev.append((t0 + 3 * e, "snare", 0, 0.12, 0.16))
+        if b % 4 == 3:
+            for k in (3, 4, 5):
+                ev.append((t0 + k * e, "snare", 0, 0.1, 0.13 + 0.03 * k))
+        for m in ch[c]:
+            ev.append((t0, "pad", mtof(m - 12), 6 * e, 0.055))
+    return render(ev, 32 * 6 * e)
+
+
+SHANTY_BEAT = 0.56
+
+
+def _shanty(part):
+    """Heave Away, the Soup's Gone Cold: a caller and a crowd, four beats to the bar, stamping."""
+    q = SHANTY_BEAT
+    call = [(57, 0.5), (57, 0.5), (62, 1), (62, 0.5), (62, 0.5), (64, 0.5), (66, 0.5)], [(67, 1), (66, 0.5), (64, 0.5), (62, 1), (-1, 1)]
+    call2 = [(57, 0.5), (57, 0.5), (62, 1), (66, 0.5), (66, 0.5), (67, 0.5), (69, 0.5)], [(71, 1), (69, 0.5), (67, 0.5), (66, 1), (-1, 1)]
+    resp = [(69, 1), (69, 0.5), (67, 0.5), (66, 1), (62, 1)]
+    resp2 = [(67, 1), (67, 0.5), (66, 0.5), (64, 1), (62, 1)]
+    ref_ = [[(69, 1), (69, 0.5), (69, 0.5), (71, 1), (69, 1)], [(67, 0.5), (67, 0.5), (66, 0.5), (64, 0.5), (66, 1), (62, 1)],
+            [(69, 1), (69, 0.5), (69, 0.5), (74, 1), (71, 1)], [(69, 0.5), (67, 0.5), (66, 0.5), (64, 0.5), (62, 2)]]
+    verse = [("c", call[0]), ("c", call[1]), ("r", resp), ("c", call2[0]), ("c", call2[1]), ("r", resp2)]
+    song = verse + [("f", b) for b in ref_] + [("-", [])] * 0
+    song = song + song
+    chords = ["D", "D", "A", "D", "G", "A", "D", "G", "D", "D"] * 2
+    root = {"D": 38, "A": 45, "G": 43}
+    ch = {"D": (62, 66, 69), "A": (61, 64, 69), "G": (62, 67, 71)}
+    ev = []
+    for b, (who, notes) in enumerate(song):
+        t0, pos = b * 4 * q, 0
+        for m, ln in notes:
+            if m > 0:
+                if who == "c" and part == "solo":
+                    ev.append((t0 + pos * q, "man", mtof(m), ln * q * 0.92, 0.52))
+                elif who in "rf" and part == "chorus":
+                    ev.append((t0 + pos * q, "crowd", mtof(m), ln * q * 0.92, 0.62))
+                    ev.append((t0 + pos * q, "woman", mtof(m + (0 if who == "r" else 3 if m % 12 in (6, 11) else 4)), ln * q * 0.9, 0.20))
+                elif who in "rf" and part == "solo":
+                    ev.append((t0 + pos * q, "man", mtof(m), ln * q * 0.92, 0.30))
+            pos += ln
+        if part == "solo":
+            for k in range(4):
+                ev.append((t0 + k * q, "stomp", 0, 0.2, 0.55 if k % 2 == 0 else 0.30))
+                ev.append((t0 + (k + 0.5) * q, "lyre", mtof(ch[chords[b]][k % 3]), q * 0.6, 0.10))
+            ev.append((t0, "bass", mtof(root[chords[b]]), 1.8 * q, 0.26))
+            ev.append((t0 + 2 * q, "bass", mtof(root[chords[b]] + 7 - (12 if root[chords[b]] > 42 else 0)), 1.8 * q, 0.20))
+            for m in ch[chords[b]]:
+                ev.append((t0, "reed", mtof(m - 12), 3.8 * q, 0.035))
+    return render(ev, len(song) * 4 * q)
+
+
+def shanty_solo():
+    return _shanty("solo")
+
+
+def shanty_chorus():
+    return _shanty("chorus")
 
 
 def market_theme():
@@ -347,7 +456,7 @@ def sky_theme():
     return render(ev, len(prog) * 8 * e8)
 
 
-THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme}
+THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "fight": fight_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

@@ -28,6 +28,8 @@ var t := 0.0
 var announced := false
 var guard: Node3D = null
 var guard_angle := 0.0
+var tide_ship := false
+var hail_text := "A Redsail sloop! Its cannons are aimed your way.\nSink it with your cannon (click)!"
 
 
 func _ready() -> void:
@@ -99,13 +101,13 @@ func _physics_process(delta: float) -> void:
 	var to_b: Vector3 = boat.global_position - global_position
 	to_b.y = 0.0
 	var dist := to_b.length()
-	if not leaving and (not main.player.in_boat or main.night > 0.5 or main.state != "play" or main.player.health <= 0 or dist > 120.0):
+	if not leaving and (not main.player.in_boat or (main.night > 0.5 and not tide_ship) or main.state != "play" or main.player.health <= 0 or dist > 120.0):
 		leaving = true
 	var guarding := not leaving and not announced and guard != null and is_instance_valid(guard) and dist > 42.0
 	engaged = not leaving and not guarding and dist < 55.0
 	if engaged and not announced:
 		announced = true
-		main.hud.show_message("A Redsail sloop! Its cannons are aimed your way.\nSink it with your cannon (click)!", 3.5)
+		main.hud.show_message(hail_text, 3.5)
 	var dir: Vector3
 	if leaving:
 		dir = -to_b.normalized() if dist > 0.1 else Vector3.FORWARD

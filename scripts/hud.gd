@@ -607,6 +607,7 @@ func _draw_map() -> void:
 		draw_layer.draw_arc(gc, gp + 2.0, 0.0, TAU, 24, Color(0.35, 0.22, 0.05), 4.0)
 		draw_layer.draw_arc(gc, gp, 0.0, TAU, 24, Color(1.0, 0.78, 0.3), 3.0)
 		draw_layer.draw_string(font, gc + Vector2(-60, -14), "Deliver", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.55, 0.32, 0.05))
+	main.tide.draw_on_chart(draw_layer, to_map, font)
 	var cw: Vector2 = to_map.call(main.TidecoilScript.LAIR)
 	draw_layer.draw_arc(cw, main.TidecoilScript.LAIR_R * sc, 0.0, TAU, 32, Color(0.3, 0.3, 0.38), 2.0)
 	draw_layer.draw_string(font, cw + Vector2(-60, 4), "Coilwater", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.25, 0.25, 0.35))
