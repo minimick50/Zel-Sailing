@@ -1,11 +1,13 @@
 extends CharacterBody3D
 ## Old Gulper of the lantern pool. Breathes in everything near it: keep your
 ## distance, and let it swallow its own sporelings (or a bomb). Leaps out to
-## belly-flop, and lies there winded.
+## belly-flop, and lies there winded. Past half way one flop isn't enough for it, and
+## each one sends a wave of mud across the bank.
 
 const Beasts = preload("res://scripts/beasts.gd")
 const SporeScript = preload("res://scripts/sporeling.gd")
 const FX = preload("res://scripts/fx.gd")
+const ShockScript = preload("res://scripts/shockwave.gd")
 
 const MAX_HP := 48
 
@@ -29,6 +31,7 @@ var leap_from := Vector3.ZERO
 var leap_to := Vector3.ZERO
 var leap_k := 0.0
 var winded := false
+var bounces := 0               # flops still to come before it needs a lie down
 var hints := {}
 var squash := 0.0
 var spawnlings: Array = []
@@ -216,6 +219,7 @@ func _next() -> void:
 		_:
 			mode = "leap_wind"
 			timer = 0.8
+			bounces = 1 if health <= MAX_HP / 2 else 0
 
 
 func _idle(time: float) -> void:
@@ -290,14 +294,25 @@ func _choke(dmg: int) -> void:
 
 
 func _flop() -> void:
-	mode = "winded"
-	timer = 2.4 if health > MAX_HP / 2 else 1.8
+	var again := bounces > 0
+	bounces -= 1 if again else 0
+	if again:
+		mode = "leap_wind"
+		timer = 0.5
+	else:
+		mode = "winded"
+		timer = 2.4 if health > MAX_HP / 2 else 2.0
+	if health <= MAX_HP / 2:
+		ShockScript.send(main, Vector3(global_position.x, home.y, global_position.z), 11.0, 10.0, 2, Color(0.24, 0.20, 0.17), Color(0.40, 0.34, 0.27))
 	squash = 0.45
 	main.play_sfx("boom")
 	main.shake_camera(0.6)
 	FX.shock_ring(main, global_position, 9.0)
 	main.spawn_burst(global_position + Vector3.UP * 0.4, Color(0.55, 0.48, 0.42), 18, 0.3)
-	_hint("flop", "It's winded! Get in there!")
+	if again:
+		_hint("again", "It's going again! Jump the mud!")
+	else:
+		_hint("flop", "It's winded! Get in there!")
 	var d: Vector3 = player.global_position - global_position
 	if Vector2(d.x, d.z).length() < 4.6 and d.y < 0.9:
 		player.take_damage(2, Vector3(d.x, 0, d.z).normalized() if Vector2(d.x, d.z).length() > 0.1 else face)

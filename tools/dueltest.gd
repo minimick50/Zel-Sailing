@@ -41,6 +41,7 @@ func _ready():
 	if which.is_empty() or "hawk" in which: await hawk()
 	if which.is_empty() or "red" in which: await red()
 	if which.is_empty() or "barn" in which: await barn()
+	if which.is_empty() or "gulp" in which: await gulp()
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)
 
@@ -430,3 +431,41 @@ func barn():
 	b.hit(Vector3.FORWARD, 99)
 	await hold(0.9)
 	ok("and goes down flat", not is_instance_valid(b))
+
+func gulp():
+	var p = main.player
+	var A = main.arena
+	var c: Vector3 = A.CENTER
+	safe()
+	put(c + Vector3(0, 3.0, 5))
+	await hold(0.6)
+	var ground := Vector3(c.x, p.global_position.y, c.z)
+	var g = load("res://scripts/gulper.gd").new()
+	g.main = main
+	g.home = ground
+	g.home_radius = 8.0
+	g.position = ground
+	main.add_child(g)
+	await hold(2.0)
+	for half in [false, true]:
+		g.health = g.MAX_HP if not half else g.MAX_HP / 2
+		g.mode = "idle"
+		g.timer = 9.0
+		g.global_position = ground
+		g.cycle = 2
+		g._next()
+		var flops := 0
+		var rings := 0
+		var was := ""
+		var t := 0.0
+		while t < 8.0 and g.mode != "leap_back":
+			await frames(1)
+			t += 1.0 / 60.0
+			safe()
+			if was == "leap" and g.mode != "leap": flops += 1
+			was = g.mode
+			rings = maxi(rings, main.get_children().filter(func(n): return n.get_script() == g.ShockScript).size())
+		ok("past half way: two flops and a wave of mud" if half else "fresh: one flop and it's winded", flops == (2 if half else 1) and (rings > 0) == half, "%d flops, %d rings" % [flops, rings])
+	g.queue_free()
+	await frames(3)
+	main.hud.set_boss("", 0.0)
