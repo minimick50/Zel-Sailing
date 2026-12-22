@@ -28,3 +28,11 @@ player_pos={
 "type": "vec3",
 "value": Vector3(0, 0, 0)
 }
+sea_time={
+"type": "float",
+"value": 0.0
+}
+sea_foam={
+"type": "vec4",
+"value": Vector4(0.85, 0.94, 1.0, 0.0)
+}

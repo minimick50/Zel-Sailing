@@ -79,6 +79,8 @@ const SAVE_PATH := "user://gale_isles_save.json"
 const STORM_CENTER := Vector3(0, 0, -215)
 const OCEAN_SHADER = preload("res://shaders/ocean.gdshader")
 const RING_SHADER = preload("res://shaders/foam_ring.gdshader")
+const CLOUD_SHADER = preload("res://shaders/cloud.gdshader")
+const SEA_NOISE = preload("res://shaders/sea_noise.png")
 
 const PEARLS_TOTAL := 3
 const HOME_SPAWN := Vector3(0, 2.5, 6)
@@ -237,6 +239,9 @@ var rain := 0.0
 var rain_target := 0.0
 var weather_timer := 150.0
 var rain_fx: CPUParticles3D
+var rain_splash: CPUParticles3D
+var rain_sheets: Array[MeshInstance3D] = []
+var rain_mats: Array[ShaderMaterial] = []
 var rainbow: MeshInstance3D
 var rainbow_mat: ShaderMaterial
 var rainbow_time := 0.0
@@ -280,6 +285,7 @@ var castaways_saved := 0
 var cargo: Node3D
 var squall: Node3D
 var squall_vec := Vector4(0, 0, 1, 0)
+var squall_sent := false
 var squall_timer := 150.0
 var squall_hint := false
 var voyages_done := 0
@@ -351,18 +357,43 @@ var autosave_timer := 30.0
 
 # Atmosphere / day-night
 const DAY_LENGTH := 480.0
+const SEA_SNAP := 16.0
+const SHORE_BOX := 900.0
+const SHORE_PX := 512
 var tod := 0.32
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var sky_mat: ShaderMaterial
 var sun: DirectionalLight3D
 var cloud_mat: ShaderMaterial
 var cloud_top: StandardMaterial3D
 var cloud_base: StandardMaterial3D
 var stars: MultiMeshInstance3D
-var star_mat: StandardMaterial3D
+var star_mat: ShaderMaterial
+var moon_day := 2
+var last_tod := 0.32
+var sun_v := Vector3.UP
+var moon_v := Vector3.DOWN
+var pal_now: Dictionary = {}
+var pal_tick := 0.0
+var pal_key := Vector4.ZERO
+var pal_tod := -1.0
+var overcast := 0.0
+var gloom := 0.0
+var sky_flash := 0.0
+var sky_drift := Vector2.ZERO
+var wind_off := Vector2.ZERO
+var wind_was := Vector2(1, 0)
+var isles_sent := 0
+var sea_lamps: Array[OmniLight3D] = []
+var lit_lamps: Array[OmniLight3D] = []
+var lamps_sent := 0
+var lamp_spots := PackedVector4Array()
+var lamp_tints := PackedVector3Array()
+var lighthouse_flare: ShaderMaterial
+var cloud_heights: Array[float] = []
 var lighthouse_light: OmniLight3D
 var lighthouse_beam: Node3D
-var beam_mat: StandardMaterial3D
+var beam_mat: ShaderMaterial
 var night := 0.0
 var fireflies: Array = []
 var window_mat: StandardMaterial3D
@@ -381,18 +412,27 @@ var music_frost: AudioStreamPlayer
 var music_mire: AudioStreamPlayer
 var music_market: AudioStreamPlayer
 const PALETTES := {
-	"day": {"top": Color(0.13, 0.42, 0.86), "hor": Color(0.72, 0.86, 0.95), "light": Color(1.0, 0.95, 0.82), "energy": 0.95,
-		"amb": Color(0.58, 0.68, 0.9), "amb_e": 0.3, "deep": Color(0.02, 0.2, 0.42), "crest": Color(0.06, 0.48, 0.62), "foam": Color(0.95, 0.98, 1.0), "shallow": Color(0.22, 0.76, 0.74)},
-	"dusk": {"top": Color(0.2, 0.22, 0.42), "hor": Color(0.98, 0.58, 0.36), "light": Color(1.0, 0.72, 0.58), "energy": 0.74,
-		"amb": Color(0.55, 0.5, 0.78), "amb_e": 0.34, "deep": Color(0.06, 0.12, 0.24), "crest": Color(0.42, 0.32, 0.36), "foam": Color(1.0, 0.82, 0.7), "shallow": Color(0.4, 0.5, 0.52)},
-	"night": {"top": Color(0.02, 0.03, 0.09), "hor": Color(0.08, 0.12, 0.22), "light": Color(0.5, 0.62, 0.95), "energy": 0.32,
-		"amb": Color(0.32, 0.4, 0.66), "amb_e": 0.38, "deep": Color(0.01, 0.04, 0.1), "crest": Color(0.04, 0.12, 0.22), "foam": Color(0.45, 0.55, 0.75), "shallow": Color(0.05, 0.2, 0.28)},
-	"frost": {"top": Color(0.34, 0.52, 0.74), "hor": Color(0.84, 0.90, 0.96), "light": Color(0.90, 0.95, 1.0), "energy": 0.80,
-		"amb": Color(0.62, 0.72, 0.94), "amb_e": 0.36, "deep": Color(0.03, 0.19, 0.31), "crest": Color(0.12, 0.42, 0.52), "foam": Color(0.94, 0.98, 1.0), "shallow": Color(0.36, 0.72, 0.78)},
-	"mire": {"top": Color(0.16, 0.20, 0.36), "hor": Color(0.42, 0.52, 0.56), "light": Color(0.70, 0.78, 0.74), "energy": 0.46,
-		"amb": Color(0.42, 0.52, 0.62), "amb_e": 0.40, "deep": Color(0.03, 0.12, 0.16), "crest": Color(0.12, 0.30, 0.32), "foam": Color(0.72, 0.88, 0.84), "shallow": Color(0.16, 0.42, 0.38)},
-	"storm": {"top": Color(0.18, 0.2, 0.25), "hor": Color(0.4, 0.43, 0.46), "light": Color(0.72, 0.76, 0.82), "energy": 0.42,
-		"amb": Color(0.46, 0.5, 0.56), "amb_e": 0.35, "deep": Color(0.04, 0.1, 0.15), "crest": Color(0.14, 0.24, 0.28), "foam": Color(0.75, 0.8, 0.8), "shallow": Color(0.16, 0.34, 0.36)},
+	"day": {"top": Color(0.09, 0.34, 0.80), "mid": Color(0.30, 0.62, 0.95), "hor": Color(0.74, 0.88, 0.96), "glow": Color(1.0, 0.97, 0.86, 0.35), "light": Color(1.0, 0.95, 0.82), "energy": 0.95,
+		"amb": Color(0.58, 0.68, 0.9), "amb_e": 0.3, "deep": Color(0.02, 0.21, 0.45), "crest": Color(0.05, 0.50, 0.68), "foam": Color(0.95, 0.98, 1.0), "shallow": Color(0.20, 0.78, 0.76),
+		"cloud": Color(1.0, 0.99, 0.96), "belly": Color(0.62, 0.74, 0.93)},
+	"dusk": {"top": Color(0.15, 0.17, 0.44), "mid": Color(0.62, 0.36, 0.55), "hor": Color(0.98, 0.60, 0.40), "glow": Color(1.0, 0.76, 0.38, 0.95), "light": Color(1.0, 0.70, 0.52), "energy": 0.78,
+		"amb": Color(0.56, 0.50, 0.80), "amb_e": 0.36, "deep": Color(0.10, 0.13, 0.32), "crest": Color(0.50, 0.33, 0.47), "foam": Color(1.0, 0.86, 0.76), "shallow": Color(0.34, 0.54, 0.60),
+		"cloud": Color(1.0, 0.76, 0.62), "belly": Color(0.52, 0.36, 0.60)},
+	"dawn": {"top": Color(0.20, 0.34, 0.66), "mid": Color(0.66, 0.60, 0.80), "hor": Color(1.0, 0.77, 0.64), "glow": Color(1.0, 0.88, 0.60, 0.9), "light": Color(1.0, 0.80, 0.64), "energy": 0.74,
+		"amb": Color(0.56, 0.56, 0.84), "amb_e": 0.36, "deep": Color(0.08, 0.17, 0.36), "crest": Color(0.40, 0.42, 0.56), "foam": Color(1.0, 0.92, 0.88), "shallow": Color(0.34, 0.62, 0.66),
+		"cloud": Color(1.0, 0.86, 0.80), "belly": Color(0.58, 0.52, 0.76)},
+	"night": {"top": Color(0.035, 0.07, 0.22), "mid": Color(0.07, 0.15, 0.36), "hor": Color(0.17, 0.30, 0.50), "glow": Color(0.50, 0.64, 0.86, 0.45), "light": Color(0.56, 0.68, 1.0), "energy": 0.44,
+		"amb": Color(0.36, 0.45, 0.76), "amb_e": 0.44, "deep": Color(0.02, 0.09, 0.22), "crest": Color(0.06, 0.24, 0.42), "foam": Color(0.60, 0.74, 0.95), "shallow": Color(0.07, 0.33, 0.44),
+		"cloud": Color(0.44, 0.54, 0.80), "belly": Color(0.11, 0.17, 0.36)},
+	"frost": {"top": Color(0.24, 0.46, 0.74), "mid": Color(0.56, 0.74, 0.90), "hor": Color(0.86, 0.92, 0.97), "glow": Color(1.0, 0.98, 0.94, 0.4), "light": Color(0.90, 0.95, 1.0), "energy": 0.80,
+		"amb": Color(0.62, 0.72, 0.94), "amb_e": 0.36, "deep": Color(0.03, 0.20, 0.35), "crest": Color(0.12, 0.44, 0.56), "foam": Color(0.94, 0.98, 1.0), "shallow": Color(0.36, 0.72, 0.78),
+		"cloud": Color(0.98, 0.99, 1.0), "belly": Color(0.66, 0.76, 0.90)},
+	"mire": {"top": Color(0.14, 0.20, 0.38), "mid": Color(0.28, 0.38, 0.50), "hor": Color(0.46, 0.57, 0.58), "glow": Color(0.86, 0.90, 0.70, 0.5), "light": Color(0.70, 0.78, 0.74), "energy": 0.46,
+		"amb": Color(0.42, 0.52, 0.62), "amb_e": 0.40, "deep": Color(0.03, 0.13, 0.19), "crest": Color(0.10, 0.32, 0.36), "foam": Color(0.72, 0.88, 0.84), "shallow": Color(0.16, 0.42, 0.38),
+		"cloud": Color(0.66, 0.76, 0.76), "belly": Color(0.34, 0.42, 0.54)},
+	"storm": {"top": Color(0.15, 0.18, 0.25), "mid": Color(0.26, 0.30, 0.37), "hor": Color(0.44, 0.49, 0.54), "glow": Color(0.62, 0.66, 0.66, 0.35), "light": Color(0.72, 0.76, 0.82), "energy": 0.42,
+		"amb": Color(0.46, 0.5, 0.56), "amb_e": 0.38, "deep": Color(0.03, 0.10, 0.17), "crest": Color(0.12, 0.26, 0.32), "foam": Color(0.78, 0.84, 0.86), "shallow": Color(0.16, 0.36, 0.40),
+		"cloud": Color(0.44, 0.48, 0.55), "belly": Color(0.20, 0.23, 0.30)},
 }
 
 func _ready() -> void:
@@ -643,15 +683,14 @@ func _build_environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	sky_mat = ProceduralSkyMaterial.new()
-	var sm := sky_mat
-	sm.sky_top_color = Color(0.16, 0.45, 0.92)
-	sm.sky_horizon_color = Color(0.7, 0.87, 1.0)
-	sm.ground_bottom_color = Color(0.1, 0.35, 0.7)
-	sm.ground_horizon_color = Color(0.7, 0.87, 1.0)
-	sm.sun_angle_max = 12.0
-	sm.sun_curve = 0.05
-	sky.sky_material = sm
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = preload("res://shaders/sky.gdshader")
+	sky_mat.set_shader_parameter("noise_tex", SEA_NOISE)
+	sky.sky_material = sky_mat
+	# Nothing here reflects the sky, so its reflection map can be tiny.
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.7, 0.88)
@@ -698,26 +737,32 @@ func _build_environment() -> void:
 func _build_stars() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
 	var q := QuadMesh.new()
-	q.size = Vector2(1.6, 1.6)
-	star_mat = StandardMaterial3D.new()
-	star_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	star_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	star_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	star_mat.disable_fog = true
-	star_mat.albedo_color = Color(1, 1, 0.9, 0.0)
+	q.size = Vector2.ONE
+	star_mat = ShaderMaterial.new()
+	star_mat.shader = preload("res://shaders/star.gdshader")
 	q.material = star_mat
 	mm.mesh = q
-	mm.instance_count = 450
+	mm.instance_count = 900
 	var r := RandomNumberGenerator.new()
 	r.seed = 99
+	var river := Vector3(0.55, 0.42, -0.72).normalized()
 	for i in mm.instance_count:
-		var dir := Vector3(r.randf_range(-1, 1), r.randf_range(0.08, 1.0), r.randf_range(-1, 1)).normalized()
-		var sc := r.randf_range(0.5, 1.6)
+		var dir := Vector3(r.randfn(), r.randf_range(0.03, 1.6), r.randfn()).normalized()
+		if i > 520:
+			# The rest thicken the river of stars the sky shader paints.
+			dir = dir.slide(river) + river * r.randfn(0.0, 0.16)
+			dir.y = absf(dir.y)
+			dir = dir.normalized()
+		var big := i < 34
+		var sc := r.randf_range(11.0, 19.0) if big else (r.randf_range(3.0, 4.4) if i < 170 else r.randf_range(1.7, 2.7))
 		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * sc), dir * 600.0))
+		mm.set_instance_custom_data(i, Color(r.randf(), 1.0 if big else 0.0, r.randf(), 0.0))
 	stars = MultiMeshInstance3D.new()
 	stars.multimesh = mm
 	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stars.custom_aabb = AABB(Vector3.ONE * -620.0, Vector3.ONE * 1240.0)
 	add_child(stars)
 
 
@@ -733,15 +778,56 @@ func _mix_pal(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
 
 func _update_atmosphere(delta: float) -> void:
 	tod = fmod(tod + delta / DAY_LENGTH, 1.0)
+	if last_tod < 0.5 and tod >= 0.5:
+		moon_day += 1
+	last_tod = tod
+	night = clampf(inverse_lerp(0.28, 0.36, absf(tod - 0.5)), 0.0, 1.0)
+	# Storm gloom near Storm Isle while the Squall King lives.
+	gloom = 0.0
+	if storm_clouds.size() > 0 and player:
+		var d := Vector2(player.global_position.x - STORM_CENTER.x, player.global_position.z - STORM_CENTER.z).length()
+		gloom = clampf(1.0 - (d - 50.0) / 110.0, 0.0, 1.0)
+	overcast = 0.0 if in_cave else maxf(smoothstep(0.0, 1.0, rain), gloom)
+	# The colours take minutes to turn, so mix them only a few times a second
+	# unless the weather or the place is changing them faster.
+	pal_tick -= delta
+	var key := Vector4(rain, gloom, rimehold.near if rimehold else 0.0, (lanternmire.near if lanternmire else 0.0) + (2.0 if in_cave else 0.0))
+	if pal_tick <= 0.0 or absf(tod - pal_tod) > 0.002 or key.distance_squared_to(pal_key) > 0.00001:
+		pal_tick = 0.2
+		pal_tod = tod
+		pal_key = key
+		_mix_palette()
+		_pick_lamps()
+		if islands.size() != isles_sent:
+			_send_isles_to_ocean()
+	_move_sun_and_moon()
+	if sky_flash > 0.0:
+		sky_flash = maxf(sky_flash - delta * 4.5, 0.0)
+		sky_mat.set_shader_parameter("flash", sky_flash * (0.6 + 0.4 * sin(time * 60.0)))
+	star_mat.set_shader_parameter("strength", night * (1.0 - overcast))
+	stars.visible = night > 0.01 and overcast < 0.99
+	stars.global_position = cam_rig.global_position if cam_rig else Vector3.ZERO
+	lighthouse_light.light_energy = night * 0.9
+	lighthouse_beam.visible = night > 0.02
+	if lighthouse_beam.visible:
+		_turn_beam(delta)
+	if nyx:
+		var nyx_on := night > 0.5
+		if nyx_on != nyx.visible:
+			nyx.visible = nyx_on
+			nyx_skiff.visible = nyx_on
+	_send_lamps()
+
+
+func _mix_palette() -> void:
 	# Keyframes: night until 0.17, dawn 0.24, day 0.31-0.69, dusk 0.76, night from 0.83.
 	var pal: Dictionary
-	var keys := [[0.0, "night"], [0.17, "night"], [0.24, "dusk"], [0.31, "day"], [0.69, "day"], [0.76, "dusk"], [0.83, "night"], [1.0, "night"]]
+	var keys := [[0.0, "night"], [0.17, "night"], [0.245, "dawn"], [0.31, "day"], [0.68, "day"], [0.75, "dusk"], [0.83, "night"], [1.0, "night"]]
 	for i in keys.size() - 1:
 		if tod >= keys[i][0] and tod <= keys[i + 1][0]:
 			var w: float = (tod - keys[i][0]) / maxf(keys[i + 1][0] - keys[i][0], 0.0001)
 			pal = _mix_pal(PALETTES[keys[i][1]], PALETTES[keys[i + 1][1]], smoothstep(0.0, 1.0, w))
 			break
-	night = clampf(inverse_lerp(0.28, 0.36, absf(tod - 0.5)), 0.0, 1.0)
 	var bugs_on := night > 0.55 and not in_cave
 	for ff in fireflies:
 		if ff.emitting != bugs_on:
@@ -750,107 +836,241 @@ func _update_atmosphere(delta: float) -> void:
 				ff.visible = true
 	if window_mat:
 		window_mat.albedo_color = Color(0.16, 0.18, 0.22).lerp(Color(1.0, 0.85, 0.45), night)
-	if rain > 0.0:
-		pal = _mix_pal(pal, PALETTES["storm"], rain * 0.65 * (1.0 - night * 0.7))
 	if rimehold and rimehold.near > 0.0:
 		pal = _mix_pal(pal, PALETTES["frost"], rimehold.near * 0.75 * (1.0 - night) * clampf(1.2 - absf(tod - 0.5) * 2.4, 0.0, 1.0))
 	if lanternmire and lanternmire.near > 0.0:
 		pal = _mix_pal(pal, PALETTES["mire"], lanternmire.near * (0.55 if mire_lamps.size() >= 4 else 0.85) * (1.0 - night * 0.8))
-	# Storm gloom near Storm Isle while the Squall King lives.
-	if storm_clouds.size() > 0 and player:
-		var d := Vector2(player.global_position.x - STORM_CENTER.x, player.global_position.z - STORM_CENTER.z).length()
-		var storm := clampf(1.0 - (d - 50.0) / 110.0, 0.0, 1.0)
-		if storm > 0.0:
-			pal = _mix_pal(pal, PALETTES["storm"], storm * (1.0 - night * 0.6))
+	if rain > 0.0:
+		pal = _mix_pal(pal, PALETTES["storm"], rain * 0.8 * (1.0 - night * 0.72))
+	if gloom > 0.0:
+		pal = _mix_pal(pal, PALETTES["storm"], gloom * (1.0 - night * 0.6))
 	if in_cave:
 		pal = pal.duplicate()
 		pal.amb = Color(0.55, 0.62, 0.85)
 		pal.amb_e = 0.42
 		pal.energy = 0.0
 		pal.hor = Color(0.05, 0.05, 0.08)
-	sky_mat.sky_top_color = pal.top
-	sky_mat.sky_horizon_color = pal.hor
-	sky_mat.ground_horizon_color = pal.hor
-	sky_mat.ground_bottom_color = pal.deep
-	env.fog_light_color = pal.hor.lerp(pal.top, 0.3)
-	env.adjustment_saturation = lerpf(1.12, 0.8, night)
+		pal.mid = pal.hor
+	pal_now = pal
+	var haze: Color = (pal.hor as Color).lerp(pal.mid, 0.3)
+	env.fog_light_color = haze
+	env.fog_density = 0.0045 + 0.0022 * overcast
+	env.adjustment_saturation = lerpf(1.12, 1.04, night)
 	env.ambient_light_color = pal.amb
-	env.ambient_light_energy = pal.amb_e
-	sun.light_color = pal.light
-	sun.light_energy = pal.energy
+	sky_mat.set_shader_parameter("top", pal.top)
+	sky_mat.set_shader_parameter("mid", pal.mid)
+	sky_mat.set_shader_parameter("hor", pal.hor)
+	sky_mat.set_shader_parameter("night", night)
+	sky_mat.set_shader_parameter("cover", overcast)
+	sky_mat.set_shader_parameter("cover_col", (pal.belly as Color).lerp(pal.cloud, 0.35))
+	sky_mat.set_shader_parameter("wisp_col", (pal.cloud as Color).lerp(pal.hor, 0.15))
+	sky_mat.set_shader_parameter("wisp_a", lerpf(0.55, 0.26, night))
+	sky_mat.set_shader_parameter("phase", fposmod(moon_day * 0.09, 0.72) + 0.14)
 	ocean_mat.set_shader_parameter("deep", pal.deep)
 	ocean_mat.set_shader_parameter("crest", pal.crest)
 	ocean_mat.set_shader_parameter("foam", pal.foam)
 	ocean_mat.set_shader_parameter("shallow", pal.shallow)
 	ocean_mat.set_shader_parameter("sky", pal.hor)
-	ocean_mat.set_shader_parameter("sun_col", pal.light * pal.energy * 1.3)
-	cloud_mat.set_shader_parameter("emission_color", Color(pal.hor.r, pal.hor.g, pal.hor.b, 0.3))
-	cloud_mat.set_shader_parameter("albedo", Color(1, 1, 1).lerp(Color(0.32, 0.34, 0.45), night * 0.7))
-	cloud_mat.set_shader_parameter("shade_tint", Color(0.72, 0.76, 0.95).lerp(pal.hor, 0.25))
+	ocean_mat.set_shader_parameter("sky_top", pal.mid)
+	ocean_mat.set_shader_parameter("haze_d", env.fog_density)
+	ocean_mat.set_shader_parameter("rain", 0.0 if in_cave else smoothstep(0.25, 0.9, rain))
+	cloud_mat.set_shader_parameter("lit", pal.cloud)
+	cloud_mat.set_shader_parameter("shade", pal.belly)
+	cloud_mat.set_shader_parameter("haze_d", 0.0030)
+	for m in [sky_mat, ocean_mat, cloud_mat]:
+		m.set_shader_parameter("haze", haze)
+	var fl: Color = (pal.foam as Color).srgb_to_linear()
+	RenderingServer.global_shader_parameter_set("sea_foam", Vector4(fl.r, fl.g, fl.b, night))
 	if cloud_top:
-		var ct: Color = Color(1, 1, 1).lerp(pal.hor, 0.3).lerp(Color(0.25, 0.28, 0.38), night * 0.6)
-		cloud_top.albedo_color = Color(ct.r, ct.g, ct.b, 0.75)
-		var cb: Color = ct.lerp(pal.amb, 0.35).darkened(0.08)
+		cloud_top.albedo_color = Color(pal.cloud.r, pal.cloud.g, pal.cloud.b, 0.75)
+		var cb: Color = (pal.cloud as Color).lerp(pal.belly, 0.6)
 		cloud_base.albedo_color = Color(cb.r, cb.g, cb.b, 0.7)
-	# Sun by day, moon by night. Keep it a bit above the horizon so shadows stay sane.
+
+
+func _move_sun_and_moon() -> void:
 	var a := (tod - 0.25) * TAU
-	var v := Vector3(cos(a), sin(a), 0.45)
-	if v.y < 0.0:
-		v = -v
-	v.y = maxf(v.y, 0.3)
-	v = v.normalized()
+	sun_v = Vector3(cos(a), sin(a), 0.45).normalized()
+	moon_v = Vector3(-cos(a), -sin(a) * 0.46, -0.62).normalized()
+	# One light serves both. It fades right out before changing sides, so no shadow jumps.
+	var by_sun := tod > 0.243 and tod < 0.757
+	var k: float
+	if by_sun:
+		k = smoothstep(0.243, 0.266, tod) * (1.0 - smoothstep(0.736, 0.757, tod))
+	else:
+		k = smoothstep(0.757, 0.80, tod) if tod > 0.5 else 1.0 - smoothstep(0.20, 0.243, tod)
+	var body: Vector3 = sun_v if by_sun else moon_v
+	var col: Color = pal_now.light if by_sun else PALETTES.night.light
+	var energy: float = pal_now.energy * k
+	sun.light_color = col
+	sun.light_energy = energy
+	env.ambient_light_energy = pal_now.amb_e + (0.0 if in_cave else (1.0 - k) * 0.26)
+	# Keep the light itself above the horizon so shadows stay sane; the disc may sink.
+	var v := Vector3(body.x, maxf(body.y, 0.27), body.z).normalized()
 	sun.look_at_from_position(Vector3.ZERO, -v, Vector3.UP if absf(v.y) < 0.99 else Vector3.FORWARD)
-	ocean_mat.set_shader_parameter("sun_dir", v)
-	star_mat.albedo_color.a = night
-	stars.global_position = cam_rig.global_position if cam_rig else Vector3.ZERO
-	lighthouse_light.light_energy = night * 0.9
-	beam_mat.albedo_color.a = night * 0.1
-	lighthouse_beam.visible = night > 0.02
-	if nyx:
-		var nyx_on := night > 0.5
-		if nyx_on != nyx.visible:
-			nyx.visible = nyx_on
-			nyx_skiff.visible = nyx_on
+	var shown := Vector3(body.x, maxf(body.y, 0.035), body.z).normalized()
+	ocean_mat.set_shader_parameter("sun_dir", shown)
+	ocean_mat.set_shader_parameter("sun_col", col * (energy * lerpf(1.25, 1.7, night) * (1.0 - overcast * 0.75)))
+	# The afterglow belongs to the sun until it has gone, then the moon takes over.
+	var west := tod > 0.20 and tod < 0.81
+	var g: Vector3 = sun_v if west else moon_v
+	var glow: Color = pal_now.glow
+	glow.a *= clampf(absf(tod - (0.81 if tod > 0.5 else 0.20)) / 0.03, 0.0, 1.0) * (1.0 - overcast * 0.7) * (0.0 if in_cave else 1.0)
+	var gd := Vector3(g.x, 0.0, g.z).normalized()
+	for m in [sky_mat, ocean_mat, cloud_mat]:
+		m.set_shader_parameter("glow_dir", gd)
+		m.set_shader_parameter("glow", glow)
+	sky_mat.set_shader_parameter("sun_v", sun_v)
+	sky_mat.set_shader_parameter("moon_v", moon_v)
+	sky_mat.set_shader_parameter("low_sun", 1.0 - smoothstep(0.04, 0.40, sun_v.y))
+	sky_mat.set_shader_parameter("sun_tint", (pal_now.light as Color).lerp(Color(1.0, 0.86, 0.52), 0.35))
+	sky_mat.set_shader_parameter("turn", time * 0.02)
+	sky_mat.set_shader_parameter("drift", sky_drift)
+	cloud_mat.set_shader_parameter("light_dir", shown)
+	cloud_mat.set_shader_parameter("rim_col", col * (0.35 + 0.65 * k))
+	star_mat.set_shader_parameter("moon_v", moon_v)
+
+
+func _turn_beam(delta: float) -> void:
 	lighthouse_beam.rotation.y += delta * 0.8
+	beam_mat.set_shader_parameter("strength", night * (1.0 + overcast * 0.5))
+	# The lamp flares as a beam sweeps across the camera.
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var to := cam.global_position - lighthouse_beam.global_position
+	to.y = 0.0
+	var face := absf(to.normalized().dot(lighthouse_beam.global_transform.basis.x))
+	lighthouse_flare.set_shader_parameter("strength", night * (0.35 + 0.9 * pow(face, 60.0)))
+
+
+func _note_lamp(n: Node) -> void:
+	if n is OmniLight3D:
+		sea_lamps.append(n)
+
+
+func _pick_lamps() -> void:
+	## The eight lamps that would show best on the water from here.
+	lit_lamps.clear()
+	sea_lamps = sea_lamps.filter(func(l): return is_instance_valid(l))
+	if night < 0.05 or in_cave or cam_rig == null:
+		return
+	var eye: Vector3 = cam_rig.global_position
+	var best: Array = []
+	for l in sea_lamps:
+		if not l.is_inside_tree() or l.light_energy <= 0.02:
+			continue
+		var at := l.global_position
+		if at.y < 0.2 or at.y > 22.0:
+			continue
+		var d := at.distance_to(eye)
+		if d < 150.0 and l.is_visible_in_tree():
+			best.append([d / (0.3 + l.light_energy * l.omni_range), l])
+	best.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(best.size(), 8):
+		lit_lamps.append(best[i][1])
+
+
+func _send_lamps() -> void:
+	if lit_lamps.is_empty():
+		if lamps_sent > 0:
+			lamps_sent = 0
+			ocean_mat.set_shader_parameter("lamp_count", 0)
+		return
+	var eye: Vector3 = cam_rig.global_position
+	var n := 0
+	for l in lit_lamps:
+		if not is_instance_valid(l) or not l.is_inside_tree():
+			continue
+		var at := l.global_position
+		var c := l.light_color.srgb_to_linear()
+		lamp_spots[n] = Vector4(at.x, at.y, at.z, night * minf(l.light_energy, 1.4) * clampf(l.omni_range / 9.0, 0.35, 1.2) * smoothstep(150.0, 110.0, at.distance_to(eye)))
+		lamp_tints[n] = Vector3(c.r, c.g, c.b)
+		n += 1
+	lamps_sent = n
+	ocean_mat.set_shader_parameter("lamps", lamp_spots)
+	ocean_mat.set_shader_parameter("lamp_cols", lamp_tints)
+	ocean_mat.set_shader_parameter("lamp_count", n)
 
 
 func _build_ocean() -> void:
+	lamp_spots.resize(8)
+	lamp_tints.resize(8)
+	get_tree().node_added.connect(_note_lamp)
 	ocean_mat = ShaderMaterial.new()
 	ocean_mat.shader = OCEAN_SHADER
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(900, 900)
-	pm.subdivide_width = 160
-	pm.subdivide_depth = 160
+	ocean_mat.set_shader_parameter("noise_tex", SEA_NOISE)
 	ocean = MeshInstance3D.new()
-	ocean.mesh = pm
+	ocean.mesh = _sea_mesh()
 	ocean.material_override = ocean_mat
 	ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ocean.extra_cull_margin = 6.0
 	add_child(ocean)
-	var far_pm := PlaneMesh.new()
-	far_pm.size = Vector2(6000, 6000)
-	far_pm.subdivide_width = 6
-	far_pm.subdivide_depth = 6
-	var far_sea := MeshInstance3D.new()
-	far_sea.mesh = far_pm
-	far_sea.material_override = ocean_mat
-	far_sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	far_sea.position.y = -1.2
-	ocean.add_child(far_sea)
 	ring_mat = ShaderMaterial.new()
 	ring_mat.shader = RING_SHADER
 	ring_mat.set_shader_parameter("inner", 0.6)
+	ring_mat.set_shader_parameter("noise_tex", SEA_NOISE)
+
+
+func _sea_mesh() -> ArrayMesh:
+	## One sheet out to the horizon: 2 m squares under the boat, widening with
+	## distance. Every step divides SEA_SNAP, so vertices keep their places as
+	## the sheet follows the camera.
+	var line: Array[float] = [0.0]
+	for run in [[2.0, 64.0], [4.0, 160.0], [8.0, 288.0], [16.0, 464.0], [336.0, 800.0], [800.0, 1600.0], [1600.0, 3200.0]]:
+		while line[-1] < run[1] - 0.01:
+			line.append(line[-1] + run[0])
+	var axis: Array[float] = []
+	for i in range(line.size() - 1, 0, -1):
+		axis.append(-line[i])
+	axis.append_array(line)
+	var n := axis.size()
+	var verts := PackedVector3Array()
+	verts.resize(n * n)
+	var idx := PackedInt32Array()
+	idx.resize((n - 1) * (n - 1) * 6)
+	var k := 0
+	for j in n:
+		for i in n:
+			verts[j * n + i] = Vector3(axis[i], 0.0, axis[j])
+			if i < n - 1 and j < n - 1:
+				var a := j * n + i
+				for o in [0, 1, n + 1, 0, n + 1, n]:
+					idx[k] = a + o
+					k += 1
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
 func _send_isles_to_ocean() -> void:
-	var arr: Array = []
+	## Paints how shallow the sea is, and how near a beach, into one small map.
+	isles_sent = islands.size()
+	var data := PackedByteArray()
+	data.resize(SHORE_PX * SHORE_PX * 2)
+	var cell := SHORE_BOX / SHORE_PX
 	for isl in islands:
-		if arr.size() >= 40:
-			break
-		arr.append(Vector4(isl.pos.x, isl.pos.z, isl.r * 1.06, 0.0))
-	while arr.size() < 40:
-		arr.append(Vector4(0, 0, -1000, 0))
-	ocean_mat.set_shader_parameter("isles", arr)
-	ocean_mat.set_shader_parameter("isle_count", mini(islands.size(), 40))
+		var r: float = isl.r * 1.06
+		var fade := 6.0 + r * 0.55
+		var surf: float = 15.0 if isl.has("body") else 0.0
+		var reach := r + maxf(fade, surf)
+		var c := Vector2(isl.pos.x, isl.pos.z) / cell + Vector2.ONE * SHORE_PX * 0.5
+		var span := int(reach / cell) + 1
+		for y in range(maxi(int(c.y) - span, 0), mini(int(c.y) + span + 1, SHORE_PX)):
+			for x in range(maxi(int(c.x) - span, 0), mini(int(c.x) + span + 1, SHORE_PX)):
+				var d := (Vector2(x + 0.5, y + 0.5) - c).length() * cell - r
+				if d > reach - r:
+					continue
+				var at := (y * SHORE_PX + x) * 2
+				data[at] = maxi(data[at], int(255.0 * (1.0 - smoothstep(0.0, fade, d))))
+				if surf > 0.0:
+					data[at + 1] = maxi(data[at + 1], int(255.0 * clampf(1.0 - d / surf, 0.0, 1.0)))
+	var img := Image.create_from_data(SHORE_PX, SHORE_PX, false, Image.FORMAT_RG8, data)
+	ocean_mat.set_shader_parameter("shore_tex", ImageTexture.create_from_image(img))
+	ocean_mat.set_shader_parameter("shore_box", SHORE_BOX)
 
 
 func wave_height(x: float, z: float) -> float:
@@ -1310,17 +1530,28 @@ func _build_islands() -> void:
 	lighthouse_beam = Node3D.new()
 	lighthouse_beam.position = lh + Vector3(0, 8.3, 0)
 	home.add_child(lighthouse_beam)
-	beam_mat = Toon.unshaded(Color(1.0, 0.92, 0.6, 0.0), true)
-	beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	beam_mat.disable_fog = true
+	beam_mat = ShaderMaterial.new()
+	beam_mat.shader = preload("res://shaders/light_beam.gdshader")
+	beam_mat.set_shader_parameter("noise_tex", SEA_NOISE)
+	lighthouse_flare = ShaderMaterial.new()
+	lighthouse_flare.shader = preload("res://shaders/flare.gdshader")
+	var flare := MeshInstance3D.new()
+	var fq := QuadMesh.new()
+	fq.size = Vector2(9.0, 9.0)
+	flare.mesh = fq
+	flare.material_override = lighthouse_flare
+	flare.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lighthouse_beam.add_child(flare)
 	for side in [-1.0, 1.0]:
 		var bm := MeshInstance3D.new()
-		bm.mesh = Toon.cyl(1.6, 0.25, 36.0, 12)
+		var cone := Toon.cyl(3.6, 0.32, 70.0, 28)
+		cone.cap_top = false
+		cone.cap_bottom = false
+		bm.mesh = cone
 		bm.material_override = beam_mat
 		bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bm.rotation_degrees = Vector3(0, 0, 90 * side)
-		bm.position = Vector3(-18.0 * side, 0, 0)
+		bm.position = Vector3(-35.0 * side, 0, 0)
 		lighthouse_beam.add_child(bm)
 	_collider(home, lh + Vector3(0, 4.5, 0), _cyl_shape(1.55, 9.0))
 	_lighthouse_balcony(home, lh)
@@ -1853,9 +2084,9 @@ func _cloud_material(col: Color) -> StandardMaterial3D:
 
 
 func _build_sky_props() -> void:
-	cloud_mat = Toon.mat_unique(Color(1, 1, 1), false)
-	cloud_mat.set_shader_parameter("shade_tint", Color(0.75, 0.82, 0.97))
-	cloud_mat.set_shader_parameter("emission_color", Color(0.3, 0.3, 0.35, 1.0))
+	cloud_mat = ShaderMaterial.new()
+	cloud_mat.shader = CLOUD_SHADER
+	cloud_mat.set_shader_parameter("noise_tex", SEA_NOISE)
 	cloud_top = _cloud_material(Color(1.0, 1.0, 1.0, 0.75))
 	cloud_base = _cloud_material(Color(0.82, 0.85, 0.9, 0.7))
 	for i in 18:
@@ -1877,6 +2108,7 @@ func _build_sky_props() -> void:
 			mi.position = Vector3(rng.randf_range(-w, w) * (0.0 if j == 0 else 1.0), -k * 0.05, rng.randf_range(-w * 0.5, w * 0.5) * (0.0 if j == 0 else 1.0))
 			c.add_child(mi)
 		clouds.append(c)
+		cloud_heights.append(c.position.y)
 	for i in 6:
 		var b := Node3D.new()
 		add_child(b)
@@ -1916,24 +2148,60 @@ func _spawn_actors() -> void:
 
 
 func _build_weather() -> void:
+	# Near drops, then two sheets of finer rain further out.
 	rain_fx = CPUParticles3D.new()
-	rain_fx.amount = 400
-	rain_fx.lifetime = 0.7
+	rain_fx.amount = 420
+	rain_fx.lifetime = 0.55
 	rain_fx.local_coords = false
 	var m := BoxMesh.new()
-	m.size = Vector3(0.03, 1.0, 0.03)
-	m.material = Toon.unshaded(Color(0.85, 0.9, 1.0, 0.5), true)
+	m.size = Vector3(0.011, 0.75, 0.011)
+	m.material = Toon.unshaded(Color(0.80, 0.87, 0.96, 0.55), true)
 	rain_fx.mesh = m
 	rain_fx.particle_flag_align_y = true
 	rain_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	rain_fx.emission_box_extents = Vector3(26, 1, 26)
+	rain_fx.emission_box_extents = Vector3(13, 1, 13)
 	rain_fx.direction = Vector3(0, -1, 0)
-	rain_fx.spread = 4.0
+	rain_fx.spread = 2.0
 	rain_fx.gravity = Vector3.ZERO
-	rain_fx.initial_velocity_min = 28.0
-	rain_fx.initial_velocity_max = 34.0
+	rain_fx.initial_velocity_min = 26.0
+	rain_fx.initial_velocity_max = 32.0
 	rain_fx.emitting = false
 	add_child(rain_fx)
+	for ring in [[7.0, Vector2(4.0, 0.55), 1.5, 1.2], [19.0, Vector2(9.0, 0.7), 1.25, 5.0]]:
+		var tube := Toon.cyl(ring[0], ring[0], ring[0] * 0.9 + 10.0, 32)
+		tube.cap_top = false
+		tube.cap_bottom = false
+		var rm := ShaderMaterial.new()
+		rm.shader = preload("res://shaders/rain_sheet.gdshader")
+		rm.set_shader_parameter("noise_tex", SEA_NOISE)
+		rm.set_shader_parameter("tiles", ring[1])
+		rm.set_shader_parameter("fall", ring[2])
+		rm.set_shader_parameter("near_fade", ring[3])
+		var sheet := MeshInstance3D.new()
+		sheet.mesh = tube
+		sheet.material_override = rm
+		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		sheet.visible = false
+		add_child(sheet)
+		rain_sheets.append(sheet)
+		rain_mats.append(rm)
+	rain_splash = CPUParticles3D.new()
+	rain_splash.amount = 70
+	rain_splash.lifetime = 0.24
+	rain_splash.local_coords = false
+	rain_splash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	rain_splash.emission_box_extents = Vector3(4.5, 0.02, 4.5)
+	rain_splash.direction = Vector3.UP
+	rain_splash.spread = 50.0
+	rain_splash.initial_velocity_min = 0.8
+	rain_splash.initial_velocity_max = 1.7
+	rain_splash.scale_amount_min = 0.5
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.06, 0.06)
+	sq.material = Toon.soft(Color(0.86, 0.93, 1.0, 0.8))
+	rain_splash.mesh = sq
+	rain_splash.emitting = false
+	add_child(rain_splash)
 	rainbow = MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 230.0
@@ -1976,15 +2244,36 @@ func _update_weather(delta: float) -> void:
 		if spout_timer <= 0.0:
 			spout_timer = rng.randf_range(25.0, 45.0)
 			_spawn_waterspout()
-	rain_fx.emitting = rain > 0.35 and not in_cave
+	_update_rain()
 	wind_fx.visible = false
-	rain_fx.global_position = cam_rig.global_position + Vector3.UP * 14.0 + Vector3(cam_rig.global_transform.basis.z.x, 0, cam_rig.global_transform.basis.z.z) * -8.0
 	if sea_ambience:
 		sea_ambience.volume_db = -30.0 if in_cave else lerpf(-10.0, -1.0, rain)
 	rainbow_time = maxf(rainbow_time - delta, 0.0)
 	var rb := clampf(rainbow_time / 6.0, 0.0, 1.0) * clampf((40.0 - rainbow_time) / 6.0, 0.0, 1.0)
 	rainbow.visible = rb > 0.0
 	rainbow_mat.set_shader_parameter("strength", rb)
+
+
+func _update_rain() -> void:
+	var wet := smoothstep(0.2, 0.9, rain) if not in_cave else 0.0
+	rain_fx.emitting = wet > 0.05
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	for s in rain_sheets:
+		s.visible = wet > 0.0 and cam != null
+	rain_splash.emitting = wet > 0.05 and state != "title"
+	if wet <= 0.0 or cam == null:
+		return
+	var eye := cam.global_position
+	var ahead := -cam.global_transform.basis.z
+	ahead.y = 0.0
+	rain_fx.direction = Vector3(wind_dir.x * 0.22, -1, wind_dir.z * 0.22)
+	rain_fx.global_position = eye + ahead * 9.0 + Vector3.UP * 8.0 - wind_dir * 2.0
+	for i in rain_sheets.size():
+		rain_sheets[i].global_position = eye + Vector3.UP * 2.0
+		rain_mats[i].set_shader_parameter("strength", wet * [0.42, 0.55][i])
+		rain_mats[i].set_shader_parameter("blown", Vector2(wind_dir.x, wind_dir.z) * [2.6, 5.5][i])
+		rain_mats[i].set_shader_parameter("tint", (pal_now.hor as Color).lerp(Color.WHITE, 0.35))
+	rain_splash.global_position = player.global_position + Vector3(0, 0.05, 0)
 
 
 func _update_squall(delta: float) -> void:
@@ -3532,6 +3821,15 @@ func _update_wind(delta: float) -> void:
 	wind_angle = move_toward(wind_angle, wind_target, 0.03 * delta)
 	wind_dir = Vector3(sin(wind_angle), 0, cos(wind_angle))
 	wind_strength = 0.85 + 0.15 * sin(time * 0.11) * sin(time * 0.037 + 1.3)
+	# Turn the sea's wind pattern about the camera rather than the middle of the map,
+	# so it doesn't sweep sideways underfoot.
+	var w := Vector2(wind_dir.x, wind_dir.z)
+	if w != wind_was:
+		var eye := Vector2(cam_rig.global_position.x, cam_rig.global_position.z)
+		wind_off += Vector2(eye.dot(wind_was) - eye.dot(w), eye.dot(w.orthogonal()) - eye.dot(wind_was.orthogonal()))
+		wind_was = w
+	ocean_mat.set_shader_parameter("wind", Vector4(w.x, w.y, wind_off.x, wind_off.y))
+	sky_drift -= w * delta * 0.0045
 
 
 func _process(delta: float) -> void:
@@ -3564,21 +3862,20 @@ func _process(delta: float) -> void:
 		_update_ram(delta)
 		if boom_fire > 0.0:
 			boom_fire = maxf(boom_fire - delta, 0.0)
-	ocean_mat.set_shader_parameter("t", time)
-	ring_mat.set_shader_parameter("t", time)
+	RenderingServer.global_shader_parameter_set("sea_time", time)
 	if is_instance_valid(squall):
 		squall_vec = Vector4(squall.global_position.x, squall.global_position.z, squall.radius, squall.strength)
 	else:
 		squall_vec.w = 0.0
-	ocean_mat.set_shader_parameter("squall", squall_vec)
-	ring_mat.set_shader_parameter("squall", squall_vec)
-	for rm in island_rings:
-		rm.set_shader_parameter("t", time)
-	for fm in foam_mats:
-		fm.set_shader_parameter("t", time)
-		fm.set_shader_parameter("squall", squall_vec)
+	if squall_vec.w > 0.0 or squall_sent:
+		squall_sent = squall_vec.w > 0.0
+		ocean_mat.set_shader_parameter("squall", squall_vec)
+		for rm in island_rings:
+			rm.set_shader_parameter("squall", squall_vec)
+		for fm in foam_mats:
+			fm.set_shader_parameter("squall", squall_vec)
 	var focus: Vector3 = cam_rig.global_position
-	ocean.global_position = Vector3(snappedf(focus.x, 8.0), 0, snappedf(focus.z, 8.0))
+	ocean.global_position = Vector3(snappedf(focus.x, SEA_SNAP), 0, snappedf(focus.z, SEA_SNAP))
 	wind_fx.global_position = focus - wind_dir * 12.0 + Vector3.UP * 2.0
 	wind_cooldown = maxf(wind_cooldown - delta, 0.0)
 	_update_wind(delta)
@@ -3593,8 +3890,12 @@ func _process(delta: float) -> void:
 	for hub in windmill_blades:
 		hub.rotation.z += delta * (0.6 + 1.6 * absf(wind_dir.dot(Vector3(0, 0, -1))))
 
-	for c in clouds:
+	for i in clouds.size():
+		var c := clouds[i]
 		c.position += wind_dir * 3.0 * delta
+		# Bad weather brings the ceiling down.
+		c.position.y = cloud_heights[i] - 14.0 * overcast
+		c.scale = Vector3.ONE * (1.0 + 0.6 * overcast)
 		var off := c.position - Vector3(focus.x, c.position.y, focus.z)
 		if off.length() > 450.0:
 			c.position -= off * 1.9
@@ -5089,7 +5390,7 @@ func save_game() -> void:
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
-		"salvaged": salvaged, "playtime": playtime, "credits_shown": credits_shown,
+		"salvaged": salvaged, "playtime": playtime, "moon_day": moon_day, "credits_shown": credits_shown,
 		"race_best": race_best, "race_won": race_won,
 		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "has_harpoon": has_harpoon, "game_catch": game_catch, "game_best": game_best, "game_sold": game_sold, "angler_paid": angler_paid, "star_iron": star_iron, "stars_total": stars_total, "figures": figures, "figure": figure, "shipback_beaten": shipback_beaten, "has_broadside": has_broadside, "dice_wins": dice_wins, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
 		"boss_defeated": boss_defeated, "settings": settings,
@@ -5120,6 +5421,7 @@ func _load_game() -> void:
 	letters_known = bool(data.get("letters_known", false))
 	salvaged = data.get("salvaged", [])
 	playtime = float(data.get("playtime", 0.0))
+	moon_day = int(data.get("moon_day", 2))
 	credits_shown = bool(data.get("credits_shown", false))
 	race_best = float(data.get("race_best", 0.0))
 	race_won = bool(data.get("race_won", false))
