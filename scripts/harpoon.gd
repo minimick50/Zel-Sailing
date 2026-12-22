@@ -113,6 +113,15 @@ func let_go() -> void:
 	strain = 0.0
 
 
+func stow() -> void:
+	## Lets go and puts the spear straight back on the gun, for when the boat is about to be somewhere else.
+	if mode == "ready":
+		return
+	let_go()
+	mode = "ready"
+	spear.visible = false
+
+
 func _process(delta: float) -> void:
 	cool = maxf(cool - delta, 0.0)
 	if mode == "ready":
@@ -124,17 +133,20 @@ func _process(delta: float) -> void:
 		if mode == "hooked":
 			let_go()
 	var tip := gun_tip()
-	held = hold_test or (main.state == "play" and Input.is_action_pressed("grapple"))
+	held = hold_test or (main.state == "play" and Input.is_action_pressed("harpoon"))
 	match mode:
 		"out":
 			_fly(delta)
 		"hooked":
-			if not can_hook(target):
+			if not is_instance_valid(target) or not can_hook(target):
 				let_go()
 			else:
 				spear.global_position = point_of(target)
 				_face(spear.global_position - tip)
-				_pull(delta, tip)
+				if main.state == "play":
+					_pull(delta, tip)
+				else:
+					main.boat.tow = Vector3.ZERO
 		"back":
 			var d := tip - spear.global_position
 			var step := 75.0 * delta
@@ -151,7 +163,7 @@ func _process(delta: float) -> void:
 func _fly(delta: float) -> void:
 	fly += delta
 	var from := spear.global_position
-	if target != null and can_hook(target):
+	if is_instance_valid(target) and can_hook(target):
 		var want := (point_of(target) - from).normalized() * SPEED
 		vel = vel.lerp(want, clampf(delta * 9.0, 0.0, 1.0)).normalized() * SPEED
 	else:

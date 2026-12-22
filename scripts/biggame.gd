@@ -80,6 +80,10 @@ func _process(delta: float) -> void:
 		bear_v = move_toward(bear_v, turn * (1.6 if hook.running else 0.5), delta * 1.5)
 		bear += bear_v * delta
 		var at := tip + Vector3(cos(bear), 0, sin(bear)) * float(hook.dist)
+		for isl in main.islands:
+			var o := Vector3(at.x - isl.pos.x, 0, at.z - isl.pos.z)
+			if o.length() < isl.r + 6.0:
+				at = Vector3(isl.pos.x, at.y, isl.pos.z) + (o.normalized() if o.length() > 0.1 else Vector3.RIGHT) * (isl.r + 6.0)
 		var step := at - global_position
 		step.y = 0.0
 		if step.length() > 0.02:

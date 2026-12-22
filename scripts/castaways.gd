@@ -54,12 +54,11 @@ func _process(delta: float) -> void:
 	if d.length() > 170.0:
 		_clear_raft()
 		timer = 60.0
-	elif main.player.in_boat and d.length() < 6.5:
-		if absf(main.boat.speed) < 5.0:
-			pick_up()
-		elif slow_hint <= 0.0:
-			slow_hint = 3.0
-			main.hud.show_message("Slow down! (S lowers the sail)", 1.8)
+	elif main.player.in_boat and d.length() < 6.5 and absf(main.boat.speed) < 5.0:
+		pick_up()
+	elif main.player.in_boat and slow_hint <= 0.0 and d.length() < 28.0 and main.boat.speed > (7.0 if d.length() > 8.0 else 5.0) and d.dot(main.boat.forward()) < 0.0:
+		slow_hint = 5.0
+		main.hud.show_message("Slow down! Lower the sail and hold S.", 1.8)
 
 
 func spawn(p: Vector3) -> void:
@@ -136,6 +135,16 @@ func put_ashore() -> void:
 	timer = randf_range(110.0, 170.0)
 	port = ""
 	main.save_game()
+
+
+func lose() -> void:
+	## The boat went home without its passenger.
+	if aboard == null:
+		return
+	aboard.queue_free()
+	aboard = null
+	port = ""
+	timer = 90.0
 
 
 func _clear_raft() -> void:

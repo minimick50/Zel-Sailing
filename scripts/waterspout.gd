@@ -74,9 +74,10 @@ func _process(delta: float) -> void:
 	to_b.y = 0.0
 	var dist := to_b.length()
 	drift = drift.lerp(to_b.normalized() * 3.2 if dist > 0.1 else drift, clampf(delta * 0.3, 0.0, 1.0))
-	global_position += drift * delta
+	if main.state != "dialog":
+		global_position += drift * delta
 	global_position.y = main.wave_height(global_position.x, global_position.z)
-	if grow < 0.6 or not main.player.in_boat:
+	if dying or grow < 0.6 or not main.player.in_boat or main.state != "play":
 		return
 	# Pull the boat in and spin it once it's close.
 	if dist < 14.0:

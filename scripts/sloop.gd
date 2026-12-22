@@ -99,13 +99,17 @@ func _physics_process(delta: float) -> void:
 	var to_b: Vector3 = boat.global_position - global_position
 	to_b.y = 0.0
 	var dist := to_b.length()
-	if not leaving and (not main.player.in_boat or main.night > 0.5 or main.state != "play" or main.player.health <= 0 or dist > 120.0):
+	if not leaving and (not main.player.in_boat or main.night > 0.5 or main.player.health <= 0 or dist > 120.0):
 		leaving = true
+	elif leaving and main.player.in_boat and main.night <= 0.5 and main.player.health > 0 and dist < 60.0:
+		# Run down before it got clear: it turns and fights.
+		leaving = false
 	var guarding := not leaving and not announced and guard != null and is_instance_valid(guard) and dist > 42.0
 	engaged = not leaving and not guarding and dist < 55.0
 	if engaged and not announced:
 		announced = true
 		main.hud.show_message("A Redsail sloop! Its cannons are aimed your way.\nSink it with your cannon (click)!", 3.5)
+	var holding: bool = main.state != "play"
 	var dir: Vector3
 	if leaving:
 		dir = -to_b.normalized() if dist > 0.1 else Vector3.FORWARD
@@ -119,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		var gr := to_g / maxf(gd, 0.01)
 		dir = (Vector3(-gr.z, 0, gr.x) + gr * clampf((gd - 15.0) / 6.0, -1.0, 1.0)).normalized()
 		fire_timer -= delta
-		if fire_timer <= 0.0 and gd < 30.0:
+		if fire_timer <= 0.0 and gd < 30.0 and not holding:
 			fire_timer = randf_range(3.0, 4.5)
 			_fire(guard)
 	elif engaged:
@@ -127,7 +131,7 @@ func _physics_process(delta: float) -> void:
 		var tangent := Vector3(-radial.z, 0, radial.x)
 		dir = (tangent + radial * clampf((dist - 20.0) / 8.0, -1.0, 1.0)).normalized()
 		fire_timer -= delta
-		if fire_timer <= 0.0 and dist < 40.0:
+		if fire_timer <= 0.0 and dist < 40.0 and not holding:
 			fire_timer = randf_range(2.4, 3.4)
 			_fire(boat)
 	else:
@@ -197,6 +201,8 @@ func _sink() -> void:
 	dead = true
 	remove_from_group("hittable")
 	remove_from_group("sloops")
+	if guard != null and is_instance_valid(guard):
+		guard.sunk += 1
 	main.on_sloop_sunk(global_position)
 	var tw := create_tween()
 	tw.tween_property(visual, "rotation:z", 0.9, 2.0)
