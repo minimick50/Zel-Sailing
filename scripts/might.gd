@@ -5,10 +5,12 @@ extends Node
 ## for danger 2, and so on. A blade two grades short takes twice the swings, and the
 ## thing you're swinging at hits you harder too.
 
+const Arms = preload("res://scripts/arms.gd")
 const MAX_GRADE := 6
 const EDGE := [1.0, 1.45, 2.1, 3.0, 4.3, 6.2, 9.0]           # what a grade adds, and what a danger takes away
 const HURT := [1.0, 1.25, 1.6, 2.1, 2.8, 3.7, 5.0]           # how hard each danger hits
 const SOAK := [1.0, 0.85, 0.70, 0.56, 0.44, 0.34, 0.27]      # how much of it each coat lets through
+const MERCY := [0.6, 1.0, 1.5]                              # the "Blows you take" setting: gentle, fair, cruel
 const TRACKS := ["blade", "coat", "powder", "cannon"]
 const NAMES := {
 	"blade": ["Ship's Cutlass", "Honed Cutlass", "Boarding Cutlass", "Storm-iron Cutlass", "Riptide", "Kingbreaker", "The Last Word"],
@@ -52,6 +54,8 @@ const GREAT := {
 	"crake": ["tide_beaten", "Admiral Crake", 7, Vector3(236, 0, 206), "the Red Meridian", false],
 }
 const STORM_NEEDS := 5
+# Even in matching gear, the common run of foes takes a bit more putting down further out.
+const HARDY := ["enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf", "apprentice"]
 
 var main: Node
 var grades := {"blade": 0, "coat": 0, "powder": 0, "cannon": 0}
@@ -60,12 +64,16 @@ var paid: Array = []           # great foes whose iron you've had
 var highest := 0               # the most signals ever flown
 var raised := 0                # storm signals flying: each puts the danger up by one everywhere
 var lessons: Array = []        # things only worth saying once
+var arms: Array = ["Cutlass"]  # what you can swing
+var arm := "Cutlass"
+var weight := 1.0              # how heavy the thing landing a blow is; an axe sets this
 var carry := 0.0
 var tick := 0.0
 var warn := 0.0
 var here := 1                  # the danger where you are standing, for the corner of the screen
 var warned := []
 var clink_t := 0.0
+var met := 1                   # the danger of whatever last hit you
 
 
 func told(what: String) -> bool:
@@ -111,8 +119,34 @@ func forge(track: String) -> bool:
 	return true
 
 
+func give_arm(id: String) -> void:
+	if arms.has(id):
+		return
+	arms.append(id)
+	take_up(id)
+	main.play_sfx("pearl")
+	main.hud.show_card(id, Arms.of(id).what)
+	main.hud.toast("Press R on foot to change what you're swinging. Ma Clinker's work counts for all of them.", "g_blade", 9.0)
+	main.save_game()
+
+
+func take_up(id: String) -> void:
+	arm = id
+	main.player.set_arm(id)
+
+
+func next_arm() -> void:
+	if arms.size() < 2:
+		return
+	var i := arms.find(arm)
+	take_up(arms[(i + 1) % arms.size()])
+	main.play_sfx("tick")
+	main.hud.show_message("%s.  %s" % [arm, Arms.of(arm).what], 2.4)
+
+
 func dress() -> void:
 	if main.player:
+		main.player.set_arm(arm)
 		main.player.set_blade(grade("blade"))
 		main.player.set_coat(grade("coat"))
 
@@ -201,8 +235,12 @@ func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:
 		foe.hit(dir, maxi(int(round(base)), 1))
 		return
 	var danger := danger_of(foe)
+	if not foe.has_meta("hale"):
+		foe.set_meta("hale", true)
+		if danger > 1 and _kind(foe) in HARDY and not foe.has_meta("hunt") and not foe.has_node("Guard"):
+			foe.health = int(round(foe.health * (1.0 + 0.15 * (danger - 1))))
 	var ratio := bite(how, danger)
-	var total := base * ratio
+	var total: float = base * ratio * main.galley.gives("edge" if how in ["cut", "spin", "charged", "counter", "boom"] else "powder" if how in ["gun", "bomb"] else "")
 	var guard := foe.get_node_or_null("Guard")
 	if guard != null:
 		total *= guard.take(how, ratio)
@@ -212,7 +250,7 @@ func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:
 	total += float(foe.get_meta("chip", 0.0))
 	# Shot only counts against a hull in whole balls.
 	var unit := 3 if how == "cannon" else 1
-	var whole := int(floor(total / unit + 0.001)) * unit
+	var whole := maxi(int(floor(total / unit + 0.501)), 0) * unit     # to the nearest; what's over or under goes on the next blow
 	foe.set_meta("chip", total - whole)
 	if whole <= 0:
 		_clink(foe, danger, how)
@@ -224,6 +262,8 @@ func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:
 		foe.hit(dir, whole)
 	if had != null and is_instance_valid(foe) and int(foe.health) < int(had):
 		main.hitmarks.number(int(had) - int(foe.health), _head(foe), ratio, guard != null and guard.open > 0.0)
+	if is_instance_valid(foe) and foe.get("dead") == true:
+		main.galley.butcher(foe)
 	if ratio < 0.55:
 		_warn(danger, how)
 
@@ -252,13 +292,16 @@ func _warn(danger: int, how: String) -> void:
 	main.hud.toast("That barely marked it. It's danger %d, and your %s is good for %d." % [danger, title(track), grade(track) + 1], "flag", 6.0)
 
 
-func soak(amount: int) -> int:
+func soak(amount: int, from_dir := Vector3.FORWARD) -> int:
 	## What a blow costs you, once your coat has had its say. Never your last from full health.
+	if from_dir == Vector3.ZERO:
+		return amount     # falling, drowning: no coat helps with that
 	var danger := danger_here()
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if is_instance_valid(e) and e.global_position.distance_to(main.player.global_position) < (24.0 if e.has_node("Guard") else 6.0):
 			danger = maxi(danger, danger_of(e))
-	var total: float = amount * _step(HURT, danger - 1) * SOAK[grade("coat")] + carry
+	met = danger
+	var total: float = amount * _step(HURT, danger - 1) * SOAK[grade("coat")] * MERCY[clampi(int(main.settings.get("toughness", 1.0)), 0, 2)] * main.galley.gives("soak") + carry
 	var whole := maxi(int(floor(total + 0.001)), 1)
 	carry = clampf(total - whole, 0.0, 0.99)
 	return mini(whole, maxi(int(ceil(main.player.max_health * 0.6)), 2))
@@ -347,7 +390,7 @@ func signal_down() -> void:
 
 
 func pack() -> Dictionary:
-	return {"grades": grades, "iron": iron, "paid": paid, "raised": raised, "highest": highest, "lessons": lessons}
+	return {"grades": grades, "iron": iron, "paid": paid, "raised": raised, "highest": highest, "lessons": lessons, "arms": arms, "arm": arm}
 
 
 func unpack(d: Dictionary) -> void:
@@ -359,3 +402,9 @@ func unpack(d: Dictionary) -> void:
 	raised = clampi(int(d.get("raised", 0)), 0, 3)
 	highest = clampi(int(d.get("highest", raised)), raised, 3)
 	lessons = d.get("lessons", [])
+	arms = Array(d.get("arms", ["Cutlass"])).filter(func(id): return Arms.ARMS.has(id))
+	if not arms.has("Cutlass"):
+		arms.push_front("Cutlass")
+	arm = str(d.get("arm", "Cutlass"))
+	if not arms.has(arm):
+		arm = "Cutlass"

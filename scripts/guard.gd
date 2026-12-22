@@ -37,7 +37,7 @@ func take(how: String, ratio: float) -> float:
 	idle = 0.0
 	if open > 0.0:
 		return 1.5
-	left -= float(WEAR.get(how, 1.0)) * clampf(ratio, 0.35, 1.6)
+	left -= float(WEAR.get(how, 1.0)) * clampf(ratio, 0.35, 1.6) * main.might.weight
 	if left <= 0.0:
 		_break()
 		return 1.5

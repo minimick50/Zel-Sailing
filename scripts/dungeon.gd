@@ -294,7 +294,7 @@ func _start_fight() -> void:
 	q.position = centre + Vector3(0, 6, 0)
 	main.add_child(q)
 	queen = q
-	main.hud.show_message("The Bogtoad Mother!", 2.5)
+	main.hud.show_boss_card("The Bogtoad Mother", "She was here first.", "Danger 2")
 
 
 func _win() -> void:

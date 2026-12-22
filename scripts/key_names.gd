@@ -43,6 +43,8 @@ static func one(key: String, aboard := false) -> String:
 	var action: String = ACTION.get(key, "")
 	if key == "X":
 		action = "harpoon" if aboard and InputMap.has_action("harpoon") else "grapple"
+	elif key == "R" and not aboard and InputMap.has_action("swap_arm"):
+		action = "swap_arm"
 	elif key == "Q" and aboard and InputMap.has_action("broadside"):
 		action = "broadside"
 	elif key.length() == 1 and key.is_valid_int():

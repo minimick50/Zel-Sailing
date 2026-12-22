@@ -65,6 +65,7 @@ func spec(weapon: String) -> Dictionary:
 		sp.merge(UPGRADES[weapon].mods, true)
 	if main.renown and main.renown.has("hands"):
 		sp.reload = float(sp.reload) * 0.8
+	sp.reload = float(sp.reload) * main.galley.gives("reload")
 	return sp
 
 

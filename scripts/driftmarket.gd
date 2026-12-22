@@ -13,6 +13,7 @@ const BigGame = preload("res://scripts/biggame.gd")
 const POS := Vector3(-226, 0, 158)
 const DECK := 1.35
 const HARPOON_PRICE := 120
+const LANCE_PRICE := 220
 const STARBURST_PRICE := 240
 const STARS_EACH := 3
 const CARVE_PRICE := 40
@@ -430,6 +431,12 @@ func talk_grett() -> void:
 			pages.append("Gildfin, moonfish AND a sabre marlin? Nobody's landed all three since my mother. Here, this was hers.\n(You got a Vigor Charm! Your health grows.)")
 		main.save_game()
 		main.open_dialog(who, pages)
+		return
+	if not main.game_best.is_empty() and not main.might.arms.has("Whale Lance"):
+		main.open_dialog(who, ["You've landed one, so you know which end is sharp. This was my mother's LANCE. Reaches twice as far as that sword of yours, and nothing gets a tooth in while you're behind it.",
+			"It's no use on the wall. %d doubloons and it's yours." % LANCE_PRICE], ["Buy the Whale Lance  (%d doubloons)" % LANCE_PRICE, "Not now"], func(c):
+				if c == 0:
+					main._buy(LANCE_PRICE, func(): main.might.give_arm("Whale Lance"), who))
 		return
 	var talk: Array = ["Gildfin are common enough. Moonfish are heavy but lazy. A sabre marlin will fight you all afternoon, and pays best. Bring me whatever you hook, I buy it all. Three to a deck, mind."]
 	if not main.shipback_beaten:

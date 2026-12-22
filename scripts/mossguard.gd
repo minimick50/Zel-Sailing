@@ -243,10 +243,11 @@ func hit(dir: Vector3, dmg: int) -> void:
 	if dead or hurt > 0.2:
 		return
 	if has_shield and _from_front(dir) and mode != "staggered":
-		if dmg >= 3:
+		var axed: bool = main.might.weight > 2.0
+		if dmg >= 3 or axed:
 			_lose_shield(-dir)
 			main.spawn_burst(shield.global_position if is_instance_valid(shield) else global_position + Vector3.UP, PLANK, 20, 0.2)
-			main.hud.show_message("The blast splintered its shield!", 2.0)
+			main.hud.show_message("Your axe goes straight through its shield!" if axed else "The blast splintered its shield!", 2.0)
 			mode = "staggered"
 			timer = 1.4
 			stars.visible = true

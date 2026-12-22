@@ -3,7 +3,7 @@ extends RefCounted
 
 const FOR := {
 	"enemy": "Bogtoads pause before they hop. Hit them then.",
-	"queen": "The Bogtoad Mother hops like any toad, only wider. Strike while she rests, then roll clear.",
+	"queen": "Put a shield in the way of that tongue and she's stuck to it. When she leaps, get out from under the shadow, then hit her while she's winded.",
 	"crab": "Crabs spit from a distance. Swing at the foam to bat it back, or raise your shield.",
 	"divebird": "Divebirds swoop in a straight line. Step aside, or swing just as they arrive.",
 	"shellback": "Block a Shellback's charge with your shield (hold F), then strike while it's dizzy.",
@@ -18,6 +18,11 @@ const FOR := {
 	"gulper": "Keep back when Old Gulper breathes in. Strike while he's flat on his belly.",
 	"thunderhawk": "Block the Thunderhawk's dive with your shield. It'll crash, and then it's your turn.",
 	"boss": "When the Squall King leaps, jump over his shockwave. Strike where he lands.",
+	"ironshell": "When the Ironshell spins, stand your ground with your shield up. It'll be giddy after.",
+	"crake": "Don't swing at the Admiral's guard. Wait for her thrust, turn it aside, then strike.",
+	"foreman": "Get the Foreman under a quench tank and turn the wheel. Cold water stops him dead.",
+	"apprentice": "An Apprentice's hammer sticks where it lands. That's your moment.",
+	"sexton": "Nothing gets through the Sexton's shell until you ring a bell right beside it.",
 	"sea": "Snapfins love a swimmer. Stay in the boat where the water's deep.",
 }
 const PLAIN := "Hold F to raise your shield, and roll with Shift when it won't do."

@@ -19,7 +19,7 @@ const LIST := [
 		"paper": "BIRD. Shouts at boats, then at the people in them, then at the bits.", "cry": "The Scold has seen you, and has opinions."},
 	{"id": "headstone", "name": "The Headstone", "what": "moss", "isle": "Ruin Isle", "at": Vector3(-7, 3, 6), "danger": 3, "traits": ["warded"], "size": 1.4, "color": Color.WHITE, "iron": 4, "pay": 110,
 		"paper": "WALKING STATUE. Something keeps the first few blows off it. Keep hitting.", "cry": "A piece of the ruin stands up."},
-	{"id": "blunt", "name": "Bosun Blunt", "what": "pirate", "isle": "Hookspire", "at": Vector3(-6, 3, 5), "danger": 3, "traits": ["swift"], "size": 1.0, "color": Color.WHITE, "iron": 4, "pay": 120,
+	{"id": "blunt", "name": "Bosun Blunt", "what": "pirate", "isle": "Hookspire", "at": Vector3(-6, 3, 5), "danger": 3, "traits": ["swift"], "size": 1.0, "color": Color.WHITE, "iron": 4, "pay": 120, "gift": "Boarding Axe",
 		"paper": "PIRATE. Quicker than he looks, and he looks quick.", "cry": "\"Right,\" says Bosun Blunt, rolling up his other sleeve."},
 	{"id": "cinderbelly", "name": "Cinderbelly", "what": "toad", "isle": "Emberwick Isle", "at": Vector3(-7, 3, 7), "danger": 3, "traits": ["burning", "volatile"], "size": 1.9, "color": Color(0.42, 0.20, 0.16), "iron": 4, "pay": 120,
 		"paper": "TOAD, ON FIRE. Leaves it about the place. Do NOT stand near it at the end.", "cry": "Cinderbelly hiccups, and a bush goes up."},
@@ -119,7 +119,7 @@ func take(id: String) -> void:
 	active = id
 	var h := info(id)
 	main.play_sfx("tick")
-	main.hud.show_message("You take the paper down.\n%s, on %s. %d storm iron and %d doubloons." % [h.name, h.isle, pay_iron(h), h.pay], 4.5)
+	main.hud.show_message("You take the paper down.\n%s, on %s. %d storm iron and %d doubloons%s." % [h.name, h.isle, pay_iron(h), h.pay, "" if not h.has("gift") or main.might.arms.has(h.gift) else ", and he won't be needing that axe"], 4.5)
 	if h.isle in main.CHART_ISLES and not main.visited.has(h.isle) and not main.rumours.has(h.isle):
 		main.rumours.append(h.isle)
 	main.save_game()
@@ -231,6 +231,8 @@ func _won(h: Dictionary) -> void:
 	main.shake_camera(0.4)
 	main.hud.show_card(h.name, "One less paper on the board.", "+%d doubloons" % h.pay)
 	main.might.earn(pay_iron(h), h.name)
+	if h.has("gift"):
+		main.might.give_arm(h.gift)
 	main.renown.count("hunts")
 	main.save_game()
 

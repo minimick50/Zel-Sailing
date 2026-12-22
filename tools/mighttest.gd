@@ -68,7 +68,7 @@ func _ready():
 	var t5b: int = swings(await toad(5))
 	var t1b: int = swings(await toad(1))
 	print("      swings for a toad: danger 1 with starter gear %d, danger 5 with starter gear %d, danger 5 with matching gear %d, danger 1 with that gear %d" % [t1, t5, t5b, t1b])
-	ok("a matched toad takes the same as it always did", t1 <= 3 and t5b <= 3)
+	ok("a matched toad is quick work, early or late", t1 <= 3 and t5b <= 5)
 	ok("the same toad is hard work four grades up", t5 >= t1 * 3)
 	ok("and a pushover once you've outgrown it", t1b == 1)
 	# The first boss and the last.

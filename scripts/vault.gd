@@ -10,10 +10,9 @@ extends "res://scripts/dungeon.gd"
 ##   E  Ironshell's den (0, -74) 24 x 24   behind the locked door
 
 const CrackRockScript = preload("res://scripts/crackrock.gd")
-const ShellbackScript = preload("res://scripts/shellback.gd")
+const IronshellScript = preload("res://scripts/ironshell.gd")
 
 const V_ORIGIN := Vector3(700, 300, 1000)
-const BOSS_HP := 20
 
 var bridge: Node3D
 var boss: Node3D
@@ -184,8 +183,7 @@ func _process(delta: float) -> void:
 		_start_boss()
 	elif fight == "on":
 		if is_instance_valid(boss) and not boss.dead:
-			main.hud.set_boss("The Ironshell", float(boss.health) / BOSS_HP)
-			if boss.health <= BOSS_HP / 2 and not adds_spawned:
+			if boss.health <= IronshellScript.MAX_HP / 2 and not adds_spawned:
 				adds_spawned = true
 				var c := to_global(Vector3(0, 0, -74))
 				for k in 2:
@@ -236,16 +234,14 @@ func _start_boss() -> void:
 	main.play_sfx("boom")
 	main.shake_camera(0.4)
 	var centre := to_global(Vector3(0, 0, -76))
-	var b := ShellbackScript.new()
+	var b := IronshellScript.new()
 	b.main = main
 	b.home = centre
 	b.home_radius = 10.0
-	b.size = 2.6
-	b.health = BOSS_HP
 	b.position = centre + Vector3(0, 1, 0)
 	main.add_child(b)
 	boss = b
-	main.hud.show_message("The Ironshell!\nShield its charge, or let it ram a pillar, then strike!", 3.5)
+	main.hud.show_boss_card("The Ironshell", "Shield its charge, or let it ram a pillar. Then strike.", "Danger 3")
 
 
 func _vault_win() -> void:

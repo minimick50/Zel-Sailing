@@ -31,6 +31,10 @@ static func rows(main: Node, aboard: bool, everything := false) -> Array:
 			out.append([["G"], "Bomb"])
 		if everything or main.has_grapple:
 			out.append([["X"], "Grapple Hook"])
+	if not aboard and (everything or main.might.arms.size() > 1):
+		out.append([["R"], "Change blade"])
+	if not aboard and (everything or not main.galley.bag.is_empty()):
+		out.append([["T"], "Eat a packed meal"])
 	if everything or main.fort_freed:
 		out.append([["Z"], "Spyglass"])
 	if not everything:

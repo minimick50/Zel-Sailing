@@ -449,6 +449,8 @@ func hands_mult() -> float:
 		k += main.shanty.lift
 	if main.renown and main.renown.has("salt"):
 		k += 0.06
+	if main.galley:
+		k *= main.galley.gives("sail")
 	return k
 
 
@@ -622,7 +624,7 @@ func patch_hole() -> bool:
 
 
 func leak_rate() -> float:
-	return holes.size() * (0.0045 if ironbound else 0.009) * (0.75 if pump else 1.0) * (0.66 if main.renown and main.renown.has("timbers") else 1.0)
+	return holes.size() * (0.0045 if ironbound else 0.009) * (0.75 if pump else 1.0) * (0.66 if main.renown and main.renown.has("timbers") else 1.0) * (main.galley.gives("leak") if main.galley else 1.0)
 
 
 func clear_damage() -> void:

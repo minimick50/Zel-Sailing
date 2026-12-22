@@ -112,6 +112,79 @@ func _ready():
 			if is_instance_valid(main.stair.keeper): look(main.stair.keeper.global_position, Vector3(1.0, 0.2, 5.0))
 			await hold(0.4)
 			await pic("stair%d" % n)
+	if "mother" in which:
+		var d = main.dungeon
+		main.in_cave = true
+		main.player.invuln = 90.0
+		main.player.global_position = d.to_global(Vector3(0, 0.3, -36.5))
+		await hold(3.2)
+		var q = d.queen
+		var from: Vector3 = d.to_global(Vector3(2.0, 0.3, -40.5))
+		var set_up := func():
+			q.global_position = d.to_global(Vector3(0, 0.1, -46.5))
+			q.velocity = Vector3.ZERO
+			look(q.global_position, from - q.global_position)
+			main.cam_rig.yaw = 0.9
+			main.cam_rig.snap()
+		set_up.call()
+		q.last = "leap"
+		q._begin("lash")
+		q.mt = 0.7
+		while q.mt < 1.0: await get_tree().process_frame
+		q.set_physics_process(false)
+		q.tongue.scale.z = 2.6
+		q.tongue.get_node("tip").scale.z = 1.0 / 2.6
+		q.tongue.visible = true
+		await pic("mother_lash")
+		q.set_physics_process(true)
+		q._begin("hop")
+		set_up.call()
+		q._lay()
+		await hold(2.4)
+		await pic("mother_eggs")
+	if "iron" in which:
+		var v = main.vault
+		main.in_cave = true
+		main.player.invuln = 90.0
+		main.player.global_position = v.to_global(Vector3(0, 0.3, -66))
+		await hold(3.0)
+		var b = v.boss
+		b.mode = "spin"
+		b.timer = 9.0
+		b.spin = 20.0
+		b.half = true
+		b.global_position = v.to_global(Vector3(-1, 0.2, -74))
+		look(v.to_global(Vector3(0, 0.3, -73)), Vector3(1.5, 0, 6.5))
+		b._bring_down()
+		await hold(0.7)
+		await pic("iron_spin")
+	if "cook" in which:
+		main.galley.larder = {"claw": 2, "sardine": 3, "egg": 2, "toadleg": 1}
+		main.galley.bag = ["bun", "pie"]
+		main.galley.eaten = "chowder"
+		main.galley.left = 240.0
+		main.has_boomerang = true
+		main.tonics = 1
+		main.crew.refresh()
+		look(Vector3(1.4, 2.0, 9.4), Vector3(1.6, 0, 2.6))
+		await hold(0.8)
+		await pic("pot_home")
+		main.galley.look()
+		await to_options()
+		main.hud.dialog_choice = 2
+		await pic("pot_menu")
+		await shut()
+		look(main.smithy.POS + Vector3(-3.4, 2.0, 7.4), Vector3(4.6, 0, 3.6))
+		await hold(0.6)
+		await pic("pot_clinker")
+		main.set_paused(true)
+		main.hud.menu.show_page("settings")
+		await hold(0.4)
+		await pic("settings")
+		main.renown.medals = ["toe", "counter", "stones", "shift", "papers", "smith"]
+		main.hud.menu.show_page("medals")
+		await pic("medals")
+		main.set_paused(false)
 	if "chart" in which:
 		main.visited = ["Home Isle", "Clinker's Rock", "Stone Isle", "Breezy Isle"]
 		main.hunts.active = "pinch"

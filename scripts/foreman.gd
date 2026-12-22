@@ -298,7 +298,7 @@ func _fire_lines() -> void:
 func _mark(p: Vector3, r: float, wait: float, kind: String) -> void:
 	if Vector2(p.x - home.x, p.z - home.z).length() > home_radius + 2.4:
 		return
-	var m := Bolt.mark(main, Vector3(p.x, home.y + 0.07, p.z), r)
+	var m := Bolt.mark(main, Vector3(p.x, home.y + 0.07, p.z), r, "fire")
 	marks.append({"pos": Vector3(p.x, home.y, p.z), "r": r, "t": wait, "full": wait, "node": m, "kind": kind, "done": false})
 
 

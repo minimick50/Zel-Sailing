@@ -197,7 +197,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 		return
 	# The armoured front deflects anything weaker than a cannonball unless it's dizzy.
 	var from_front: bool = face.dot(-dir) > 0.25
-	if mode != "stunned" and from_front and dmg < 3:
+	if mode != "stunned" and from_front and dmg < 3 and main.might.weight < 2.0:
 		main.play_sfx("clang")
 		main.spawn_burst(global_position + Vector3.UP * 0.8 + face * 0.9, Color(1.0, 0.95, 0.6), 8, 0.1)
 		hurt = 0.25

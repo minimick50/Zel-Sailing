@@ -141,6 +141,7 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 	fire.position = camp + Vector3(0, 0.25, 0)
 	isl.add_child(fire)
 	fire_at = POS + camp + Vector3(0, 0.7, 0)
+	main.galley.pot(POS + camp)
 	var fl := OmniLight3D.new()
 	fl.light_color = Color(1.0, 0.7, 0.36)
 	fl.omni_range = 8.0

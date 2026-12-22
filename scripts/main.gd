@@ -94,6 +94,8 @@ const MightScript = preload("res://scripts/might.gd")
 const SmithyScript = preload("res://scripts/smithy.gd")
 const HuntsScript = preload("res://scripts/hunts.gd")
 const UnderforgeScript = preload("res://scripts/underforge.gd")
+const GalleyScript = preload("res://scripts/galley.gd")
+const KeyNames = preload("res://scripts/key_names.gd")
 const WarmupScript = preload("res://scripts/warmup.gd")
 const DEEP_DYE := [Color(0.13, 0.20, 0.30), Color(0.52, 0.86, 1.0)]
 const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
@@ -170,6 +172,7 @@ var stair: Node3D
 var might: Node
 var smithy: Node3D
 var hunts: Node
+var galley: Node
 var underforge: Node3D
 var forge_beaten := false
 var forge_bridge := false
@@ -405,7 +408,7 @@ var swift_sail := false
 var boss_defeated := false
 var storm_spawned := false
 var has_save := false
-var settings := {"sens": 1.0, "Music": 0.8, "SFX": 0.8, "invert_y": 0.0, "gfx": 1.0, "numbers": 1.0}
+var settings := {"sens": 1.0, "Music": 0.8, "SFX": 0.8, "invert_y": 0.0, "gfx": 1.0, "numbers": 1.0, "toughness": 1.0}
 var storm_clouds: Array[Node3D] = []
 var lightning_timer := 4.0
 var autosave_timer := 30.0
@@ -510,6 +513,9 @@ func _ready() -> void:
 	might = MightScript.new()
 	might.main = self
 	add_child(might)
+	galley = GalleyScript.new()
+	galley.main = self
+	add_child(galley)
 	hunts = HuntsScript.new()
 	hunts.main = self
 	add_child(hunts)
@@ -816,7 +822,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "attack": [KEY_J], "roll": [KEY_SHIFT],
-		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X], "harpoon": [KEY_X], "pause": [KEY_ESCAPE], "papers": [KEY_K],
+		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X], "harpoon": [KEY_X], "pause": [KEY_ESCAPE], "papers": [KEY_K], "swap_arm": [KEY_R],
 		"repair": [KEY_H], "ammo": [KEY_B], "aim": [KEY_V], "weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_5], "weapon_6": [KEY_6], "weapon_next": [],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
@@ -841,7 +847,7 @@ func _setup_input() -> void:
 	InputMap.action_add_event("aim", mbr)
 	var buttons := {"jump": JOY_BUTTON_A, "attack": JOY_BUTTON_X, "roll": JOY_BUTTON_B,
 		"interact": JOY_BUTTON_Y, "anchor": JOY_BUTTON_RIGHT_SHOULDER, "map": JOY_BUTTON_BACK,
-		"boomerang": JOY_BUTTON_LEFT_SHOULDER, "warp": JOY_BUTTON_DPAD_UP, "spyglass": JOY_BUTTON_DPAD_DOWN, "grapple": JOY_BUTTON_DPAD_LEFT, "weapon_next": JOY_BUTTON_DPAD_RIGHT, "shield": JOY_BUTTON_RIGHT_SHOULDER, "repair": JOY_BUTTON_LEFT_STICK, "harpoon": JOY_BUTTON_DPAD_LEFT, "pause": JOY_BUTTON_START}
+		"boomerang": JOY_BUTTON_LEFT_SHOULDER, "warp": JOY_BUTTON_DPAD_UP, "spyglass": JOY_BUTTON_DPAD_DOWN, "grapple": JOY_BUTTON_DPAD_LEFT, "weapon_next": JOY_BUTTON_DPAD_RIGHT, "shield": JOY_BUTTON_RIGHT_SHOULDER, "repair": JOY_BUTTON_LEFT_STICK, "swap_arm": JOY_BUTTON_LEFT_STICK, "harpoon": JOY_BUTTON_DPAD_LEFT, "pause": JOY_BUTTON_START}
 	for action in buttons:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = buttons[action]
@@ -4086,7 +4092,7 @@ func on_player_hurt(from_dir := Vector3.ZERO) -> void:
 func player_died() -> void:
 	if died_timer >= 0.0:
 		return
-	if stair.revive() or crew.revive():
+	if galley.revive() or stair.revive() or crew.revive():
 		return
 	if tonics > 0 and player.global_position.y > -20.0:
 		tonics -= 1
@@ -4133,7 +4139,7 @@ func _wake_ashore(shore: Dictionary) -> void:
 	cam_rig.pitch = -0.35
 	cam_rig.snap()
 	hud.flash(Color(0, 0, 0, 1), 0.9)
-	hud.show_message("You %s by your boat on %s, %s.\n%s" % ["come round" if shore.dry else "wash up", shore.name, "sore but whole" if shore.dry else "soggy but whole", Advice.about(hurt_by)], 5.5)
+	hud.show_message("You %s by your boat on %s, %s.\n%s" % ["come round" if shore.dry else "wash up", shore.name, "sore but whole" if shore.dry else "soggy but whole", Advice.about(hurt_by) if might.met <= might.ready_for() else "That was danger %d, and you're fitted out for %d. Ma Clinker could do something about that." % [might.met, might.ready_for()]], 6.5)
 
 
 func _remember_shore(landing: Vector3) -> void:
@@ -4462,6 +4468,11 @@ func _update_interaction() -> void:
 				hud.show_message("No brass ring in sight to hook onto.", 1.5)
 		if grapple != null and grapple.target != null and best == null:
 			prompt = "X  Grapple"
+		if Input.is_action_just_pressed("swap_arm") and player.attack_timer <= 0.0:
+			might.next_arm()
+		if Input.is_action_just_pressed("warp") and not player.swimming and not player.diving and not galley.bag.is_empty():
+			galley.eat_something()
+			return
 		if Input.is_action_just_pressed("boomerang") and has_boomerang and boomerang_node == null and not player.swimming and player.input_lock <= 0.0:
 			_throw_boomerang()
 		if Input.is_action_just_pressed("lock"):
@@ -6095,7 +6106,7 @@ func completion() -> float:
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
-		[mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
+		[galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
 		[might.TRACKS.map(func(k): return might.grade(k)).reduce(func(a, b): return a + b, 0), might.TRACKS.size() * might.MAX_GRADE],
 	]
 	var got := 0.0
@@ -6166,6 +6177,7 @@ func progress_rows() -> Array:
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
+		["Collections", "Meals cooked", "%d / %d" % [galley.cooked.size(), GalleyScript.MENU.size()], not galley.cooked.is_empty()],
 		["Foes", "Grudges settled", "%d" % arena.wins.values().reduce(func(a, b): return int(a) + int(b), 0), not arena.wins.is_empty()],
 		["Foes", "Great foes", "%d / %d" % [might.beaten(), might.GREAT.size()], might.beaten() > 0],
 		["Foes", "Hunts", "%d" % hunts.total if hunts.total >= HuntsScript.LIST.size() else "%d / %d" % [hunts.total, HuntsScript.LIST.size()], hunts.total > 0 or visited.has("Clinker's Rock")],
@@ -6246,7 +6258,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6358,6 +6370,8 @@ func _load_game() -> void:
 	might.unpack(strong if typeof(strong) == TYPE_DICTIONARY else {})
 	var papers_up: Variant = data.get("hunts", {})
 	hunts.unpack(papers_up if typeof(papers_up) == TYPE_DICTIONARY else {})
+	var meals: Variant = data.get("galley", {})
+	galley.unpack(meals if typeof(meals) == TYPE_DICTIONARY else {})
 	var grudges: Variant = data.get("grudges", {})
 	grudge_wins = grudges if typeof(grudges) == TYPE_DICTIONARY else {}
 	fleet_saved = data.get("fleet", {})

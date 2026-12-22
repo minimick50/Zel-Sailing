@@ -4,6 +4,7 @@ extends CanvasLayer
 ## of the numbers on it moves. `draw_layer` holds whatever comes and goes. The
 ## compass, the sea chart and the pause menu are controls of their own.
 
+const Arms = preload("res://scripts/arms.gd")
 const Kit = preload("res://scripts/hud_kit.gd")
 const Keys = preload("res://scripts/key_names.gd")
 const Controls = preload("res://scripts/controls_list.gd")
@@ -814,7 +815,7 @@ func _refresh_plate() -> void:
 	var low: bool = p.health <= 2
 	var now := [plate.size, p.health, p.max_health, int(Time.get_ticks_msec() * 0.012) if low else 0, int(round(glass_shown)), int(coin_bump * 12.0),
 		main.bombs if main.has_bombs else -1, main.bottles.size() if not main.bottle_reward else -1, main.pearls, main.state, p.in_boat, dialog_open, Keys.pad,
-		main.tonics, main.has_conch, main.fort_freed, main.has_boomerang, main.has_grapple, main.has_harpoon, main.has_broadside, main.might.here, main.might.ready_for()]
+		main.tonics, main.has_conch, main.fort_freed, main.has_boomerang, main.has_grapple, main.has_harpoon, main.has_broadside, main.might.here, main.might.ready_for(), main.galley.bag.size(), int(main.galley.left), p.in_boat, main.might.arm]
 	for it in _items():
 		now.append(it[2])
 	if p.in_boat:
@@ -971,6 +972,8 @@ func _items() -> Array:
 		if main.has_broadside:
 			items.append(["i_broadside", "Q", main.broadside_cool <= 0.0])
 	else:
+		if main.might.arms.size() > 1:
+			items.append([Arms.of(main.might.arm).icon, "R", true])
 		if main.has_boomerang:
 			items.append(["i_boomerang", "Q", main.boomerang_node == null])
 		if main.has_grapple:
@@ -981,6 +984,8 @@ func _items() -> Array:
 		items.append(["i_conch", "T", true])
 	if main.tonics > 0:
 		items.append(["i_tonic", "x%d" % main.tonics, true])
+	if main.galley.eaten != "" or not main.galley.bag.is_empty() and not p.in_boat:
+		items.append(["i_meal", "T" if not main.galley.bag.is_empty() and not p.in_boat else "x", true])
 	return items
 
 
@@ -992,6 +997,10 @@ func _draw_item_bar(p) -> void:
 		var q := at - Vector2(0, i * 59.0)
 		Kit.icon(plate, "slot", q)
 		Kit.icon(plate, items[i][0], q, 0.86, Color(1, 1, 1, 1.0 if items[i][2] else 0.35))
+		if items[i][0] == "i_meal" and main.galley.eaten != "":
+			# How much good it has left in it, going round the rim.
+			var d: Dictionary = main.galley.dish(main.galley.eaten)
+			plate.draw_arc(q, 25.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(main.galley.left / (d.mins * 60.0), 0.0, 1.0), 40, Kit.GOLD, 3.4, true)
 	for i in items.size():
 		var k: String = items[i][1]
 		if k.begins_with("x"):

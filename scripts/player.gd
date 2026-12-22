@@ -5,6 +5,7 @@ const FX = preload("res://scripts/fx.gd")
 const Toon = preload("res://scripts/toon.gd")
 const People = preload("res://scripts/people.gd")
 const Gear = preload("res://scripts/gear.gd")
+const Arms = preload("res://scripts/arms.gd")
 const SLASH = preload("res://shaders/slash.gdshader")
 const TuftScript = preload("res://scripts/tuft.gd")
 
@@ -74,6 +75,12 @@ var recoil_t := 0.0
 var sword_level := 0       # how good the blade and the coat are, 0 to 6 (see might.gd)
 var coat_level := 0
 var hatted := false
+var arm := "Cutlass"          # what's in your hand when you swing
+var arm_nodes := {}
+var arm_mats := {}
+var slung := {}               # the ones too long for a belt ride across your back
+var blow_in := -1.0           # a heavy swing lands a beat after you start it
+var blow_big := false
 var slowed := 0.0          # seconds of dragging your feet left
 var charge := 0.0
 const CHARGE_TIME := 0.75
@@ -189,6 +196,17 @@ func _swoosh(kind: int, big: float) -> void:
 	trail.rotation = Vector3(0, atan2(-facing.x, -facing.z), 0)
 	if kind != 3:
 		trail.rotation.z = 0.32 if kind == 1 else -0.32
+	var style: String = Arms.of(arm).style
+	if style == "thrust":
+		# Not an arc at all: a streak down the line of the shaft.
+		var far: float = Arms.of(arm).reach[2 if kind == 3 else 0] + (1.4 if big > 1.5 else 0.0)
+		trail.mesh = _arc_mesh(0.10, -0.10, 0.9, far)
+		trail.scale = Vector3.ONE
+		trail.rotation.z = 0.5
+	elif style == "chop" and (kind != 3 or big < 1.5):
+		trail.mesh = _arc_mesh(1.9, -0.9, 0.85, 2.15)
+		trail.scale = Vector3.ONE * (1.0 if kind != 3 else 1.15)
+		trail.rotation.z = {1: 1.05, 2: -1.05, 3: PI * 0.5}[kind]
 	trail_len = 0.32 if kind != 3 else 0.55
 	trail_time = trail_len
 	trail.visible = true
@@ -249,7 +267,21 @@ func _build_model() -> void:
 	sword_node = Node3D.new()
 	sword_node.rotation.x = -0.75
 	j["hand_r"].add_child(sword_node)
-	sword_mat = Gear.make(sword_node, "cutlass").material_override
+	for id in Arms.ORDER:
+		var held: MeshInstance3D = Gear.make(sword_node, Arms.of(id).model)
+		held.visible = id == arm
+		arm_nodes[id] = held
+		arm_mats[id] = held.material_override
+		if id != "Cutlass":
+			var back := Gear.make(j["chest"], Arms.of(id).model)
+			back.material_override = held.material_override
+			back.visible = false
+			slung[id] = back
+	slung["Boarding Axe"].position = Vector3(0.10, 0.00, 0.235)
+	slung["Boarding Axe"].rotation_degrees = Vector3(62, 90, 90)
+	slung["Whale Lance"].position = Vector3(-0.02, 0.16, 0.215)
+	slung["Whale Lance"].rotation_degrees = Vector3(68, 90, 90)
+	sword_mat = arm_mats["Cutlass"]
 	# Scabbard on the left hip, with a sword in it when the hand is empty.
 	sheath = Node3D.new()
 	sheath.position = Vector3(-0.285, 0.105, -0.055)
@@ -370,6 +402,42 @@ func _fire_ring() -> void:
 		FX.muzzle(main, global_position + Vector3(cos(a), 0.12, sin(a)) * 2.9, Vector3(cos(a) * 0.5, 1.0, sin(a) * 0.5).normalized(), Color(1.0, 0.56, 0.2), 0.85, 0)
 
 
+func _pose_chop(p: float) -> void:
+	## Up and back while the weight comes round, then down all at once.
+	var lands: float = Arms.of(arm).lands[combo - 1] / attack_len
+	var up := smoothstep(0.0, lands * 0.8, p)
+	var down := smoothstep(lands * 0.72, lands * 1.12, p)
+	if blow_big:
+		_set_goal("chest", Vector3(-0.05, -0.35, 0))
+		_set_goal("arm_r", Vector3(1.5, -1.3, 0))
+		_set_goal("arm_l", Vector3(1.3, 0.5, -0.2))
+		visual.rotation.y += (1.0 - pow(1.0 - p, 3.0)) * TAU
+		return
+	var side := 0.0 if combo == 3 else (1.0 if combo == 1 else -1.0)
+	_set_goal("chest", Vector3(lerpf(0.24 * up, -0.34, down), side * lerpf(-0.55 * up, 0.50, down), 0))
+	_set_goal("head", Vector3(lerpf(-0.10, 0.22, down), side * lerpf(0.35 * up, -0.30, down), 0))
+	_set_goal("arm_r", Vector3(lerpf(2.75 * up, 0.62, down), side * lerpf(-0.35, 0.50, down), 0.10))
+	_set_goal("fore_r", Vector3(lerpf(0.75, 0.12, down), 0, 0))
+	_set_goal("hand_r", Vector3(lerpf(0.10, -0.62, down), 0, 0))
+	_set_goal("arm_l", Vector3(lerpf(2.45 * up, 0.55, down), 0.45, -0.05))
+	_set_goal("fore_l", Vector3(lerpf(0.9, 0.35, down), 0, 0))
+
+
+func _pose_thrust(p: float) -> void:
+	## Drawn back along the hip, then the whole arm goes with it. The point stays level.
+	var lands: float = Arms.of(arm).lands[combo - 1] / attack_len
+	var out := smoothstep(lands * 0.35, lands * 1.05, p) * (1.0 - 0.55 * smoothstep(0.62, 1.0, p))
+	var a := lerpf(-0.55, 1.42, out)
+	var f := lerpf(1.75, 0.08, out)
+	_set_goal("chest", Vector3(-0.10 - 0.16 * out, lerpf(-0.75, 0.62, out), 0))
+	_set_goal("head", Vector3(0.10, lerpf(0.60, -0.52, out), 0))
+	_set_goal("arm_r", Vector3(a, lerpf(0.0, -0.42, out), 0.12))
+	_set_goal("fore_r", Vector3(f, 0, 0))
+	_set_goal("hand_r", Vector3(0.92 - a - f, lerpf(0.55, -0.12, out), 0))
+	_set_goal("arm_l", Vector3(lerpf(1.25, -0.55, out), 0, lerpf(-0.25, -0.75, out)))
+	_set_goal("fore_l", Vector3(0.55, 0, 0))
+
+
 func set_coat(level: int) -> void:
 	coat_level = level
 	_paint_hero()
@@ -387,7 +455,17 @@ func _paint_blade(glowing: bool) -> void:
 	else:
 		var b: Array = BLADES[sword_level]
 		over = {11: b[0], 15: b[1], 9: b[2], 7: b[2].darkened(0.45)}
-	People.paint(sword_mat, Gear.colors("cutlass", over))
+	for id in arm_mats:
+		People.paint(arm_mats[id], Gear.colors(Arms.of(id).model, over))
+
+
+func set_arm(id: String) -> void:
+	arm = id
+	for k in arm_nodes:
+		arm_nodes[k].visible = k == id
+	combo = 0
+	combo_window = 0.0
+	blow_in = -1.0
 
 
 func blocks(from_dir: Vector3) -> bool:
@@ -412,6 +490,13 @@ func _physics_process(delta: float) -> void:
 	slowed = maxf(slowed - delta, 0.0)
 	attack_timer = maxf(attack_timer - delta, 0.0)
 	combo_window = maxf(combo_window - delta, 0.0)
+	if blow_in >= 0.0:
+		if roll_timer > 0.0 or hurt_t > 0.2 or swimming:
+			blow_in = -1.0
+		else:
+			blow_in -= delta
+			if blow_in < 0.0:
+				_land_blow(blow_big)
 	knock = knock.move_toward(Vector3.ZERO, 30.0 * delta)
 
 	var input := Vector2.ZERO
@@ -586,7 +671,8 @@ func _attack(charged := false) -> void:
 		combo = 3
 	# Soft auto-aim: turn toward the nearest enemy roughly in front of us.
 	var best: Node3D = null
-	var best_d := 5.0
+	var a: Dictionary = Arms.of(arm)
+	var best_d := maxf(5.0, a.reach[2] + 1.2)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var to_e: Vector3 = e.global_position - global_position
 		to_e.y = 0.0
@@ -598,25 +684,43 @@ func _attack(charged := false) -> void:
 		var to_b := best.global_position - global_position
 		to_b.y = 0.0
 		facing = to_b.normalized()
-	attack_len = 0.5 if combo == 3 else 0.28
+	attack_len = a.time[combo - 1]
 	attack_timer = attack_len
 	combo_window = attack_len + 0.35
 	if is_on_floor():
-		velocity.x += facing.x * 5.0
-		velocity.z += facing.z * 5.0
+		var step: float = {"slash": 5.0, "chop": 3.0, "thrust": 4.0 if combo < 3 else 9.0}[a.style]
+		velocity.x += facing.x * step
+		velocity.z += facing.z * step
+	if charged and a.style == "thrust":
+		# Head down and straight through.
+		knock = facing * 17.0
+		invuln = maxf(invuln, 0.28)
+	blow_big = charged
+	blow_in = a.lands[combo - 1]
+	if blow_in <= 0.0:
+		blow_in = -1.0
+		_land_blow(charged)
+	else:
+		_swoosh(combo, 1.0 if combo < 3 else (2.0 if charged else 1.38))
+
+
+func _land_blow(charged: bool) -> void:
+	var a: Dictionary = Arms.of(arm)
 	var spin := combo == 3
-	var reach := 3.0 if spin else 2.5
+	var reach: float = a.reach[combo - 1]
+	var arc: float = a.arc[combo - 1]
 	if charged:
-		reach = 4.2
+		reach = a.big_reach
+		arc = a.big_arc
 		main.shake_camera(0.2)
 		main.spawn_burst(global_position + Vector3.UP * 0.8, Color(1.0, 0.62, 0.24) if main.has_regulator else Color(0.75, 0.95, 1.0), 26, 0.12)
 		if main.has_regulator:
-			reach = 4.8
+			reach += 0.6
 			_fire_ring()
 	if main.renown.has("arm"):
 		reach += 0.5
 	var how := "charged" if charged else ("spin" if spin else "cut")
-	var dmg: float = ((4.0 if main.has_regulator else 3.0) if charged else (2.0 if spin else 1.0)) * main.renown.blade_mult() + main.stair.edge()
+	var dmg: float = ((4.0 if main.has_regulator else 3.0) * a.heft if charged else a.power[combo - 1]) * main.renown.blade_mult() + main.stair.edge()
 	var hit_any := false
 	var grass := true
 	var solid := false
@@ -624,6 +728,7 @@ func _attack(charged := false) -> void:
 	# The Foreman's regulator sets a charged spin alight, and fire is fire: brambles, braziers and frozen mail all know it.
 	if charged and main.has_regulator:
 		main.hitting_shot = blaze
+	main.might.weight = a.weight
 	for e in get_tree().get_nodes_in_group("hittable"):
 		var d: Vector3 = e.global_position - global_position
 		if absf(d.y) > 2.5 * e.size:
@@ -631,7 +736,7 @@ func _attack(charged := false) -> void:
 		d.y = 0.0
 		if d.length() > reach + e.size * 0.6:
 			continue
-		if spin or d.length() < 0.6 or facing.dot(d.normalized()) > 0.25:
+		if d.length() < 0.6 or facing.dot(d.normalized()) > arc:
 			var foe: bool = e.is_in_group("enemies")
 			if foe and not e.has_meta("hp_max") and "health" in e:
 				e.set_meta("hp_max", e.health)
@@ -642,6 +747,12 @@ func _attack(charged := false) -> void:
 			solid = solid or (not e is TuftScript and (had == null or e.health != had))
 			kill = kill or (foe and "dead" in e and e.dead)
 	main.hitting_shot = null
+	main.might.weight = 1.0
+	if a.style == "chop" and spin and not swimming:
+		var at := global_position + facing * 1.9
+		FX.shock_ring(main, at, 1.7)
+		main.spawn_burst(at + Vector3.UP * 0.15, Color(0.75, 0.70, 0.60), 10, 0.14)
+		main.shake_camera(0.22)
 	for f in get_tree().get_nodes_in_group("projectiles"):
 		var d: Vector3 = f.global_position - global_position - Vector3.UP * 0.9
 		if d.length() < 2.8 and (spin or facing.dot(d.normalized()) > 0.0):
@@ -659,7 +770,8 @@ func _attack(charged := false) -> void:
 	elif solid and spin and not kill:
 		weight = "spin"
 	main.play_swing(hit_any, weight)
-	_swoosh(combo, 1.0 if not spin else (2.0 if charged else 1.38))
+	if a.lands[combo - 1] <= 0.0:
+		_swoosh(combo, 1.0 if not spin else (2.0 if charged else 1.38))
 
 
 # ------------------------------------------------------------------ animation
@@ -850,7 +962,9 @@ func _animate(delta: float, hspeed: float) -> void:
 	shield_back.visible = not blocking and not gliding
 	var in_hand := (armed > 0.0 or attack_timer > 0.0) and not aiming and not swimming and not gliding
 	sword_node.visible = in_hand
-	sheathed.visible = not in_hand
+	sheathed.visible = not in_hand or arm != "Cutlass"
+	for id in slung:
+		slung[id].visible = id == arm and not in_hand and not gliding
 	gun_root.visible = aiming
 	for w in wings:
 		w.visible = gliding
@@ -982,14 +1096,19 @@ func _animate_upper(delta: float, walk: float, s: float, _c: float) -> void:
 		_set_goal("fore_l", Vector3(0.06, 0, 0))
 		_set_goal("fore_r", Vector3(0.06, 0, 0))
 	elif attack_timer > 0.0:
-		mode = "slash%d" % combo
+		var style: String = Arms.of(arm).style
+		mode = "%s%d" % [style, combo]
 		var p := 1.0 - attack_timer / attack_len
 		var e := 1.0 - pow(1.0 - p, 3.0)
 		_set_goal("fore_r", Vector3(0.16, 0, 0))
 		_set_goal("hand_r", Vector3(-0.72, 0, 0))
 		_set_goal("arm_l", Vector3(-0.5, 0, -0.55))
 		_set_goal("fore_l", Vector3(0.9, 0, 0))
-		match combo:
+		if style == "chop":
+			_pose_chop(p)
+		elif style == "thrust":
+			_pose_thrust(p)
+		else: match combo:
 			1:
 				_set_goal("chest", Vector3(-0.08, lerpf(-0.75, 0.55, e), 0))
 				_set_goal("head", Vector3(0, lerpf(0.5, -0.45, e), 0))
@@ -1217,7 +1336,7 @@ func take_damage(amount: int, from_dir: Vector3, unblockable := false) -> bool:
 		invuln = 0.6
 		main.play_sfx("clang")
 		return false
-	health = maxi(health - main.might.soak(amount), 0)
+	health = maxi(health - main.might.soak(amount, from_dir), 0)
 	invuln = 1.2
 	hurt_t = 0.45
 	knock = from_dir.normalized() * 9.0

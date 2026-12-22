@@ -9,7 +9,7 @@ const ROPE_TINT := {"blade": Color(0.58, 0.16, 0.12), "powder": Color(0.62, 0.40
 const COL_W := 236.0
 const TOP := 236.0
 const STEP := 58.0
-const PER_SHEET := 20
+const PER_SHEET := 24
 
 var main: Node
 var page := ""
@@ -210,10 +210,10 @@ func _draw_medals() -> void:
 	for i in range(from, mini(from + PER_SHEET, Renown.MEDALS.size())):
 		var md: Array = Renown.MEDALS[i]
 		var got: bool = rn.medals.has(md[0])
-		var at := Vector2(90 + (i % 2) * 356, 142 + ((i - from) / 2) * 42)
+		var at := Vector2(90 + (i % 2) * 356, 142 + ((i - from) / 2) * 35)
 		_medal(at, got, i)
-		Kit.text(self, at + Vector2(24, 0), md[1], 20, Kit.SEPIA if got else Color(Kit.SEPIA, 0.55))
-		Kit.text(self, at + Vector2(24, 17), md[2], 15, Color(Kit.SEPIA, 0.80 if got else 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		Kit.text(self, at + Vector2(24, 0), md[1], 19, Kit.SEPIA if got else Color(Kit.SEPIA, 0.55))
+		Kit.text(self, at + Vector2(24, 15), md[2], 14, Color(Kit.SEPIA, 0.80 if got else 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
 	var on := turner.has_focus()
 	Kit.text(self, Vector2(434, 590), "Turn over  (%d of %d)" % [medal_sheet + 1, int(ceil(Renown.MEDALS.size() / float(PER_SHEET)))], 21, RED if on else Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 350)
 

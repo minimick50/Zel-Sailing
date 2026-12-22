@@ -186,6 +186,7 @@ func _land_fish() -> void:
 	var first: bool = not main.fish_log.has(fish_kind)
 	main.fish_log[fish_kind] = int(main.fish_log.get(fish_kind, 0)) + 1
 	main.glass += int(f.glass)
+	main.galley.put_by(fish_kind)
 	main.spawn_burst(main.player.global_position + Vector3(0, 1.6, 0), Color(1, 0.95, 0.6), 16, 0.2)
 	if fish_node:
 		fish_node.queue_free()

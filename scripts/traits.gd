@@ -135,7 +135,7 @@ func _physics_process(delta: float) -> void:
 	if kinds.has("swift") and randf() < 0.33:
 		foe._physics_process(delta)
 	if kinds.has("frost") and far < 2.4 + 1.2 * reach:
-		p.slowed = 0.25
+		p.slowed = 0.0 if main.galley.gives("proof", 0.0) > 0.0 else 0.25
 	if kinds.has("leech"):
 		if p.health < was_hp and far < 3.0 + reach and int(foe.health) < top:
 			foe.health = mini(int(foe.health) + maxi(top / 8, 1), top)
@@ -194,7 +194,7 @@ func _update_marks(delta: float) -> void:
 		if m.kind == "fire":
 			if m.t < 0.4:
 				m.node.scale = Vector3.ONE * clampf(m.t / 0.4, 0.01, 1.0)
-			if flat < 0.9 and absf(d.y) < 0.7 and m.t > 0.3:
+			if flat < 0.9 and absf(d.y) < 0.7 and m.t > 0.3 and main.galley.gives("proof", 0.0) < 1.0:
 				p.take_damage(1, Vector3(d.x, 0, d.z).normalized() if flat > 0.05 else Vector3.BACK, true)
 			if m.t <= 0.0:
 				m.node.queue_free()
@@ -224,7 +224,7 @@ func _end() -> void:
 		var at := global_position + Vector3.UP * 0.4
 		var root := main
 		var r := 2.3 + 0.5 * reach
-		var warn := Bolt.mark(root, Vector3(at.x, global_position.y + 0.07, at.z), r)
+		var warn := Bolt.mark(root, Vector3(at.x, global_position.y + 0.07, at.z), r, "fire")
 		var tw := warn.create_tween()
 		tw.tween_method(func(k: float): warn.material_override.set_shader_parameter("fill", k), 0.0, 1.0, 0.95)
 		tw.tween_callback(func():

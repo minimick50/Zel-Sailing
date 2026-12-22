@@ -53,6 +53,7 @@ func build() -> void:
 			"Hookspire": _hook(b)
 			"Emberwick Isle": _ember(b)
 			"Wreckers' Reach": _reach(b)
+			"Clinker's Rock": _fire(b, Vector3(-3.4, 1.82, 7.4))
 		if not isl.name in ["Rimehold", "Wolf Skerry", "The Calving", "Lanternmire"]:
 			_beach(b, isl)
 
@@ -107,6 +108,7 @@ func _home(b: StaticBody3D) -> void:
 	_put(b, "hives", Vector3(-7.4, 1.80, 7.6), _inward(Vector3(-7.4, 0, 7.6)), 1.0)
 	_slab(b, Vector3(-7.4, 1.8, 7.6), Vector3(1.7, 1.0, 0.6), _inward(Vector3(-7.4, 0, 7.6)))
 	_put(b, "net_rack", Vector3(13.7, 0.95, 5.2), 1.1, 0.95)
+	_fire(b, Vector3(1.4, 1.82, 9.4))
 
 
 func _breezy(b: StaticBody3D) -> void:
@@ -215,6 +217,7 @@ func _fort(b: StaticBody3D) -> void:
 
 func _fire(b: StaticBody3D, p: Vector3) -> void:
 	_put(b, "cook_pot", p, p.x, 1.1)
+	main.galley.pot(b.to_global(p))
 	_post(b, p, 0.45, 1.0)
 	var f := CPUParticles3D.new()
 	f.amount = 14

@@ -318,7 +318,7 @@ func _process(delta: float) -> void:
 		elif lp.z < -61.0:
 			last_safe = Vector3(clampf(lp.x, -9, 9), 0.3, minf(lp.z, -62.4))
 	if lp.y < -1.1 and lp.z < -51.0 and lp.z > -61.0:
-		p.take_damage(2, Vector3.ZERO, true)
+		p.take_damage(3, Vector3.ZERO, true)
 		main.spawn_burst(p.global_position + Vector3.UP * 0.4, Color(1.0, 0.6, 0.2), 22, 0.22)
 		main._teleport(to_global(last_safe), main.cam_rig.yaw)
 		main.hud.show_message("HOT. Hot hot hot.", 1.5)

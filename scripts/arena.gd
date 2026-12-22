@@ -30,6 +30,7 @@ const GAUNTLET_PAY := 200
 # Great foes who'd like a word. Each time you win, the next one comes back a danger worse.
 const GRUDGES := [
 	{"id": "mother", "name": "The Bogtoad Mother", "danger": 2, "cry": "She's had time to think about it."},
+	{"id": "ironshell", "name": "The Ironshell", "danger": 3, "cry": "It's been polished. That's not a good sign."},
 	{"id": "barnacle", "name": "The Barnacle King", "danger": 3, "cry": "New barnacles. Same king. Bring your hook."},
 	{"id": "redmane", "name": "Captain Redmane", "danger": 4, "cry": "\"I slipped. LAST time, I slipped.\""},
 	{"id": "jarl", "name": "The Rime Jarl", "danger": 5, "cry": "It is a great deal warmer here than he'd like."},
@@ -40,6 +41,7 @@ const GRUDGES := [
 
 const BossScript = preload("res://scripts/boss.gd")
 const QueenScript = preload("res://scripts/queen.gd")
+const IronshellScript = preload("res://scripts/ironshell.gd")
 const BarnacleScript = preload("res://scripts/barnacle.gd")
 const CaptainScript = preload("res://scripts/captain.gd")
 const JarlScript = preload("res://scripts/jarl.gd")
@@ -189,6 +191,11 @@ func call_out(g: Dictionary) -> void:
 			rival.color = Color(0.95, 0.4, 0.7) if g.id == "mother" else Color(0.32, 0.34, 0.6)
 			rival.damage = 2
 			at.y += 4.0
+		"ironshell":
+			rival = IronshellScript.new()
+			rival.roof = false
+			rival.home = ground
+			rival.home_radius = R - 1.5
 		"barnacle":
 			rival = BarnacleScript.new()
 			rival.home = ground

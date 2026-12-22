@@ -571,6 +571,45 @@ def _(p):
     p.fill(circ(26.5, 31, 1.3), (255, 214, 220), 0.9)
 
 
+def bowl(p, x, y, k):
+    # A wooden bowl of something hot, with a spoon in it and steam coming off.
+    at = lambda q: [(x + a * k, y + b * k) for a, b in q]
+    p.cel(path(at([(6, -12), (1.5, -1)]), [1.5 * k, 1.1 * k]), STEEL_HI, (246, 250, 255), STEEL, 1.4, 0.7, 0.9)
+    p.cel(poly(at(curve([(-14, -1), (-12, 7), (-6, 12), (6, 12), (12, 7), (14, -1)], 6))), WOOD, WOOD_HI, WOOD_LO, 1.9, 1.6, 2.0)
+    p.cel(lambda a, b: np.hypot((a - x) / 13.6, (b - y + 1.2 * k) / 4.0) * 4.0 * k - 4.0 * k, (226, 142, 62), (255, 206, 120), (170, 84, 40), 1.5, 0.9, 1.0) if k == 1 else p.cel(lambda a, b: (np.hypot((a - x) / 3.4, (b - y + 1.2 * k)) - 4.0 * k), (226, 142, 62), (255, 206, 120), (170, 84, 40), 1.3, 0.7, 0.8)
+    for dx in (-7, -1.5):
+        p.fill(path(at(curve([(dx, -6), (dx + 2.2, -9), (dx - 1.6, -12.4), (dx + 1.0, -16)], 6)), 0.95 * k), (255, 255, 255), 0.8)
+
+
+@piece("i_axe", 48, 48)
+def _(p):
+    g = lambda f: rot(f, 0.72, 24, 24)
+    p.cel(g(path(curve([(24, 45), (25, 30), (24, 5)], 8), 1.9)), WOOD, WOOD_HI, WOOD_LO, 1.7, 0.9, 1.1)
+    p.cel(g(poly([(25, 6)] + curve([(25, 6), (33, 3), (41, 1)], 5) + curve([(41, 1), (44, 10), (42, 21)], 7) + curve([(42, 21), (35, 17), (25, 14)], 5))), STEEL_HI, (246, 250, 255), STEEL, 1.8, 1.6, 2.2)
+    p.cel(g(poly([(23, 7), (13, 7.5), (8, 13), (14, 12.5), (23, 13)])), STEEL_HI, (246, 250, 255), STEEL, 1.6, 0.9, 1.2)
+    p.cel(g(box(24, 10, 2.8, 5.2, 1)), BRASS, BRASS_HI, BRASS_LO, 1.3, 0.8, 0.9)
+
+
+@piece("i_lance", 48, 48)
+def _(p):
+    g = lambda f: rot(f, 0.785, 24, 24)
+    p.cel(g(seg((24, 50), (24, 13), 1.7)), WOOD, WOOD_HI, WOOD_LO, 1.6, 0.8, 1.0)
+    p.cel(g(poly(curve([(24, -7), (28.6, 2), (28.4, 9), (24, 15)], 7) + curve([(24, 15), (19.6, 9), (19.4, 2), (24, -7)], 7))), STEEL_HI, (246, 250, 255), STEEL, 1.8, 1.5, 1.9)
+    p.fill(g(seg((24, -3), (24, 12), 0.5)), STEEL)
+    p.cel(g(box(24, 16, 2.9, 1.9, 0.8)), BRASS, BRASS_HI, BRASS_LO, 1.3, 0.7, 0.8)
+    p.cel(g(poly([(25, 18), (35, 21), (31, 25), (36, 29), (25, 26)])), (206, 52, 40), (246, 120, 96), (140, 28, 26), 1.3, 0.9, 1.1)
+
+
+@piece("i_meal", 48, 48)
+def _(p):
+    bowl(p, 24, 26, 1)
+
+
+@piece("meal", 34, 34)
+def _(p):
+    bowl(p, 17, 19, 0.74)
+
+
 @piece("anchor", 34, 34)
 def _(p):
     p.cel(U(ring(17, 6.5, 2.8, 1.2), seg((17, 9), (17, 28), 1.6), seg((11, 12.5), (23, 12.5), 1.4),

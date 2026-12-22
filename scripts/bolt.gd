@@ -40,7 +40,11 @@ static func arc(root: Node3D, a: Vector3, b: Vector3, opts := {}) -> Node3D:
 	return _make(root, a, b, opts)
 
 
-static func mark(root: Node3D, pos: Vector3, radius: float) -> MeshInstance3D:
+# What a mark on the ground is warning you about: the scratches round the rim, and what creeps in.
+const MARK_TINT := {"fire": [Color(1.0, 0.62, 0.20), Color(1.0, 0.40, 0.12)], "weight": [Color(0.96, 0.90, 0.74), Color(0.62, 0.54, 0.46)]}
+
+
+static func mark(root: Node3D, pos: Vector3, radius: float, kind := "") -> MeshInstance3D:
 	## A flat strike mark; drive its "fill" from 0 to 1, or set "spent" and drive "cool".
 	if _mark_quad == null:
 		_mark_quad = PlaneMesh.new()
@@ -50,6 +54,9 @@ static func mark(root: Node3D, pos: Vector3, radius: float) -> MeshInstance3D:
 	var m := ShaderMaterial.new()
 	m.shader = MARK_SHADER
 	m.set_shader_parameter("seed", randf() * 20.0)
+	if MARK_TINT.has(kind):
+		m.set_shader_parameter("gold", MARK_TINT[kind][0])
+		m.set_shader_parameter("cold", MARK_TINT[kind][1])
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.scale = Vector3(radius, 1.0, radius)
