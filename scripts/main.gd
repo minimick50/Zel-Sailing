@@ -101,6 +101,8 @@ const FavoursScript = preload("res://scripts/favours.gd")
 const DaybookScript = preload("res://scripts/daybook.gd")
 const HomesteadScript = preload("res://scripts/homestead.gd")
 const RegattaScript = preload("res://scripts/regatta.gd")
+const PhotoScript = preload("res://scripts/photo.gd")
+const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
 const STRAYS := [
@@ -201,6 +203,8 @@ var favours: Node
 var daybook: Node
 var homestead: Node3D
 var regatta: Node3D
+var photo: CanvasLayer
+var outfit := ""               # which coat from the wardrobe, if not Ma Clinker's
 var plot_owned: bool:
 	get:
 		return homestead.owned
@@ -556,6 +560,9 @@ func _ready() -> void:
 	homestead = HomesteadScript.new()
 	homestead.main = self
 	add_child(homestead)
+	photo = PhotoScript.new()
+	photo.main = self
+	add_child(photo)
 	regatta = RegattaScript.new()
 	regatta.main = self
 	add_child(regatta)
@@ -5912,7 +5919,7 @@ func _hat_menu(row := -1) -> void:
 	## backing out returns there.
 	var options: Array = []
 	var actions: Array = []
-	for n in ["Straw Hat", "Sailor Cap", "Ember Circlet", "Tricorn", "Horned Helm", "Wolf Hood", "Bo's Bowler", "Gale Crown"]:
+	for n in Wardrobe.HATS:
 		if hat_unlocked(n):
 			options.append(("Wear the %s" % n) + ("  (now)" if n == hat else ""))
 			actions.append(["use", n])
@@ -6469,7 +6476,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "regatta": regatta.pack(), "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6584,6 +6591,7 @@ func _load_game() -> void:
 	var meals: Variant = data.get("galley", {})
 	galley.unpack(meals if typeof(meals) == TYPE_DICTIONARY else {})
 	day_count = int(data.get("day_count", 1))
+	outfit = str(Wardrobe.coat(str(data.get("outfit", ""))).id)
 	var plot: Variant = data.get("homestead", {})
 	homestead.unpack(plot if typeof(plot) == TYPE_DICTIONARY else {})
 	var cups: Variant = data.get("regatta", {})

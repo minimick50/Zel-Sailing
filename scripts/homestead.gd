@@ -15,7 +15,7 @@ const Y := 1.85
 const DEED := 150
 # id, name, where, which way it faces, doubloons, planks, storm iron, what it's for, what you say when it's up
 const PLANS := [
-	{"id": "cottage", "name": "A Cottage", "at": Vector2(0, -8.6), "yaw": 0.0, "coin": 200, "plank": 12, "iron": 0, "what": "Somewhere to sleep. You wake with four more health than you went to bed with, for a good while.", "say": "It has a door. You can close it. Nobody else in these isles can say that about their weather."},
+	{"id": "cottage", "name": "A Cottage", "at": Vector2(0, -8.6), "yaw": 0.0, "coin": 200, "plank": 12, "iron": 0, "what": "Somewhere to sleep: you wake with four more health, for a good while. There's a wardrobe, too.", "say": "It has a door. You can close it. Nobody else in these isles can say that about their weather."},
 	{"id": "garden", "name": "A Kitchen Garden", "at": Vector2(-9.0, 4.6), "yaw": 1.1, "coin": 120, "plank": 6, "iron": 0, "what": "Three things for the pot, every morning.", "say": "You don't remember planting the crab claws."},
 	{"id": "jetty", "name": "A Jetty", "at": Vector2(17.5, 0), "yaw": 0.0, "coin": 100, "plank": 8, "iron": 0, "what": "Five planks wash up against it every morning.", "say": "Things turn up at a jetty. It's what they're for."},
 	{"id": "smoke", "name": "A Smokehouse", "at": Vector2(-9.2, -4.4), "yaw": 0.95, "coin": 180, "plank": 10, "iron": 0, "what": "Every meal does you good for half as long again.", "say": "It smells of breakfast from half a mile out."},
@@ -265,7 +265,7 @@ func _cottage(n: Node3D) -> void:
 			Toon.add(h, Toon.sphere(0.065, 8, 4), [Color(1.0, 0.85, 0.35), Color(0.95, 0.95, 0.9), Color(0.95, 0.5, 0.4)][f % 3], fp + Vector3(0, 0.05, 0))
 	_smoke(h, Vector3(-1.6, 6.35, -0.9), 0.8)
 	_solid(n, Vector3(0, 1.5, 0), main._box_shape(Vector3(5, 3, 4)))
-	_spot(n, Vector3(0, 0.5, 2.9), 2.0, "E  Turn in", _sleep)
+	_spot(n, Vector3(0, 0.5, 2.9), 2.0, "E  Go in", _sleep)
 
 
 func _garden(n: Node3D) -> void:
@@ -435,8 +435,10 @@ func _smoke(n: Node3D, at: Vector3, s: float) -> void:
 # ---------------------------------------------------------------- what each one does
 
 func _sleep() -> void:
-	main.open_dialog("", ["Your own bed. It's a bit short, but it's YOUR bit short."], ["Sleep until morning", "Sleep until nightfall", "Stay up"], func(c: int):
+	main.open_dialog("", ["Your own bed. It's a bit short, but it's YOUR bit short."], ["Sleep until morning", "Sleep until nightfall", "Open the wardrobe", "Go back out"], func(c: int):
 		if c == 2:
+			main.Wardrobe.open.call_deferred(main)
+		if c >= 2:
 			return
 		main.hud.flash(Color(0, 0, 0, 1), 1.6)
 		main.sleep_until(0.27 if c == 0 else 0.845)

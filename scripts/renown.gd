@@ -74,6 +74,7 @@ const MEDALS := [
 	["lens", "Bright Idea", "Light all three crystals at Lenswick."],
 	["cup", "The Gale Cup", "Come first on every course in the Regatta."],
 	["podium", "First Loser", "Finish second in a race. Somebody has to."],
+	["snap", "Say Cheese", "Take five pictures."],
 	["plot", "Location, Location", "Put up everything there is to put up on the Plot."],
 	["story", "Sorry About the Toad", "Find every page of the Windsmiths' daybook."],
 	["many", "Hands to Yourself", "Beat Old Many."],
@@ -205,6 +206,7 @@ func _earned(id: String) -> bool:
 		"lens": return m.lens_lit.size() >= 3
 		"cup": return m.regatta != null and m.regatta.won_all()
 		"podium": return m.regatta != null and m.regatta.second
+		"snap": return int(counts.get("pictures", 0)) >= 5
 		"plot": return m.homestead != null and m.homestead.built.size() >= m.HomesteadScript.PLANS.size()
 		"story": return m.daybook != null and m.daybook.done()
 		"many": return m.many_beaten

@@ -72,7 +72,7 @@ func open(title_side: bool, first := "log") -> void:
 		c.queue_free()
 	buttons.clear()
 	var entries: Array = [["Settings", "settings"], ["Controls", "controls"], ["Back", "back"]] if title_side \
-		else [["Resume", "back"], ["Captain's Log", "log"], ["Gear", "gear"], ["Errands", "errands"], ["Renown", "renown"], ["Medals", "medals"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
+		else [["Resume", "back"], ["Captain's Log", "log"], ["Gear", "gear"], ["Errands", "errands"], ["Renown", "renown"], ["Medals", "medals"], ["Take a Picture", "photo"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
 	if not title_side and not main.pages.is_empty():
 		entries.insert(4, ["Daybook", "daybook"])
 	for e in entries:
@@ -110,6 +110,12 @@ func _pick(what: String) -> void:
 				main.set_paused(false)
 		"quit":
 			main.save_and_quit()
+		"photo":
+			main.set_paused(false)
+			if main.photo.can_open():
+				main.photo.open.call_deferred()
+			else:
+				hud.show_message("Not just now.", 1.5)
 		"settings":
 			show_page(what)
 			rows.get_child(0).grab_focus()

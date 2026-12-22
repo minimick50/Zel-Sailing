@@ -326,6 +326,58 @@ func _ready():
 		await hold(0.3)
 		await pic("medals_2")
 		main.set_paused(false)
+	if "photo" in which:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		main.process_mode = Node.PROCESS_MODE_PAUSABLE
+		var P = main.photo
+		main.player.global_position = Vector3(6, 2.6, 5)
+		await hold(1.0)
+		P.open()
+		P.cam.global_position = main.player.global_position + Vector3(-1.6, 0.9, 3.4)
+		P.yaw = -0.42
+		P.pitch = -0.02
+		P._look_here()
+		P._next_pose()
+		await hold(0.3)
+		await pic("photo_words")
+		P.quiet = true
+		P.note_t = 0.0
+		for i in 6:
+			P._next_filter()
+			P.note_t = 0.0
+			await hold(0.2)
+			await pic("photo_f%d" % (i + 1))
+		P._next_filter()
+		for i in 5:
+			P.note_t = 0.0
+			await hold(0.15)
+			P.note_t = 0.0
+			await pic("photo_pose%d" % i)
+			P._next_pose()
+		P._set_hour(0.77)
+		P.note_t = 0.0
+		await hold(0.2)
+		await pic("photo_dusk")
+		P.close()
+	if "coats" in which:
+		var P = main.photo
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		main.process_mode = Node.PROCESS_MODE_PAUSABLE
+		main.player.global_position = Vector3(6, 2.6, 5)
+		await hold(1.0)
+		P.open()
+		P.cam.global_position = main.player.global_position + Vector3(-0.9, 1.0, 2.5)
+		P.yaw = -0.35
+		P.pitch = -0.05
+		P._look_here()
+		P.quiet = true
+		for c in main.Wardrobe.COATS:
+			main.outfit = c.id
+			main.player.set_coat(0)
+			P.note_t = 0.0
+			await hold(0.12)
+			await pic("coat_" + (c.id if c.id != "" else "own"))
+		P.close()
 	if "race" in which:
 		var R = main.regatta
 		main.tod = 0.4

@@ -37,7 +37,9 @@ static func rows(main: Node, aboard: bool, everything := false) -> Array:
 		out.append([["T"], "Eat a packed meal"])
 	if everything or main.fort_freed:
 		out.append([["Z"], "Spyglass"])
-	if not everything:
+	if everything:
+		out.append([["P"], "Take a picture"])
+	else:
 		out.append([["M"], "Sea chart"])
 	return out
 

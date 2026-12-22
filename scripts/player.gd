@@ -386,6 +386,9 @@ func _paint_hero() -> void:
 	look[14].a = 1.0 if hatted else 0.0
 	for k in COATS[coat_level]:
 		look[k] = COATS[coat_level][k]
+	var worn: Dictionary = main.Wardrobe.coat(main.outfit).get("colors", {})
+	for k in worn:
+		look[k] = worn[k]
 	People.paint(rig.mat, look)
 
 
