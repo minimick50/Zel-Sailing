@@ -37,6 +37,9 @@ func _process(d):
 			if t > 1.0:
 				main.player.global_position = C + Vector3(0, 4.3, 1.8)
 				main.player.velocity = Vector3.ZERO
+				# Toads that wander into the throw would take the hit instead.
+				for e in get_tree().get_nodes_in_group("enemies"):
+					if e.global_position.distance_to(C) < 40.0: e.queue_free()
 				wait = 0.6
 				step = 1
 		1:

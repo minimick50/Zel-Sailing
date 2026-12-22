@@ -144,6 +144,10 @@ press F5 to play.
 
 If `advzip` is installed (`apt install advancecomp`), the zips come out a little smaller.
 
+`./publish.sh` then puts the zips on the `downloads` branch. That branch only ever holds one commit:
+each upload replaces the last one, so old builds don't pile up on GitHub. Keep your own copy of any
+version you want to go back to.
+
 ### Changing a model
 
 Models go through two steps:
@@ -162,4 +166,8 @@ Scenery that never moves is joined into a few big pieces when the world is built
 
 `tools/` holds dev-only test and screenshot scenes, which are left out of exports. Handy ones:
 `perfcheck` (draw calls and triangles in eight places), `drawcount` (what costs the most draw calls),
-`modelsheet` (a picture of every model) and `abview` (fixed views for comparing two builds).
+`modelsheet` (a picture of every model), `abview` (fixed views for comparing two builds), `spotview`
+(a picture from anywhere) and `hitch` (how long the first sight of each place takes).
+
+New shaders and places are worth adding to `scripts/warmup.gd`, which draws everything once behind the
+title screen so the game doesn't stutter the first time it is seen.

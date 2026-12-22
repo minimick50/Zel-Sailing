@@ -139,7 +139,9 @@ func _ready():
 	main.weapons.select("Rimelock")
 	stand(r.POS + Vector3(1.0, 2.2, 2.0))
 	var foe = main.spawn_enemy(r.POS + Vector3(1.0, 2.2, -5.0), r.POS, 9.0, Color(0.5, 0.7, 0.4))
-	foe.hop_timer = 99.0
+	# Noticing you starts it hopping, and it may go clean over the shot, so keep putting that off.
+	get_tree().physics_frame.connect(func():
+		if is_instance_valid(foe): foe.hop_timer = 99.0)
 	main.cam_rig.yaw = 0.0
 	main.cam_rig.pitch = -0.17
 	Input.action_press("aim")
@@ -148,6 +150,9 @@ func _ready():
 	Input.action_press("attack")
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	# The gun listens once a drawn frame, and on a busy machine both of those can fall inside one.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	Input.action_release("attack")
 	await hold(0.4)
 	check("Rimelock freezes a toad", is_instance_valid(foe) and foe.get_node_or_null("Chill") != null)
