@@ -28,6 +28,7 @@ var upgraded: Array = []
 var current := "Flintlock"
 var cooldown := 0.0
 var flash := 0.0
+var mult := 1
 
 
 func has_any() -> bool:
@@ -62,6 +63,8 @@ func spec(weapon: String) -> Dictionary:
 	var sp: Dictionary = SPECS[weapon].duplicate()
 	if upgraded.has(weapon):
 		sp.merge(UPGRADES[weapon].mods, true)
+	if main.renown and main.renown.has("hands"):
+		sp.reload = float(sp.reload) * 0.8
 	return sp
 
 
@@ -118,6 +121,7 @@ func fire() -> bool:
 		return false
 	var sp := spec(current)
 	cooldown = sp.reload
+	mult = main.renown.shot_mult()
 	flash = 0.12
 	var muzzle: Vector3 = main.player.muzzle_position()
 	var target := aim_point()
@@ -169,7 +173,8 @@ func _spawn(sp: Dictionary, muzzle: Vector3, dir: Vector3) -> Node3D:
 	s.gravity = sp.gravity
 	s.life = sp.life
 	s.pierce = int(sp.get("pierce", 0))
-	s.damage = int(sp.get("damage", 2))
+	s.damage = int(sp.get("damage", 2)) * mult
+	s.born = muzzle
 	s.chill = float(sp.get("chill", 0.0))
 	s.spread = float(sp.get("spread", 0.0))
 	s.blast = float(sp.get("blast", 0.0))
@@ -202,7 +207,7 @@ func _blast(muzzle: Vector3, dir: Vector3) -> void:
 		if not main.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			continue
 		main.hitting_shot = self
-		e.hit(Vector3(to.x, 0, to.z).normalized() if Vector2(to.x, to.z).length() > 0.05 else flat, 2)
+		e.hit(Vector3(to.x, 0, to.z).normalized() if Vector2(to.x, to.z).length() > 0.05 else flat, 2 * mult)
 		main.hitting_shot = null
 		main.spawn_burst(c, Color(1.0, 0.85, 0.55), 8, 0.1)
 	for k in 7:

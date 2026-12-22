@@ -15,6 +15,8 @@ static func rows(main: Node, aboard: bool, everything := false) -> Array:
 			out.append([["X"], "Harpoon (hold to reel)"])
 		if everything or main.has_broadside:
 			out.append([["Q"], "Broadside"])
+		if everything or (main.shanty and main.shanty.can_sing()):
+			out.append([["Space"], "Sing with the crew"])
 		if everything or main.has_conch:
 			out.append([["T"], "Tide Conch"])
 	else:

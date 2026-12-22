@@ -7,6 +7,7 @@ const Kit = preload("res://scripts/hud_kit.gd")
 const Keys = preload("res://scripts/key_names.gd")
 const Controls = preload("res://scripts/controls_list.gd")
 const Row = preload("res://scripts/hud_row.gd")
+const Papers = preload("res://scripts/hud_papers.gd")
 const PAGE := Vector2(860, 650)
 const RED := Color(0.50, 0.14, 0.10)
 const GFX := ["Low", "Medium", "High"]
@@ -20,6 +21,7 @@ var page := "log"
 var list: VBoxContainer
 var sheet: Control
 var rows: VBoxContainer
+var papers: Control
 var from_title := false
 var buttons := {}
 var hints: Array = []
@@ -43,6 +45,9 @@ func _ready() -> void:
 	rows.position = Vector2(76, 126)
 	rows.add_theme_constant_override("separation", 6)
 	sheet.add_child(rows)
+	papers = Papers.new()
+	papers.main = main
+	sheet.add_child(papers)
 	for q in [["Mouse and stick speed", "sens", 0.2, 3.0, [], 1.0], ["Music", "Music", 0.0, 1.0, [], 0.8], ["Sounds", "SFX", 0.0, 1.0, [], 0.8],
 			["Look up and down", "invert_y", 0.0, 1.0, ["Normal", "Inverted"], 0.0], ["Graphics", "gfx", 0.0, 2.0, GFX, 1.0], ["Window", "full", 0.0, 1.0, ["Window", "Full screen"], 0.0]]:
 		var r := Row.new(q[0], float(main.settings.get(q[1], q[5])), q[2], q[3], q[4])
@@ -67,13 +72,13 @@ func open(title_side: bool, first := "log") -> void:
 		c.queue_free()
 	buttons.clear()
 	var entries: Array = [["Settings", "settings"], ["Controls", "controls"], ["Back", "back"]] if title_side \
-		else [["Resume", "back"], ["Captain's Log", "log"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
+		else [["Resume", "back"], ["Captain's Log", "log"], ["Renown", "renown"], ["Medals", "medals"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
 	for e in entries:
 		var b: Button = hud.menu_button(e[0], 28)
 		var what: String = e[1]
 		b.pressed.connect(func(): _pick(what))
 		b.focus_entered.connect(func():
-			if what in ["log", "settings", "controls"]:
+			if what in ["log", "renown", "medals", "settings", "controls"]:
 				show_page(what))
 		list.add_child(b)
 		buttons[what] = b
@@ -84,6 +89,9 @@ func open(title_side: bool, first := "log") -> void:
 	_slide = 1.0
 	show_page(first)
 	var start: String = first if title_side else "back"
+	if first == "renown":
+		papers.first().grab_focus.call_deferred()
+		return
 	buttons[start].grab_focus.call_deferred()
 
 
@@ -103,6 +111,9 @@ func _pick(what: String) -> void:
 		"settings":
 			show_page(what)
 			rows.get_child(0).grab_focus()
+		"renown":
+			show_page(what)
+			papers.first().grab_focus()
 		_:
 			show_page(what)
 
@@ -110,6 +121,7 @@ func _pick(what: String) -> void:
 func show_page(p: String) -> void:
 	page = p
 	rows.visible = p == "settings"
+	papers.show_page(p)
 	sheet.queue_redraw()
 
 
@@ -162,7 +174,7 @@ func _draw_controls() -> void:
 			y += 33.0
 	var y2 := 566.0
 	var x2 := 76.0
-	for r in [["M", "Sea chart"], ["Esc", "Pause"], ["F1", "Controls while you play"]]:
+	for r in [["M", "Sea chart"], ["K", "Renown"], ["Esc", "Pause"], ["F1", "Controls while you play"]]:
 		var k := Keys.one(r[0])
 		Kit.key(sheet, Vector2(x2, y2), k, Color.WHITE, Keys.pad and k != r[0])
 		Kit.key_text(sheet, Vector2(x2, y2), k)

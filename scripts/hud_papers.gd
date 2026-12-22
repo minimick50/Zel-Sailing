@@ -1,0 +1,179 @@
+extends Control
+## Two pages of the pause menu: rank with its three ropes of knots, and medals.
+
+const Kit = preload("res://scripts/hud_kit.gd")
+const Renown = preload("res://scripts/renown.gd")
+const RED := Color(0.50, 0.14, 0.10)
+const ROPE_TINT := {"blade": Color(0.58, 0.16, 0.12), "powder": Color(0.62, 0.40, 0.10), "sea": Color(0.12, 0.36, 0.44)}
+const COL_W := 236.0
+const TOP := 236.0
+const STEP := 58.0
+
+var main: Node
+var page := ""
+var knots: Array = []
+var cur := ["blade", 0]
+var just := {"id": "", "t": 0.0}
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	visible = false
+	for c in 3:
+		for i in 5:
+			var b := Button.new()
+			b.flat = true
+			b.position = Vector2(70 + c * COL_W, TOP + i * STEP - 26)
+			b.size = Vector2(COL_W - 8, STEP - 6)
+			for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+				b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+			var rope: String = Renown.ROPES[c]
+			var n: int = i
+			b.focus_entered.connect(func(): _look(rope, n))
+			b.mouse_entered.connect(func(): b.grab_focus())
+			b.pressed.connect(func(): _tie(rope, n))
+			add_child(b)
+			knots.append(b)
+
+
+func show_page(p: String) -> void:
+	page = p
+	visible = p in ["renown", "medals"]
+	for b in knots:
+		b.visible = p == "renown"
+	queue_redraw()
+
+
+func first() -> Button:
+	## Where the pointer should land: the next knot you could tie, else the first.
+	for c in 3:
+		for i in 5:
+			if main.renown.can_tie(Renown.ROPES[c], i):
+				return knots[c * 5 + i]
+	return knots[0]
+
+
+func _look(rope: String, i: int) -> void:
+	cur = [rope, i]
+	queue_redraw()
+
+
+func _tie(rope: String, i: int) -> void:
+	if main.renown.tie(rope, i):
+		just = {"id": Renown.KNOTS[rope][i][0], "t": 1.0}
+		main.play_sfx("chime")
+	else:
+		main.play_sfx("tick")
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if visible and just.t > 0.0:
+		just.t = maxf(just.t - delta * 1.6, 0.0)
+		queue_redraw()
+
+
+func _draw() -> void:
+	if page == "renown":
+		_draw_ropes()
+	elif page == "medals":
+		_draw_medals()
+
+
+func _head(s: String, right: String) -> void:
+	Kit.text(self, Vector2(76, 96), s, 48, RED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+	draw_line(Vector2(76, 110), Vector2(784, 110), Color(Kit.SEPIA, 0.45), 1.2)
+	Kit.text(self, Vector2(434, 96), right, 18, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 350)
+
+
+func _draw_ropes() -> void:
+	var rn = main.renown
+	var r: int = rn.rank()
+	var top: bool = r >= Renown.RANKS.size() - 1
+	_head(Renown.RANKS[r], "Rank %d of %d" % [r + 1, Renown.RANKS.size()])
+	var bar := Rect2(76, 126, 708, 12)
+	draw_rect(bar, Color(Kit.SEPIA, 0.22))
+	var f: float = 1.0 if top else float(rn.into_rank()) / Renown.need(r)
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * f, bar.size.y)), Color(0.72, 0.50, 0.16))
+	draw_rect(bar, Color(Kit.SEPIA, 0.6), false, 1.2)
+	Kit.text(self, Vector2(76, 160), "Nobody left to impress" if top else "%d of %d renown to %s" % [rn.into_rank(), Renown.need(r), Renown.RANKS[r + 1]], 17, Kit.FADED)
+	var n: int = rn.spare()
+	Kit.text(self, Vector2(434, 160), "No knots to tie" if n == 0 else ("1 knot to tie" if n == 1 else "%d knots to tie" % n), 18, Kit.FADED if n == 0 else RED, HORIZONTAL_ALIGNMENT_RIGHT, 350)
+	for c in 3:
+		var rope: String = Renown.ROPES[c]
+		var tint: Color = ROPE_TINT[rope]
+		var x := 96.0 + c * COL_W
+		Kit.text(self, Vector2(x - 20, 202), Renown.ROPE_NAMES[rope], 30, tint, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+		_rope(Vector2(x, TOP - 24), Vector2(x, TOP + 4 * STEP + 24), tint, rn)
+		for i in 5:
+			var k: Array = Renown.KNOTS[rope][i]
+			var at := Vector2(x, TOP + i * STEP)
+			var done: bool = rn.has(k[0])
+			var open: bool = rn.can_tie(rope, i)
+			var on: bool = cur[0] == rope and cur[1] == i
+			if on:
+				draw_rect(Rect2(x - 24, at.y - 24, COL_W - 12, 48), Color(0.72, 0.50, 0.16, 0.20))
+				draw_rect(Rect2(x - 24, at.y - 24, COL_W - 12, 48), Color(0.62, 0.40, 0.10, 0.65), false, 1.4)
+			_knot(at, tint, done, open, just.t if just.id == k[0] else 0.0)
+			Kit.text(self, at + Vector2(27, 6), k[1], 19, Kit.SEPIA if done or open else Color(Kit.SEPIA, 0.5))
+	var k: Array = Renown.KNOTS[cur[0]][cur[1]]
+	var say := "Tied." if rn.has(k[0]) else ("Press to tie it." if rn.can_tie(cur[0], cur[1]) else ("Earn another rank first." if rn.spare() <= 0 else "Tie the knot above it first."))
+	draw_line(Vector2(76, 520), Vector2(784, 520), Color(Kit.SEPIA, 0.3), 1.0)
+	Kit.text(self, Vector2(76, 553), k[1], 27, ROPE_TINT[cur[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+	Kit.text(self, Vector2(434, 551), say, 17, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 350)
+	Kit.text(self, Vector2(76, 580), k[2], 19, Kit.SEPIA)
+
+
+func _rope(a: Vector2, b: Vector2, tint: Color, _rn) -> void:
+	draw_line(a, b, Color(0.42, 0.30, 0.18), 7.0)
+	draw_line(a, b, Color(0.78, 0.63, 0.40), 4.6)
+	var y := a.y
+	while y < b.y:
+		draw_line(Vector2(a.x - 2.4, y + 3.0), Vector2(a.x + 2.4, y), Color(0.50, 0.36, 0.20, 0.8), 1.3, true)
+		y += 5.0
+	draw_circle(a, 5.0, tint)
+
+
+func _knot(at: Vector2, tint: Color, done: bool, open: bool, pop: float) -> void:
+	var r := 13.0 + pop * 7.0
+	if done:
+		draw_circle(at, r + 2.0, Color(0.30, 0.20, 0.10))
+		draw_circle(at, r, Color(0.86, 0.70, 0.44).lerp(Color.WHITE, pop))
+		for k in 3:
+			var a := k * PI / 3.0 + 0.4
+			draw_arc(at + Vector2(cos(a), sin(a)) * 4.0, r * 0.62, a - 1.3, a + 1.3, 12, Color(0.50, 0.34, 0.18), 2.2, true)
+		draw_circle(at, 4.2, tint)
+	else:
+		draw_circle(at, 11.0, Color(0.93, 0.86, 0.70))
+		draw_arc(at, 11.0, 0.0, TAU, 24, tint if open else Color(Kit.SEPIA, 0.45), 2.6 if open else 1.6, true)
+		if open:
+			draw_circle(at, 4.0, tint)
+
+
+func _draw_medals() -> void:
+	var rn = main.renown
+	_head("Medals", "%d of %d" % [rn.medals.size(), Renown.MEDALS.size()])
+	for i in Renown.MEDALS.size():
+		var md: Array = Renown.MEDALS[i]
+		var got: bool = rn.medals.has(md[0])
+		var at := Vector2(90 + (i % 2) * 362, 136 + (i / 2) * 31)
+		_medal(at, got, i)
+		Kit.text(self, at + Vector2(20, 0), md[1], 17, Kit.SEPIA if got else Color(Kit.SEPIA, 0.55))
+		Kit.text(self, at + Vector2(20, 14), md[2], 13, Color(Kit.SEPIA, 0.80 if got else 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+
+
+func _medal(at: Vector2, got: bool, i: int) -> void:
+	var c := at + Vector2(2, 4)
+	if not got:
+		draw_arc(c, 8.5, 0.0, TAU, 20, Color(Kit.SEPIA, 0.4), 1.4, true)
+		return
+	var ribbon: Color = [Color(0.62, 0.15, 0.12), Color(0.14, 0.36, 0.46), Color(0.66, 0.44, 0.12), Color(0.24, 0.40, 0.22)][i % 4]
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -12), c + Vector2(6, -12), c + Vector2(3, 0), c + Vector2(-3, 0)]), ribbon)
+	draw_circle(c, 9.0, Color(0.45, 0.30, 0.10))
+	draw_circle(c, 7.6, Color(0.93, 0.74, 0.34))
+	var pts := PackedVector2Array()
+	for k in 10:
+		var a := k * TAU / 10.0 - PI * 0.5
+		pts.append(c + Vector2(cos(a), sin(a)) * (5.6 if k % 2 == 0 else 2.5))
+	draw_colored_polygon(pts, Color(0.60, 0.40, 0.12))

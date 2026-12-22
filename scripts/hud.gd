@@ -379,6 +379,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F11:
 		main.set_fullscreen(DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return
+	if event.is_action_pressed("papers") and main.state != "title" and not (dialog_open and not get_tree().paused):
+		main.set_paused(not get_tree().paused, "renown")
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause") and main.state != "title":
 		main.set_paused(not get_tree().paused)
 		get_viewport().set_input_as_handled()
@@ -535,9 +539,9 @@ func _draw_choices() -> void:
 
 # ---------------------------------------------------------------- pause and controls
 
-func show_pause(on: bool) -> void:
+func show_pause(on: bool, page := "log") -> void:
 	if on:
-		menu.open(false)
+		menu.open(false, page)
 	else:
 		menu.close()
 

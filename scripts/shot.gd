@@ -8,6 +8,7 @@ const FloeScript = preload("res://scripts/floe.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const Fireworks = preload("res://scripts/fireworks.gd")
 
+var born := Vector3.INF
 var main: Node
 var kind := "ball"
 var velocity := Vector3.ZERO
@@ -154,7 +155,8 @@ func _physics_process(delta: float) -> void:
 		hit_list.append(e)
 		var dir := Vector3(seg_dir.x, 0, seg_dir.z).normalized()
 		main.hitting_shot = self
-		e.hit(dir if dir.length() > 0.01 else Vector3.FORWARD, damage)
+		var far: bool = born != Vector3.INF and damage > 0 and main.renown.has("eye") and born.distance_to(e.global_position) > 12.0
+		e.hit(dir if dir.length() > 0.01 else Vector3.FORWARD, damage + (1 if far else 0))
 		main.hitting_shot = null
 		main.play_sfx("hit")
 		if e.is_in_group("pass_through"):

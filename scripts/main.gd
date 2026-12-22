@@ -86,6 +86,7 @@ const PrizeScript = preload("res://scripts/prize.gd")
 const TideScript = preload("res://scripts/tide.gd")
 const ShantyScript = preload("res://scripts/shanty.gd")
 const ConsortScript = preload("res://scripts/consort.gd")
+const RenownScript = preload("res://scripts/renown.gd")
 const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
 const SAVE_PATH := "user://gale_isles_save.json"
 const STORM_CENTER := Vector3(0, 0, -215)
@@ -153,6 +154,8 @@ var phantom: Node3D
 var phantom_tonight := false
 var phantom_sunk := false
 var tide_slain := false
+var quiet_beaten := false
+var renown: Node
 var vault: Node3D
 var vault_open := false
 var vault_wall_open := false
@@ -475,6 +478,9 @@ const PALETTES := {
 }
 
 func _ready() -> void:
+	renown = RenownScript.new()
+	renown.main = self
+	add_child(renown)
 	weapons = WeaponsScript.new()
 	weapons.main = self
 	add_child(weapons)
@@ -628,6 +634,7 @@ func _ready() -> void:
 		_spawn_storm_isle()
 	_build_fleet()
 	_skip_specks()
+	renown.start()
 
 
 func _build_fleet() -> void:
@@ -748,7 +755,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "attack": [KEY_J], "roll": [KEY_SHIFT],
-		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X], "harpoon": [KEY_X], "pause": [KEY_ESCAPE],
+		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X], "harpoon": [KEY_X], "pause": [KEY_ESCAPE], "papers": [KEY_K],
 		"repair": [KEY_H], "ammo": [KEY_B], "aim": [KEY_V], "weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_5], "weapon_6": [KEY_6], "weapon_next": [],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
@@ -2152,7 +2159,7 @@ func cycle_ammo() -> void:
 
 
 func _fire_cannon() -> void:
-	cannon_cooldown = (0.5 if tide_slain else 0.7) * (0.65 if figure == "Dragon" else 1.0) * crew.reload_mult()
+	cannon_cooldown = (0.5 if tide_slain else 0.7) * (0.65 if figure == "Dragon" else 1.0) * crew.reload_mult() * (0.8 if renown.has("drill") else 1.0)
 	if ammo != "round" and ammo_count(ammo) <= 0:
 		ammo = "round"
 	var kind := ammo
@@ -2194,7 +2201,7 @@ func _try_cannon() -> void:
 
 
 func _fire_broadside() -> void:
-	broadside_cool = BROADSIDE_TIME
+	broadside_cool = BROADSIDE_TIME * (0.8 if renown.has("drill") else 1.0)
 	var f: Vector3 = boat.forward()
 	for g in boat.side_guns:
 		var side: float = g.get_meta("side")
@@ -3870,7 +3877,8 @@ func _update_respawns(delta: float) -> void:
 
 
 func enemy_drop(pos: Vector3, size: float) -> void:
-	if has_bombs and bombs < bomb_cap() and rng.randf() < 0.15:
+	renown.count("foes")
+	if has_bombs and bombs < bomb_cap() and rng.randf() < (0.3 if renown.has("pockets") else 0.15):
 		spawn_pickup("bomb", 3, pos, true)
 		return
 	if size >= 2.0:
@@ -3895,7 +3903,7 @@ func spawn_burst(pos: Vector3, color: Color, count: int, size: float) -> void:
 func collect(p: Node) -> void:
 	match p.kind:
 		"glass":
-			glass += p.value * (2 if moon_charm else 1)
+			glass += int(ceil(p.value * (2 if moon_charm else 1) * (1.25 if renown.has("comber") else 1.0)))
 			play_sfx("chime")
 		"bomb":
 			bombs = mini(bombs + p.value, bomb_cap())
@@ -4427,7 +4435,7 @@ func _update_lock() -> void:
 
 
 func bomb_cap() -> int:
-	return 20 if big_bag else 10
+	return (20 if big_bag else 10) + (5 if renown.has("pockets") else 0)
 
 
 func _throw_bomb() -> void:
@@ -5853,11 +5861,11 @@ func shake_camera(amount: float) -> void:
 	cam_rig.shake = maxf(cam_rig.shake, amount)
 
 
-func set_paused(on: bool) -> void:
+func set_paused(on: bool, page := "log") -> void:
 	if state == "title":
 		return
 	get_tree().paused = on
-	hud.show_pause(on)
+	hud.show_pause(on, page)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if on else Input.MOUSE_MODE_CAPTURED
 	if not on:
 		save_game()
@@ -6032,7 +6040,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved,
+		"fleet": fleet_saved, "papers": renown.pack(), "quiet_beaten": quiet_beaten,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6131,6 +6139,9 @@ func _load_game() -> void:
 	has_pump = bool(data.get("has_pump", false))
 	deep_hold = bool(data.get("deep_hold", false))
 	has_deckhand = bool(data.get("has_deckhand", false))
+	quiet_beaten = bool(data.get("quiet_beaten", false))
+	var papers: Variant = data.get("papers", {})
+	renown.unpack(papers if typeof(papers) == TYPE_DICTIONARY else {})
 	fleet_saved = data.get("fleet", {})
 	if typeof(fleet_saved) != TYPE_DICTIONARY:
 		fleet_saved = {}

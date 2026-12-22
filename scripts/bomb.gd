@@ -8,6 +8,7 @@ const Toon = preload("res://scripts/toon.gd")
 const FUSE := 2.4
 const RADIUS := 3.4
 
+var reach := RADIUS
 var main: Node
 var fuse := FUSE
 var mat: ShaderMaterial
@@ -16,6 +17,8 @@ var exploded := false
 
 
 func _ready() -> void:
+	if main.renown.has("fuse"):
+		reach = RADIUS * 1.33
 	collision_layer = 0
 	collision_mask = 1 | 8
 	var cs := CollisionShape3D.new()
@@ -96,20 +99,20 @@ func explode() -> void:
 	ball.global_position = c
 	ball.scale = Vector3.ONE * 0.4
 	var tb := ball.create_tween()
-	tb.tween_property(ball, "scale", Vector3.ONE * RADIUS * 0.9, 0.18)
+	tb.tween_property(ball, "scale", Vector3.ONE * reach * 0.9, 0.18)
 	tb.parallel().tween_property(bm, "albedo_color:a", 0.0, 0.3)
 	tb.tween_callback(ball.queue_free)
 	for e in get_tree().get_nodes_in_group("hittable"):
 		var d: Vector3 = e.global_position + Vector3.UP * 0.5 * e.size - c
-		if d.length() < RADIUS + e.size * 0.6:
+		if d.length() < reach + e.size * 0.6:
 			var dir := Vector3(d.x, 0, d.z)
 			e.hit(dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD, 3)
 	for r in get_tree().get_nodes_in_group("bombable"):
-		if (r.global_position - c).length() < RADIUS + r.radius:
+		if (r.global_position - c).length() < reach + r.radius:
 			r.blast()
 	var p: Node3D = main.player
 	var dp: Vector3 = p.global_position + Vector3.UP * 0.8 - c
-	if dp.length() < RADIUS * 0.8 and not p.in_boat:
+	if dp.length() < reach * 0.8 and not p.in_boat:
 		var dir2 := Vector3(dp.x, 0, dp.z)
 		p.take_damage(2, dir2.normalized() if dir2.length() > 0.01 else Vector3.BACK, true)
 	queue_free()

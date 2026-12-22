@@ -376,8 +376,9 @@ func _physics_process(delta: float) -> void:
 
 	if roll_timer > 0.0:
 		roll_timer -= delta
-		velocity.x = roll_dir.x * ROLL_SPEED
-		velocity.z = roll_dir.z * ROLL_SPEED
+		var quick: float = ROLL_SPEED * (1.2 if main.renown.has("heels") else 1.0)
+		velocity.x = roll_dir.x * quick
+		velocity.z = roll_dir.z * quick
 	elif swimming:
 		var target := dir * SWIM_SPEED
 		velocity.x = move_toward(velocity.x, target.x, ACCEL * 0.5 * delta)
@@ -438,6 +439,7 @@ func _physics_process(delta: float) -> void:
 			attack_timer = 0.0
 			buf_roll = 0.0
 			roll_timer = ROLL_TIME
+			main.renown.on_roll()
 			roll_dir = dir.normalized() if dir.length() > 0.1 else facing
 			facing = roll_dir
 		if aiming:
@@ -451,7 +453,7 @@ func _physics_process(delta: float) -> void:
 			charge = 0.0
 		elif Input.is_action_pressed("attack") and buf_attack <= 0.0 and attack_timer <= 0.0 and roll_timer <= 0.0 and not swimming and not blocking:
 			var was := charge
-			charge += delta
+			charge += delta * (2.0 if main.renown.has("whirl") else 1.0)
 			if was < CHARGE_TIME and charge >= CHARGE_TIME:
 				_paint_blade(true)
 				main.play_sfx("tick")
@@ -535,7 +537,9 @@ func _attack(charged := false) -> void:
 		reach = 4.2
 		main.shake_camera(0.2)
 		main.spawn_burst(global_position + Vector3.UP * 0.8, Color(0.75, 0.95, 1.0), 26, 0.12)
-	var dmg := 2 if spin else 1 + sword_level
+	if main.renown.has("arm"):
+		reach += 0.5
+	var dmg: int = (2 if spin else 1 + sword_level) * main.renown.blade_mult()
 	var hit_any := false
 	var grass := true
 	var solid := false
@@ -561,6 +565,7 @@ func _attack(charged := false) -> void:
 		var d: Vector3 = f.global_position - global_position - Vector3.UP * 0.9
 		if d.length() < 2.8 and (spin or facing.dot(d.normalized()) > 0.0):
 			var cam_dir: Vector3 = Vector3(-sin(cam_rig.yaw), 0, -cos(cam_rig.yaw))
+			main.renown.count("reflect")
 			f.reflect(facing if spin else facing.lerp(cam_dir, 0.3).normalized())
 			hit_any = true
 			grass = false
@@ -1125,6 +1130,7 @@ func take_damage(amount: int, from_dir: Vector3, unblockable := false) -> bool:
 		main.play_sfx("clang")
 		main.spawn_burst(global_position + Vector3.UP * 1.0 + facing * 0.7, Color(1.0, 0.95, 0.6), 12, 0.12)
 		main.shake_camera(0.15)
+		main.renown.on_block()
 		return true
 	health = maxi(health - amount, 0)
 	invuln = 1.2
@@ -1236,6 +1242,7 @@ func _update_counter(delta: float) -> void:
 				e.hit(dir, dmg)
 			main.play_sfx("hit")
 			main.shake_camera(0.3)
+			main.renown.on_counter()
 			main.spawn_burst(e.global_position + Vector3.UP * 1.0, Color(1.0, 0.95, 0.6), 24, 0.14)
 		counter_foe = null
 		_animate(delta, 0.0)

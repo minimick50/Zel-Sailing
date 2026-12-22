@@ -21,6 +21,7 @@ var bar := -1
 var lift := 0.0
 var done := {}
 var hint := false
+var streak := 0
 
 
 func _ready() -> void:
@@ -48,6 +49,7 @@ func toggle() -> void:
 	on = true
 	bar = -1
 	done.clear()
+	streak = 0
 	solo.volume_db = -8.0
 	var n: int = main.crew.aboard.size() + (1 if main.has_deckhand else 0)
 	chorus.volume_db = [-80.0, -13.0, -9.5, -7.5][mini(n, 3)]
@@ -77,6 +79,8 @@ func press(at := -1.0) -> void:
 		if absf(at - due) < 0.26:
 			if not done.has(h):
 				done[h] = true
+				streak += 1
+				main.renown.best("song", streak)
 				lift = minf(lift + 0.055, 0.16)
 				main.play_sfx("wind")
 				main.shake_camera(0.06)

@@ -445,6 +445,8 @@ func hands_mult() -> float:
 		k += 0.10
 	if main.shanty:
 		k += main.shanty.lift
+	if main.renown and main.renown.has("salt"):
+		k += 0.06
 	return k
 
 
@@ -476,7 +478,7 @@ func _physics_process(delta: float) -> void:
 		sail_level = 0
 	sail_amount = move_toward(sail_amount, SAIL_LEVELS[sail_level], (1.8 if main.crew and main.crew.has("mags") else 0.9) * delta)
 	if not anchored and sail_amount > 0.02:
-		target = MAX_SPEED * sail_efficiency() * sail_amount * wind_k * speed_mult * hands_mult() * (1.0 - water * 0.55) * (0.92 if main.cargo != null and main.cargo.active() and not main.deep_hold else 1.0) * (1.0 + 0.45 * main.squall_at(global_position))
+		target = MAX_SPEED * sail_efficiency() * sail_amount * wind_k * speed_mult * hands_mult() * (1.0 - water * 0.55) * (0.92 if main.cargo != null and main.cargo.active() and not main.deep_hold else 1.0) * (1.0 + (0.7 if main.renown and main.renown.has("storm") else 0.45) * main.squall_at(global_position))
 	if holes.is_empty():
 		water = maxf(water - (0.1 if pump else 0.05) * delta, 0.0)
 	elif occupied and main.state == "play":
@@ -618,7 +620,7 @@ func patch_hole() -> bool:
 
 
 func leak_rate() -> float:
-	return holes.size() * (0.0045 if ironbound else 0.009) * (0.75 if pump else 1.0)
+	return holes.size() * (0.0045 if ironbound else 0.009) * (0.75 if pump else 1.0) * (0.66 if main.renown and main.renown.has("timbers") else 1.0)
 
 
 func clear_damage() -> void:

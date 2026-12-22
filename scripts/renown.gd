@@ -1,0 +1,278 @@
+extends Node
+## The Captain's Papers: renown earned for what you do, ranks, the knots you can
+## tie in three ropes, and medals. Everything is read off the voyage itself, so
+## an old save gets credit for what's already been done.
+
+const RANKS := ["Stowaway", "Deckhand", "Able Hand", "Rope Hand", "Topman", "Bosun's Mate", "Bosun", "Gunner", "Second Mate", "First Mate", "Sailing Master", "Captain", "Commodore", "Storm Warden", "Terror of the Tide", "Legend of the Isles"]
+const ROPES := ["blade", "powder", "sea"]
+const ROPE_NAMES := {"blade": "Blade", "powder": "Powder", "sea": "Sea"}
+# Tied in order from the top of each rope.
+const KNOTS := {
+	"blade": [
+		["heels", "Quick Heels", "You roll a fifth further."],
+		["arm", "Long Arm", "Your sword reaches half a stride further."],
+		["riposte", "Riposte", "Block a blow, and your next cut within two seconds does double."],
+		["whirl", "Whirlpool", "The charged spin winds up in half the time."],
+		["breath", "Second Breath", "A counter gives you a bar of health back, once every ten seconds."],
+	],
+	"powder": [
+		["hands", "Quick Hands", "Every gun reloads a fifth faster."],
+		["pockets", "Deep Pockets", "Carry five more bombs, and foes drop them more often."],
+		["eye", "Steady Eye", "Shots that travel twelve paces or more hit harder."],
+		["fuse", "Big Bang", "Bombs blast a third wider."],
+		["word", "Last Word", "Your first shot after a roll does double."],
+	],
+	"sea": [
+		["salt", "Old Salt", "Your boat sails six percent faster."],
+		["timbers", "Sound Timbers", "Holes leak a third slower."],
+		["drill", "Gun Drill", "The boat's cannon and broadside reload a fifth faster."],
+		["storm", "Storm Rider", "Lightning at sea can't hole you, and squalls push you harder."],
+		["comber", "Beachcomber", "Doubloons you pick up are worth a quarter more."],
+	],
+}
+const WORTH := {
+	"pearls": [40, "Lodestone"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "feathers": [5, "Sky Feather"], "bottles": [5, "letter"],
+	"salvage": [8, "sunken treasure"], "fish": [6, "new fish"], "game": [15, "big fish"], "castaways": [15, "castaway"], "cargo": [12, "cargo run"],
+	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "signal flag"],
+	"crew": [15, "new hand"], "bosses": [50, "great foe"], "foes": [2, ""], "medals": [15, ""],
+}
+# id, name, how. The test for each is in _earned().
+const MEDALS := [
+	["toe", "Ow, My Foot", "Beat your first foe."],
+	["hundred", "A Hundred Sore Heads", "Beat a hundred foes."],
+	["five", "Five Hundred, and Counting", "Beat five hundred foes."],
+	["counter", "After You", "Land ten counters."],
+	["wall", "No, Thank You", "Block twenty-five blows."],
+	["reflect", "Return to Sender", "Knock five shots back where they came from."],
+	["stones", "All Three", "Find every Lodestone."],
+	["king", "Fine Weather", "Beat the Squall King."],
+	["cellar", "Below Stairs", "Clear all three dungeons."],
+	["serpent", "It Was This Big", "Beat the Tidecoil."],
+	["ghost", "Rest in Pieces", "Sink the Phantom Ship."],
+	["cold", "Cold Hands", "Beat the Rime Jarl."],
+	["lamp", "Lights On", "Relight Lanternmire and beat Old Gulper."],
+	["hat", "Hat Stand", "Own five hats."],
+	["armed", "Bristling", "Own every gun."],
+	["chart", "Here Be Everything", "Set foot on every named isle."],
+	["birds", "Feathered", "Find every Sky Feather."],
+	["post", "Second Class Post", "Find all of Pell's letters."],
+	["angler", "One of Each", "Fill the fish log."],
+	["whopper", "Bigger Boat", "Land all three kinds of big fish."],
+	["racer", "Round the Houses", "Win the Ring Race."],
+	["ring", "Seven Rounds", "Win the Gauntlet."],
+	["dice", "Never Play an Otter", "Win Bo's hat off him."],
+	["rescue", "Lost and Found", "Save three castaways."],
+	["haulier", "Signed For", "Deliver five cargoes."],
+	["crew", "Full House", "Hire all five hands."],
+	["sing", "Heave Away", "Land eight hauls in one song."],
+	["mercy", "Off You Go", "Let a beaten crew keep their ship."],
+	["tide", "Low Tide", "Turn back the Redsail Tide."],
+	["deep", "It Bit Me", "Beat what lives in the Quiet."],
+]
+
+var main: Node
+var points := 0
+var tied: Array = []
+var medals: Array = []
+var counts := {}
+var seen := {}
+var tick := 0.0
+var riposte := 0.0
+var word := 0.0
+var breath := 0.0
+var fresh := true
+
+
+static func need(rank: int) -> int:
+	## Renown to go from this rank to the next.
+	return 40 + 14 * rank
+
+
+func rank() -> int:
+	var left := points
+	var r := 0
+	while r < RANKS.size() - 1 and left >= need(r):
+		left -= need(r)
+		r += 1
+	return r
+
+
+func into_rank() -> int:
+	var left := points
+	for r in rank():
+		left -= need(r)
+	return left
+
+
+func spare() -> int:
+	return rank() - tied.size()
+
+
+func has(id: String) -> bool:
+	return tied.has(id)
+
+
+func can_tie(rope: String, i: int) -> bool:
+	return spare() > 0 and not has(KNOTS[rope][i][0]) and (i == 0 or has(KNOTS[rope][i - 1][0]))
+
+
+func tie(rope: String, i: int) -> bool:
+	if not can_tie(rope, i):
+		return false
+	tied.append(KNOTS[rope][i][0])
+	return true
+
+
+func count(what: String, n := 1) -> void:
+	counts[what] = int(counts.get(what, 0)) + n
+
+
+func best(what: String, n: int) -> void:
+	counts[what] = maxi(int(counts.get(what, 0)), n)
+
+
+func _tally() -> Dictionary:
+	var m := main
+	var bosses := 0
+	for b in [m.cave_cleared, m.vault_cleared, m.hold_cleared, m.sky_cleared, m.jarl_beaten, m.gulper_beaten, m.shipback_beaten, m.tide_slain, m.phantom_sunk, m.flagship_beaten, m.boss_defeated, m.tide.beaten, m.quiet_beaten]:
+		bosses += 1 if b else 0
+	return {"pearls": m.pearls, "chests": m.opened_chests.size(), "isles": m.visited.size(), "feathers": m.feathers.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
+		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+
+
+func _earned(id: String) -> bool:
+	var m := main
+	var c := func(k: String) -> int: return int(counts.get(k, 0))
+	match id:
+		"toe": return c.call("foes") >= 1
+		"hundred": return c.call("foes") >= 100
+		"five": return c.call("foes") >= 500
+		"counter": return c.call("counter") >= 10
+		"wall": return c.call("block") >= 25
+		"reflect": return c.call("reflect") >= 5
+		"stones": return m.pearls >= m.PEARLS_TOTAL
+		"king": return m.boss_defeated
+		"cellar": return m.cave_cleared and m.vault_cleared and m.hold_cleared
+		"serpent": return m.tide_slain
+		"ghost": return m.phantom_sunk
+		"cold": return m.jarl_beaten
+		"lamp": return m.gulper_beaten
+		"hat": return m.hats_owned.size() >= 5
+		"armed": return m.weapons.owned.size() >= m.weapons.ORDER.size()
+		"chart": return m.CHART_ISLES.all(func(n): return m.visited.has(n))
+		"birds": return m.feathers.size() >= m.FEATHER_SPOTS.size()
+		"post": return m.bottles.size() >= m.BOTTLES_TOTAL
+		"angler": return m.fish_log.size() >= m.FishingScript.ORDER.size()
+		"whopper": return m.game_best.size() >= 3
+		"racer": return m.race_won
+		"ring": return m.gauntlet_won
+		"dice": return m.hats_owned.has("Bo's Bowler")
+		"rescue": return m.castaways_saved >= 3
+		"haulier": return m.voyages_done >= 5
+		"crew": return m.crew.hired.size() >= m.crew.ORDER.size()
+		"sing": return c.call("song") >= 8
+		"mercy": return m.spared >= 1
+		"tide": return m.tide.beaten
+		"deep": return m.quiet_beaten
+	return false
+
+
+func start() -> void:
+	## Called once the world is built. A voyage from before the papers existed is
+	## credited in one go, quietly.
+	var now := _tally()
+	if fresh and now.values().any(func(v): return v > 0):
+		for md in MEDALS:
+			if not medals.has(md[0]) and _earned(md[0]):
+				medals.append(md[0])
+		now = _tally()
+		for k in now:
+			points += int(now[k]) * int(WORTH[k][0])
+	seen = now
+	fresh = false
+
+
+func _process(delta: float) -> void:
+	riposte = maxf(riposte - delta, 0.0)
+	word = maxf(word - delta, 0.0)
+	breath = maxf(breath - delta, 0.0)
+	tick -= delta
+	if tick > 0.0 or main.state == "title" or seen.is_empty():
+		return
+	tick = 0.4
+	review()
+
+
+func review() -> void:
+	## Compares the voyage with a moment ago and pays out for anything new.
+	var was := rank()
+	for md in MEDALS:
+		if not medals.has(md[0]) and _earned(md[0]):
+			medals.append(md[0])
+			main.hud.toast("Medal: %s" % md[1], "quest", 5.5)
+			main.play_sfx("chime")
+	var now := _tally()
+	for k in now:
+		var more: int = int(now[k]) - int(seen.get(k, 0))
+		if more > 0:
+			points += more * int(WORTH[k][0])
+	seen = now
+	var r := rank()
+	if r > was:
+		main.play_sfx("pearl")
+		main.hud.show_card(RANKS[r], "New rank. You've a knot to tie.", "K")
+		main.hud.toast("New rank: %s. Press K to tie a knot." % RANKS[r], "quest", 7.0)
+
+
+# ------------------------------------------------------------------ what the knots do
+
+func on_block() -> void:
+	count("block")
+	if has("riposte"):
+		riposte = 2.0
+
+
+func on_roll() -> void:
+	if has("word"):
+		word = 2.5
+
+
+func on_counter() -> void:
+	count("counter")
+	if has("breath") and breath <= 0.0 and main.player.health < main.player.max_health:
+		breath = 10.0
+		main.player.heal(1)
+		main.play_sfx("heart")
+
+
+func blade_mult() -> int:
+	if riposte <= 0.0:
+		return 1
+	riposte = 0.0
+	main.play_sfx("chime")
+	return 2
+
+
+func shot_mult() -> int:
+	if word <= 0.0:
+		return 1
+	word = 0.0
+	return 2
+
+
+func pack() -> Dictionary:
+	return {"points": points, "tied": tied, "medals": medals, "counts": counts}
+
+
+func unpack(d: Dictionary) -> void:
+	fresh = d.is_empty()
+	points = int(d.get("points", 0))
+	medals = d.get("medals", [])
+	counts = d.get("counts", {})
+	tied = []
+	for t in d.get("tied", []):
+		for rope in ROPES:
+			for k in KNOTS[rope]:
+				if k[0] == t:
+					tied.append(t)

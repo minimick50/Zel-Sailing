@@ -8,7 +8,7 @@ const PAD := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTO
 	JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down", JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right"}
 const AXIS := {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT", JOY_AXIS_LEFT_X: "Left stick", JOY_AXIS_LEFT_Y: "Left stick", JOY_AXIS_RIGHT_X: "Right stick", JOY_AXIS_RIGHT_Y: "Right stick"}
 const ACTION := {"E": "interact", "Space": "jump", "Shift": "roll", "F": "shield", "C": "lock", "J": "attack", "Click": "attack", "Left click": "attack", "Right click": "aim", "V": "aim",
-	"Q": "boomerang", "G": "bomb", "Z": "spyglass", "R": "anchor", "T": "warp", "H": "repair", "B": "ammo", "M": "map", "Esc": "pause", "Tab": "map"}
+	"Q": "boomerang", "G": "bomb", "Z": "spyglass", "R": "anchor", "T": "warp", "H": "repair", "B": "ammo", "M": "map", "Esc": "pause", "Tab": "map", "K": "papers"}
 
 static var pad := false
 static var _press: RegEx

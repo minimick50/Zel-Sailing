@@ -241,6 +241,9 @@ func _strike(p: Vector3, near: bool) -> void:
 		var d := b.global_position - p
 		d.y = 0.0
 		if d.length() < 4.6 and main.player.in_boat:
+			if main.renown.has("storm"):
+				main.hud.show_message("The bolt runs down the rigging and into the sea. Hardly a scorch.", 2.5)
+				return
 			main.player.invuln = 0.0
 			main.sea_bite(-d.normalized() if d.length() > 0.1 else Vector3.FORWARD)
 			main.hud.show_message("Lightning strike! Steer away from the glow on the water.", 2.5)
