@@ -4,6 +4,8 @@ extends StaticBody3D
 
 const Toon = preload("res://scripts/toon.gd")
 const TidebombScript = preload("res://scripts/tidebomb.gd")
+const Beasts = preload("res://scripts/beasts.gd")
+const DressScript = preload("res://scripts/dress.gd")
 
 var main: Node
 var tower_id := ""
@@ -49,8 +51,11 @@ func _ready() -> void:
 	top = Node3D.new()
 	top.position = Vector3(0, 7.3, 0)
 	visual.add_child(top)
-	_part(top, Toon.cyl(0.32, 0.4, 2.0, 10), Color(0.15, 0.15, 0.18), Vector3(0, 0.2, -0.7), Vector3(-80, 0, 0))
-	_part(top, Toon.box(Vector3(1.0, 0.5, 1.2)), Color(0.4, 0.25, 0.15), Vector3(0, -0.1, 0))
+	for g in [["gun_carriage", -0.35, 0.0], ["naval_gun", 0.70, 10.0]]:
+		var mi := Toon.sculpt(top, g[0], Beasts._pal(DressScript.BASE, {7: Color(0.52, 0.13, 0.12), 11: Color(0.20, 0.20, 0.25)}), Vector3(0, g[1], -0.1))
+		mi.scale = Vector3.ONE * 1.4
+		mi.rotation_degrees.x = g[2]
+		mats.append(mi.material_override)
 	# A red pennant so it reads as part of the fort.
 	_part(visual, Toon.cyl(0.06, 0.06, 3.0, 6), Color(0.35, 0.22, 0.12), Vector3(1.4, 8.6, 1.4))
 	Toon.flag(visual, Vector2(1.7, 1.0), Color(0.82, 0.16, 0.14), Vector3(1.4, 9.55, 1.44), -90.0, Color(0.95, 0.88, 0.7), 1, Color(0.12, 0.1, 0.12), 0.0, 0.3)

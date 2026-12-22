@@ -4,6 +4,9 @@ extends Node3D
 
 const Toon = preload("res://scripts/toon.gd")
 const TidebombScript = preload("res://scripts/tidebomb.gd")
+const Beasts = preload("res://scripts/beasts.gd")
+const DressScript = preload("res://scripts/dress.gd")
+const PAINT := {3: Color(0.50, 0.34, 0.20), 4: Color(0.34, 0.22, 0.15), 7: Color(0.58, 0.12, 0.11), 8: Color(0.92, 0.68, 0.26), 11: Color(0.21, 0.21, 0.26)}
 
 const MAX_HP := 6
 
@@ -23,32 +26,17 @@ func _ready() -> void:
 	add_to_group("hittable")
 	set_meta("hit_offset", 0.6)
 	fire_timer = randf_range(1.5, 3.5)
-	var base := MeshInstance3D.new()
-	base.mesh = Toon.box(Vector3(1.2, 0.5, 1.3))
-	_mat(base, Color(0.42, 0.26, 0.15))
-	base.position.y = 1.45
-	add_child(base)
+	_piece(self, "gun_carriage", Vector3(0, 1.2, 0))
 	barrel = Node3D.new()
 	barrel.position = Vector3(0, 1.95, 0)
 	add_child(barrel)
-	var tube := MeshInstance3D.new()
-	tube.mesh = Toon.cyl(0.24, 0.3, 1.7, 10)
-	_mat(tube, Color(0.18, 0.18, 0.22))
-	tube.rotation_degrees = Vector3(0, 0, 90)
-	tube.position = Vector3(0.45 * side, 0, 0)
-	barrel.add_child(tube)
-	var ring := MeshInstance3D.new()
-	ring.mesh = Toon.cyl(0.32, 0.32, 0.12, 10)
-	_mat(ring, Color(0.85, 0.65, 0.25))
-	ring.rotation_degrees = Vector3(0, 0, 90)
-	ring.position = Vector3(1.2 * side, 0, 0)
-	barrel.add_child(ring)
+	_piece(barrel, "naval_gun", Vector3.ZERO)
 
 
-func _mat(mi: MeshInstance3D, c: Color) -> void:
-	var m: ShaderMaterial = Toon.mat_unique(c, true, 0.035)
-	mi.material_override = m
-	mats.append(m)
+func _piece(parent: Node3D, model_name: String, pos: Vector3) -> void:
+	var mi := Toon.sculpt(parent, model_name, Beasts._pal(DressScript.BASE, PAINT), pos)
+	mi.rotation.y = -PI * 0.5 * side
+	mats.append(mi.material_override)
 
 
 func _process(delta: float) -> void:

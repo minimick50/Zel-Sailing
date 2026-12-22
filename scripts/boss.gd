@@ -3,6 +3,9 @@ extends "res://scripts/enemy.gd"
 ## Hops after you, does big leaps that send out a shockwave (jump over it!),
 ## and calls in little bogtoads when hurt.
 
+const Bolt = preload("res://scripts/bolt.gd")
+const WALL_SHADER = preload("res://shaders/shock_wall.gdshader")
+
 var max_hp := 30
 var leap_timer := 4.0
 var leaping := false
@@ -15,14 +18,31 @@ var active := false
 var strike_timer := 2.0
 var strikes: Array = []
 var phase2 := false
+var veins: MeshInstance3D
+var stone_light: OmniLight3D
+var dust: CPUParticles3D
 
 
 func _ready() -> void:
 	super._ready()
 	max_hp = health
+	# No reef on this one's back; the crown sits there.
+	var pal: PackedColorArray = mat.get_shader_parameter("pal")
+	pal[4].a = 0.0
+	pal[3] = Color(0.46, 0.47, 0.55)
+	mat.set_shader_parameter("pal", pal)
+	veins = Beasts.piece(rig.joint("body"), "king_veins", {9: Color(0.30, 1.0, 0.92, 2.4)})
+	veins.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	veins.visible = false
 	# A jagged iron crown set with a storm stone, and a cloak of thundercloud.
 	var crown := Beasts.piece(rig.joint("body"), "storm_crown", {}, Vector3(0, 0.50, 0.06))
 	crown.rotation.x = 0.10
+	stone_light = OmniLight3D.new()
+	stone_light.light_color = Color(0.55, 1.0, 0.95)
+	stone_light.light_energy = 0.7
+	stone_light.omni_range = 5.0
+	stone_light.position = Vector3(0, 0.12, -0.55)
+	crown.add_child(stone_light)
 	var cloak := CPUParticles3D.new()
 	cloak.amount = 28
 	cloak.lifetime = 2.2
@@ -55,12 +75,34 @@ func _ready() -> void:
 	visual.add_child(sparks)
 
 	shock = MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.92
-	tm.outer_radius = 1.0
-	tm.rings = 48
-	shock.mesh = tm
-	shock.material_override = Toon.unshaded(Color(0.75, 0.9, 1.0, 0.8), true)
+	shock.mesh = _wall_mesh()
+	var wall := ShaderMaterial.new()
+	wall.shader = WALL_SHADER
+	shock.material_override = wall
+	dust = CPUParticles3D.new()
+	dust.emitting = false
+	dust.amount = 70
+	dust.lifetime = 0.8
+	dust.local_coords = false
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	dust.emission_ring_axis = Vector3.UP
+	dust.emission_ring_height = 0.2
+	dust.direction = Vector3.UP
+	dust.spread = 40.0
+	dust.gravity = Vector3(0, -2.5, 0)
+	dust.initial_velocity_min = 0.8
+	dust.initial_velocity_max = 2.4
+	dust.scale_amount_min = 0.5
+	dust.scale_amount_max = 1.3
+	var puff := Curve.new()
+	puff.add_point(Vector2(0.0, 0.4))
+	puff.add_point(Vector2(0.25, 1.0))
+	puff.add_point(Vector2(1.0, 0.0))
+	dust.scale_amount_curve = puff
+	var dq := Toon.sphere(0.30, 7, 4)
+	dq.material = Toon.mat(Color(0.42, 0.39, 0.47), false)
+	dust.mesh = dq
+	main.add_child.call_deferred(dust)
 	shock.visible = false
 	shock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	main.add_child.call_deferred(shock)
@@ -124,6 +166,10 @@ func _physics_process(delta: float) -> void:
 	visual.scale = Vector3(1.0 - s * 0.6, 1.0 + s, 1.0 - s * 0.6) * size
 	_pose_toad(delta)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt_timer * 3.0, 0.0, 1.0)))
+	if phase2:
+		var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+		veins.material_override.set_shader_parameter("emission_color", Color(0.10, 0.75, 0.70, 0.15 + 0.75 * beat))
+		stone_light.light_energy = 1.6 + 1.2 * beat
 
 	var dist: Vector3 = player.global_position - global_position
 	if active and Vector2(dist.x, dist.z).length() < 0.62 * size + 0.4 and dist.y > -0.5 and dist.y < 1.4 * size:
@@ -133,6 +179,7 @@ func _physics_process(delta: float) -> void:
 	if active and health <= max_hp / 2:
 		if not phase2:
 			phase2 = true
+			_crack_open()
 			main.hud.show_message("The Squall King calls down the storm!\nMove out of the glowing circles!", 3.5)
 			main.play_sfx("thunder")
 			strike_timer = 2.5
@@ -158,6 +205,31 @@ func _land() -> void:
 	main.spawn_burst(global_position + Vector3.UP * 0.3, Color(0.75, 0.9, 1.0), 30, 0.3)
 	main.play_sfx("hit")
 	main.shake_camera(0.5)
+	dust.global_position = shock_center
+	dust.emission_ring_radius = 1.0
+	dust.emission_ring_inner_radius = 0.6
+	dust.emitting = true
+
+
+func _crack_open() -> void:
+	## The storm splits his hide and shines out through the cracks.
+	veins.visible = true
+	stone_light.omni_range = 8.0
+	for isle in get_tree().get_nodes_in_group("storm_isle"):
+		isle.rage(true)
+
+
+static func _wall_mesh() -> ArrayMesh:
+	## An open ring, one unit in radius and one high, leaning a little outward at the foot.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 72
+	for i in segs:
+		for q in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+			var u := float(i + q[0]) / segs
+			st.set_uv(Vector2(u, q[1]))
+			st.add_vertex(Vector3(cos(u * TAU), q[1], sin(u * TAU)) * Vector3(1.0 - 0.03 * q[1], 1, 1.0 - 0.03 * q[1]))
+	return st.commit()
 
 
 func _update_shock(delta: float) -> void:
@@ -165,7 +237,12 @@ func _update_shock(delta: float) -> void:
 		return
 	shock_r += 13.0 * delta
 	shock.global_position = shock_center
-	shock.scale = Vector3(shock_r, 2.0, shock_r)
+	shock.scale = Vector3(shock_r, 1.05, shock_r)
+	var wall: ShaderMaterial = shock.material_override
+	wall.set_shader_parameter("radius", shock_r)
+	wall.set_shader_parameter("fade", clampf((shock_r - home_radius) / 3.0, 0.0, 1.0))
+	dust.emission_ring_radius = shock_r
+	dust.emission_ring_inner_radius = maxf(shock_r - 0.7, 0.0)
 	var d: Vector3 = player.global_position - shock_center
 	var flat := Vector2(d.x, d.z).length()
 	if not shock_hit and absf(flat - shock_r) < 0.9 and d.y < 0.9 and player.is_on_floor():
@@ -174,6 +251,7 @@ func _update_shock(delta: float) -> void:
 	if shock_r > home_radius + 3.0:
 		shock_r = -1.0
 		shock.visible = false
+		dust.emitting = false
 
 
 func _call_strikes() -> void:
@@ -183,15 +261,8 @@ func _call_strikes() -> void:
 		var r := randf_range(2.0, home_radius - 1.0)
 		spots.append(home + Vector3(cos(a) * r, 1.85, sin(a) * r))
 	for sp in spots:
-		var mark := MeshInstance3D.new()
-		mark.mesh = Toon.cyl(1.8, 1.8, 0.05, 24)
-		var mm := Toon.unshaded(Color(1.0, 0.85, 0.3, 0.0), true)
-		mm.disable_fog = true
-		mark.material_override = mm
-		mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		main.add_child(mark)
-		mark.global_position = sp + Vector3.UP * 0.08
-		strikes.append({"pos": sp, "t": 1.2, "mark": mark, "mat": mm, "bolt": null})
+		var mark := Bolt.mark(main, sp + Vector3.UP * 0.09, 1.9)
+		strikes.append({"pos": sp, "t": 1.2, "mark": mark, "mat": mark.material_override, "bolt": null})
 
 
 func _update_strikes(delta: float) -> void:
@@ -199,20 +270,10 @@ func _update_strikes(delta: float) -> void:
 		st.t -= delta
 		if st.t > 0.0:
 			var k: float = 1.0 - st.t / 1.2
-			st.mat.albedo_color.a = 0.25 + 0.45 * k + sin(k * 40.0) * 0.1
-			st.mark.scale = Vector3(0.6 + 0.4 * k, 1, 0.6 + 0.4 * k)
+			st.mat.set_shader_parameter("fill", k)
 		elif st.bolt == null:
-			var bolt := MeshInstance3D.new()
-			bolt.mesh = Toon.cyl(0.35, 0.5, 40.0, 8)
-			var bm := Toon.unshaded(Color(0.85, 0.95, 1.0, 0.95), true)
-			bm.disable_fog = true
-			bolt.material_override = bm
-			bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			main.add_child(bolt)
-			bolt.global_position = st.pos + Vector3.UP * 20.0
-			st.bolt = bolt
+			st.bolt = Bolt.strike(main, st.pos, {"width": 2.6})
 			st.mark.queue_free()
-			main.spawn_burst(st.pos + Vector3.UP * 0.3, Color(0.85, 0.95, 1.0), 20, 0.2)
 			main.play_sfx("thunder")
 			main.hud.flash(Color(0.9, 0.95, 1.0, 0.35), 0.2)
 			main.shake_camera(0.3)
@@ -220,8 +281,13 @@ func _update_strikes(delta: float) -> void:
 			if Vector2(d.x, d.z).length() < 1.9 and d.y < 3.0 and not dead:
 				player.take_damage(2, Vector3(d.x, 0, d.z).normalized() if Vector2(d.x, d.z).length() > 0.1 else Vector3.FORWARD, true)
 		elif st.t < -0.2:
-			st.bolt.queue_free()
 			strikes.erase(st)
+
+
+func _exit_tree() -> void:
+	for n in [shock, dust]:
+		if is_instance_valid(n):
+			n.queue_free()
 
 
 func _summon(count: int) -> void:

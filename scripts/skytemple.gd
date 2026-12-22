@@ -4,7 +4,12 @@ extends Node3D
 ## The Thunderhawk guards the shrine at the top.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
+const DressScript = preload("res://scripts/dress.gd")
+const Bunting = preload("res://scripts/bunting.gd")
+const TuftScript = preload("res://scripts/tuft.gd")
 const Landform = preload("res://scripts/landform.gd")
+const FALLS_SHADER = preload("res://shaders/falls.gdshader")
 const RUNE := Color(0.45, 1.0, 0.85)
 const UpdraftScript = preload("res://scripts/updraft.gd")
 const HawkScript = preload("res://scripts/thunderhawk.gd")
@@ -20,6 +25,18 @@ const ISLES := [
 var main: Node
 var hawk: Node3D
 var exit_spot := Vector3.ZERO
+
+const STONE := {0: Color(0.50, 0.48, 0.52), 2: Color(0.38, 0.50, 0.30), 4: Color(0.36, 0.27, 0.21), 5: Color(0.42, 1.0, 0.86, 1.7)}
+const SHRINE := {0: Color(0.80, 0.77, 0.70), 1: Color(0.50, 0.49, 0.50), 2: Color(0.46, 0.56, 0.36), 5: Color(0.42, 1.0, 0.86, 1.8), 8: Color(0.86, 0.62, 0.30), 9: Color(0.18, 0.42, 0.52)}
+const TURF := [Color(0.46, 0.60, 0.30), Color(0.50, 0.62, 0.32), Color(0.44, 0.58, 0.40)]
+const FLAGS := [Color(0.86, 0.30, 0.24), Color(0.96, 0.78, 0.34), Color(0.95, 0.92, 0.84), Color(0.24, 0.55, 0.60), Color(0.42, 0.34, 0.58)]
+var floaters: Array = []   # [node, rest height, phase]
+var bells: Array = []
+var skirts: Array = []
+var ring_out := 0.0
+var hawk_mode := ""
+var falls_mat: ShaderMaterial
+var clock := 0.0
 
 
 func build() -> void:
@@ -50,19 +67,17 @@ func build() -> void:
 	for k in 6:
 		var a := k * TAU / 6.0
 		var pp := Vector3(cos(a) * 10.8, 0, sin(a) * 10.8)
-		# Leaning basalt standing stones with a glowing rune cut into each.
-		var st := Toon.add(shrine, Landform.bank(0.45, 0.65, 4.5, 6, 0.08, k * 3.0), Color(0.26, 0.27, 0.3), pp + Vector3(0, 2.25, 0), Vector3(0, k * 30, 0))
-		st.material_override = Toon.mat(Color(0.26, 0.27, 0.3), false)
-		var rn := Toon.add(shrine, Toon.box(Vector3(0.12, 1.4, 0.05)), RUNE, pp * 0.94 + Vector3(0, 2.6, 0), Vector3(0, -rad_to_deg(a) + 90, 0), Vector3.ONE, false)
-		rn.material_override = Toon.unshaded(RUNE)
+		# Wind-pillars whose stone wings all but meet overhead. Two have lost one.
+		var broken := k == 1 or k == 4
+		_put(shrine, "wing_broken" if broken else "wing_pylon", pp, atan2(pp.x, pp.z), 2.0, SHRINE)
+		if not broken:
+			var out := Vector3(cos(a), 0, sin(a))
+			for side in [-1.0, 1.0]:
+				_bell(shrine, pp + Vector3(-out.z, 0, out.x) * 1.62 * side + Vector3(0, 3.06, 0), atan2(pp.x, pp.z), 1.15)
 		main._collider(shrine, pp + Vector3(0, 2.25, 0), main._cyl_shape(0.55, 4.5))
-	Toon.add(shrine, Toon.cyl(3.0, 3.4, 0.4, 8), Color(0.3, 0.31, 0.33), Vector3(0, 0.2, 0))
+	_put(shrine, "sky_dais", Vector3.ZERO, 0.0, 2.4, SHRINE)
 	main._collider(shrine, Vector3(0, 0.2, 0), main._cyl_shape(3.3, 0.4))
-	var ring := TorusMesh.new()
-	ring.inner_radius = 2.4
-	ring.outer_radius = 2.7
-	var rr := Toon.add(shrine, ring, RUNE, Vector3(0, 0.42, 0), Vector3.ZERO, Vector3(1, 0.3, 1), false)
-	rr.material_override = Toon.unshaded(RUNE)
+	_dress_sky()
 	exit_spot = top + Vector3(0, 0.45, 0)
 	if main.sky_cleared:
 		_spawn_rewards()
@@ -88,36 +103,193 @@ func _sky_isle(c: Vector3, r: float, idx: int) -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	main.add_child(body)
-	# Torn-off chunks of the old isles: wind-scoured turf over dark rock and hanging roots.
-	var grass := Color(0.4, 0.52, 0.34) if idx < 2 else Color(0.36, 0.44, 0.4)
-	var rock := Color(0.32, 0.31, 0.33)
-	_look(body, Landform.bank(r, r * 0.95, 1.0, 26, r * 0.05, idx * 7.0), grass, Vector3(0, -0.5, 0))
-	_look(body, Landform.bank(r * 0.95, r * 0.3, r * 0.9, 18, r * 0.08, idx * 7.0 + 2.0, false), rock, Vector3(0, -1.0 - r * 0.45, 0))
-	_look(body, Landform.bank(r * 0.32, 0.05, r * 0.6, 9, r * 0.05, idx * 7.0 + 4.0, false), rock.darkened(0.15), Vector3(0, -1.0 - r * 0.9 - r * 0.3, 0))
-	for k in 7:
-		var ra := k * TAU / 7.0 + idx
-		var rp := Vector3(cos(ra) * r * 0.75, -1.0 - randf_range(0.3, 1.0), sin(ra) * r * 0.75)
-		Toon.add(body, Toon.cyl(0.02, 0.07, randf_range(1.2, 2.6), 4), Color(0.35, 0.27, 0.2), rp, Vector3(randf_range(-10, 10), 0, randf_range(-10, 10)), Vector3.ONE, false)
-	var shard := Toon.add(body, Toon.box(Vector3(0.1, 0.1, r * 1.2)), RUNE, Vector3(0, -1.0 - r * 0.3, 0), Vector3(0, idx * 50, 0), Vector3.ONE, false)
-	shard.material_override = Toon.unshaded(RUNE)
+	# Torn-off chunks of the old isles: broken beds of rock with a lip of turf hanging over.
+	var g := RandomNumberGenerator.new()
+	g.seed = 90 + idx
+	_put(body, ["sky_isle_a", "sky_isle_b", "sky_isle_c"][idx], Vector3.ZERO, [0.6, 2.2, 1.1][idx], r, STONE)
+	var turf := MeshInstance3D.new()
+	turf.mesh = Landform.turf(r * 1.01, 1.0, idx * 7.0)
+	turf.material_override = Toon.mat_surface(TURF[idx], 1)
+	turf.position.y = -0.5
+	body.add_child(turf)
 	main._collider(body, Vector3(0, -0.5, 0), main._cyl_shape(r, 1.0))
-	# Little cloud puffs under each isle.
-	for k in 5:
-		var a := k * TAU / 5.0 + idx
-		var cp := Vector3(cos(a) * r * 0.9, -2.0 - (k % 2) * 1.2, sin(a) * r * 0.9)
+	# Cloud caught round the lower third, turning slowly with the wind.
+	var skirt := Node3D.new()
+	skirt.position.y = -r * 0.92
+	body.add_child(skirt)
+	for k in 6:
+		var a := k * TAU / 6.0 + g.randf_range(-0.25, 0.25)
+		var d := r * g.randf_range(0.42, 0.62)
 		var cl := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(6.0, 4.0)
-		cl.mesh = qm
-		cl.material_override = main.cloud_base
-		cl.position = cp
+		cl.mesh = Toon.model(["cloud_a", "cloud_b", "cloud_c"][k % 3])
+		cl.material_override = main.cloud_mat
 		cl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		body.add_child(cl)
-	for k in int(r * 1.5):
-		var a := randf() * TAU
-		var d := sqrt(randf()) * r * 0.85
-		var tp := Vector3(cos(a) * d, 0, sin(a) * d)
-		Toon.add(body, Toon.cyl(0.0, 0.12, 0.35, 4), grass.darkened(0.15), tp + Vector3(0, 0.15, 0), Vector3.ZERO, Vector3.ONE, false)
+		var s := r * g.randf_range(0.26, 0.40)
+		cl.scale = Vector3(s * 1.2, s * 0.8, s)
+		cl.position = Vector3(cos(a) * d, g.randf_range(-0.16, 0.16) * r, sin(a) * d)
+		cl.rotation.y = -a + PI * 0.5
+		skirt.add_child(cl)
+	skirts.append(skirt)
+	# Boulders that never quite let go.
+	for k in 4 if idx == 2 else 3:
+		var a := k * TAU / (4.0 if idx == 2 else 3.0) + idx * 1.3 + 0.5
+		var s := g.randf_range(1.5, 2.9)
+		var p := Vector3(cos(a) * (r + s * 0.9 + g.randf_range(0.6, 2.4)), g.randf_range(-3.5, 0.6), sin(a) * (r + s * 0.9 + g.randf_range(0.6, 2.4)))
+		_floater(body, p, g.randf() * TAU, s, k == 0)
+	# Grass and wind-bent pines, clear of the vents and the way across.
+	var i := 0
+	while i < int(r * 1.7):
+		var a := g.randf() * TAU
+		var d := sqrt(g.randf()) * r * 0.86
+		if idx == 2 and d < 4.2:
+			continue
+		i += 1
+		var tuft := TuftScript.new()
+		tuft.main = main
+		tuft.position = c + Vector3(cos(a) * d, 0.0, sin(a) * d)
+		tuft.rotation.y = g.randf() * TAU
+		tuft.color = TURF[idx].lightened(0.08)
+		main.add_child(tuft)
+	for a in [[2.7, 4.1], [3.5, 0.25], [0.55, 2.55, 3.75]][idx]:
+		var p := Vector3(cos(a), 0, sin(a)) * r * 0.95
+		_put(body, "wind_pine", p, -a + g.randf_range(-0.3, 0.3), g.randf_range(1.35, 1.9), STONE.merged({6: Color(0.24, 0.42, 0.30)}))
+
+
+func _put(b: Node3D, model_name: String, pos: Vector3, yaw := 0.0, s := 1.0, over := {}) -> MeshInstance3D:
+	return Beasts._scenery(b, "isle", DressScript.BASE, model_name, pos, yaw, s, over)
+
+
+func _floater(body: Node3D, pos: Vector3, yaw: float, s: float, tree := false) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	body.add_child(n)
+	_put(n, "sky_rock", Vector3.ZERO, yaw, s, STONE.merged({6: TURF[0].darkened(0.06)}))
+	if tree:
+		_put(n, "wind_pine", Vector3(0, 0.02, 0), yaw + 1.0, s * 0.42, STONE.merged({6: Color(0.24, 0.42, 0.30)}))
+	floaters.append([n, pos.y, yaw])
+	return n
+
+
+func _bell(body: Node3D, pos: Vector3, yaw: float, s: float) -> void:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation.y = yaw
+	body.add_child(n)
+	_put(n, "wind_bell", Vector3.ZERO, 0.0, s, SHRINE)
+	bells.append([n, yaw * 2.0 + bells.size()])
+
+
+func _dress_sky() -> void:
+	## What hangs between the isles: flag lines along the glide path, a waterfall, the nest.
+	for leg in 2:
+		var from: Dictionary = ISLES[leg]
+		var to: Dictionary = ISLES[leg + 1]
+		var way: Vector3 = to.c - from.c
+		way.y = 0.0
+		way = way.normalized()
+		var across := Vector3(-way.z, 0, way.x)
+		for side in [-1.0, 1.0]:
+			var a: Vector3 = from.c + (way * 0.86 + across * 0.42 * side) * from.r
+			var b: Vector3 = to.c + (-way * 0.90 + across * 0.36 * side) * to.r
+			_pole(a, 2.3)
+			_pole(b, 1.9)
+			Bunting.string(main, a + Vector3.UP * 2.2, b + Vector3.UP * 1.8, 1.1, FLAGS, Vector2(0.42, 0.52), 0.16, 0.35, leg * 2 + int(side))
+	var top: Vector3 = ISLES[2].c
+	var crag := Node3D.new()
+	crag.position = top + Vector3(1.5, 1.2, -18.5)
+	main.add_child(crag)
+	_put(crag, "sky_rock", Vector3.ZERO, 0.7, 6.4, STONE.merged({6: TURF[2].darkened(0.06)}))
+	_put(crag, "storm_nest", Vector3(0, 0.05, 0), 0.0, 1.9, SHRINE.merged({3: Color(0.52, 0.42, 0.34), 13: Color(0.74, 0.64, 0.42), 9: Color(0.46, 0.60, 0.84)}))
+	floaters.append([crag, crag.position.y, 2.0])
+	_falls(top, ISLES[2].r)
+
+
+func _pole(p: Vector3, h: float) -> void:
+	Toon.add(main, Toon.cyl(0.045, 0.075, h + 0.3, 7), Color(0.44, 0.32, 0.22), p + Vector3(0, h * 0.5 - 0.15, 0), Vector3.ZERO, Vector3.ONE, false)
+	var cap := _put(main, "sky_rock", p + Vector3(0, 0.14, 0), h, 0.62, STONE.merged({6: STONE[0]}))
+	cap.visibility_range_end = 90.0
+
+
+func _falls(top: Vector3, r: float) -> void:
+	## A spring that runs off the edge and never reaches the sea.
+	var way := Vector3(cos(deg_to_rad(-30.0)), 0, sin(deg_to_rad(-30.0)))
+	var side := Vector3(-way.z, 0, way.x)
+	var path: Array = []
+	for k in 5:
+		path.append([way * lerpf(r * 0.70, r * 0.985, k / 4.0) + Vector3(0, 0.035, 0) + side * sin(k * 1.4) * 0.25, 0.55 + 0.13 * k])
+	path.append([way * (r * 1.045) + Vector3(0, -0.22, 0), 1.1])
+	for k in range(1, 15):
+		var t := k / 14.0
+		path.append([way * (r * 1.045 + 2.3 * sqrt(t)) + Vector3(0, -0.22 - 27.0 * t * (0.35 + 0.65 * t), 0), 1.1 + 1.5 * t])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var run: Array = [0.0]
+	for i in path.size() - 1:
+		run.append(run[i] + (path[i + 1][0] as Vector3).distance_to(path[i][0]))
+	var total: float = run[path.size() - 1]
+	for i in path.size() - 1:
+		for q in [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]]:
+			st.set_uv(Vector2(q[1], run[q[0]] / total))
+			st.add_vertex(path[q[0]][0] + side * path[q[0]][1] * (q[1] - 0.5))
+	falls_mat = ShaderMaterial.new()
+	falls_mat.shader = FALLS_SHADER
+	falls_mat.set_shader_parameter("len", total)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = falls_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = top
+	main.add_child(mi)
+	for k in 3:
+		var rock := _put(main, ["rock_a", "rock_b", "rock_c"][k], top + way * (r * 0.66 - 0.1 * k) + side * (k - 1) * 0.62 + Vector3(0, 0.06, 0), k * 2.0, 0.42, {})
+		rock.material_override = Toon.mat(Color(0.50, 0.48, 0.52), false)
+	var mist := CPUParticles3D.new()
+	mist.amount = 14
+	mist.lifetime = 3.2
+	mist.preprocess = 3.2
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	mist.emission_sphere_radius = 1.4
+	mist.direction = Vector3.DOWN
+	mist.spread = 30.0
+	mist.gravity = Vector3(0.4, 0.2, 0)
+	mist.initial_velocity_min = 1.0
+	mist.initial_velocity_max = 2.4
+	mist.scale_amount_min = 0.7
+	mist.scale_amount_max = 1.6
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 1, 1, 0.0))
+	ramp.set_color(1, Color(1, 1, 1, 0.0))
+	ramp.add_point(0.35, Color(1, 1, 1, 0.42))
+	mist.color_ramp = ramp
+	var qm := QuadMesh.new()
+	qm.size = Vector2(3.4, 3.4)
+	qm.material = Toon.soft(Color(0.93, 0.97, 1.0))
+	mist.mesh = qm
+	mist.position = top + way * (r * 1.045 + 1.9) + Vector3(0, -17.0, 0)
+	mist.visibility_range_end = 260.0
+	main.add_child(mist)
+
+
+func _process(delta: float) -> void:
+	clock += delta
+	for f in floaters:
+		f[0].position.y = f[1] + sin(clock * 0.45 + f[2]) * 0.35
+		f[0].rotation.y = sin(clock * 0.21 + f[2] * 2.0) * 0.10
+	for k in skirts.size():
+		skirts[k].rotation.y += delta * (0.035 if k % 2 == 0 else -0.028)
+	var glow := lerpf(1.0, 0.34, main.night)
+	falls_mat.set_shader_parameter("light", Vector3(glow, glow, minf(glow * 1.12, 1.0)))
+	# The wind of the hawk's dive sets every bell going.
+	if is_instance_valid(hawk) and hawk.mode != hawk_mode:
+		hawk_mode = hawk.mode
+		if hawk_mode == "dive":
+			ring_out = 1.0
+			main.play_sfx("chime")
+	ring_out = maxf(ring_out - delta * 0.4, 0.0)
+	var sway := 0.07 + 0.62 * ring_out
+	for b in bells:
+		b[0].rotation.x = sin(clock * (1.3 + 5.5 * minf(ring_out * 3.0, 1.0)) + b[1]) * sway
+		b[0].rotation.z = sin(clock * 0.9 + b[1] * 1.7) * sway * 0.4
 
 
 func _spawn_rewards() -> void:
@@ -136,10 +308,3 @@ func _spawn_rewards() -> void:
 func on_hawk_defeated() -> void:
 	_spawn_rewards()
 
-
-func _look(body: Node3D, mesh: Mesh, color: Color, pos: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.material_override = Toon.mat(color, false)
-	mi.position = pos
-	body.add_child(mi)

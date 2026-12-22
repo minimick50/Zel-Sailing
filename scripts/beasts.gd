@@ -104,10 +104,7 @@ static func _scenery(parent: Node3D, place: String, base: Dictionary, model_name
 	## Pieces painted alike share one material.
 	var key := place + str(over)
 	if not _mats.has(key):
-		var cols: Array = []
-		for i in 16:
-			cols.append(over.get(i, base[i]))
-		_mats[key] = Toon.mat_pal(cols)
+		_mats[key] = Toon.mat_pal(_pal(base, over))
 	var mi := MeshInstance3D.new()
 	mi.mesh = Toon.model(model_name)
 	mi.material_override = _mats[key]
@@ -116,6 +113,13 @@ static func _scenery(parent: Node3D, place: String, base: Dictionary, model_name
 	mi.scale = Vector3.ONE * scl
 	parent.add_child(mi)
 	return mi
+
+
+static func _pal(base: Dictionary, over := {}) -> Array:
+	var cols: Array = []
+	for i in 16:
+		cols.append(over.get(i, base.get(i, Color(1, 1, 1))))
+	return cols
 
 
 static var _mats := {}

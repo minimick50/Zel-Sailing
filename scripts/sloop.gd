@@ -5,6 +5,8 @@ extends Node3D
 const Toon = preload("res://scripts/toon.gd")
 const FX = preload("res://scripts/fx.gd")
 const Fighter = preload("res://scripts/fighter.gd")
+const Beasts = preload("res://scripts/beasts.gd")
+const DressScript = preload("res://scripts/dress.gd")
 const WakeTrail = preload("res://scripts/wake_trail.gd")
 const ShipStatusScript = preload("res://scripts/ship_status.gd")
 const TidebombScript = preload("res://scripts/tidebomb.gd")
@@ -58,7 +60,11 @@ func _ready() -> void:
 	Toon.add(sail, Toon.cyl(0.06, 0.06, 3.1, 6), Color(0.35, 0.25, 0.15), Vector3(0, 1.35, -0.02), Vector3(0, 0, 90), Vector3.ONE, false)
 	Toon.flag(visual, Vector2(1.15, 0.6), Color(0.12, 0.1, 0.13), Vector3(0, 6.05, -0.25), -90.0, Color(0.95, 0.9, 0.8), 1, Color(0.12, 0.1, 0.13), 0.0, 0.3)
 	for side in [-1.0, 1.0]:
-		_part(Toon.cyl(0.16, 0.2, 0.9, 8), Color(0.2, 0.2, 0.24), Vector3(1.12 * side, 0.95, -0.6), Vector3(0, 0, 90))
+		for g in [["gun_carriage", 0.74], ["naval_gun", 1.115]]:
+			var mi := Toon.sculpt(visual, g[0], Beasts._pal(DressScript.BASE, {7: Color(0.40, 0.25, 0.15), 11: Color(0.21, 0.21, 0.26)}), Vector3(0.74 * side, g[1], -0.6))
+			mi.scale = Vector3.ONE * 0.5
+			mi.rotation.y = -PI * 0.5 * side
+			mats.append(mi.material_override)
 	# A pirate at the tiller.
 	Fighter.crew(visual, "redsail", "tiller", Vector3(0, 1.32, 2.2), 0.0, 0.86, Fighter.raider(randi()))
 
