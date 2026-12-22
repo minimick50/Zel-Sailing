@@ -71,6 +71,7 @@ const MEDALS := [
 	["down", "Going Down", "Clear five floors of the Stair."],
 	["further", "Still Going Down", "Clear ten floors of the Stair."],
 	["bottom", "Rock Bottom", "Clear twenty floors of the Stair."],
+	["lens", "Bright Idea", "Light all three crystals at Lenswick."],
 	["many", "Hands to Yourself", "Beat Old Many."],
 	["shift", "Clocking Off", "Shut down the Underforge."],
 	["papers", "Wanted: Everybody", "Take down eight hunt papers."],
@@ -197,6 +198,7 @@ func _earned(id: String) -> bool:
 		"down": return m.stair.best >= 5
 		"further": return m.stair.best >= 10
 		"bottom": return m.stair.best >= 20
+		"lens": return m.lens_lit.size() >= 3
 		"many": return m.many_beaten
 		"shift": return m.forge_beaten
 		"papers": return m.hunts.total >= 8

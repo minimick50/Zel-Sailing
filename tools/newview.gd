@@ -280,6 +280,42 @@ func _ready():
 		await hold(0.3)
 		await pic("log")
 		main.set_paused(false)
+	if "lens" in which:
+		var L = main.lenswick
+		var cam := Camera3D.new()
+		cam.fov = 60.0
+		add_child(cam)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.global_position.distance_to(L.POS) < 30.0: e.queue_free()
+		main.hud.visible = false
+		var sol := [3, 3, 1, 1]
+		for i in 4:
+			while L.turns[i] != sol[i]: L.turn(i)
+		main.player.global_position = L.POS + Vector3(-7.0, 2.2, 3.4)
+		main.player.facing = Vector3(-1, 0, -1).normalized()
+		await hold(1.8)
+		cam.look_at_from_position(L.POS + Vector3(-11, 7.5, 12), L.POS + Vector3(0, 1.6, -3), Vector3.UP)
+		cam.make_current()
+		await pic("lens_puzzle")
+		main.weapons.give("Burning Glass")
+		main.player.global_position = L.POS + Vector3(2, 2.2, 7)
+		main.cam_rig.cam.make_current()
+		main.cam_rig.yaw = 0.5
+		var t: Node3D = main.spawn_enemy(L.POS + Vector3(-2.2, 2.6, -1.5), L.POS + Vector3(-2, 1.85, -1.5), 3.0, Color(0.9, 0.4, 0.3), 1.5)
+		await hold(0.4)
+		t.set_physics_process(false)
+		t.health = 200
+		main.hud.visible = true
+		Input.action_press("aim")
+		await hold(0.8)
+		Input.action_press("attack")
+		await hold(0.5)
+		main.weapons.ray.heat = 0.45
+		await pic("lens_gun")
+		cam.look_at_from_position(main.player.global_position + Vector3(1.7, 1.5, -1.4), main.player.global_position + Vector3(-0.2, 1.15, -0.3), Vector3.UP)
+		cam.make_current()
+		main.weapons.ray.heat = 0.2
+		await pic("lens_hand")
 	if "chart" in which:
 		main.visited = ["Home Isle", "Clinker's Rock", "Stone Isle", "Breezy Isle"]
 		main.hunts.active = "pinch"

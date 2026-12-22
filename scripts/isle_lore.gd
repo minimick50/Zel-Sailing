@@ -18,6 +18,7 @@ const LINES := {
 	"Rimehold": "The cold bites. Someone has a fire going.",
 	"Lanternmire": "Everything glows except the lanterns.",
 	"Driftmarket": "A town with no land under it.",
+	"Lenswick": "Somebody left the light on.",
 	"Clinker's Rock": "You can hear it from here. She can't.",
 	"Wolf Skerry": "That howling is not the wind.",
 	"The Kettle": "One barge, one bell, one brother.",

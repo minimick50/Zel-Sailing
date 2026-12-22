@@ -93,6 +93,7 @@ const QuietScript = preload("res://scripts/quiet.gd")
 const StairScript = preload("res://scripts/stair.gd")
 const MightScript = preload("res://scripts/might.gd")
 const SmithyScript = preload("res://scripts/smithy.gd")
+const LenswickScript = preload("res://scripts/lenswick.gd")
 const HuntsScript = preload("res://scripts/hunts.gd")
 const UnderforgeScript = preload("res://scripts/underforge.gd")
 const GalleyScript = preload("res://scripts/galley.gd")
@@ -107,6 +108,7 @@ const STRAYS := [
 	["monkey", "Hookspire", Vector3(7, 3, -3), 7.0, "", "!has_grapple"], ["spine", "Hookspire", Vector3(-7, 3, 7), 5.0, "", ""],
 	["monkey", "Redsail Fort", Vector3(6, 3, 4), 5.0, "", "!fort_freed"], ["monkey", "Redsail Fort", Vector3(-6, 3, -3), 5.0, "", "!fort_freed"],
 	["monkey", "Wreckers' Reach", Vector3(-7, 3, 7), 6.0, "", "!reach_cleared"], ["maw", "Wreckers' Reach", Vector3(9, 3, 7), 6.0, "sand", ""],
+	["hush", "Lenswick", Vector3(-3, 3, -3), 6.5, "", ""], ["spine", "Lenswick", Vector3(6, 3, 8), 5.0, "", ""],
 	["hush", "Lanternmire", Vector3(-10, 3, -6), 6.0, "", ""], ["hush", "Lanternmire", Vector3(10.5, 3, 4), 6.0, "", ""],
 	["maw", "Rimehold", Vector3(12, 3, 1.5), 4.5, "snow", ""], ["maw", "Rimehold", Vector3(-6, 3, 8.5), 5.0, "snow", ""], ["hush", "Rimehold", Vector3(8, 3, 12), 5.5, "cold", ""],
 	["maw", "Wolf Skerry", Vector3(3, 3, 4), 6.0, "snow", ""], ["hush", "The Calving", Vector3(5, 3, 5), 6.0, "cold", ""], ["hush", "The Calving", Vector3(-5, 3, 3), 6.0, "cold", ""],
@@ -187,6 +189,8 @@ var quiet: Node3D
 var stair: Node3D
 var might: Node
 var smithy: Node3D
+var lenswick: Node3D
+var lens_lit: Array = []
 var hunts: Node
 var galley: Node
 var favours: Node
@@ -269,7 +273,7 @@ var visited: Array = []
 var rumours: Array = []
 var visit_tick := 0.0
 var quill_paid := false
-const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire", "Driftmarket", "Clinker's Rock"]
+const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire", "Driftmarket", "Clinker's Rock", "Lenswick"]
 var spawn_records: Array = []
 var recording_spawns := false
 var respawn_tick := 0.0
@@ -411,7 +415,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 38
+const CHEST_TOTAL := 39
 const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -599,6 +603,10 @@ func _ready() -> void:
 	smithy.main = self
 	add_child(smithy)
 	smithy.build()
+	lenswick = LenswickScript.new()
+	lenswick.main = self
+	add_child(lenswick)
+	lenswick.build()
 	var dress := DressScript.new()
 	dress.main = self
 	add_child(dress)
@@ -849,7 +857,7 @@ func _setup_input() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "attack": [KEY_J], "roll": [KEY_SHIFT],
 		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X], "harpoon": [KEY_X], "pause": [KEY_ESCAPE], "papers": [KEY_K], "swap_arm": [KEY_R],
-		"repair": [KEY_H], "ammo": [KEY_B], "aim": [KEY_V], "weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_5], "weapon_6": [KEY_6], "weapon_next": [],
+		"repair": [KEY_H], "ammo": [KEY_B], "aim": [KEY_V], "weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_5], "weapon_6": [KEY_6], "weapon_7": [KEY_7], "weapon_next": [],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
 	for action in keys:
@@ -1935,7 +1943,7 @@ func _build_islands() -> void:
 	fishing = FishingScript.new()
 	fishing.main = self
 	add_child(fishing)
-	add_interactable(Vector3(23.5, 1.0, -0.6), 1.8, "E  Fish off the dock", fishing.start, func(): return not player.in_boat)
+	add_interactable(Vector3(23.5, 1.0, -0.6), 1.8, "E  Fish off the dock", func(): fishing.start(), func(): return not player.in_boat)
 	_sign(home, Vector3(-10.5, 1.85, -9),
 		"\"Gull Rock\"\nFar to the SOUTH-WEST stands Gull Rock, where the old windsmith hid his Gale Boomerang.")
 	var dummy := DummyScript.new()
@@ -4135,7 +4143,7 @@ func spawn_burst(pos: Vector3, color: Color, count: int, size: float) -> void:
 func collect(p: Node) -> void:
 	match p.kind:
 		"glass":
-			glass += int(ceil(p.value * (2 if moon_charm else 1) * (1.25 if renown.has("comber") else 1.0)))
+			glass += int(ceil(p.value * (2 if moon_charm else 1) * (1.25 if renown.has("comber") else 1.0) * galley.gives("luck")))
 			play_sfx("chime")
 		"bomb":
 			bombs = mini(bombs + p.value, bomb_cap())
@@ -5010,6 +5018,11 @@ func on_chest_opened(c: Node) -> void:
 		player.max_health += 2
 		player.health = player.max_health
 		hud.show_message("You found a Vigor Charm!\nYour health grows.", 4.0)
+	elif c.contents == "burning_glass":
+		weapons.give("Burning Glass")
+		hud.flash(Color(1, 0.95, 0.7, 0.7), 0.9)
+		open_dialog("", ["You got the BURNING GLASS!", "Aim and HOLD the trigger. It's one long beam of sun, for as long as the lens can stand it.", "It lights braziers, burns brambles, and doesn't stop at one foe if you're quick with it. Let it cool between goes.",
+			"There's a note in the bottom of the chest. \"Took me nine years. Works beautifully. Can't look at anything with it.\""])
 	elif c.contents == "iron":
 		might.earn(c.amount, "a lump at the bottom of a chest")
 	else:
@@ -5424,6 +5437,8 @@ func _all_tips() -> Array:
 		tips.append([2 if hunts.total == 0 else 4, "The hunt board on Clinker's Rock is all over papers. Named beasts, every one, and good storm iron for each. Start at the bottom of the danger and work up.", true])
 	if ember_solved and not forge_beaten:
 		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
+	if not weapons.owned.has("Burning Glass") and pearls >= 1:
+		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
 	if not many_beaten and (tide_slain or pearls >= 3):
 		tips.append([4, "Far to the SOUTH, past Ruin Isle, there's a patch of sea called the Long Dark. Boats go in. It's something with a great many arms. You'll want better guns than you've got, and a deck full of planks.", true])
 	if boss_defeated and might.highest == 0:
@@ -5708,7 +5723,7 @@ func _talk_shop(row := -1) -> void:
 	actions.append("dyes")
 	options.append("Hats...")
 	actions.append("hats")
-	var errands := fish_log.size() < FishingScript.ORDER.size() or not bottle_reward
+	var errands: bool = not fishing.dock_done() or not bottle_reward
 	if errands:
 		options.append("Any jobs going?")
 		actions.append("jobs")
@@ -5726,7 +5741,7 @@ func _talk_shop(row := -1) -> void:
 			"Please, take this. A Vigor Charm and 100 doubloons. You've earned it!"],
 			[], func(_c): hud.show_message("Got a Vigor Charm and 100 doubloons!", 3.0))
 		return
-	if fish_log.size() >= FishingScript.ORDER.size() and not fish_reward:
+	if fishing.dock_done() and not fish_reward:
 		fish_reward = true
 		glass += 120
 		save_game()
@@ -5794,8 +5809,8 @@ func _talk_shop(row := -1) -> void:
 
 func _talk_jobs() -> void:
 	var pages: Array = []
-	if fish_log.size() < FishingScript.ORDER.size():
-		pages.append("Fish off the end of the dock! There are %d kinds, and you've shown me %d. Bring me the lot and I'll pay well. Moonfish only bite at night." % [FishingScript.ORDER.size(), fish_log.size()])
+	if not fishing.dock_done():
+		pages.append("Fish off the end of the dock! There are %d kinds, and you've shown me %d. Bring me the lot and I'll pay well. Moonfish only bite at night." % [FishingScript.DOCK.size(), FishingScript.DOCK.filter(func(k): return fish_log.has(k)).size()])
 	if not bottle_reward:
 		letters_known = true
 		pages.append("And, psst: my sister's letters, %d of them, went overboard in bottles. You've found %d. Bring me all of them and I'll make it worth your while. I'll mark them on your chart." % [BOTTLES_TOTAL, bottles.size()])
@@ -5864,7 +5879,7 @@ func _hat_pick(choice: int, actions: Array, in_shop := false) -> void:
 
 func _gun_bought(gun: String) -> void:
 	weapons.give(gun)
-	hud.show_message("You got the %s!\n%s\nHold right click to aim, 1-6 to switch guns." % [gun.to_upper(), WeaponsScript.SPECS[gun].desc], 4.5)
+	hud.show_message("You got the %s!\n%s\nHold right click to aim, 1-7 to switch guns." % [gun.to_upper(), WeaponsScript.SPECS[gun].desc], 4.5)
 
 
 func _tonic_bought() -> void:
@@ -6210,7 +6225,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6262,6 +6277,7 @@ func progress_rows() -> Array:
 		["Voyage", "Emberwick vault", "open" if ember_solved else "shut", ember_solved or visited.has("Emberwick Isle")],
 		["Voyage", "Tidewell Vault", "cleared" if vault_cleared else "open", vault_cleared or vault_open],
 		["Voyage", "Rigger's Hold", "cleared" if hold_cleared else "open", has_grapple],
+		["Voyage", "Lenswick's lights", "%d / 3" % lens_lit.size(), visited.has("Lenswick")],
 		["Voyage", "The Underforge", "shut down" if forge_beaten else "still running", forge_beaten or forge_bridge or visited.has("Emberwick Isle")],
 		["Voyage", "Redsail Fort", "freed" if fort_freed else "%d / 3 towers" % fort_towers.size(), fort_freed or fort_towers.size() > 0 or been.call("Redsail Fort")],
 		["Voyage", "Wreckers' Reach", "cleared" if reach_cleared else "held by wreckers", reach_cleared or visited.has("Wreckers' Reach")],
@@ -6368,7 +6384,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6501,6 +6517,7 @@ func _load_game() -> void:
 	nyx_heart = bool(data.get("nyx_heart", false))
 	phantom_sunk = bool(data.get("phantom_sunk", false))
 	many_beaten = bool(data.get("many_beaten", false))
+	lens_lit = Array(data.get("lens_lit", [])).map(func(i): return int(i))
 	tide_slain = bool(data.get("tide_slain", false))
 	for k in ["vault_open", "vault_wall_open", "vault_bridge", "vault_key", "vault_door_open", "vault_cleared", "big_bag"]:
 		set(k, bool(data.get(k, false)))

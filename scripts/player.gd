@@ -320,6 +320,7 @@ func _build_guns() -> void:
 		"Gale Blaster": ["gale_blaster", Vector3(0, 0.098, -0.42), Vector3(-0.035, -0.060, 0.030)],
 		"Rimelock": ["rimelock", Vector3(0, 0.092, -0.48), Vector3(0, 0.036, -0.235)],
 		"Starburst": ["starburst", Vector3(0, 0.108, -0.40), Vector3(0, 0.030, -0.215)],
+		"Burning Glass": ["burning_glass", Vector3(0, 0.085, -0.50), Vector3(0, 0.028, -0.200)],
 	}
 	for n in specs:
 		var g := Node3D.new()

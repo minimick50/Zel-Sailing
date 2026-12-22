@@ -24,7 +24,7 @@ static func rows(main: Node, aboard: bool, everything := false) -> Array:
 		if everything or main.weapons.has_any():
 			out.append([["Right click"], "Aim, then click to fire"])
 		if everything or main.weapons.owned.size() > 1:
-			out.append([["1-6"], "Switch guns"])
+			out.append([["1-7"], "Switch guns"])
 		if everything or main.has_boomerang:
 			out.append([["Q"], "Boomerang"])
 		if everything or main.has_bombs:
@@ -46,7 +46,7 @@ static func caps(keys: Array, aboard: bool) -> Array:
 	## The same keys as they should read on the device in use, with no repeats.
 	var out: Array = []
 	for k in keys:
-		var n := "D-pad right" if k == "1-6" and Keys.pad else Keys.one(k, aboard)
+		var n := "D-pad right" if k == "1-7" and Keys.pad else Keys.one(k, aboard)
 		if not out.has(n):
 			out.append(n)
 	return out

@@ -63,11 +63,11 @@ static func line(s: String, aboard := false) -> String:
 		return s
 	if _press == null:
 		_press = RegEx.new()
-		_press.compile("\\b([Pp]ress|[Hh]old|[Tt]ap|in with|[Bb]oard with|shield \\(hold|bucket \\() (E|F|Q|G|Z|R|T|H|B|M|X|C|J|[1-6])\\b")
+		_press.compile("\\b([Pp]ress|[Hh]old|[Tt]ap|in with|[Bb]oard with|shield \\(hold|bucket \\() (E|F|Q|G|Z|R|T|H|B|M|X|C|J|[1-7])\\b")
 		for p in [["hold W to sail, A and D to steer", "push the left stick up to sail, left and right to steer"], ["Raise the sail with W", "Raise the sail with the left stick"],
 				["W raises the sail a notch, S lowers it, A/D turn the wheel", "The left stick raises and lowers the sail and turns the wheel"],
 				["W raises the sail", "The left stick raises the sail"], ["(S lowers the sail)", "(pull the stick back to lower the sail)"],
-				[" (or right-click)", ""], [" (or d-pad down)", ""], [" (or d-pad left)", ""], ["1-6 to switch guns", "{weapon_next} to switch guns"],
+				[" (or right-click)", ""], [" (or d-pad down)", ""], [" (or d-pad left)", ""], ["1-7 to switch guns", "{weapon_next} to switch guns"],
 				["R drops anchor", "{anchor} drops anchor"], ["back with R", "back with {anchor}"], ["(M)", "({map})"], ["(R)", "({anchor})"], ["(B to switch)", "({ammo} to switch)"],
 				["ight click", "\u0001"], ["eft click", "\u0002"], ["(click)", "({attack})"], ["click three times", "press {attack} three times"], ["with Space", "with {jump}"], ["Hold JUMP", "Hold {jump}"], ["hold JUMP", "hold {jump}"],
 				["Click ", "{attack} "], ["R\u0001", "{aim}"], ["r\u0001", "{aim}"], ["L\u0002", "{attack}"], ["l\u0002", "{attack}"]]:

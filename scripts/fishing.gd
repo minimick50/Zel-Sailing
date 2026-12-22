@@ -1,5 +1,6 @@
 extends Node3D
-## Fishing off the end of the home dock: cast, wait for a bite, press E in time.
+## Fishing: cast, wait for a bite, press E in time. The dock at home has the four common
+## kinds; the other isles have a spot each, and something that only lives there.
 
 const Toon = preload("res://scripts/toon.gd")
 
@@ -8,8 +9,21 @@ const FISH := {
 	"snapper": {"name": "Red Snapper", "glass": 8, "color": Color(0.92, 0.35, 0.3), "size": 1.0},
 	"moonfish": {"name": "Moonfish", "glass": 20, "color": Color(0.8, 0.75, 1.0), "size": 1.1},
 	"galefish": {"name": "Golden Galefish", "glass": 50, "color": Color(1.0, 0.8, 0.2), "size": 1.3},
+	"slatefin": {"name": "Slatefin", "glass": 12, "color": Color(0.46, 0.50, 0.58), "size": 1.0, "say": "Flat as a tile. Somebody's roofed with these."},
+	"kitefish": {"name": "Kitefish", "glass": 14, "color": Color(0.98, 0.62, 0.42), "size": 1.1, "say": "It was trying to leave upwards."},
+	"perch": {"name": "Pillar Perch", "glass": 14, "color": Color(0.72, 0.70, 0.58), "size": 1.0, "say": "Older than the ruins, going by the look it gave you."},
+	"wrasse": {"name": "Thieving Wrasse", "glass": 16, "color": Color(0.36, 0.66, 0.50), "size": 0.9, "say": "It had a button in its mouth. It isn't one of yours. Yet."},
+	"hookjaw": {"name": "Hookjaw", "glass": 20, "color": Color(0.70, 0.34, 0.40), "size": 1.2, "say": "It caught you, if you look at it one way."},
+	"emberjack": {"name": "Emberjack", "glass": 24, "color": Color(1.0, 0.44, 0.16), "size": 1.1, "say": "Comes out ready cooked down one side."},
+	"lampfish": {"name": "Lampfish", "glass": 26, "color": Color(0.62, 1.0, 0.80), "size": 1.0, "say": "You could read by it. It would rather you didn't."},
+	"icepike": {"name": "Icicle Pike", "glass": 28, "color": Color(0.70, 0.90, 1.0), "size": 1.3, "say": "Mind the point. Mind the other point."},
+	"glasseel": {"name": "Glass Eel", "glass": 32, "color": Color(0.84, 0.94, 1.0), "size": 1.4, "say": "You can see straight through it. It's had soup."},
 }
-const ORDER := ["sardine", "snapper", "moonfish", "galefish"]
+const ORDER := ["sardine", "snapper", "moonfish", "galefish", "slatefin", "kitefish", "perch", "wrasse", "hookjaw", "emberjack", "lampfish", "icepike", "glasseel"]
+const DOCK := ["sardine", "snapper", "moonfish", "galefish"]     # what Pell wants to see
+# isle: what lives there and nowhere else, and roughly which way round the shore to stand
+const SPOTS := {"Stone Isle": ["slatefin", 60.0], "Breezy Isle": ["kitefish", 100.0], "Ruin Isle": ["perch", 200.0], "Gull Rock": ["wrasse", 70.0], "Hookspire": ["hookjaw", 150.0], "Emberwick Isle": ["emberjack", 80.0], "Lanternmire": ["lampfish", 60.0], "Rimehold": ["icepike", 60.0], "Lenswick": ["glasseel", 170.0]}
+const LOCAL := 0.36
 
 var main: Node
 var phase := "idle"
@@ -26,6 +40,9 @@ var fish_t := 0.0
 var fish_from := Vector3.ZERO
 var fish_kind := ""
 var cast_t := 0.0
+var aim := Vector3(0, 0, -1)   # out to sea
+var local := ""                # the fish that lives here
+var places := {}               # isle: where its spot turned out to be
 
 
 func _ready() -> void:
@@ -43,19 +60,81 @@ func _ready() -> void:
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(line)
 	visible = false
+	_place_spots.call_deferred()
 
 
-func start() -> void:
+func _place_spots() -> void:
+	## Each spot is found by feeling along the shore for a bit of open beach at the water's edge.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space := get_world_3d().direct_space_state
+	for isl in main.islands:
+		if not SPOTS.has(isl.name):
+			continue
+		var spot: Array = SPOTS[isl.name]
+		for turn in 30:
+			var a := deg_to_rad(float(spot[1]) + (12.0 * ((turn + 1) / 2)) * (1.0 if turn % 2 == 0 else -1.0))
+			var out := Vector3(cos(a), 0, sin(a))
+			var stand := Vector3.ZERO
+			var last := 99.0
+			for k in 40:
+				var p: Vector3 = isl.pos + out * (float(isl.r) * 0.80 + 0.25 * k)
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 14.0, p + Vector3.DOWN * 3.0, 1))
+				if hit.is_empty():
+					break
+				var y: float = hit.position.y
+				if last < 90.0 and absf(y - last) > 0.45:
+					stand = Vector3.ZERO
+					break
+				last = y
+				if y > 0.55 and y < 1.25 and hit.normal.y > 0.8:
+					stand = hit.position
+			if stand == Vector3.ZERO:
+				continue
+			# Nothing overhead or in the way, and open water in front.
+			var sea := stand + out * 6.5
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(sea + Vector3.UP * 8.0, sea + Vector3.DOWN * 0.3, 1)).is_empty() or not space.intersect_ray(PhysicsRayQueryParameters3D.create(stand + Vector3.UP * 0.6, stand + Vector3.UP * 0.6 + out * 5.0, 1)).is_empty():
+				continue
+			_spot(isl.name, stand, out, spot[0])
+			break
+
+
+func _spot(isle: String, at: Vector3, out: Vector3, fish: String) -> void:
+	places[isle] = at
+	var n := Node3D.new()
+	n.position = at - out * 0.2 + out.cross(Vector3.UP) * 0.75
+	n.rotation.y = atan2(-out.x, -out.z)
+	main.add_child(n)
+	# A forked stick with a spare rod in it, and a bucket.
+	var wood := Color(0.46, 0.32, 0.20)
+	Toon.add(n, Toon.cyl(0.035, 0.05, 0.9, 6), wood, Vector3(0, 0.4, -0.2), Vector3(-12, 0, 0))
+	for s in [-1.0, 1.0]:
+		Toon.add(n, Toon.cyl(0.02, 0.028, 0.26, 5), wood, Vector3(0.06 * s, 0.93, -0.30), Vector3(-12, 0, -26 * s))
+	Toon.add(n, Toon.cyl(0.014, 0.034, 2.7, 6), Color(0.62, 0.44, 0.24), Vector3(0, 1.0, -0.75), Vector3(-62, 0, 0))
+	Toon.add(n, Toon.cyl(0.20, 0.15, 0.30, 12), Color(0.54, 0.38, 0.24), Vector3(0.45, 0.13, 0.25))
+	for y in [0.06, 0.22]:
+		Toon.add(n, Toon.cyl(0.196 - 0.02 * (0.22 - y) * 5.0, 0.190 - 0.02 * (0.22 - y) * 5.0, 0.03, 12), Color(0.30, 0.30, 0.34), Vector3(0.45, y, 0.25))
+	main.add_interactable(at + Vector3(0, 0.4, 0), 1.9, "E  Cast a line", func(): start(out, fish), func(): return not main.player.in_boat)
+
+
+func start(out := Vector3(0, 0, -1), fish := "") -> void:
 	var p: CharacterBody3D = main.player
+	aim = out
+	local = fish
 	main.state = "fish"
 	p.controls_enabled = false
 	p.velocity = Vector3.ZERO
-	p.facing = Vector3(0, 0, -1)
+	p.facing = aim
 	visible = true
 	phase = "cast"
 	cast_t = 0.0
-	bobber_pos = Vector3(p.global_position.x + randf_range(-1.5, 1.5), 0.0, p.global_position.z - randf_range(5.5, 7.5))
+	bobber_pos = _throw_to()
 	main.play_sfx("swing")
+
+
+func _throw_to() -> Vector3:
+	var to: Vector3 = main.player.global_position + aim * randf_range(5.5, 7.5) + aim.cross(Vector3.UP) * randf_range(-1.5, 1.5)
+	return Vector3(to.x, 0.0, to.z)
 
 
 func stop() -> void:
@@ -75,14 +154,15 @@ func _process(delta: float) -> void:
 	if phase == "idle":
 		return
 	var p: CharacterBody3D = main.player
-	rod_pivot.global_position = p.global_position + Vector3(0.35, 0.95, -0.25)
+	var yaw := atan2(-aim.x, -aim.z)
+	rod_pivot.global_position = p.global_position + Vector3(0.35, 0.95, -0.25).rotated(Vector3.UP, yaw)
 	var tilt := -0.9
 	if phase == "cast":
 		cast_t += delta
 		tilt = lerpf(0.6, -0.9, clampf(cast_t / 0.45, 0.0, 1.0))
 	elif phase == "reel":
 		tilt = -0.2
-	rod_pivot.rotation = Vector3(tilt, 0, 0)
+	rod_pivot.rotation = Vector3(tilt, yaw, 0)
 	var tip := rod_pivot.to_global(Vector3(0, 2.4, 0))
 	var sea: float = main.wave_height(bobber_pos.x, bobber_pos.z)
 	dunk = move_toward(dunk, 0.0, delta * 1.5)
@@ -147,11 +227,13 @@ func _process(delta: float) -> void:
 func _recast() -> void:
 	phase = "cast"
 	cast_t = 0.0
-	bobber_pos = Vector3(main.player.global_position.x + randf_range(-1.5, 1.5), 0.0, main.player.global_position.z - randf_range(5.5, 7.5))
+	bobber_pos = _throw_to()
 	main.play_sfx("swing")
 
 
 func _pick_fish() -> String:
+	if local != "" and randf() < LOCAL:
+		return local
 	var r := randf()
 	if r < 0.05:
 		return "galefish"
@@ -186,20 +268,24 @@ func _land_fish() -> void:
 	var first: bool = not main.fish_log.has(fish_kind)
 	main.fish_log[fish_kind] = int(main.fish_log.get(fish_kind, 0)) + 1
 	main.glass += int(f.glass)
-	main.galley.put_by(fish_kind)
+	main.galley.put_by(fish_kind if fish_kind in DOCK else "fine")
 	main.spawn_burst(main.player.global_position + Vector3(0, 1.6, 0), Color(1, 0.95, 0.6), 16, 0.2)
 	if fish_node:
 		fish_node.queue_free()
 		fish_node = null
 	var msg := "Caught a %s!  +%d doubloons" % [f.name, f.glass]
 	if first:
-		msg += "\nNew entry in your fish log (%d/%d)" % [main.fish_log.size(), ORDER.size()]
+		msg += ("\n" + str(f.say) if f.has("say") else "") + "\nNew entry in your fish log (%d/%d)" % [main.fish_log.size(), ORDER.size()]
 		main.play_sfx("chime")
 	else:
 		main.play_sfx("pop")
 	main.hud.show_message(msg, 3.0)
 	main.save_game()
 	_recast()
+
+
+func dock_done() -> bool:
+	return DOCK.all(func(k): return main.fish_log.has(k))
 
 
 func _draw_line(a: Vector3, b: Vector3) -> void:

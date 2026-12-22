@@ -11,8 +11,9 @@ const SPECS := {
 	"Gale Blaster": {"reload": 0.8, "speed": 40.0, "gravity": 0.0, "life": 1.2, "kind": "gale", "desc": "A Windsmith relic. Fires a bolt of bottled storm that bursts on impact."},
 	"Rimelock": {"reload": 1.5, "speed": 46.0, "gravity": 3.0, "life": 1.4, "kind": "rime", "damage": 1, "chill": 2.6, "desc": "The Jarl's own cold. Freezes a foe solid, or a patch of sea."},
 	"Starburst": {"reload": 2.3, "speed": 30.0, "gravity": 7.0, "life": 1.5, "kind": "rocket", "damage": 3, "blast": 3.6, "desc": "Zuzu's hand mortar. Lobs a firework that bursts over everything nearby. Mind your eyebrows."},
+	"Burning Glass": {"reload": 1.0, "speed": 0.0, "gravity": 0.0, "life": 0.0, "kind": "ray", "burn": 2.4, "desc": "The lens-grinder's own. Hold the trigger for a steady beam of sun. It lights anything that burns. Let it cool."},
 }
-const ORDER := ["Flintlock", "Crossbow", "Blunderbuss", "Gale Blaster", "Rimelock", "Starburst"]
+const ORDER := ["Flintlock", "Crossbow", "Blunderbuss", "Gale Blaster", "Rimelock", "Starburst", "Burning Glass"]
 const UPGRADES := {
 	"Flintlock": {"name": "Rifled Barrel", "price": 100, "desc": "hits harder and flies faster", "mods": {"damage": 3, "speed": 130.0, "life": 0.55}},
 	"Crossbow": {"name": "Repeater Crank", "price": 140, "desc": "reloads far faster, bolts pierce two foes", "mods": {"reload": 0.8, "pierce": 2}},
@@ -20,6 +21,7 @@ const UPGRADES := {
 	"Gale Blaster": {"name": "Overcharge", "price": 180, "desc": "fires almost twice as fast", "mods": {"reload": 0.45}},
 	"Rimelock": {"name": "Deep Freeze", "price": 200, "desc": "freezes everything near the hit, and for longer", "mods": {"chill": 3.8, "spread": 3.2}},
 	"Starburst": {"name": "Grand Finale", "price": 220, "desc": "scatters three more bangs round the first", "mods": {"finale": 3}},
+	"Burning Glass": {"name": "Smoked Lens", "price": 240, "desc": "burns half as long again before it gets too hot", "mods": {"burn": 3.6}},
 }
 
 var main: Node
@@ -29,6 +31,13 @@ var current := "Flintlock"
 var cooldown := 0.0
 var flash := 0.0
 var mult := 1
+var ray: Node3D             # the Burning Glass, which is less a shot than a habit
+
+
+func _ready() -> void:
+	ray = preload("res://scripts/sunray.gd").new()
+	ray.main = main
+	add_child(ray)
 
 
 func has_any() -> bool:
@@ -74,6 +83,8 @@ func label(weapon: String) -> String:
 
 
 func reload_frac() -> float:
+	if current == "Burning Glass":
+		return (0.98 if ray.spoiled else 1.0) - ray.heat if ray.heat > 0.0 else 1.0
 	var r: float = spec(current).reload
 	return clampf(1.0 - cooldown / r, 0.0, 1.0)
 
@@ -116,6 +127,10 @@ func aim_point() -> Vector3:
 
 
 func fire() -> bool:
+	if current == "Burning Glass":
+		if ray.spoiled:
+			main.play_sfx("tick")
+		return false
 	if cooldown > 0.0 or not owned.has(current):
 		if cooldown > 0.0:
 			main.play_sfx("tick")
