@@ -133,9 +133,27 @@ func _ready():
 	main.save_game()
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
 	ok("it's in the save", d.homestead.owned == true and d.homestead.built.size() == 8 and int(d.day_count) == main.day_count)
-	H.built = []
-	H.owned = false
-	H.unpack(d.homestead)
-	ok("and out again", H.owned and H.built.size() == 8 and H.table.visible)
+	# And the real thing: shut the game and start it again.
+	main.lens_lit = [0, 1]
+	main.pages = [2, 5]
+	main.fish_log = {"glasseel": 2}
+	H.rested = 200.0
+	main.crew.refresh()
+	var strong: int = main.player.max_health
+	main.save_game()
+	var coins: int = main.glass
+	var day2: int = main.day_count
+	main.queue_free()
+	await hold(0.3)
+	main = load("res://main.tscn").instantiate()
+	main.warming = false
+	add_child(main)
+	main.start_game()
+	await hold(0.6)
+	H = main.homestead
+	ok("and out again", H.owned and H.built.size() == 8 and H.table.visible and not H.notice.visible and H.sites["cottage"].has("up"))
+	ok("with everything else", main.glass == coins and main.day_count == day2 and main.pages == [2, 5] and main.lens_lit.size() == 2 and int(main.fish_log.get("glasseel", 0)) == 2, "%d coins, day %d, pages %s" % [main.glass, main.day_count, str(main.pages)])
+	ok("still rested", main.player.max_health == strong, str(main.player.max_health))
+	ok("trophies back up", H.hung.size() == 3)
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)

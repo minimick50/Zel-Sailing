@@ -546,4 +546,5 @@ func unpack(d: Dictionary) -> void:
 	landed = int(d.get("landed", -1))
 	melted = int(d.get("melted", -1))
 	rested = float(d.get("rested", 0.0))
-	_dress()
+	if notice != null:
+		_dress()

@@ -199,6 +199,17 @@ func animate(delta: float, what: String, speed: float) -> void:
 			_g("arm_r", 0.30, 0, 0.60 - 0.15 * sway)
 			_g("fore_r", 0.20)
 			_g("hand_r", -0.60)
+		"pistol":
+			# Side on, left arm out straight, taking his time over it.
+			rate = 14.0
+			a_l = 0.30; k_l = -0.25; a_r = -0.28; k_r = -0.20
+			_g("chest", 0.04, -0.85, 0)
+			_g("head", 0.02, 0.80, 0.06)
+			_g("arm_l", 1.52 + pitch, 0.80, 0)
+			_g("fore_l", 0.06)
+			_g("hand_l", 0.0)
+			_g("arm_r", -0.35, 0, 0.50)
+			_g("fore_r", 0.95)
 		"slam_wind":
 			# Both arms and the whole back behind it.
 			rate = 7.0

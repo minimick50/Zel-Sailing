@@ -269,8 +269,9 @@ func harpooning():
 	check("conch menu opens", main.state == "dialog")
 	await close(0)
 	await get_tree().process_frame
-	check("the conch lets the fish go", h.mode == "ready" and main.boat.tow == Vector3.ZERO and f.hook == null, h.mode)
-	f.queue_free()
+	check("the conch lets the fish go", h.mode == "ready" and main.boat.tow == Vector3.ZERO and (not is_instance_valid(f) or f.hook == null), h.mode)
+	if is_instance_valid(f):
+		f.queue_free()
 
 
 func bars():

@@ -23,7 +23,7 @@ func _ready():
 	if not is_instance_valid(main.squall):
 		get_tree().quit()
 		return
-	main.boat.global_position = Vector3(60, 0, 210)
+	main.boat.global_position = Vector3(-150, 0, 235)
 	main.squall.global_position = main.boat.global_position + Vector3(10, 0, 0)
 	main.squall.vel = Vector3.ZERO
 	var maxin := 0.0

@@ -316,6 +316,70 @@ func _ready():
 		cam.make_current()
 		main.weapons.ray.heat = 0.2
 		await pic("lens_hand")
+	if "duel" in which:
+		var cam := Camera3D.new()
+		cam.fov = 58.0
+		add_child(cam)
+		for k in main.might.TRACKS: main.might.grades[k] = 3
+		var h = main.sky.hawk
+		var top: Vector3 = main.sky.ISLES[2].c
+		var p = main.player
+		p.invuln = 999.0
+		p.global_position = top + Vector3(1.5, 0.6, 4)
+		await hold(0.6)
+		cam.look_at_from_position(top + Vector3(3, 6.0, 17), top + Vector3(0, 1.4, 0), Vector3.UP)
+		cam.make_current()
+		h.global_position = top + Vector3(-9, 6, 1)
+		main.hud.visible = false
+		h.begin("line")
+		await hold(0.45)
+		await pic("hawk_line")
+		await hold(0.7)
+		await pic("hawk_rake")
+		h._clear_path()
+		h.again = 0
+		h.furious = true
+		h.global_position = top + Vector3(0, 7, -9)
+		h.begin("call")
+		await hold(1.55)
+		await pic("hawk_call")
+		h.to_call = 0
+		h.global_position = top + Vector3(0, 6, -9)
+		h.begin("gale")
+		await hold(1.6)
+		await pic("hawk_gale")
+		var A = main.arena
+		var c: Vector3 = A.CENTER
+		p.global_position = c + Vector3(0, 3.0, 2.6)
+		p.facing = Vector3(0, 0, -1)
+		await hold(0.6)
+		var g := Vector3(c.x, p.global_position.y, c.z)
+		var r = A.CaptainScript.new()
+		r.main = main
+		r.ship = A
+		r.area_center = g
+		r.area_half = Vector2(6.8, 6.8)
+		r.position = g + Vector3(0, 0.1, -3.4)
+		main.add_child(r)
+		await hold(0.3)
+		cam.look_at_from_position(g + Vector3(-2.6, 1.9, -0.8), g + Vector3(0, 1.2, -2.8), Vector3.UP)
+		r.begin("draw", 1.6)
+		await hold(0.6)
+		await pic("red_pistol")
+		cam.look_at_from_position(g + Vector3(4.6, 2.4, 1.4), g + Vector3(0, 1.1, -1.2), Vector3.UP)
+		await hold(1.0)
+		r.global_position = g + Vector3(0, 0.1, -0.4)
+		r.begin("whirl_wind", 0.62)
+		await hold(0.4)
+		await pic("red_whirl_wind")
+		await hold(0.3)
+		await pic("red_whirl")
+		r.global_position = g + Vector3(0, 0.1, -3.4)
+		p.global_position = g + Vector3(0, 0.1, 2.6)
+		r._lob()
+		await hold(0.75)
+		await pic("red_bombs")
+		r.queue_free()
 	if "plot" in which:
 		var H = main.homestead
 		var cam := Camera3D.new()

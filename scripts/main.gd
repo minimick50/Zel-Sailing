@@ -548,6 +548,9 @@ func _ready() -> void:
 	galley = GalleyScript.new()
 	galley.main = self
 	add_child(galley)
+	homestead = HomesteadScript.new()
+	homestead.main = self
+	add_child(homestead)
 	favours = FavoursScript.new()
 	favours.main = self
 	add_child(favours)
@@ -616,9 +619,6 @@ func _ready() -> void:
 	lenswick.main = self
 	add_child(lenswick)
 	lenswick.build()
-	homestead = HomesteadScript.new()
-	homestead.main = self
-	add_child(homestead)
 	homestead.build()
 	var dress := DressScript.new()
 	dress.main = self
