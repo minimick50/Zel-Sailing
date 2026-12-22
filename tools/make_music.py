@@ -100,6 +100,37 @@ def write(name, y):
     print(name, len(y) / SR, "s")
 
 
+def mire_theme():
+    """Lanternmire: a slow lilt in six, plucked strings like dripping water, a wandering flute."""
+    e = 0.27
+    bars = [
+        ("Dm", [(74, 3), (77, 2), (76, 1)]), ("Dm", [(74, 2), (69, 4)]), ("Eb", [(75, 3), (79, 2), (77, 1)]), ("Dm", [(74, 6)]),
+        ("Gm", [(70, 2), (74, 1), (79, 3)]), ("Dm", [(77, 2), (74, 1), (69, 3)]), ("Eb", [(75, 1), (74, 1), (72, 1), (70, 3)]), ("Dm", [(69, 3), (-1, 3)]),
+        ("Dm", []), ("Eb", [(82, 1), (79, 1), (75, 1), (-1, 3)]), ("Gm", []), ("A", [(81, 1), (76, 1), (73, 1), (-1, 3)]),
+    ]
+    arp = {"Dm": (50, 57, 62, 65, 62, 57), "Eb": (51, 58, 63, 67, 63, 58), "Gm": (43, 55, 58, 62, 58, 55), "A": (45, 57, 61, 64, 61, 57)}
+    ev = []
+    for b, (ch, notes) in enumerate(bars * 2):
+        t0 = b * 6 * e
+        pos = 0
+        for m, ln in notes:
+            if m > 0:
+                kind = "flute" if m < 81 and b < 12 else "pluck"
+                ev.append((t0 + pos * e, kind, mtof(m), ln * e * 0.95, 0.22 if kind == "flute" else 0.18))
+                if b >= 12:
+                    ev.append((t0 + pos * e + 0.5 * e, "pluck", mtof(m + 12), 0.3, 0.05))
+            pos += ln
+        for k, m in enumerate(arp[ch]):
+            ev.append((t0 + k * e, "lyre", mtof(m), e * 2.2, 0.20 if k == 0 else 0.13))
+        ev.append((t0, "bass", mtof(arp[ch][0] - 12), 3.5 * e, 0.24))
+        for m in arp[ch][1:4]:
+            ev.append((t0, "pad", mtof(m), 6 * e, 0.05))
+        if b % 2 == 1:
+            ev.append((t0 + 4 * e, "drum", 0, 0.3, 0.16))
+        ev.append((t0 + (2 + b * 7 % 4) * e, "pluck", mtof((93, 98, 89, 94)[b % 4]), 0.2, 0.045))
+    return render(ev, len(bars) * 2 * 6 * e)
+
+
 def frost_theme():
     """Rimehold: a drone, a war drum far off, a lyre and an answering horn."""
     q = 0.78
@@ -266,7 +297,7 @@ def sky_theme():
     return render(ev, len(prog) * 8 * e8)
 
 
-THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme}
+THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

@@ -68,6 +68,7 @@ const CachesScript = preload("res://scripts/caches.gd")
 const SquallScript = preload("res://scripts/squall.gd")
 const CaptainShipScript = preload("res://scripts/captain_ship.gd")
 const RimeholdScript = preload("res://scripts/rimehold.gd")
+const LanternmireScript = preload("res://scripts/lanternmire.gd")
 const CastawaysScript = preload("res://scripts/castaways.gd")
 const SAVE_PATH := "user://gale_isles_save.json"
 const STORM_CENTER := Vector3(0, 0, -215)
@@ -197,7 +198,7 @@ var has_conch := false
 var visited: Array = []
 var visit_tick := 0.0
 var quill_paid := false
-const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold"]
+const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire"]
 var spawn_records: Array = []
 var recording_spawns := false
 var respawn_tick := 0.0
@@ -246,6 +247,9 @@ var rimehold: Node3D
 var rime_seals: Array = []
 var jarl_beaten := false
 var gauntlet_won := false
+var lanternmire: Node3D
+var mire_lamps: Array = []
+var gulper_beaten := false
 var has_ram := false
 var ram_cool := 0.0
 var castaways: Node3D
@@ -302,7 +306,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 29
+const CHEST_TOTAL := 31
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
 	[Vector3(-110, 0, -40), 200.0, 11.0, "perch_stone", "heart_container", 0],
@@ -351,6 +355,7 @@ var music_boss: AudioStreamPlayer
 var music_cave: AudioStreamPlayer
 var music_sky: AudioStreamPlayer
 var music_frost: AudioStreamPlayer
+var music_mire: AudioStreamPlayer
 const PALETTES := {
 	"day": {"top": Color(0.13, 0.42, 0.86), "hor": Color(0.72, 0.86, 0.95), "light": Color(1.0, 0.95, 0.82), "energy": 0.95,
 		"amb": Color(0.58, 0.68, 0.9), "amb_e": 0.3, "deep": Color(0.02, 0.2, 0.42), "crest": Color(0.06, 0.48, 0.62), "foam": Color(0.95, 0.98, 1.0), "shallow": Color(0.22, 0.76, 0.74)},
@@ -360,6 +365,8 @@ const PALETTES := {
 		"amb": Color(0.32, 0.4, 0.66), "amb_e": 0.38, "deep": Color(0.01, 0.04, 0.1), "crest": Color(0.04, 0.12, 0.22), "foam": Color(0.45, 0.55, 0.75), "shallow": Color(0.05, 0.2, 0.28)},
 	"frost": {"top": Color(0.34, 0.52, 0.74), "hor": Color(0.84, 0.90, 0.96), "light": Color(0.90, 0.95, 1.0), "energy": 0.80,
 		"amb": Color(0.62, 0.72, 0.94), "amb_e": 0.36, "deep": Color(0.03, 0.19, 0.31), "crest": Color(0.12, 0.42, 0.52), "foam": Color(0.94, 0.98, 1.0), "shallow": Color(0.36, 0.72, 0.78)},
+	"mire": {"top": Color(0.16, 0.20, 0.36), "hor": Color(0.42, 0.52, 0.56), "light": Color(0.70, 0.78, 0.74), "energy": 0.46,
+		"amb": Color(0.42, 0.52, 0.62), "amb_e": 0.40, "deep": Color(0.03, 0.12, 0.16), "crest": Color(0.12, 0.30, 0.32), "foam": Color(0.72, 0.88, 0.84), "shallow": Color(0.16, 0.42, 0.38)},
 	"storm": {"top": Color(0.18, 0.2, 0.25), "hor": Color(0.4, 0.43, 0.46), "light": Color(0.72, 0.76, 0.82), "energy": 0.42,
 		"amb": Color(0.46, 0.5, 0.56), "amb_e": 0.35, "deep": Color(0.04, 0.1, 0.15), "crest": Color(0.14, 0.24, 0.28), "foam": Color(0.75, 0.8, 0.8), "shallow": Color(0.16, 0.34, 0.36)},
 }
@@ -412,6 +419,10 @@ func _ready() -> void:
 	add_child(rimehold)
 	var dice := rng.state
 	rimehold.build()
+	lanternmire = LanternmireScript.new()
+	lanternmire.main = self
+	add_child(lanternmire)
+	lanternmire.build()
 	rng.state = dice
 	_send_isles_to_ocean()
 	castaways = CastawaysScript.new()
@@ -683,6 +694,8 @@ func _update_atmosphere(delta: float) -> void:
 		pal = _mix_pal(pal, PALETTES["storm"], rain * 0.65 * (1.0 - night * 0.7))
 	if rimehold and rimehold.near > 0.0:
 		pal = _mix_pal(pal, PALETTES["frost"], rimehold.near * 0.75 * (1.0 - night) * clampf(1.2 - absf(tod - 0.5) * 2.4, 0.0, 1.0))
+	if lanternmire and lanternmire.near > 0.0:
+		pal = _mix_pal(pal, PALETTES["mire"], lanternmire.near * (0.55 if mire_lamps.size() >= 4 else 0.85) * (1.0 - night * 0.8))
 	# Storm gloom near Storm Isle while the Squall King lives.
 	if storm_clouds.size() > 0 and player:
 		var d := Vector2(player.global_position.x - STORM_CENTER.x, player.global_position.z - STORM_CENTER.z).length()
@@ -805,11 +818,12 @@ func _firefly_curve() -> Curve:
 	return c
 
 
-func _island(center: Vector3, r: float, hill := false, island_name := "", cold := false) -> StaticBody3D:
-	var c_sand := Color(0.55, 0.61, 0.68) if cold else SAND
-	var c_earth := Color(0.36, 0.40, 0.46) if cold else EARTH
-	var c_grass := Color(0.73, 0.80, 0.90) if cold else GRASS
-	var c_rock := Color(0.44, 0.49, 0.56) if cold else ROCK
+func _island(center: Vector3, r: float, hill := false, island_name := "", look := {}) -> StaticBody3D:
+	# look overrides the colours; such places dress themselves, so no grass or flowers.
+	var c_sand: Color = look.get("sand", SAND)
+	var c_earth: Color = look.get("earth", EARTH)
+	var c_grass: Color = look.get("grass", GRASS)
+	var c_rock: Color = look.get("rock", ROCK)
 	islands.append({"pos": center, "r": r, "name": island_name})
 	var body := StaticBody3D.new()
 	body.position = center
@@ -878,7 +892,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", cold :
 	island_rings.append(rm)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	body.add_child(ring)
-	if r >= 8.0 and not cold:
+	if r >= 8.0 and not look.has("snow"):
 		var ff := CPUParticles3D.new()
 		ff.amount = int(r * 1.6)
 		ff.lifetime = 5.0
@@ -903,7 +917,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", cold :
 		ff.visible = false
 		body.add_child(ff)
 		fireflies.append(ff)
-	if cold:
+	if not look.is_empty():
 		return body
 	# Grass tufts and flowers.
 	for i in int(r * 2.5):
@@ -4229,6 +4243,8 @@ func captain_tips() -> Array:
 		tips.append("Pell has a crossbow for sale. A bolt shot through a fire catches alight, and burns whatever it hits next.")
 	if not reach_cleared and pearls >= 1:
 		tips.append("Wreckers have dug in on a beached hulk far to the north, east of Storm Isle: Wreckers' Reach. Their muskets punch holes in hulls. Go ashore and clear them out, and the shipwright there will owe you.")
+	if not gulper_beaten:
+		tips.append("There's a drowned forest out past Stone Isle, due west: Lanternmire. The mushrooms grow taller than masts and the lamplighter's lost his lights. Watch the small ones, they bite. Well, burst.")
 	if pearls >= 1 and not jarl_beaten:
 		tips.append("Past Storm Isle the sea freezes over. There's a harpooner called Halla keeping a fire at Rimehold, and something under the ice she's afraid of. Go slow through the drift ice!")
 	if pearls >= 1 and castaways_saved < 3:
@@ -4671,6 +4687,8 @@ func objective_text() -> String:
 		return cargo.hud_text()
 	if castaways and castaways.active():
 		return castaways.hud_text()
+	if lanternmire and lanternmire.near > 0.4 and not gulper_beaten and (mire_lamps.size() > 0 or lanternmire.carried):
+		return "Relight the great lanterns (%d/4)" % mire_lamps.size() if mire_lamps.size() < 4 else "Something stirs in the lantern pool..."
 	if rimehold and rimehold.near > 0.55 and not jarl_beaten and rime_seals.size() > 0:
 		return "Free the rune stones (%d/3)" % rime_seals.size() if rime_seals.size() < 3 else "Face the Rime Jarl at the barrow"
 	if boss_defeated:
@@ -4781,7 +4799,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 	]
 	var got := 0.0
@@ -4830,6 +4848,7 @@ func progress_text() -> String:
 		"Redsail Fort  %s" % ("freed" if fort_freed else ("%d / 3 towers" % fort_towers.size())),
 		"Wreckers' Reach  %s" % ("cleared" if reach_cleared else "--"),
 		"Rimehold  %s" % ("the Jarl is beaten" if jarl_beaten else "%d / 3 stones freed" % rime_seals.size()),
+		"Lanternmire  %s" % ("Old Gulper is beaten" if gulper_beaten else "%d / 4 lanterns lit" % mire_lamps.size()),
 		"Castaways rescued  %d%s" % [castaways_saved, "" if castaways_saved >= 3 else "  / 3"],
 		"Wanted captains sunk  %d / %d" % [wanted_done.size(), WANTED.size()],
 		"Cargo voyages  %d%s" % [voyages_done, "  (trusted hauler)" if voyages_done >= VOYAGE_GOAL else "  / %d" % VOYAGE_GOAL],
@@ -4883,7 +4902,7 @@ func save_game() -> void:
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
 		"salvaged": salvaged, "playtime": playtime, "credits_shown": credits_shown,
 		"race_best": race_best, "race_won": race_won,
-		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
+		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
 		"boss_defeated": boss_defeated, "settings": settings,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -4932,6 +4951,8 @@ func _load_game() -> void:
 	jarl_beaten = bool(data.get("jarl_beaten", false))
 	has_ram = bool(data.get("has_ram", false))
 	gauntlet_won = bool(data.get("gauntlet_won", false))
+	mire_lamps = data.get("mire_lamps", [])
+	gulper_beaten = bool(data.get("gulper_beaten", false))
 	castaways_saved = int(data.get("castaways_saved", 0))
 	brambles_burnt = data.get("brambles_burnt", [])
 	hats_owned = data.get("hats_owned", [])
@@ -5191,6 +5212,11 @@ func _build_audio() -> void:
 	music_sky.volume_db = -80.0
 	music_sky.bus = "Music"
 	add_child(music_sky)
+	music_mire = AudioStreamPlayer.new()
+	music_mire.stream = load("res://audio/mire_theme.wav")
+	music_mire.volume_db = -80.0
+	music_mire.bus = "Music"
+	add_child(music_mire)
 	music_frost = AudioStreamPlayer.new()
 	music_frost.stream = load("res://audio/frost_theme.wav")
 	music_frost.volume_db = -80.0
@@ -5220,12 +5246,18 @@ func _update_music(delta: float) -> void:
 	var frost_on: bool = not boss_on and not in_cave and state != "title" and rimehold.near > 0.35
 	if frost_on and not music_frost.playing:
 		music_frost.play()
+	var mire_on: bool = not boss_on and not in_cave and state != "title" and lanternmire.near > 0.45
+	if mire_on and not music_mire.playing:
+		music_mire.play()
+	music_mire.volume_db = lerpf(music_mire.volume_db, -10.5 if mire_on else -80.0, k)
+	if not mire_on and music_mire.playing and music_mire.volume_db < -60.0:
+		music_mire.stop()
 	music_frost.volume_db = lerpf(music_frost.volume_db, -10.0 if frost_on else -80.0, k)
 	if not frost_on and music_frost.playing and music_frost.volume_db < -60.0:
 		music_frost.stop()
 	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if boss_on else -80.0, k)
 	music_cave.volume_db = lerpf(music_cave.volume_db, -11.0 if cave_on else -80.0, k)
-	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on else -12.0, k)
+	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on else -12.0, k)
 	if not cave_on and music_cave.playing and music_cave.volume_db < -60.0:
 		music_cave.stop()
 	if not boss_on and music_boss.playing and music_boss.volume_db < -60.0:

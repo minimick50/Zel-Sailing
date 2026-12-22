@@ -30,6 +30,8 @@ const LOOKS := {
 	"whale": {0: Color(0.23, 0.33, 0.45), 1: Color(0.84, 0.87, 0.88)},
 	"dolphin": {0: Color(0.36, 0.50, 0.65), 1: Color(0.90, 0.93, 0.95), 2: Color(0.29, 0.42, 0.57)},
 	"dummy": {0: Color(0.30, 0.42, 0.52), 1: Color(0.84, 0.70, 0.40), 3: Color(0.86, 0.76, 0.56), 4: Color(0.74, 0.22, 0.18), 7: Color(0.46, 0.30, 0.18), 9: Color(0.20, 0.17, 0.22)},
+	"sporeling": {2: Color(0.80, 0.30, 0.22), 3: Color(0.97, 0.92, 0.82), 4: Color(0.98, 0.80, 0.42, 1.4), 5: Color(0.92, 0.84, 0.72), 10: Color(0.12, 0.08, 0.10)},
+	"gulper": {0: Color(0.21, 0.30, 0.31), 1: Color(0.68, 0.66, 0.52), 2: Color(0.15, 0.21, 0.24), 3: Color(0.80, 0.77, 0.66), 4: Color(0.55, 0.20, 0.34), 5: Color(0.45, 1.0, 0.85, 2.3), 9: Color(0.80, 0.36, 0.44)},
 	"rimewolf": {0: Color(0.72, 0.78, 0.85), 1: Color(0.93, 0.95, 0.96), 2: Color(0.50, 0.57, 0.68), 4: Color(0.55, 0.85, 1.0, 1.25), 5: Color(0.40, 0.92, 1.0, 2.0)},
 }
 # Rimehold's scenery (tools/blender/make_frost.py): 0 ice, 1 deep ice, 2 snow,
@@ -40,6 +42,15 @@ const FROST := {
 	8: Color(0.96, 0.75, 0.34), 9: Color(0.66, 0.20, 0.17), 10: Color(0.07, 0.07, 0.10), 11: Color(0.32, 0.34, 0.39),
 	12: Color(0.50, 0.53, 0.58), 13: Color(1, 1, 1), 14: Color(1, 1, 1), 15: Color(0.95, 0.95, 0.93),
 }
+# Lanternmire's scenery (tools/blender/make_mire.py): 0 bark, 1 moss, 2 cap,
+# 3 spots, 4 gills, 5 stalk, 6 leaf, 7 petal, 8 brass, 9 flame, 10 ink, 11 iron, 12 stone.
+const MIRE := {
+	0: Color(0.33, 0.27, 0.28), 1: Color(0.40, 0.50, 0.27), 2: Color(0.62, 0.22, 0.42), 3: Color(0.96, 0.86, 0.80),
+	4: Color(0.32, 0.95, 0.78, 1.7), 5: Color(0.84, 0.77, 0.72), 6: Color(0.18, 0.40, 0.34), 7: Color(0.93, 0.55, 0.74),
+	8: Color(0.95, 0.74, 0.34), 9: Color(1.0, 0.80, 0.38, 2.4), 10: Color(0.10, 0.08, 0.12), 11: Color(0.24, 0.24, 0.29),
+	12: Color(0.43, 0.44, 0.48), 13: Color(1, 1, 1), 14: Color(1, 1, 1), 15: Color(0.95, 0.94, 0.90),
+}
+const MIRE_MODELS := ["shroom_tall", "shroom_wide", "shroom_cluster", "mangrove", "great_lantern", "wisp_flame", "lily"]
 const STILL := ["dummy", "toad_crown", "storm_crown", "barnacle_plate", "moss_shield", "tidecoil_neck", "tidecoil_hump"]
 
 
@@ -62,30 +73,35 @@ static func piece(parent: Node3D, beast: String, over := {}, pos := Vector3.ZERO
 
 
 static func frost(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0, over := {}) -> MeshInstance3D:
-	var cols: Array = []
-	for i in 16:
-		cols.append(over.get(i, FROST[i]))
-	var mi: MeshInstance3D
-	if over.is_empty():
-		# Same colours share one material.
-		if _frost_mat == null:
-			_frost_mat = Toon.mat_pal(cols)
-		mi = MeshInstance3D.new()
-		mi.mesh = Toon.model(model_name)
-		mi.material_override = _frost_mat
-		parent.add_child(mi)
-	else:
-		mi = Toon.sculpt(parent, model_name, cols)
+	return _scenery(parent, "frost", FROST, model_name, pos, yaw, scl, over)
+
+
+static func mire(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0, over := {}) -> MeshInstance3D:
+	return _scenery(parent, "mire", MIRE, model_name, pos, yaw, scl, over)
+
+
+static func _scenery(parent: Node3D, place: String, base: Dictionary, model_name: String, pos: Vector3, yaw: float, scl: float, over: Dictionary) -> MeshInstance3D:
+	## Pieces painted alike share one material.
+	var key := place + str(over)
+	if not _mats.has(key):
+		var cols: Array = []
+		for i in 16:
+			cols.append(over.get(i, base[i]))
+		_mats[key] = Toon.mat_pal(cols)
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model_name)
+	mi.material_override = _mats[key]
 	mi.position = pos
 	mi.rotation.y = yaw
 	mi.scale = Vector3.ONE * scl
+	parent.add_child(mi)
 	return mi
 
 
-static var _frost_mat: ShaderMaterial
+static var _mats := {}
 
 
 static func show(parent: Node3D, beast: String) -> Node3D:
 	if not LOOKS.has(beast) and not beast in STILL:
-		return frost(parent, beast)
+		return mire(parent, beast) if beast in MIRE_MODELS else frost(parent, beast)
 	return piece(parent, beast) if beast in STILL else make(parent, beast)

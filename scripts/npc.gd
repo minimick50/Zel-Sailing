@@ -6,7 +6,7 @@ const Toon = preload("res://scripts/toon.gd")
 const People = preload("res://scripts/people.gd")
 const WHO := {"captain": "brine", "shopkeeper": "pell", "wren": "wren", "scholar": "quill",
 	"skipper": "tess", "wright": "tamsin", "merchant": "nyx", "brawler": "marlo",
-	"harpooner": "halla"}
+	"harpooner": "halla", "lamplighter": "morel"}
 
 var main: Node
 var style := "captain"
@@ -30,7 +30,7 @@ func _ready() -> void:
 	add_child(visual)
 	rig = People.make(visual, WHO[style])
 	rig.set_process(false)
-	if style == "merchant":
+	if style in ["merchant", "lamplighter"]:
 		var glow := OmniLight3D.new()
 		glow.light_color = Color(1.0, 0.8, 0.5)
 		glow.omni_range = 5.0
@@ -129,6 +129,13 @@ func _pose(c: float, glance: float) -> void:
 			var hang: Basis = rig.joint("hips").global_basis.orthonormalized() * Basis.from_euler(Vector3(0.08 * sin(t * 1.9), 0, 0.10 * sin(t * 1.4)))
 			rig.joint("lamp").quaternion = (rig.joint("hand_r").global_basis.orthonormalized().transposed() * hang).get_rotation_quaternion()
 			_turn("cat", Vector3(0.10 * sin(t * 1.3), 0.35 * sin(t * 0.9), 0.15 * sin(t * 1.6)))
+		"lamplighter":
+			_reach("r", Vector3(0.39, 0.84, -0.25) - Vector3(0, 0.66, 0), Vector3(1.0, -1.0, 0.3))
+			_turn("arm_l", Vector3(0.25 + 0.35 * c, 0, -0.18))
+			_turn("fore_l", Vector3(0.6 + 0.6 * c + 0.25 * wave, 0, 0))
+			_turn("beard", Vector3(0.03 * breath + 0.10 * sin(t * 13.0) * c, 0, 0))
+			_turn("lamp", Vector3(0.10 * sin(t * 1.9), 0, 0.12 * sin(t * 1.4)))
+			rig.joint("head").rotation.z = 0.07 * sin(t * 0.7)
 		"harpooner":
 			_reach("r", Vector3(0.40, 0.30, -0.24), Vector3(1.0, -1.0, 0.3))
 			_reach("l", Vector3(-0.245, -0.10, -0.03), Vector3(1.0, 0.0, 0.5), 1.0 - c, Vector3(0.45, 0, -0.28), Vector3(1.2 + 0.25 * wave, 0, 0))

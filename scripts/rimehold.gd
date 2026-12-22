@@ -14,6 +14,7 @@ const AURORA = preload("res://shaders/aurora.gdshader")
 const POS := Vector3(-95, 0, -305)
 const SKERRY := Vector3(-42, 0, -318)
 const CALVING := Vector3(-146, 0, -330)
+const LOOK := {"snow": true, "sand": Color(0.55, 0.61, 0.68), "earth": Color(0.36, 0.40, 0.46), "grass": Color(0.73, 0.80, 0.90), "rock": Color(0.44, 0.49, 0.56)}
 const RAM_PRICE := 220
 const GOLD_PAY := 250
 
@@ -64,7 +65,7 @@ func _drifts(body: StaticBody3D, r: float, count: int, rng: RandomNumberGenerato
 
 
 func _build_main_isle(rng: RandomNumberGenerator) -> void:
-	isl = main._island(POS, 18.0, false, "Rimehold", true)
+	isl = main._island(POS, 18.0, false, "Rimehold", LOOK)
 	_drifts(isl, 18.0, 16, rng)
 	# The longhouse.
 	var hall := Vector3(5.6, 1.80, -6.2)
@@ -180,7 +181,7 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 
 
 func _build_skerry(rng: RandomNumberGenerator) -> void:
-	var b: StaticBody3D = main._island(SKERRY, 10.0, false, "Wolf Skerry", true)
+	var b: StaticBody3D = main._island(SKERRY, 10.0, false, "Wolf Skerry", LOOK)
 	_drifts(b, 10.0, 7, rng)
 	_seal("skerry", b, Vector3(0, 1.80, -3.0), 0.0)
 	for p in [[Vector3(4.6, 1.8, -3.6), 2.0], [Vector3(-5.0, 1.8, -2.4), 2.4], [Vector3(-3.6, 1.8, 4.4), 1.8], [Vector3(5.2, 1.8, 2.8), 2.3]]:
@@ -195,7 +196,7 @@ func _build_skerry(rng: RandomNumberGenerator) -> void:
 
 func _build_calving(rng: RandomNumberGenerator) -> void:
 	## Steps of ice round a tall berg, with the last stone on top.
-	var b: StaticBody3D = main._island(CALVING, 9.0, false, "The Calving", true)
+	var b: StaticBody3D = main._island(CALVING, 9.0, false, "The Calving", LOOK)
 	Beasts.frost(b, "berg_a", Vector3(-1.4, 1.2, -1.8), 0.4, 3.4)
 	Beasts.frost(b, "berg_b", Vector3(4.2, 1.0, -3.4), 1.8, 2.2)
 	var steps := [[Vector3(4.4, 0, 3.0), 3.1, 1.5], [Vector3(1.6, 0, 5.2), 4.4, 1.4], [Vector3(-2.0, 0, 5.0), 5.7, 1.4], [Vector3(-5.0, 0, 2.6), 7.0, 1.5], [Vector3(-5.6, 0, -1.4), 8.2, 1.4], [Vector3(-3.2, 0, -5.0), 9.4, 1.5], [Vector3(0.4, 0, -5.6), 10.6, 2.6]]

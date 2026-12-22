@@ -65,15 +65,10 @@ func _wake(fresh: bool) -> void:
 	if ice:
 		ice.queue_free()
 		ice = null
-	(stone.material_override as ShaderMaterial).set_shader_parameter("pal", _lit())
+	stone.queue_free()
+	stone = Beasts.frost(self, "rune_stone", Vector3.ZERO, 0.0, 1.2)
 	lamp.light_energy = 1.3
 	if fresh:
 		main.spawn_burst(global_position + Vector3.UP * 1.0, Color(0.7, 0.95, 1.0), 40, 0.25)
 		main.play_sfx("pearl")
 
-
-func _lit() -> PackedColorArray:
-	var c := PackedColorArray()
-	for i in 16:
-		c.append(Beasts.FROST[i])
-	return c
