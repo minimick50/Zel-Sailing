@@ -370,7 +370,7 @@ func part_small() -> void:
 	await wait(0.6)
 	ok("Squall King: his shockwave goes with him", not is_instance_valid(shock))
 	var ids := {}
-	for c in main.get_children():
+	for c in main.get_children() + main.lodger.get_children():
 		if c.get_script() == main.ChestScript:
 			ids[c.chest_id] = true
 	for spot in main.ROCK_SPOTS:
