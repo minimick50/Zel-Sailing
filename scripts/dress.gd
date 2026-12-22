@@ -142,7 +142,7 @@ func _ruin(b: StaticBody3D) -> void:
 	_post(b, Vector3(-6.2, 0.0, -15.0), 1.75, 4.2)
 	_put(b, "statue_hand", Vector3(9.4, 0.55, -13.6), -0.35, 1.75)
 	_post(b, Vector3(9.4, 0.0, -13.6), 0.60, 4.0)
-	for q in [Vector3(12.0, 1.80, -2.4), Vector3(-11.9, 1.80, -3.0)]:
+	for q in [Vector3(12.0, 1.80, -2.4), Vector3(-11.9, 1.80, 2.8)]:
 		_put(b, "menhir", q, _inward(q), 0.9, {5: Color(0.95, 0.80, 0.42, 1.5)})
 		_post(b, q, 0.36, 2.2)
 

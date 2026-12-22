@@ -241,5 +241,8 @@ func die(drop: bool) -> void:
 		if st.bolt and is_instance_valid(st.bolt):
 			st.bolt.queue_free()
 	strikes.clear()
+	shock_r = -1.0
+	if is_instance_valid(shock):
+		shock.queue_free()
 	main.hud.set_boss("", 0.0)
 	main.on_boss_defeated()

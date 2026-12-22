@@ -194,7 +194,11 @@ func _blast(muzzle: Vector3, dir: Vector3) -> void:
 			continue
 		if to.normalized().dot(dir) < cone and dist > 2.0 + size:
 			continue
-		var q := PhysicsRayQueryParameters3D.create(muzzle, c, 1)
+		# Barrels, stones and the like are solid themselves: only what stands in front of them counts.
+		var skip: Array[RID] = []
+		if e is CollisionObject3D:
+			skip.append(e.get_rid())
+		var q := PhysicsRayQueryParameters3D.create(muzzle, c, 1, skip)
 		if not main.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			continue
 		main.hitting_shot = self

@@ -6,6 +6,7 @@ const Toon = preload("res://scripts/toon.gd")
 
 const SPEED := 24.0
 const RANGE := 18.0
+const LOST := 60.0
 
 var main: Node
 var start := Vector3.ZERO
@@ -67,6 +68,10 @@ func _process(delta: float) -> void:
 	model.rotation.y += delta * 28.0
 	var p: Node3D = main.player
 	var hand := p.global_position + Vector3.UP * 1.1
+	# You went through a door or woke up at home: it's back in your hand.
+	if hand.distance_to(global_position) > LOST:
+		_finish()
+		return
 	if not returning:
 		if is_instance_valid(target_node) and target_node.is_inside_tree():
 			target = target_node.global_position + Vector3.UP * target_off

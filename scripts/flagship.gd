@@ -182,7 +182,7 @@ func _process(delta: float) -> void:
 				for g in guns:
 					hp += maxi(g.health, 0)
 				main.hud.set_boss("The Crimson Maw", float(hp) / (FlagGunScript.MAX_HP * guns.size()))
-			elif announced and d > 85.0:
+			elif announced and (d > 85.0 or not main.player.in_boat):
 				announced = false
 				main.hud.set_boss("", 0.0)
 		"duel":

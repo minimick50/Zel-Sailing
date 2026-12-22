@@ -69,7 +69,7 @@ func build() -> void:
 		main.add_child(s)
 	main._npc("lamplighter", POS + Vector3(12.0, 1.85, -6.2), "Morel the Lamplighter", talk)
 	main._sign(isl, Vector3(13.4, 1.6, -2.6), "\"Lanternmire\"\nMind the mushrooms. Some of them mind you.\n(Lamps out until further notice.)")
-	main._trade_board(isl, Vector3(12.4, 1.85, -9.0), "Lanternmire", func(): return main.gulper_beaten)
+	main._trade_board(isl, Vector3(9.9, 1.85, -7.6), "Lanternmire", func(): return main.gulper_beaten)
 	if main.gulper_beaten:
 		tame()
 

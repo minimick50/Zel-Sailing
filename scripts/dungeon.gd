@@ -26,6 +26,8 @@ var door: Node3D
 var shutter: Node3D
 var queen: Node
 var fight := "idle"   # idle, on, done
+var den_at := Vector3(0, 0, -42)
+var den_half := 11.0
 var gate_lit := 0
 var flames: Array = []
 
@@ -266,7 +268,9 @@ func _process(delta: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	for i in flames.size():
 		flames[i].scale = Vector3(1, 1.5 + sin(t * 11.0 + i * 1.7) * 0.2, 1)
-	if fight == "idle" and main.in_cave and main.state == "play":
+	if not main.in_cave:
+		abandon_fight()
+	elif fight == "idle" and not main.cave_cleared and main.state == "play":
 		var lp := to_local(main.player.global_position)
 		if lp.z < -34.0 and lp.y > -2.0:
 			_start_fight()
@@ -280,6 +284,28 @@ func _process(delta: float) -> void:
 				break
 		if not alive and not is_instance_valid(queen):
 			_win()
+
+
+func abandon_fight() -> void:
+	## Knocked out mid-fight: open the shutter and clear the den, so you can walk back in and start again.
+	if fight != "on":
+		return
+	fight = "idle"
+	if is_instance_valid(shutter):
+		shutter.queue_free()
+	_clear_den()
+	main.hud.set_boss("", 0.0)
+
+
+func _clear_den() -> void:
+	if is_instance_valid(queen):
+		queen.queue_free()
+	queen = null
+	var c := to_global(den_at)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var off: Vector3 = e.global_position - c
+		if absf(off.x) < den_half and absf(off.z) < den_half and absf(off.y) < 20.0:
+			e.queue_free()
 
 
 func _start_fight() -> void:

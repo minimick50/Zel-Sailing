@@ -28,6 +28,8 @@ var water_mat: StandardMaterial3D
 
 func _ready() -> void:
 	position = V_ORIGIN
+	den_at = Vector3(0, 0, -74)
+	den_half = 13.0
 	body = StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -201,9 +203,15 @@ func _process(delta: float) -> void:
 		flames[i].scale = Vector3(1, 1.5 + sin(t * 11.0 + i * 1.7) * 0.2, 1)
 	if water_mat:
 		water_mat.albedo_color = Color(0.15, 0.4, 0.6).lerp(Color(0.25, 0.55, 0.75), 0.5 + 0.5 * sin(t * 1.5))
-	if not main.in_cave or main.state != "play":
+	if not main.in_cave:
+		abandon_fight()
+		return
+	if main.state != "play":
 		return
 	var lp := to_local(main.player.global_position)
+	# in_cave is true in the other dungeons too.
+	if absf(lp.x) > 32.0 or lp.z > 10.0 or lp.z < -90.0:
+		return
 	# Fell into the pit: back to the near edge, minus a heart-half.
 	if lp.y < -5.0 and absf(lp.x) < 12.0 and lp.z < -38.0 and lp.z > -50.0:
 		var back := Vector3(0, 0.3, -35.0) if lp.z > -44.0 or not main.vault_bridge else Vector3(0, 0.3, -53.0)
@@ -238,6 +246,15 @@ func _process(delta: float) -> void:
 					break
 		if not alive:
 			_vault_win()
+
+
+func _clear_den() -> void:
+	super._clear_den()
+	if is_instance_valid(boss):
+		boss.queue_free()
+	boss = null
+	adds_spawned = false
+	bomb_timer = 6.0
 
 
 func _start_boss() -> void:

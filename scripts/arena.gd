@@ -77,7 +77,7 @@ func build() -> void:
 		Toon.add(flag, Toon.cyl(0.04, 0.04, 1.6, 6), Color(0.45, 0.3, 0.16), Vector3(0, 0.8, 0))
 		Toon.flag(flag, Vector2(1.25, 0.62), Color(0.76, 0.2, 0.17) if k % 2 == 0 else Color(0.92, 0.72, 0.3), Vector3(0.03, 1.28, 0), 0.0, Color(0.95, 0.9, 0.76) if k % 2 == 0 else Color(0.5, 0.14, 0.12), 2, Color(0.95, 0.9, 0.76), 0.0, 0.35)
 		flags.append(flag)
-	var host_pos := CENTER + Vector3(0, 1.85, R + 2.8)
+	var host_pos := CENTER + Vector3(0, 1.66, R + 1.5)
 	main._npc("brawler", host_pos, "Marlo", talk)
 	main._sign(body, Vector3(3.2, 1.85, R + 3.4), "\"The Brawler's Ring\"\nFive waves. No leaving the ring!\nWin to earn Marlo's prize.")
 
@@ -114,6 +114,8 @@ func start() -> void:
 	active = true
 	wave = 0
 	gap = 1.5
+	# You can talk to Marlo from outside the ropes.
+	main._teleport(CENTER + Vector3(0, 2.2, R - 2.5), 0.0)
 	main.play_sfx("squawk")
 	main.hud.show_message("THE GAUNTLET!\nStay inside the ring!" if hard else "FIGHT!\nStay inside the ring!", 2.0)
 
