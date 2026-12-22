@@ -438,6 +438,16 @@ func set_sail_level(n: int) -> void:
 	main.play_sfx("wind")
 
 
+func hands_mult() -> float:
+	## What a good bosun and a good song are worth.
+	var k := 1.0
+	if main.crew and main.crew.has("mags") and main.crew.veteran("mags"):
+		k += 0.10
+	if main.shanty:
+		k += main.shanty.lift
+	return k
+
+
 func toggle_anchor() -> void:
 	anchored = not anchored
 	if anchored:
@@ -464,9 +474,9 @@ func _physics_process(delta: float) -> void:
 			backing = speed > 1.0
 	else:
 		sail_level = 0
-	sail_amount = move_toward(sail_amount, SAIL_LEVELS[sail_level], 0.9 * delta)
+	sail_amount = move_toward(sail_amount, SAIL_LEVELS[sail_level], (1.8 if main.crew and main.crew.has("mags") else 0.9) * delta)
 	if not anchored and sail_amount > 0.02:
-		target = MAX_SPEED * sail_efficiency() * sail_amount * wind_k * speed_mult * (1.0 - water * 0.55) * (0.92 if main.cargo != null and main.cargo.active() and not main.deep_hold else 1.0) * (1.0 + 0.45 * main.squall_at(global_position))
+		target = MAX_SPEED * sail_efficiency() * sail_amount * wind_k * speed_mult * hands_mult() * (1.0 - water * 0.55) * (0.92 if main.cargo != null and main.cargo.active() and not main.deep_hold else 1.0) * (1.0 + 0.45 * main.squall_at(global_position))
 	if holes.is_empty():
 		water = maxf(water - (0.1 if pump else 0.05) * delta, 0.0)
 	elif occupied and main.state == "play":
@@ -492,7 +502,7 @@ func _physics_process(delta: float) -> void:
 		rudder = move_toward(rudder, steer, 2.2 * delta)
 	else:
 		rudder = move_toward(rudder, 0.0, 1.4 * delta)
-	var turn := rudder * (0.32 + 0.75 * clampf(absf(speed) / 12.0, 0.0, 1.0)) * (1.35 if jib else 1.0) * (1.25 if figure == "Stag" else 1.0)
+	var turn := rudder * (0.32 + 0.75 * clampf(absf(speed) / 12.0, 0.0, 1.0)) * (1.35 if jib else 1.0) * (1.25 if figure == "Stag" else 1.0) * (1.15 if main.crew and main.crew.has("mags") else 1.0)
 	if anchored:
 		turn *= 0.5
 	heading += turn * delta * signf(speed + 0.01)

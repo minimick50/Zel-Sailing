@@ -81,6 +81,12 @@ const HitmarksScript = preload("res://scripts/hitmarks.gd")
 const Advice = preload("res://scripts/advice.gd")
 const BigGameScript = preload("res://scripts/biggame.gd")
 const CastawaysScript = preload("res://scripts/castaways.gd")
+const CrewScript = preload("res://scripts/crew.gd")
+const PrizeScript = preload("res://scripts/prize.gd")
+const TideScript = preload("res://scripts/tide.gd")
+const ShantyScript = preload("res://scripts/shanty.gd")
+const ConsortScript = preload("res://scripts/consort.gd")
+const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
 const SAVE_PATH := "user://gale_isles_save.json"
 const STORM_CENTER := Vector3(0, 0, -215)
 const OCEAN_SHADER = preload("res://shaders/ocean.gdshader")
@@ -336,6 +342,15 @@ var has_jib := false
 var has_pump := false
 var deep_hold := false
 var has_deckhand := false
+var crew: Node3D
+var tide: Node3D
+var shanty: Node3D
+var consort: Node3D
+var fleet_saved := {}
+var boardings := 0
+var prizes := 0
+var spared := 0
+var music_fight: AudioStreamPlayer
 const DECKHAND_PATCH := 6.0
 const DECKHAND_PRICE := 175
 var deckhand_timer := 0.0
@@ -611,7 +626,74 @@ func _ready() -> void:
 		set_setting(k, settings[k])
 	if pearls >= PEARLS_TOTAL:
 		_spawn_storm_isle()
+	_build_fleet()
 	_skip_specks()
+
+
+func _build_fleet() -> void:
+	## Your crew, the Redsail Tide, the songs and the consort.
+	crew = CrewScript.new()
+	crew.main = self
+	crew.unpack(fleet_saved.get("crew", {}))
+	add_child(crew)
+	crew.build()
+	player.health = player.max_health
+	tide = TideScript.new()
+	tide.main = self
+	tide.unpack(fleet_saved.get("tide", {}))
+	add_child(tide)
+	tide.build()
+	if boss_defeated:
+		tide.begin()
+	shanty = ShantyScript.new()
+	shanty.main = self
+	add_child(shanty)
+	_check_consort()
+
+
+func _check_consort() -> void:
+	if prizes >= 3 and consort == null:
+		consort = ConsortScript.new()
+		consort.main = self
+		consort.visible = false
+		add_child(consort)
+
+
+func spawn_prize() -> Node3D:
+	var p = _open_sea_spot(66.0, 78.0, 1.4, 18.0)
+	if p == null:
+		return null
+	var s: Node3D = PrizeScript.new()
+	s.main = self
+	s.position = p
+	s.heading = atan2(p.x - boat.global_position.x, p.z - boat.global_position.z)
+	add_child(s)
+	return s
+
+
+func on_prize_taken(_ship: Node3D, _choice: int) -> void:
+	_check_consort()
+
+
+func boardable() -> Node3D:
+	## The ship you're close enough to climb aboard, if any.
+	if tide.meridian != null and is_instance_valid(tide.meridian) and tide.meridian.can_board():
+		var d: Vector3 = tide.meridian.global_position - boat.global_position
+		if absf(d.x) < 18.0 and absf(d.z) < 28.0:
+			return tide.meridian
+	for s in get_tree().get_nodes_in_group("prizes"):
+		if s.can_board():
+			return s
+	return null
+
+
+func sea_fight() -> bool:
+	if not get_tree().get_nodes_in_group("boarders").is_empty():
+		return true
+	for s in get_tree().get_nodes_in_group("sloops"):
+		if s.engaged and not s.dead:
+			return true
+	return tide != null and is_instance_valid(tide.meridian) and tide.meridian.announced
 
 
 func _skip_specks() -> void:
@@ -2042,7 +2124,7 @@ func cycle_ammo() -> void:
 
 
 func _fire_cannon() -> void:
-	cannon_cooldown = (0.5 if tide_slain else 0.7) * (0.65 if figure == "Dragon" else 1.0)
+	cannon_cooldown = (0.5 if tide_slain else 0.7) * (0.65 if figure == "Dragon" else 1.0) * crew.reload_mult()
 	if ammo != "round" and ammo_count(ammo) <= 0:
 		ammo = "round"
 	var kind := ammo
@@ -2103,6 +2185,7 @@ func _fire_broadside() -> void:
 
 
 func on_big_fish(kind: String, weight: int) -> void:
+	crew.say.call_deferred("fish", true)
 	var sp: Dictionary = BigGameScript.KINDS[kind]
 	play_sfx("pearl")
 	shake_camera(0.15)
@@ -2141,6 +2224,7 @@ func on_flotsam(pos: Vector3) -> void:
 
 
 func on_star_caught(pos: Vector3) -> void:
+	crew.say.call_deferred("star", true)
 	star_iron += 1
 	stars_total += 1
 	spawn_burst(pos + Vector3.UP, Color(1.0, 0.88, 0.5), 30, 0.14)
@@ -2456,7 +2540,9 @@ func _update_sloops(delta: float) -> void:
 	if sloop_timer > 0.0:
 		return
 	sloop_timer = rng.randf_range(60.0, 100.0)
-	if sloops_sunk >= 2 and rng.randf() < 0.4:
+	if sloops_sunk >= 3 and rng.randf() < (0.34 if boardings > 0 else 0.7):
+		spawn_prize()
+	elif sloops_sunk >= 2 and rng.randf() < 0.4:
 		spawn_merchant_raid()
 	else:
 		spawn_sloop()
@@ -2582,6 +2668,7 @@ func on_sloop_sunk(pos: Vector3) -> void:
 		spawn_pickup("glass", 5, pos + Vector3(randf_range(-3, 3), 0.5, randf_range(-3, 3)), false, true)
 	spawn_pickup("plank", 2, pos + Vector3(randf_range(-3, 3), 0.5, randf_range(-3, 3)), false, true)
 	sloops_sunk += 1
+	crew.say.call_deferred("sunk", true)
 	hud.show_message("Sloop sunk! Its loot bobs to the surface.", 2.5)
 	save_game()
 
@@ -3835,6 +3922,8 @@ func on_player_hurt(from_dir := Vector3.ZERO) -> void:
 func player_died() -> void:
 	if died_timer >= 0.0:
 		return
+	if crew.revive():
+		return
 	if tonics > 0 and player.global_position.y > -20.0:
 		tonics -= 1
 		player.health = player.max_health
@@ -4168,6 +4257,14 @@ func _update_interaction() -> void:
 			if Vector2(fd.x, fd.z).length() < 16.0:
 				maw = flagship
 				prompt = "E  Board the Crimson Maw"
+		var prey: Node3D = boardable()
+		if prey != null and maw == null:
+			maw = prey
+			prompt = "E  Grapple alongside and board"
+		if shanty.on or (shanty.can_sing() and prompt.begins_with("E  Leave boat")):
+			prompt += "      Space  %s" % ("HAUL on the beat" if shanty.on else "Sing")
+		if Input.is_action_just_pressed("jump") and shanty.can_sing():
+			shanty.press()
 		if Input.is_action_just_pressed("interact") and maw != null:
 			maw.board()
 		elif Input.is_action_just_pressed("interact") and ship != null:
@@ -5057,6 +5154,12 @@ func _all_tips() -> Array:
 		tips.append([0, "That straw fellow by the lighthouse won't hit back. Three quick clicks and you'll spin like a top.", false])
 		tips.append([0, "Smash every barrel you see. Somebody keeps leaving doubloons in them, and it isn't me.", false])
 		tips.append([0, "Bogtoads can't turn in the air. Roll aside with Shift, then clout them when they land.", false])
+	if pearls >= 1 and not crew.hired.has("mags"):
+		tips.append([2, "You want a bosun. There's a woman called Mags propping up the quay at Driftmarket. Settle her tab and she'll have your sails up in half the time.", true])
+	elif not crew.hired.is_empty() and crew.hired.size() < 3:
+		tips.append([2, "You've room for two hands aboard, and more can wait here on Home Isle. A lookout, a cook, a surgeon... good people turn up when you do good turns.", true])
+	if sloops_sunk >= 3 and boardings == 0:
+		tips.append([2, "The Redsail have started sending cutters. Don't sink one! Batter her below half, come alongside while she's helpless and press E to board. What you do with her after is up to you.", true])
 	tips.append([0, "Sail with the wind on your beam, side-on, for top speed. Straight into the wind you'll barely move: zig-zag instead.", false])
 	tips.append([1, "Whirlpools drag boats in. Get full sail up with the wind on your beam and you'll break free.", false])
 	if not phantom_sunk:
@@ -5454,6 +5557,8 @@ func apply_sail() -> void:
 		boat.set_sail(HUNTER_DYE[0], HUNTER_DYE[1])
 	elif sail_dye == "Castaway" and caches_dug >= CachesScript.GOAL:
 		boat.set_sail(CASTAWAY_DYE[0], CASTAWAY_DYE[1])
+	elif sail_dye == "White Ensign":
+		boat.set_sail(ENSIGN_DYE[0], ENSIGN_DYE[1])
 	elif sail_dye == "Lifeline" and castaways_saved >= 3:
 		boat.set_sail(LIFELINE_DYE[0], LIFELINE_DYE[1])
 	elif SAIL_DYES.has(sail_dye):
@@ -5476,8 +5581,10 @@ func _dye_menu(row := -1) -> void:
 		names.append("Castaway")
 	if castaways_saved >= 3:
 		names.append("Lifeline")
+	if tide.beaten:
+		names.append("White Ensign")
 	for n in names:
-		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or sail_dyes.has(n):
+		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or n == "White Ensign" or sail_dyes.has(n):
 			options.append(("Use %s" % n) + ("  (now)" if n == sail_dye else ""))
 			actions.append(["use", n])
 		else:
@@ -5538,6 +5645,8 @@ func objective_text() -> String:
 		return "Deck's full of fish: sell them to Grett at Driftmarket"
 	if rimehold and rimehold.near > 0.55 and not jarl_beaten and rime_seals.size() > 0:
 		return "Free the rune stones (%d/3)" % rime_seals.size() if rime_seals.size() < 3 else "Face the Rime Jarl at the barrow"
+	if tide and tide.objective() != "":
+		return tide.objective()
 	if boss_defeated:
 		return "The Gale Isles are at peace. Explore freely!"
 	if pearls >= PEARLS_TOTAL:
@@ -5600,6 +5709,8 @@ func _objective_spot() -> Array:
 		return [castaways.target_pos(), castaways.port, false]
 	if player.in_boat and game_catch.size() >= DeepScript.DECK_FISH:
 		return [Vector3(DriftmarketScript.POS), "Driftmarket", false]
+	if tide and not tide.target().is_empty():
+		return tide.target()
 	if boss_defeated:
 		return []
 	if pearls >= PEARLS_TOTAL:
@@ -5689,6 +5800,7 @@ func on_boss_defeated() -> void:
 	if not credits_shown:
 		credits_shown = true
 		get_tree().create_timer(9.0).timeout.connect(_show_credits)
+	tide.begin()
 	save_game()
 
 
@@ -5719,6 +5831,8 @@ func set_paused(on: bool) -> void:
 
 
 func completion() -> float:
+	if crew == null or tide == null:
+		return 0.0
 	var chests := 0
 	for id in opened_chests:
 		if str(id) != "storm":
@@ -5733,6 +5847,7 @@ func completion() -> float:
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
 		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
+		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 	]
 	var got := 0.0
 	var total := 0.0
@@ -5795,6 +5910,10 @@ func progress_rows() -> Array:
 		["Voyage", "Sky Temple", "cleared" if sky_cleared else "not reached", sky_cleared or (has_glider and been.call("Windspire Islet"))],
 		["Voyage", "Cargo voyages", "%d  (trusted)" % voyages_done if voyages_done >= VOYAGE_GOAL else "%d / %d" % [voyages_done, VOYAGE_GOAL], voyages_done > 0],
 		["Voyage", "Castaways rescued", "%d" % castaways_saved if castaways_saved >= 3 else "%d / 3" % castaways_saved, castaways_saved > 0],
+		["Voyage", "Crew", "%d / %d" % [crew.hired.size(), CrewScript.ORDER.size()], not crew.hired.is_empty()],
+		["Voyage", "Prizes taken", "%d" % prizes, prizes > 0],
+		["Foes", "Ships boarded", "%d" % boardings, boardings > 0],
+		["Foes", "The Redsail Tide", "turned back" if tide.beaten else "%d / %d flags" % [mini(tide.flags, TideScript.FLAGS_NEEDED), TideScript.FLAGS_NEEDED], tide.on or tide.beaten],
 		["Voyage", "Merchants rescued", "%d" % merchant_rescues, merchant_rescues > 0],
 		["Foes", "Brawler's Ring", "gauntlet champion" if gauntlet_won else ("champion" if arena_won else "not won"), arena_won or visited.has("Brawler's Ring")],
 		["Foes", "Pirate sloops sunk", "%d%s" % [sloops_sunk, "" if bounty_claimed else " / %d" % BOUNTY_GOAL], sloops_sunk > 0],
@@ -5876,7 +5995,10 @@ func save_settings() -> void:
 func save_game() -> void:
 	if state == "play" and not golden and completion() >= 0.999:
 		_check_completion.call_deferred()
+	if crew != null and tide != null:
+		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
+		"fleet": fleet_saved,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -5975,6 +6097,12 @@ func _load_game() -> void:
 	has_pump = bool(data.get("has_pump", false))
 	deep_hold = bool(data.get("deep_hold", false))
 	has_deckhand = bool(data.get("has_deckhand", false))
+	fleet_saved = data.get("fleet", {})
+	if typeof(fleet_saved) != TYPE_DICTIONARY:
+		fleet_saved = {}
+	boardings = int(fleet_saved.get("boardings", 0))
+	prizes = int(fleet_saved.get("prizes", 0))
+	spared = int(fleet_saved.get("spared", 0))
 	if boat:
 		boat.ironbound = ironbound
 		boat.pump = has_pump
@@ -6245,6 +6373,11 @@ func _build_audio() -> void:
 	add_child(music_sky)
 	music_market = AudioStreamPlayer.new()
 	music_market.stream = load("res://audio/market_theme.wav")
+	music_fight = AudioStreamPlayer.new()
+	music_fight.stream = load("res://audio/fight_theme.wav")
+	music_fight.bus = "Music"
+	music_fight.volume_db = -80.0
+	add_child(music_fight)
 	music_market.volume_db = -80.0
 	music_market.bus = "Music"
 	add_child(music_market)
@@ -6288,6 +6421,13 @@ func _update_music(delta: float) -> void:
 	music_mire.volume_db = lerpf(music_mire.volume_db, -10.5 if mire_on else -80.0, k)
 	if not mire_on and music_mire.playing and music_mire.volume_db < -60.0:
 		music_mire.stop()
+	var fight_on: bool = not boss_on and not in_cave and state != "title" and sea_fight()
+	if fight_on and not music_fight.playing:
+		music_fight.play()
+	music_fight.volume_db = lerpf(music_fight.volume_db, -9.5 if fight_on else -80.0, k * (1.0 if fight_on else 0.35))
+	if not fight_on and music_fight.playing and music_fight.volume_db < -60.0:
+		music_fight.stop()
+	var singing: bool = shanty != null and shanty.on
 	var market_on: bool = not boss_on and not in_cave and state != "title" and driftmarket.near > 0.3
 	if market_on and not music_market.playing:
 		music_market.play()
@@ -6299,7 +6439,7 @@ func _update_music(delta: float) -> void:
 		music_frost.stop()
 	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if boss_on else -80.0, k)
 	music_cave.volume_db = lerpf(music_cave.volume_db, -11.0 if cave_on else -80.0, k)
-	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on else -12.0, k)
+	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing else -12.0, k)
 	if not cave_on and music_cave.playing and music_cave.volume_db < -60.0:
 		music_cave.stop()
 	if not boss_on and music_boss.playing and music_boss.volume_db < -60.0:

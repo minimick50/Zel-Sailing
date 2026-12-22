@@ -52,6 +52,18 @@ def cutlass(name="cutlass", length=1.0, slot_grip=LEATHER):
     m.bake(reach=0.15).save()
 
 
+def rapier():
+    """The Admiral's: a needle with a basket of gilt wire round the hand. Grip through the origin along z."""
+    m = Model("rapier")
+    m.add(cap((0, 0, -0.10), (0, 0, -1.16), 0.0135, 0.004), STEEL, vox=0.0050, tris=420, tone=lambda p: 1.05 + 0 * p[:, 0])
+    m.add(cap((0, 0, 0.115), (0, 0, -0.075), 0.0165, 0.0150).plus(lambda p: -0.0022 * np.sin(p[:, 2] * 260)), LEATHER, vox=0.0050, tris=360)
+    m.add(ell((0, 0, 0.140), (0.027, 0.027, 0.030)), BRASS, vox=0.0055, tris=200)
+    basket = [lock([(math.cos(a) * 0.020, math.sin(a) * 0.020, 0.118), (math.cos(a + 0.5) * 0.074, math.sin(a + 0.5) * 0.074, 0.030), (math.cos(a + 1.0) * 0.082, math.sin(a + 1.0) * 0.082, -0.050), (math.cos(a + 1.2) * 0.020, math.sin(a + 1.2) * 0.020, -0.098)], [0.0055, 0.0062, 0.0062, 0.0055], n=16) for a in (1.2, 2.2, 3.2, 4.2, 5.2)]
+    m.add(U(*basket), BRASS, vox=0.0048, tris=1100)
+    m.add(U(cap((-0.115, 0, -0.092), (0.115, 0, -0.092), 0.0085), ell((0.120, 0, -0.092), 0.0145), ell((-0.120, 0, -0.092), 0.0145), rev((0, 0, -0.090), [(0, -0.006), (0.058, -0.002), (0.060, 0.006), (0, 0.010)], 0.002, FWD)), BRASS, vox=0.0052, tris=560)
+    m.bake(reach=0.12).save()
+
+
 def scabbard():
     """Shares the cutlass origin, so a sheathed sword sits exactly inside it."""
     m = Model("scabbard")
@@ -478,11 +490,32 @@ def bowler():
     m.bake(reach=0.2).save()
 
 
+def bicorne():
+    """An admiral's, surrendered brim first."""
+    m = _hat("hat_bicorne")
+    y = 1.880
+
+    def front_(p):
+        x, h = np.abs(p[:, 0]), p[:, 1] - y
+        top = 0.255 * np.sqrt(np.clip(1 - (x / 0.50) ** 1.7, 0, 1)) + 0.02
+        return np.maximum(np.maximum(h - top, 0.055 * (x / 0.45) ** 2 - h) * 0.75, x - 0.47)
+
+    hat = F(lambda p: np.maximum(front_(p), np.abs(p[:, 2] - 0.012) - (0.300 - 0.80 * np.maximum(p[:, 1] - y, 0.0)) * np.sqrt(np.clip(1 - (p[:, 0] / 0.47) ** 2, 0.02, 1))))
+    hat = cut(hat, ell((0, y - 0.05, 0.012), (0.212, 0.190, 0.220)), 0.01)
+    box_ = dict(lo=(-0.55, y - 0.06, -0.34), hi=(0.55, y + 0.36, 0.36))
+    m.add(hat, CLOTH, vox=0.0105, tris=1700, tone=tone_(0.84, 1.12, y, y + 0.28), **box_)
+    trim = both(hat.grow(0.009), F(lambda p: np.abs(front_(p) + 0.006) - 0.012)) & F(lambda p: y + 0.03 - p[:, 1])
+    m.add(trim, BRASS, vox=0.0085, tris=1000, **box_)
+    m.add(ell((0.115, y + 0.150, -0.185), (0.046, 0.046, 0.016), (-36, 0, 0)), ACCENT, vox=0.0070, tris=240)
+    m.add(ell((0.115, y + 0.154, -0.198), (0.022, 0.022, 0.012), (-36, 0, 0)), WHITE, vox=0.0058, tris=140)
+    m.bake(reach=0.2).save()
+
+
 def tone_(lo, hi, y0, y1):
     return lambda p: lo + (hi - lo) * sm(y0, y1, p[:, 1])
 
 
-GEAR = (horned_helm, wolf_hood, bowler, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
+GEAR = (horned_helm, wolf_hood, bowler, bicorne, rapier, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
