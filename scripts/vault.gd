@@ -13,9 +13,6 @@ const CrackRockScript = preload("res://scripts/crackrock.gd")
 const ShellbackScript = preload("res://scripts/shellback.gd")
 
 const V_ORIGIN := Vector3(700, 300, 1000)
-const V_FLOOR := Color(0.36, 0.48, 0.5)
-const V_WALL := Color(0.42, 0.56, 0.6)
-const V_TRIM := Color(0.95, 0.6, 0.45)
 const BOSS_HP := 14
 
 var bridge: Node3D
@@ -23,7 +20,6 @@ var boss: Node3D
 var vdoor: Node3D
 var bomb_timer := 6.0
 var adds_spawned := false
-var water_mat: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -32,6 +28,8 @@ func _ready() -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	add_child(body)
+	kit = Kit.make(self, "vault")
+	kit.build()
 	_room(Vector2(0, 0), Vector2(14, 14), {"n": 4.0})
 	_corridor(Vector2(0, -7), Vector2(0, -12), 4.0)
 	_room(Vector2(0, -20), Vector2(18, 16), {"s": 4.0, "n": 4.0})
@@ -74,23 +72,10 @@ func _ready() -> void:
 	_build_bridge()
 	_build_vdoor()
 	for p in [Vector3(-6, 0, -68), Vector3(6, 0, -68), Vector3(-6, 0, -80), Vector3(6, 0, -80)]:
-		_box(Vector3(1.6, H, 1.6), Vector3(p.x, H * 0.5, p.z), V_WALL.lightened(0.08), true)
+		_box(Vector3(1.6, H, 1.6), Vector3(p.x, H * 0.5, p.z))
 	if main.vault_cleared:
 		_spawn_vault_prize()
 	fight = "idle"
-
-
-func _box(size: Vector3, pos: Vector3, color: Color, outline := false) -> void:
-	var c := color
-	if color == FLOOR:
-		c = V_FLOOR
-	elif color == WALL:
-		c = V_WALL
-	elif color == WALL.darkened(0.3):
-		c = V_WALL.darkened(0.35)
-	elif color == TRIM:
-		c = V_TRIM
-	super._box(size, pos, c, outline)
 
 
 func _pit_hall() -> void:
@@ -99,34 +84,21 @@ func _pit_hall() -> void:
 	var x1 := 10.0
 	var z0 := -56.0
 	var z1 := -32.0
-	_box(Vector3(21, 1, 9), Vector3(0, -0.5, -36), FLOOR)
-	_box(Vector3(21, 1, 9), Vector3(0, -0.5, -52), FLOOR)
-	_box(Vector3(21, 1, 25), Vector3(0, H + 0.5, -44), WALL.darkened(0.3))
+	_box(Vector3(21, 1, 9), Vector3(0, -0.5, -36))
+	_box(Vector3(21, 1, 9), Vector3(0, -0.5, -52))
+	_box(Vector3(21, 1, 25), Vector3(0, H + 0.5, -44))
 	_wall_x(z0, x0, x1, 4.0)
 	_wall_x(z1, x0, x1, 4.0)
 	_wall_z(x1, z0, z1, 0.0)
 	# West wall of the pit hall has a doorway to the key room at z = -52.
 	_wall_z(x0, -56.0, -48.0, 4.0)
-	_box(Vector3(1, H, 16), Vector3(x0, H * 0.5, -40), WALL)
-	# The pit: deep walls and dark water far below.
-	_box(Vector3(21, 1, 9), Vector3(0, -12.5, -44), FLOOR.darkened(0.4))
-	var water := MeshInstance3D.new()
-	water.mesh = Toon.box(Vector3(20, 0.1, 8))
-	water_mat = Toon.unshaded(Color(0.15, 0.4, 0.6))
-	water.material_override = water_mat
-	water.position = Vector3(0, -9.0, -44)
-	add_child(water)
+	_box(Vector3(1, H, 16), Vector3(x0, H * 0.5, -40))
+	# The pit: deep walls, and water at y = -9 that the kit draws.
+	_box(Vector3(21, 1, 9), Vector3(0, -12.5, -44))
 	for x in [x0, x1]:
-		_box(Vector3(1, 12, 9), Vector3(x, -6.0, -44), WALL.darkened(0.3))
+		_box(Vector3(1, 12, 9), Vector3(x, -6.0, -44))
 	for z in [-40.2, -47.8]:
-		_box(Vector3(20, 12, 0.6), Vector3(0, -6.5, z), WALL.darkened(0.3))
-	# Edge trim so the drop reads clearly.
-	for z in [-40.3, -47.7]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = Toon.box(Vector3(20, 0.08, 0.4))
-		mi.material_override = Toon.mat(V_TRIM, false)
-		mi.position = Vector3(0, 0.04, z)
-		body.add_child(mi)
+		_box(Vector3(20, 12, 0.6), Vector3(0, -6.5, z))
 	main._sign(body, Vector3(4.5, 0, -34.5), "The bridge lies folded below.\nStrike the eye on the far wall and it will rise.\nToo far for a sword. Something thrown, perhaps?")
 
 
@@ -141,9 +113,7 @@ func _build_bridge() -> void:
 	cs.shape = sh
 	cs.position.y = -0.5
 	bridge.add_child(cs)
-	Toon.add(bridge, Toon.box(Vector3(3.6, 0.5, 8.4)), Color(0.55, 0.38, 0.22), Vector3(0, -0.25, 0))
-	for k in 7:
-		Toon.add(bridge, Toon.box(Vector3(3.7, 0.08, 0.15)), Color(0.35, 0.22, 0.12), Vector3(0, 0.02, -3.6 + k * 1.2), Vector3.ZERO, Vector3.ONE, false)
+	kit.piece_on(bridge, "dg_bridge")
 	if main.vault_bridge:
 		return
 	bridge.position.y = -11.0
@@ -174,11 +144,7 @@ func _build_vdoor() -> void:
 	cs.shape = sh
 	cs.position.y = 2.0
 	vdoor.add_child(cs)
-	Toon.add(vdoor, Toon.box(Vector3(4.0, 4.0, 0.4)), Color(0.3, 0.42, 0.5), Vector3(0, 2.0, 0))
-	for y in [0.8, 3.2]:
-		Toon.add(vdoor, Toon.box(Vector3(4.1, 0.25, 0.5)), Color(0.3, 0.3, 0.34), Vector3(0, y, 0))
-	Toon.add(vdoor, Toon.cyl(0.35, 0.35, 0.3, 10), Color(1.0, 0.8, 0.3), Vector3(0, 2.0, 0.3), Vector3(90, 0, 0))
-	Toon.add(vdoor, Toon.box(Vector3(0.12, 0.3, 0.1)), Color(0.15, 0.1, 0.05), Vector3(0, 1.95, 0.46))
+	kit.door_leaf(vdoor)
 	var p := to_global(Vector3(0, 0.5, -57.5))
 	main.add_interactable(p, 2.6, "E  Unlock the door", _vault_unlock, func(): return is_instance_valid(vdoor) and not vdoor.is_queued_for_deletion() and main.vault_key)
 	main.add_interactable(p, 2.6, "Locked. This vault's key must be somewhere nearby.", func(): main.play_sfx("tick"), func(): return is_instance_valid(vdoor) and not main.vault_key)
@@ -196,11 +162,6 @@ func _vault_unlock() -> void:
 
 
 func _process(delta: float) -> void:
-	var t := Time.get_ticks_msec() * 0.001
-	for i in flames.size():
-		flames[i].scale = Vector3(1, 1.5 + sin(t * 11.0 + i * 1.7) * 0.2, 1)
-	if water_mat:
-		water_mat.albedo_color = Color(0.15, 0.4, 0.6).lerp(Color(0.25, 0.55, 0.75), 0.5 + 0.5 * sin(t * 1.5))
 	if not main.in_cave or main.state != "play":
 		return
 	var lp := to_local(main.player.global_position)
@@ -252,8 +213,7 @@ func _start_boss() -> void:
 	cs.shape = sh
 	cs.position.y = 2.0
 	shutter.add_child(cs)
-	for k in 6:
-		Toon.add(shutter, Toon.cyl(0.09, 0.09, 4.0, 6), Color(0.3, 0.3, 0.34), Vector3(-1.75 + k * 0.7, 2.0, 0))
+	kit.bars(shutter)
 	var tw := shutter.create_tween()
 	tw.tween_property(shutter, "position:y", 0.0, 0.4)
 	main.play_sfx("boom")
