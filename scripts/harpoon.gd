@@ -197,7 +197,7 @@ func _hook(e: Node3D) -> void:
 	main.play_sfx("hit")
 	main.spawn_burst(spear.global_position, Color(0.95, 0.9, 0.75), 10, 0.1)
 	if kind == "hit":
-		e.hit((spear.global_position - gun_tip()).normalized() * Vector3(1, 0, 1), 3)
+		main.might.strike(e, (spear.global_position - gun_tip()).normalized() * Vector3(1, 0, 1), 3, "cannon")
 		let_go()
 		return
 	mode = "hooked"
@@ -298,7 +298,7 @@ func _torn() -> void:
 		t.on_torn()
 	elif t.is_in_group("sloops"):
 		t.hurt = 0.0
-		t.hit((at - gun_tip()).normalized() * Vector3(1, 0, 1), 4)
+		main.might.strike(t, (at - gun_tip()).normalized() * Vector3(1, 0, 1), 4, "cannon")
 		main.spawn_pickup("plank", 2, at, false, true)
 		main.hud.show_message("You ripped a plank clean off her!", 1.8)
 

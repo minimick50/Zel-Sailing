@@ -41,6 +41,7 @@ func _process(d):
 				print("front sword: hp %d -> %d shield=%s" % [h0, foe.health, foe.has_shield])
 				foe.hurt = 0; foe.hit(foe.face, 2)
 				print("back sword: hp -> %d" % foe.health)
+				foe.health = 8     # enough to live through the counter
 				step = 2; t = 0
 		2:
 			if is_instance_valid(foe) and foe.counter_window() and m.counter_target() == foe:

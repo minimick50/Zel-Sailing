@@ -9,7 +9,7 @@ const Beasts = preload("res://scripts/beasts.gd")
 const BirdScript = preload("res://scripts/divebird.gd")
 const FoamScript = preload("res://scripts/foamball.gd")
 
-const MAX_HP := 24
+const MAX_HP := 30
 
 var main: Node
 var arena_center := Vector3.ZERO

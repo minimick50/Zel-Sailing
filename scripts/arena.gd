@@ -27,6 +27,25 @@ const GAUNTLET := [
 ]
 const GAUNTLET_PAY := 200
 
+# Great foes who'd like a word. Each time you win, the next one comes back a danger worse.
+const GRUDGES := [
+	{"id": "mother", "name": "The Bogtoad Mother", "danger": 2, "cry": "She's had time to think about it."},
+	{"id": "barnacle", "name": "The Barnacle King", "danger": 3, "cry": "New barnacles. Same king. Bring your hook."},
+	{"id": "redmane", "name": "Captain Redmane", "danger": 4, "cry": "\"I slipped. LAST time, I slipped.\""},
+	{"id": "jarl", "name": "The Rime Jarl", "danger": 5, "cry": "It is a great deal warmer here than he'd like."},
+	{"id": "foreman", "name": "The Foreman", "danger": 5, "cry": "\"YOU ARE STILL LATE.\""},
+	{"id": "king", "name": "The Squall King", "danger": 6, "cry": "He's brought his own weather."},
+	{"id": "crake", "name": "Admiral Crake", "danger": 7, "cry": "\"I've cleared my afternoon.\""},
+]
+
+const BossScript = preload("res://scripts/boss.gd")
+const QueenScript = preload("res://scripts/queen.gd")
+const BarnacleScript = preload("res://scripts/barnacle.gd")
+const CaptainScript = preload("res://scripts/captain.gd")
+const JarlScript = preload("res://scripts/jarl.gd")
+const ForemanScript = preload("res://scripts/foreman.gd")
+const CrakeScript = preload("res://scripts/crake.gd")
+const ApprenticeScript = preload("res://scripts/apprentice.gd")
 const WolfScript = preload("res://scripts/rimewolf.gd")
 const PirateScript = preload("res://scripts/pirate.gd")
 const MusketeerScript = preload("res://scripts/musketeer.gd")
@@ -39,6 +58,10 @@ var foes: Array = []
 var gap := 0.0
 var flags: Array = []
 var t := 0.0
+var grudge := {}               # the match being fought, empty for the ordinary waves
+var rival: Node3D
+var beaten_t := 0.0
+var wins := {}                 # great foe: how many rematches you've won
 
 
 func build() -> void:
@@ -79,7 +102,7 @@ func build() -> void:
 		flags.append(flag)
 	var host_pos := CENTER + Vector3(0, 1.66, R + 1.5)
 	main._npc("brawler", host_pos, "Marlo", talk)
-	main._sign(body, Vector3(3.2, 1.85, R + 3.4), "\"The Brawler's Ring\"\nFive waves. No leaving the ring!\nWin to earn Marlo's prize.")
+	main._sign(body, Vector3(3.2, 1.85, R + 3.4), "\"The Brawler's Ring\"\nFive waves. No leaving the ring!\nGRUDGES SETTLED. Enquire within.")
 
 
 func talk() -> void:
@@ -94,11 +117,15 @@ func talk() -> void:
 		pages = ["Back for more, champion? Clear the ring again and I'll pay you 50 doubloons."]
 	if main.arena_won:
 		if not main.gauntlet_won:
-			pages.append("Or are you ready for the GAUNTLET? Seven waves. Wolves from the frozen north, gunmen, the lot. Win that and there's %d doubloons and a wolf pelt in it." % GAUNTLET_PAY)
-		main.open_dialog("Marlo", pages, ["The usual five waves", "Run the Gauntlet", "Not yet"], func(choice):
+			pages.append("Or are you ready for the GAUNTLET? Seven waves. Wolves from the frozen north, gunmen, the lot. Danger 5, mind. Win that and there's %d doubloons and a wolf pelt in it." % GAUNTLET_PAY)
+		if not owed().is_empty():
+			pages.append("And I've had LETTERS. There's great foes out there who say you got lucky. I said I'd pass it on.")
+		main.open_dialog("Marlo", pages, ["The usual five waves", "Run the Gauntlet", "Grudge matches", "Not yet"] if not owed().is_empty() else ["The usual five waves", "Run the Gauntlet", "Not yet"], func(choice):
 			if choice <= 1:
 				hard = choice == 1
-				start())
+				start()
+			elif choice == 2 and not owed().is_empty():
+				_letters())
 		return
 	hard = false
 	main.open_dialog("Marlo", pages, ["Bring it on!", "Not yet"], func(choice):
@@ -106,11 +133,187 @@ func talk() -> void:
 			start())
 
 
+func owed() -> Array:
+	## Everyone you've beaten who could be got onto the island.
+	return GRUDGES.filter(func(g): return main.might.has_beaten(g.id))
+
+
+func worth(g: Dictionary) -> Dictionary:
+	var d := level(g)
+	return {"iron": 1 + d / 2 + main.might.raised, "coin": 40 + 25 * d}
+
+
+func level(g: Dictionary) -> int:
+	return int(g.danger) + int(wins.get(g.id, 0)) + main.might.raised
+
+
+func danger() -> int:
+	## How bad it is inside the ropes while a match is on, before any storm signals.
+	if not grudge.is_empty():
+		return int(grudge.danger) + int(wins.get(grudge.id, 0))
+	return 5 if hard else 2
+
+
+func _letters() -> void:
+	var list := owed()
+	var rows: Array = []
+	for g in list:
+		var w := worth(g)
+		var n := int(wins.get(g.id, 0))
+		rows.append({"text": g.name, "extra": "danger %d" % level(g), "price": 0, "can": true,
+			"note": "%s\n%d storm iron and %d doubloons.%s" % [g.cry, w.iron, w.coin, "" if n == 0 else "  Beaten here %s, and angrier for it." % ("once" if n == 1 else "%d times" % n)]})
+	rows.append("Not today")
+	main.open_dialog("Marlo", ["One of them, one of you, one ring. They come back WORSE every time you win, so think on. (Your blade and coat are good for danger %d.)" % main.might.ready_for()], rows, func(c: int):
+		if c < list.size():
+			call_out(list[c]))
+
+
+func call_out(g: Dictionary) -> void:
+	## A great foe, on its own, in the ring.
+	grudge = g
+	hard = false
+	active = true
+	wave = 0
+	beaten_t = 0.0
+	main._teleport(CENTER + Vector3(0, 2.2, R - 2.5), 0.0)
+	main.hud.flash(Color(0, 0, 0, 1), 0.8)
+	var ground := CENTER + Vector3(0, 1.95, 0)
+	var at := ground + Vector3(0, 0.3, -5.0)
+	match g.id:
+		"mother", "king":
+			rival = QueenScript.new() if g.id == "mother" else BossScript.new()
+			rival.player = main.player
+			rival.home = ground
+			rival.home_radius = R - 1.5
+			rival.size = 2.6 if g.id == "mother" else 3.2
+			rival.color = Color(0.95, 0.4, 0.7) if g.id == "mother" else Color(0.32, 0.34, 0.6)
+			rival.damage = 2
+			at.y += 4.0
+		"barnacle":
+			rival = BarnacleScript.new()
+			rival.home = ground
+			rival.home_radius = R - 2.0
+			rival.health = 22
+			rival.max_health = 22
+		"redmane", "crake":
+			rival = CaptainScript.new() if g.id == "redmane" else CrakeScript.new()
+			rival.ship = self
+			rival.area_center = ground
+			rival.area_half = Vector2(6.8, 6.8)
+		"jarl":
+			rival = JarlScript.new()
+			rival.lair = self
+			rival.home = ground
+			rival.home_radius = R - 1.0
+		"foreman":
+			rival = ForemanScript.new()
+			rival.hall = self
+			rival.home = ground
+			rival.home_radius = R - 1.2
+	rival.main = main
+	rival.position = at
+	rival.set_meta("danger", danger())
+	rival.set_meta("grudge", true)
+	rival.set_meta("looked", true)
+	rival.add_to_group("always_awake")
+	main.add_child(rival)
+	rival.set_meta("danger", danger())
+	main.play_sfx("squawk")
+	main.hud.show_boss_card(g.name, g.cry, "Danger %d" % level(g))
+
+
+func _ring_foes() -> Array:
+	return get_tree().get_nodes_in_group("enemies").filter(func(e): return is_instance_valid(e) and not e.is_queued_for_deletion() and Vector2(e.global_position.x - CENTER.x, e.global_position.z - CENTER.z).length() < R + 5.0)
+
+
+func _grudge_on(delta: float) -> void:
+	if grudge.id == "barnacle" and is_instance_valid(rival) and not rival.dead:
+		main.hud.set_boss(grudge.name, float(rival.health) / rival.max_health)
+	var down: bool = not is_instance_valid(rival) or rival.dead
+	if not down or not _ring_foes().is_empty():
+		beaten_t = 0.0
+		return
+	beaten_t += delta
+	if beaten_t < 1.8:
+		return
+	var w := worth(grudge)
+	var g := grudge
+	_clear_rival()
+	active = false
+	grudge = {}
+	wins[g.id] = int(wins.get(g.id, 0)) + 1
+	main.glass += w.coin
+	main.play_sfx("pearl")
+	main.hud.flash(Color(1, 1, 1, 0.6), 0.8)
+	main.hud.show_message("%s is carried out by the ankles!\n+%d doubloons. Next time it'll be danger %d." % [g.name, w.coin, level(g)], 4.0)
+	main.might.earn(w.iron, "Marlo's purse")
+	main.renown.count("grudges")
+	main.save_game()
+
+
+func _clear_rival() -> void:
+	if is_instance_valid(rival):
+		rival.queue_free()
+	rival = null
+	main.hud.set_boss("", 0.0)
+
+
+# What a great foe expects of whoever owns the place.
+
+func summon_crew() -> void:
+	main.hud.show_message("Redmane whistles, and two of the crowd turn out not to be the crowd.", 2.4)
+	for x in [-6.0, 6.0]:
+		_helper(PirateScript.new(), x)
+
+
+func second_wave() -> void:
+	main.hud.show_message("Marines, to the Admiral!", 2.0)
+	for x in [-6.0, 6.0]:
+		_helper(MusketeerScript.new() if x > 0.0 else PirateScript.new(), x)
+
+
+func call_wolves(n: int) -> void:
+	for i in n:
+		_helper(WolfScript.new(), -6.0 + 12.0 * (i % 2))
+
+
+func call_apprentices(n: int) -> void:
+	for i in n:
+		_helper(ApprenticeScript.new(), -6.0 + 12.0 * (i % 2))
+
+
+func _helper(foe: Node3D, x: float) -> void:
+	foe.set_meta("danger", maxi(danger() - 1, 1))
+	foe.set_meta("looked", true)
+	_enter(foe, CENTER + Vector3(x, 2.6, randf_range(-3.0, 3.0)))
+
+
+func jarl_rest() -> void:
+	pass
+
+
+func on_jarl_beaten(_at: Vector3) -> void:
+	pass
+
+
+func on_captain_defeated() -> void:
+	pass
+
+
+func on_crake_beaten() -> void:
+	var a := rival
+	get_tree().create_timer(1.4).timeout.connect(func():
+		if is_instance_valid(a):
+			main.spawn_burst(a.global_position + Vector3.UP, Color(0.9, 0.9, 0.95), 24, 0.2)
+			a.queue_free())
+
+
 func waves() -> Array:
 	return GAUNTLET if hard else WAVES
 
 
 func start() -> void:
+	grudge = {}
 	active = true
 	wave = 0
 	gap = 1.5
@@ -181,6 +384,9 @@ func _process(delta: float) -> void:
 	if d.length() > R + 3.0 or p.in_boat or p.health <= 0:
 		_fail()
 		return
+	if not grudge.is_empty():
+		_grudge_on(delta)
+		return
 	foes = foes.filter(func(f): return is_instance_valid(f) and not f.dead)
 	if foes.is_empty():
 		gap -= delta
@@ -194,6 +400,11 @@ func _process(delta: float) -> void:
 
 func _fail() -> void:
 	active = false
+	if not grudge.is_empty():
+		grudge = {}
+		for e in _ring_foes():
+			e.queue_free()
+		_clear_rival()
 	for f in foes:
 		if is_instance_valid(f):
 			f.queue_free()
@@ -211,6 +422,7 @@ func _win() -> void:
 		var first: bool = not main.gauntlet_won
 		main.gauntlet_won = true
 		main.glass += GAUNTLET_PAY if first else 100
+		main.might.earn(6 if first else 3, "the Gauntlet")
 		if first:
 			if not main.hats_owned.has("Wolf Hood"):
 				main.hats_owned.append("Wolf Hood")
@@ -223,11 +435,19 @@ func _win() -> void:
 	elif not main.arena_won:
 		main.arena_won = true
 		main.sword_level = 1
-		main.player.set_blade(1)
+		main.might.dress()
 		main.open_dialog("Marlo", ["WHAT A BRAWL! You're the new champion of the ring!",
-			"This is the Gale Blade. It strikes twice as hard as that old sword. Wield it well!"], [],
-			func(_c): main.hud.show_message("You got the Gale Blade!\nYour sword slashes hit twice as hard.", 4.0))
+			"This is the Gale Blade. It cuts a whole grade above whatever you were swinging before, and it'll take a smith's work as well as any. Wield it well!"], [],
+			func(_c): main.hud.show_message("You got the Gale Blade!\nYour sword is worth one grade more from now on.", 4.0))
 	else:
 		main.glass += 50
 		main.hud.show_message("Champion again! +50 doubloons", 3.0)
 	main.save_game()
+
+
+func pack() -> Dictionary:
+	return wins
+
+
+func unpack(d: Dictionary) -> void:
+	wins = d

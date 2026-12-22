@@ -106,7 +106,7 @@ func explode() -> void:
 		var d: Vector3 = e.global_position + Vector3.UP * 0.5 * e.size - c
 		if d.length() < reach + e.size * 0.6:
 			var dir := Vector3(d.x, 0, d.z)
-			e.hit(dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD, 3)
+			main.might.strike(e, dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD, 3, "bomb")
 	for r in get_tree().get_nodes_in_group("bombable"):
 		if (r.global_position - c).length() < reach + r.radius:
 			r.blast()

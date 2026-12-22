@@ -1,12 +1,33 @@
 extends CharacterBody3D
 ## The hero: walks, jumps, rolls, swims and swings a sword.
 
+const FX = preload("res://scripts/fx.gd")
 const Toon = preload("res://scripts/toon.gd")
 const People = preload("res://scripts/people.gd")
 const Gear = preload("res://scripts/gear.gd")
 const SLASH = preload("res://shaders/slash.gdshader")
 const TuftScript = preload("res://scripts/tuft.gd")
 
+# One row for each grade: the steel, its edge, the grip, and the sweep it leaves in the air.
+const BLADES := [
+	[Color(0.74, 0.77, 0.82), Color(0.95, 0.95, 0.93), Color(0.80, 0.19, 0.16), Color(0.78, 0.92, 1.0)],
+	[Color(0.86, 0.89, 0.93), Color(1.0, 1.0, 1.0, 1.2), Color(0.16, 0.42, 0.52), Color(0.86, 0.96, 1.0)],
+	[Color(0.52, 0.62, 0.74), Color(0.86, 0.94, 1.0, 1.4), Color(0.86, 0.58, 0.20), Color(0.62, 0.84, 1.0)],
+	[Color(0.26, 0.34, 0.42), Color(0.48, 0.94, 1.0, 2.1), Color(0.14, 0.18, 0.24), Color(0.35, 0.88, 1.0)],
+	[Color(0.10, 0.42, 0.44), Color(0.46, 1.0, 0.82, 2.3), Color(0.72, 0.84, 0.80), Color(0.30, 1.0, 0.78)],
+	[Color(0.30, 0.20, 0.46), Color(0.84, 0.62, 1.0, 2.4), Color(0.95, 0.76, 0.34), Color(0.74, 0.52, 1.0)],
+	[Color(0.98, 0.80, 0.42, 1.3), Color(1.0, 0.96, 0.74, 2.8), Color(0.10, 0.09, 0.12), Color(1.0, 0.84, 0.42)],
+]
+# Coat, trim, shirt and scarf for each grade; whatever is missing stays as it was sewn.
+const COATS := [
+	{},
+	{2: Color(0.46, 0.20, 0.17), 3: Color(0.88, 0.70, 0.42)},
+	{2: Color(0.38, 0.25, 0.16), 3: Color(0.66, 0.46, 0.26), 9: Color(0.90, 0.62, 0.20)},
+	{2: Color(0.24, 0.30, 0.40), 3: Color(0.72, 0.76, 0.82), 4: Color(0.56, 0.60, 0.66)},
+	{2: Color(0.20, 0.32, 0.38), 3: Color(0.52, 0.80, 0.78), 4: Color(0.88, 0.90, 0.88), 9: Color(0.16, 0.58, 0.56)},
+	{2: Color(0.13, 0.15, 0.21), 3: Color(0.46, 0.92, 1.0, 1.6), 4: Color(0.36, 0.40, 0.48), 9: Color(0.30, 0.76, 0.88)},
+	{2: Color(0.08, 0.26, 0.20), 3: Color(1.0, 0.80, 0.34, 1.35), 4: Color(0.16, 0.18, 0.18), 9: Color(0.95, 0.72, 0.26)},
+]
 const WALK_SPEED := 7.5
 const SWIM_SPEED := 4.5
 const ACCEL := 45.0
@@ -50,7 +71,10 @@ var blocking := false
 var block_flash := 0.0
 var aiming := false
 var recoil_t := 0.0
-var sword_level := 0
+var sword_level := 0       # how good the blade and the coat are, 0 to 6 (see might.gd)
+var coat_level := 0
+var hatted := false
+var slowed := 0.0          # seconds of dragging your feet left
 var charge := 0.0
 const CHARGE_TIME := 0.75
 
@@ -173,7 +197,7 @@ func _swoosh(kind: int, big: float) -> void:
 	if big > 1.4:
 		tint = Color(1.0, 0.86, 0.45)
 	elif sword_level >= 1:
-		tint = Color(0.35, 0.85, 1.0)
+		tint = BLADES[sword_level][3]
 	trail_mat.set_shader_parameter("tint", tint)
 
 
@@ -317,11 +341,38 @@ func set_hat(hat_name: String) -> void:
 		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm"]:
 			hat_node.scale = Vector3.ONE * 1.085
 			hat_node.position = Vector3(0, -0.030, -0.004)
+	hatted = on
+	_paint_hero()
+
+
+func _paint_hero() -> void:
 	# Under a hat the wind-blown crest gives way to a shorter cut.
 	var look: Array = People.LOOKS["hero"]["colors"].duplicate()
-	look[12].a = 0.0 if on else 1.0
-	look[14].a = 1.0 if on else 0.0
+	look[12].a = 0.0 if hatted else 1.0
+	look[14].a = 1.0 if hatted else 0.0
+	for k in COATS[coat_level]:
+		look[k] = COATS[coat_level][k]
 	People.paint(rig.mat, look)
+
+
+class Blaze extends RefCounted:
+	var aflame := true
+	var kind := "blaze"
+
+
+var blaze := Blaze.new()
+
+
+func _fire_ring() -> void:
+	main.play_sfx("wind")
+	for i in 9:
+		var a := i * TAU / 9.0
+		FX.muzzle(main, global_position + Vector3(cos(a), 0.12, sin(a)) * 2.9, Vector3(cos(a) * 0.5, 1.0, sin(a) * 0.5).normalized(), Color(1.0, 0.56, 0.2), 0.85, 0)
+
+
+func set_coat(level: int) -> void:
+	coat_level = level
+	_paint_hero()
 
 
 func set_blade(level: int) -> void:
@@ -333,8 +384,9 @@ func _paint_blade(glowing: bool) -> void:
 	var over := {}
 	if glowing:
 		over = {11: Color(0.75, 0.95, 1.0, 2.3), 15: Color(1.0, 1.0, 1.0, 2.6)}
-	elif sword_level >= 1:
-		over = {11: Color(0.32, 0.66, 0.80, 1.25), 15: Color(0.70, 0.97, 1.0, 2.2), 7: Color(0.12, 0.22, 0.32), 9: Color(0.2, 0.7, 0.85)}
+	else:
+		var b: Array = BLADES[sword_level]
+		over = {11: b[0], 15: b[1], 9: b[2], 7: b[2].darkened(0.45)}
 	People.paint(sword_mat, Gear.colors("cutlass", over))
 
 
@@ -357,6 +409,7 @@ func _physics_process(delta: float) -> void:
 	if countering > 0.0:
 		_update_counter(delta)
 		return
+	slowed = maxf(slowed - delta, 0.0)
 	attack_timer = maxf(attack_timer - delta, 0.0)
 	combo_window = maxf(combo_window - delta, 0.0)
 	knock = knock.move_toward(Vector3.ZERO, 30.0 * delta)
@@ -388,7 +441,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, target.x, ACCEL * 0.5 * delta)
 		velocity.z = move_toward(velocity.z, target.z, ACCEL * 0.5 * delta)
 	else:
-		var speed := WALK_SPEED
+		var speed := WALK_SPEED * (0.6 if slowed > 0.0 else 1.0)
 		var grip := 1.0
 		speed *= main.stair.pace()
 		if diving:
@@ -556,14 +609,21 @@ func _attack(charged := false) -> void:
 	if charged:
 		reach = 4.2
 		main.shake_camera(0.2)
-		main.spawn_burst(global_position + Vector3.UP * 0.8, Color(0.75, 0.95, 1.0), 26, 0.12)
+		main.spawn_burst(global_position + Vector3.UP * 0.8, Color(1.0, 0.62, 0.24) if main.has_regulator else Color(0.75, 0.95, 1.0), 26, 0.12)
+		if main.has_regulator:
+			reach = 4.8
+			_fire_ring()
 	if main.renown.has("arm"):
 		reach += 0.5
-	var dmg: int = (2 if spin else 1 + sword_level) * main.renown.blade_mult() + main.stair.edge()
+	var how := "charged" if charged else ("spin" if spin else "cut")
+	var dmg: float = ((4.0 if main.has_regulator else 3.0) if charged else (2.0 if spin else 1.0)) * main.renown.blade_mult() + main.stair.edge()
 	var hit_any := false
 	var grass := true
 	var solid := false
 	var kill := false
+	# The Foreman's regulator sets a charged spin alight, and fire is fire: brambles, braziers and frozen mail all know it.
+	if charged and main.has_regulator:
+		main.hitting_shot = blaze
 	for e in get_tree().get_nodes_in_group("hittable"):
 		var d: Vector3 = e.global_position - global_position
 		if absf(d.y) > 2.5 * e.size:
@@ -576,11 +636,12 @@ func _attack(charged := false) -> void:
 			if foe and not e.has_meta("hp_max") and "health" in e:
 				e.set_meta("hp_max", e.health)
 			var had = e.health if foe and "health" in e else null
-			e.hit(d.normalized() if d.length() > 0.01 else facing, dmg)
+			main.might.strike(e, d.normalized() if d.length() > 0.01 else facing, dmg, how)
 			hit_any = true
 			grass = grass and e is TuftScript
 			solid = solid or (not e is TuftScript and (had == null or e.health != had))
 			kill = kill or (foe and "dead" in e and e.dead)
+	main.hitting_shot = null
 	for f in get_tree().get_nodes_in_group("projectiles"):
 		var d: Vector3 = f.global_position - global_position - Vector3.UP * 0.9
 		if d.length() < 2.8 and (spin or facing.dot(d.normalized()) > 0.0):
@@ -1156,7 +1217,7 @@ func take_damage(amount: int, from_dir: Vector3, unblockable := false) -> bool:
 		invuln = 0.6
 		main.play_sfx("clang")
 		return false
-	health = maxi(health - amount, 0)
+	health = maxi(health - main.might.soak(amount), 0)
 	invuln = 1.2
 	hurt_t = 0.45
 	knock = from_dir.normalized() * 9.0
@@ -1259,11 +1320,7 @@ func _update_counter(delta: float) -> void:
 			var d: Vector3 = e.global_position - global_position
 			d.y = 0.0
 			var dir: Vector3 = d.normalized() if d.length() > 0.01 else facing
-			var dmg := 3 + sword_level
-			if e.has_method("counter_hit"):
-				e.counter_hit(dir, dmg)
-			else:
-				e.hit(dir, dmg)
+			main.might.strike(e, dir, 4.0, "counter")
 			main.play_sfx("hit")
 			main.shake_camera(0.3)
 			main.renown.on_counter()

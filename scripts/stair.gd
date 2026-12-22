@@ -11,13 +11,23 @@ const PirateScript = preload("res://scripts/pirate.gd")
 const WolfScript = preload("res://scripts/rimewolf.gd")
 const MusketeerScript = preload("res://scripts/musketeer.gd")
 const SporeScript = preload("res://scripts/sporeling.gd")
+const ApprenticeScript = preload("res://scripts/apprentice.gd")
+const TraitsScript = preload("res://scripts/traits.gd")
+const GuardScript = preload("res://scripts/guard.gd")
 
 const ORIGIN := Vector3(700, 300, 2300)
 const HALF := 10.0
 const H := 9.0
 # kind: [cost, first floor]
-const FOES := {"gloop": [1.0, 1], "crab": [1.5, 2], "spore": [0.8, 2], "wolf": [1.7, 3], "bird": [1.6, 3], "shell": [2.2, 4], "pirate": [2.1, 4], "moss": [2.6, 5], "gun": [2.3, 6], "biggloop": [2.6, 5], "rime": [2.8, 7]}
-const NAMES := {"gloop": "toads", "crab": "crabs", "spore": "sporelings", "wolf": "wolves", "bird": "divebirds", "shell": "shellbacks", "pirate": "pirates", "moss": "mossguards", "gun": "musketeers", "biggloop": "big toads", "rime": "frozen crew"}
+const FOES := {"gloop": [1.0, 1], "crab": [1.5, 2], "spore": [0.8, 2], "wolf": [1.7, 3], "bird": [1.6, 3], "shell": [2.2, 4], "pirate": [2.1, 4], "moss": [2.6, 5], "gun": [2.3, 6], "biggloop": [2.6, 5], "rime": [2.8, 7], "tin": [1.9, 11]}
+const NAMES := {"gloop": "toads", "crab": "crabs", "spore": "sporelings", "wolf": "wolves", "bird": "divebirds", "shell": "shellbacks", "pirate": "pirates", "moss": "mossguards", "gun": "musketeers", "biggloop": "big toads", "rime": "frozen crew", "tin": "apprentices"}
+# Every fifth floor has a keeper: name, what it is, traits, health, who's with it, what it does when it sees you.
+const KEEPERS := [
+	["The Cellarman", "moss", ["warded"], 22, ["biggloop", "biggloop"], "He's been counting the barrels. He's one short."],
+	["The Lock-keeper", "shell", ["iron", "giant"], 26, ["crab", "crab"], "Nothing goes down past here without a ticket."],
+	["The Old Apprentice", "tin", ["burning", "volatile"], 30, ["tin", "tin"], "It was promoted once. It didn't take."],
+	["What Lives at the Bottom", "huge", ["storm", "brood"], 38, ["rime"], "This isn't the bottom. It just likes the name."],
+]
 const TWISTS := {"dark": "Somebody's been round and put the torches out.", "powder": "Careful. It's a powder store.", "vents": "The floor's warm. Keep moving when it glows."}
 const BOONS := {
 	"bread": ["Bread and cheese", "six health back"], "whet": ["A whetstone", "your sword cuts deeper, all the way down"], "powder": ["Dry powder", "your guns hit harder, all the way down"],
@@ -58,6 +68,8 @@ var torches: Array = []
 var sets: Array = []
 var rng := RandomNumberGenerator.new()
 var warm := 0.0
+var keeper: Node3D
+var keeper_top := 1
 
 
 func _ready() -> void:
@@ -281,6 +293,9 @@ func _sweep() -> void:
 		if is_instance_valid(f):
 			f.queue_free()
 	foes.clear()
+	if keeper != null:
+		keeper = null
+		main.hud.set_boss("", 0.0)
 	for p in props:
 		if is_instance_valid(p):
 			p.queue_free()
@@ -288,14 +303,21 @@ func _sweep() -> void:
 	vents.clear()
 
 
+func danger() -> int:
+	## A step worse every four floors, and it doesn't stop.
+	return 2 + maxi(floor_n - 1, 0) / 4
+
+
+func keeper_of(n: int) -> Array:
+	return KEEPERS[(n / 5 - 1) % KEEPERS.size()]
+
+
 func plan(n: int) -> Dictionary:
 	## What waits on a floor. The same floor is never quite the same twice.
 	var list: Array = []
 	if n % 5 == 0:
-		list = ["huge"] + (["biggloop", "biggloop"] if n % 10 else ["moss", "moss"])
-		if n >= 15:
-			list.append("rime")
-		return {"list": list, "twist": "", "name": "Something big"}
+		var k: Array = keeper_of(n)
+		return {"list": ["keeper"] + k[4], "twist": "", "name": k[0], "line": k[5]}
 	var open: Array = FOES.keys().filter(func(k): return FOES[k][1] <= n)
 	var fresh: Array = open.filter(func(k): return FOES[k][1] == n)
 	var a: String = fresh[rng.randi() % fresh.size()] if not fresh.is_empty() else open[rng.randi() % open.size()]
@@ -326,7 +348,10 @@ func _next() -> void:
 	main.cam_rig.yaw = 0.0
 	main.cam_rig.snap()
 	var what: String = TWISTS[twist] if twist != "" else str(p.name) + "."
-	main.hud.show_card("Floor %d" % floor_n, "%s. %s" % [band().name, what] if floor_n % 5 == 1 else what, "")
+	if p.has("line"):
+		main.hud.show_boss_card(p.name, p.line, "Floor %d    Danger %d" % [floor_n, main.might.danger_here()])
+	else:
+		main.hud.show_card("Floor %d" % floor_n, "%s. %s" % [band().name, what] if floor_n % 5 == 1 else what, "Danger %d" % main.might.danger_here() if floor_n % 4 == 1 else "")
 	_queue = p.list
 
 
@@ -382,6 +407,20 @@ func _dress() -> void:
 
 
 func _spawn(kind: String, at: Vector3) -> Node3D:
+	if kind == "keeper":
+		var k: Array = keeper_of(floor_n)
+		keeper = _spawn(k[1], to_global(Vector3(0, 0.9, -5.0)))
+		keeper_top = k[3]
+		keeper.health = keeper_top
+		if k[1] == "tin":
+			keeper.scale *= 1.7
+		var bad: Array = k[2].duplicate()
+		if floor_n > 20:
+			bad.append(["swift", "frost", "leech"][floor_n / 5 % 3])
+		TraitsScript.put(main, keeper, bad)
+		GuardScript.put(main, keeper, k[0], 9.0 + 1.2 * danger(), 4.0)
+		main.hud.set_boss(k[0], 1.0)
+		return keeper
 	var c := to_global(Vector3.ZERO)
 	var foe: Node3D
 	match kind:
@@ -393,7 +432,7 @@ func _spawn(kind: String, at: Vector3) -> Node3D:
 		"moss": foe = main.spawn_mossguard(at, c, HALF)
 		"bird": foe = main.spawn_divebird(c, 6.0, ORIGIN.y)
 		_:
-			foe = {"wolf": WolfScript, "pirate": PirateScript, "rime": PirateScript, "gun": MusketeerScript, "spore": SporeScript}[kind].new()
+			foe = {"wolf": WolfScript, "pirate": PirateScript, "rime": PirateScript, "gun": MusketeerScript, "spore": SporeScript, "tin": ApprenticeScript}[kind].new()
 			if kind == "rime":
 				foe.frozen_crew = true
 				foe.health = 5
@@ -405,8 +444,9 @@ func _spawn(kind: String, at: Vector3) -> Node3D:
 			if kind == "spore":
 				foe.wake()
 	foe.add_to_group("always_awake")
-	# Deeper means tougher.
-	var tough := 1.0 + maxf(floor_n - 3, 0) * 0.07
+	foe.set_meta("looked", true)
+	# Deeper means more danger (see danger()), and a touch more to get through besides.
+	var tough := 1.0 + maxf(floor_n - 3, 0) * 0.025
 	foe.health = int(ceil(foe.health * tough))
 	main.spawn_burst(at + Vector3.UP * 0.5, Color(0.6, 0.9, 1.0), 14, 0.18)
 	return foe
@@ -430,6 +470,12 @@ func _process(delta: float) -> void:
 				main.play_sfx("tick")
 		"fight":
 			_vents(delta)
+			if keeper != null:
+				if is_instance_valid(keeper) and not keeper.dead:
+					main.hud.set_boss(keeper_of(floor_n)[0], float(keeper.health) / keeper_top)
+				else:
+					keeper = null
+					main.hud.set_boss("", 0.0)
 			foes = foes.filter(func(f): return is_instance_valid(f) and not f.dead)
 			if foes.is_empty():
 				_cleared()
@@ -478,6 +524,8 @@ func _cleared() -> void:
 	for q in torches:
 		q[0].visible = true
 	kit.dim = 1.0
+	if floor_n % 5 == 0:
+		main.might.earn((2 + floor_n / 5) if floor_n > best else 1, keeper_of(floor_n)[0])
 	if floor_n > best:
 		best = floor_n
 		_mark(best)

@@ -6,11 +6,12 @@ extends CharacterBody3D
 const Fighter = preload("res://scripts/fighter.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 
-const MAX_HP := 46
+const MAX_HP := 52
 
 var main: Node
 var player: Node3D
 var home := Vector3.ZERO
+var lair: Node               # who to tell: Rimehold, or Marlo's ring
 var home_radius := 11.0
 var size := 2.3
 var health := MAX_HP
@@ -30,6 +31,8 @@ var parry_t := 0.0
 
 
 func _ready() -> void:
+	if lair == null:
+		lair = main.rimehold
 	player = main.player
 	add_to_group("hittable")
 	add_to_group("enemies")
@@ -71,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	var act := "idle"
 	if mode != "rise" and (player.health <= 0 or player.in_boat or from_home.length() > home_radius + 14.0):
 		main.hud.set_boss("", 0.0)
-		main.rimehold.jarl_rest()
+		lair.jarl_rest()
 		queue_free()
 		return
 	match mode:
@@ -115,7 +118,7 @@ func _physics_process(delta: float) -> void:
 					timer = 1.6
 					main.play_sfx("howl")
 					main.hud.show_message("The Jarl calls his wolves!", 2.0)
-					main.rimehold.call_wolves(2)
+					lair.call_wolves(2)
 		"slam_wind":
 			act = "slam_wind"
 			if timer > 0.3:
@@ -288,7 +291,7 @@ func _die() -> void:
 		main.play_sfx("ice")
 		main.play_sfx("boom")
 		main.shake_camera(0.7)
-		main.rimehold.on_jarl_beaten(at)
+		lair.on_jarl_beaten(at)
 		queue_free())
 
 

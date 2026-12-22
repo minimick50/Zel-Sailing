@@ -13,7 +13,7 @@ const CrackRockScript = preload("res://scripts/crackrock.gd")
 const ShellbackScript = preload("res://scripts/shellback.gd")
 
 const V_ORIGIN := Vector3(700, 300, 1000)
-const BOSS_HP := 14
+const BOSS_HP := 20
 
 var bridge: Node3D
 var boss: Node3D

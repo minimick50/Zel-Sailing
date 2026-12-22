@@ -224,6 +224,10 @@ func _draw_errands() -> void:
 		var wi: Dictionary = main.wanted_info(main.wanted_active)
 		if not wi.is_empty():
 			_note(str(wi.ship), _mark("c_foe", wi.lair, "") + Vector2(0, 26), RED)
+	if main.hunts.active != "":
+		_note(main.hunts.info(main.hunts.active).name, _mark("c_hunt", main.hunts.target()[0], "Your hunt") + Vector2(0, 26), RED)
+	if main.visited.has("Clinker's Rock") or main.rumours.has("Clinker's Rock"):
+		_mark("c_anvil", main.smithy.POS + Vector3(16, 0, -16), "Ma Clinker's forge", 0.8)
 	if main.caches and main.caches.active():
 		_note("Cache", _mark("c_cross", main.caches.dig_pos(), "") + Vector2(0, -13), RED)
 	if main.castaways and is_instance_valid(main.castaways.raft):

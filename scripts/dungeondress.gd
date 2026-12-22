@@ -25,6 +25,7 @@ func build() -> void:
 		"vault": _vault()
 		"hold": _hold()
 		"stair": _stair()
+		"forge": _forge()
 	finish()
 
 
@@ -1051,3 +1052,141 @@ func ring_post(base: Vector3, toward: Vector3) -> void:
 	var mi := prop("dg_ringpost", base, atan2(d.x, d.z), 1.0, {}, true)
 	mi.set_meta("ring", true)
 	halo(zone, base + Vector3(0, 3.15, 0), Color(1.0, 0.76, 0.30, 0.30), 2.2)
+
+
+# ---------------------------------------------------------------- the Underforge
+
+func _forge() -> void:
+	var hall := _rect(0, 0, 14, 14)
+	var w := _forge_shell(hall, "n")
+	_steps_up(w.s, null, "dg_ash_b", Color(1.0, 0.72, 0.48))
+	on_wall(w.w, "dg_bench", -1.6, 0, -0.42)
+	on_wall(w.w, "dg_pegboard", -1.6, 2.05, -0.10)
+	on_wall(w.e, "dg_kegrack", 1.4, 0, -0.75, Vector3(0.9, 0.9, 0.85))
+	at("dg_rubble", Vector3(-5.6, 0, -5.4), 0.6, Vector3.ONE * 1.1, mat({0: Color(0.13, 0.12, 0.14), 1: Color(0.08, 0.08, 0.10)}))
+	_cog(w.n, -4.9, 5.2, 1.25, 0.5)
+	_cog(w.n, -3.05, 6.55, 0.80, -0.78)
+	_cog(w.n, 4.9, 5.0, 1.10, -0.6)
+	motes(Vector3(0, 4, 0), Vector3(12, 7, 12), Color(1.0, 0.62, 0.28, 0.9), 34)
+	_cave_tunnel(Vector2(0, -7.0), Vector2(0, -12.0))
+	_hammer_hall(_rect(0, -26, 14, 28))
+	_cave_tunnel(Vector2(0, -40.0), Vector2(0, -44.0))
+	_cast_hall(_rect(0, -56, 22, 24))
+	_cave_tunnel(Vector2(0, -68.0), Vector2(0, -73.0))
+	_foreman_hall(_rect(0, -86, 26, 26))
+
+
+func _forge_shell(r: Rect2, doors: String, floored := true) -> Dictionary:
+	## Soot-dark brick to the roof, iron pipes, rock where the brick gives out.
+	open_zone(r)
+	var w := {}
+	for side in ["n", "s", "w", "e"]:
+		w[side] = wall(side, r)
+		if side in doors or side == "s" and r.position.y < -7.5:
+			(w[side] as Wall).hole("door", 0.0)
+			on_wall(w[side], "dg_arch", 0, 0)
+	if floored:
+		floor_tiles(r.grow(-0.4), ["dg_slab_b", "dg_flag_a", "dg_slab_b"], Vector2(2, 2))
+	var n := maxi(int(round(r.size.x / 4.1)), 1)
+	var m := maxi(int(round(r.size.y / 4.1)), 1)
+	for i in n:
+		for k in m:
+			var p := Vector3(r.position.x + (i + 0.5) * r.size.x / n, 8.95 + rng.randf_range(-0.15, 0.2), r.position.y + (k + 0.5) * r.size.y / m)
+			put("dg_ceil_a", Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5), p), null, rng.randf_range(0.62, 0.78), 0.7)
+	for side in w:
+		courses(w[side], ASHLAR, Vector2(1.5, 0.75), 0.0, 5.6, 9.5, null, 0.7)
+		rock(w[side], 5.0)
+		_pipe_run(w[side], -(w[side] as Wall).length * 0.5 + 0.6, (w[side] as Wall).length * 0.5 - 0.6, 5.35, -0.32)
+	return w
+
+
+func _cog(w: Wall, x: float, y: float, s: float, speed: float) -> void:
+	var g := MeshInstance3D.new()
+	g.mesh = Toon.model("fg_gear")
+	g.material_override = mat({8: Color(0.62, 0.42, 0.22), 2: Color(0.20, 0.19, 0.22)})
+	g.transform = w.frame * Transform3D(Basis().scaled(Vector3.ONE * s), Vector3(x, y, -0.34))
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	zone.add_child(g)
+	spinners.append([g, Vector3.BACK, speed])
+
+
+func _melt(r: Rect2, y: float) -> void:
+	pool(r, y, "dg_water", {"deep": Color(0.42, 0.06, 0.01), "lit": Color(1.0, 0.42, 0.06), "foam": Color(1.0, 0.86, 0.42), "glow_at": Vector4(0, 0, 9, 0.35)})
+
+
+func _hammer_hall(r: Rect2) -> void:
+	var w := _forge_shell(r, "n")
+	for z in [-18.5, -26.0, -33.5]:
+		for x in [-6.2, -2.15, 2.15, 6.2]:
+			put("dg_pillar", Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(1.12, 1.0, 1.12)), Vector3(x, 0, z)), null, rng.randf_range(0.80, 0.95), 1.0, true)
+		for x in [-4.3, 0.0, 4.3]:
+			at("dg_grate", Vector3(x, -0.165, z), 0.0, Vector3(0.62, 0.5, 0.62), mat({11: Color(0.14, 0.13, 0.15)}))
+			lamp(Vector3(x, 0.4, z), Color(1.0, 0.42, 0.14), 0.55, 3.2, null, 0.14)
+	_cog(w.w, -9.0, 5.4, 1.2, 0.7)
+	_cog(w.w, -7.2, 6.7, 0.78, -1.05)
+	_cog(w.e, 2.0, 5.6, 1.35, -0.55)
+	_cog(w.e, 4.1, 6.9, 0.85, 0.88)
+	_pipe_drop(w.w, 3.0, 0.0, 5.2)
+	_pipe_drop(w.e, -6.5, 0.0, 5.2)
+	on_wall(w.e, "dg_valve", -6.5, 1.5, -0.30, Vector3.ONE, null, 1.0, 1.0, PI * 0.5)
+	motes(Vector3(0, 4, -26), Vector3(12, 7, 26), Color(1.0, 0.60, 0.26, 0.9), 50)
+	for side in ["w", "e"]:
+		mist(w[side], Color(0.80, 0.42, 0.30), 0.26, 1.6)
+
+
+func _cast_hall(r: Rect2) -> void:
+	var w := _forge_shell(r, "n", false)
+	for z in [-47.7, -64.3]:
+		floor_tiles(Rect2(-10.8, z - 3.9, 21.6, 7.8), ["dg_slab_b", "dg_flag_a", "dg_slab_b"], Vector2(2, 2))
+	_melt(Rect2(-11, -60.4, 22, 8.8), -1.5)
+	for i in 5:
+		lamp(Vector3(-8.4 + i * 4.2, 0.2, -56.0), Color(1.0, 0.44, 0.12), 1.5, 7.5, null, 0.10)
+	# The lips of the channel, and the ladles that feed it.
+	for z in [-51.6, -60.4]:
+		var turn := 0.0 if z > -56.0 else PI
+		for i in 14:
+			at("dg_ash_a", Vector3(-9.8 + i * 1.5, -0.32, z), turn, Vector3(1.0, 0.86, 1.0), null, rng.randf_range(0.72, 0.95), 0.9)
+			at("dg_ash_a", Vector3(-9.8 + i * 1.5, -1.02, z), turn, Vector3(1.0, 0.95, 1.0), null, 1.1, 0.8)
+	for x in [-6.0, 0.0, 6.0]:
+		var hook := Node3D.new()
+		hook.position = Vector3(x, 8.7, -56.0)
+		zone.add_child(hook)
+		var l := MeshInstance3D.new()
+		l.mesh = Toon.model("fg_ladle")
+		l.material_override = mat()
+		l.scale = Vector3.ONE * 1.15
+		hook.add_child(l)
+		swingers.append([hook, rng.randf() * 9.0, 0.035, hook.rotation])
+		at("dg_beam", Vector3(x, 8.5, -56.0), 0.0, Vector3(1, 1, 1))
+	for q in [[Vector3(-4.4, 0, -46.2), 0.2], [Vector3(6.0, 0, -62.8), 1.4], [Vector3(-3.6, 0, -66.4), 0.1], [Vector3(8.8, 0, -66.0), 0.6]]:
+		at("fg_mould", q[0], q[1], Vector3.ONE, mat({5: Color(0, 0, 0, 0)}) if rng.randf() < 0.5 else null)
+	_cog(w.w, 0.0, 5.6, 1.5, 0.45)
+	_cog(w.w, 2.3, 7.0, 0.85, -0.8)
+	_cog(w.e, 0.0, 5.4, 1.4, -0.45)
+	motes(Vector3(0, 3, -56), Vector3(20, 7, 10), Color(1.0, 0.58, 0.20, 1.0), 80)
+	for side in ["w", "e"]:
+		mist(w[side], Color(0.95, 0.42, 0.22), 0.34, 2.0)
+
+
+func _foreman_hall(r: Rect2) -> void:
+	var w := _forge_shell(r, "")
+	at("dg_windrose", Vector3(0, 0.012, -86), PI * 0.25, Vector3(1.7, 1, 1.7), mat({8: Color(0.72, 0.46, 0.22), 9: Color(0.60, 0.22, 0.16)}))
+	for x in [-6.4, 0.0, 6.4]:
+		on_wall(w.n, "dg_forge", x, 0, 0.12, Vector3(1.05, 1.05, 1.0))
+		lamp((w.n as Wall).place(x, 1.4, -0.9), Color(1.0, 0.44, 0.14), 1.8, 7.0, null, 0.10)
+		_pipe_drop(w.n, x, 3.4, 8.4, 0.10)
+	for q in [[w.w, -5.5, 5.4, 1.5, 0.4], [w.w, -3.2, 6.8, 0.86, -0.7], [w.w, 6.0, 5.2, 1.2, -0.5], [w.e, 5.0, 5.4, 1.5, -0.4], [w.e, 2.7, 6.8, 0.86, 0.7], [w.e, -6.4, 5.2, 1.2, 0.5]]:
+		_cog(q[0], q[1], q[2], q[3], q[4])
+	for s in ["w", "e"]:
+		_pipe_drop(w[s], 0.0, 0.0, 5.2)
+		on_wall(w[s], "dg_valve", 0.0, 1.5, -0.30, Vector3.ONE, null, 1.0, 1.0, PI * 0.5)
+	# Grates that light when it's cross.
+	for x in [-6.6, 0.0, 6.6]:
+		for z in [-80.0, -92.0]:
+			at("dg_grate", Vector3(x, -0.165, z), 0.0, Vector3(0.7, 0.5, 0.7), mat({11: Color(0.16, 0.14, 0.16)}))
+			lamp(Vector3(x, 0.4, z), Color(1.0, 0.40, 0.12), 0.45, 3.4, null, 0.16)
+	_spot(Vector3(0, 10.4, -86), Color(1.0, 0.82, 0.66), 3.0, 15.0, 36.0)
+	shaft(Vector3(0, 8.6, -86), Vector3(0, 0, -86), 1.6, 4.4, Color(1.0, 0.66, 0.40), 0.26, 4.0, 0.2)
+	motes(Vector3(0, 4, -86), Vector3(24, 7, 24), Color(1.0, 0.60, 0.24, 0.9), 70)
+	for side in w:
+		mist(w[side], Color(0.84, 0.40, 0.26), 0.26, 1.7)

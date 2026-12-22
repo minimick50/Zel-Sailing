@@ -6,7 +6,7 @@ extends CharacterBody3D
 const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 
-const MAX_HP := 26
+const MAX_HP := 48
 const QUIPS := ["\"You're in such a hurry.\"", "\"Again? Do vary it.\"", "\"No.\"", "\"I can see it in your shoulders, dear.\"", "\"One simply waits.\""]
 
 var main: Node
@@ -38,6 +38,7 @@ func _ready() -> void:
 	player = main.player
 	add_to_group("hittable")
 	add_to_group("enemies")
+	set_meta("danger", 7)
 	add_to_group("boarders")
 	collision_layer = 8
 	collision_mask = 1

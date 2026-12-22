@@ -164,6 +164,7 @@ func _ready() -> void:
 		gun.side = g[0]
 		gun.position = Vector3(3.3 * g[0], DECK - 1.2, g[1])
 		add_child(gun)
+		gun.set_meta("danger", 6)
 		gun.dead = true
 		gun.remove_from_group("hittable")
 		guns.append(gun)
@@ -187,6 +188,7 @@ func _mast(body: StaticBody3D, spec: Array, red: Color, dark: Color, gold: Color
 	m.ship = self
 	m.position = Vector3(0, 1.4, z)
 	m.set_meta("hit_offset", 0.5)
+	m.set_meta("danger", 6)
 	m.name = "Mast"
 	add_child(m)
 	m.add_to_group("hittable")
@@ -398,6 +400,7 @@ func board() -> void:
 func _marine(q: Vector2) -> void:
 	var p: Node3D = main.spawn_pirate(global_position + Vector3(q.x, DECK + 0.4, q.y), global_position + Vector3(0, DECK, -1.0), 13.0)
 	p.add_to_group("boarders")
+	p.set_meta("danger", 6)
 	p.add_to_group("always_awake")
 	foes.append(p)
 

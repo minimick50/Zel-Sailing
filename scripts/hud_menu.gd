@@ -49,7 +49,7 @@ func _ready() -> void:
 	papers.main = main
 	sheet.add_child(papers)
 	for q in [["Mouse and stick speed", "sens", 0.2, 3.0, [], 1.0], ["Music", "Music", 0.0, 1.0, [], 0.8], ["Sounds", "SFX", 0.0, 1.0, [], 0.8],
-			["Look up and down", "invert_y", 0.0, 1.0, ["Normal", "Inverted"], 0.0], ["Graphics", "gfx", 0.0, 2.0, GFX, 1.0], ["Window", "full", 0.0, 1.0, ["Window", "Full screen"], 0.0]]:
+			["Look up and down", "invert_y", 0.0, 1.0, ["Normal", "Inverted"], 0.0], ["Damage numbers", "numbers", 0.0, 1.0, ["Off", "On"], 1.0], ["Graphics", "gfx", 0.0, 2.0, GFX, 1.0], ["Window", "full", 0.0, 1.0, ["Window", "Full screen"], 0.0]]:
 		var r := Row.new(q[0], float(main.settings.get(q[1], q[5])), q[2], q[3], q[4])
 		r.percent = q[1] != "sens"
 		if q[1] == "full":
@@ -72,13 +72,13 @@ func open(title_side: bool, first := "log") -> void:
 		c.queue_free()
 	buttons.clear()
 	var entries: Array = [["Settings", "settings"], ["Controls", "controls"], ["Back", "back"]] if title_side \
-		else [["Resume", "back"], ["Captain's Log", "log"], ["Renown", "renown"], ["Medals", "medals"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
+		else [["Resume", "back"], ["Captain's Log", "log"], ["Gear", "gear"], ["Renown", "renown"], ["Medals", "medals"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
 	for e in entries:
 		var b: Button = hud.menu_button(e[0], 28)
 		var what: String = e[1]
 		b.pressed.connect(func(): _pick(what))
 		b.focus_entered.connect(func():
-			if what in ["log", "renown", "medals", "settings", "controls"]:
+			if what in ["log", "gear", "renown", "medals", "settings", "controls"]:
 				show_page(what))
 		list.add_child(b)
 		buttons[what] = b
@@ -114,6 +114,9 @@ func _pick(what: String) -> void:
 		"renown":
 			show_page(what)
 			papers.first().grab_focus()
+		"medals":
+			show_page(what)
+			papers.turner.grab_focus()
 		_:
 			show_page(what)
 
@@ -152,7 +155,7 @@ func _draw_sheet() -> void:
 		"settings":
 			_heading("Settings")
 			var g := clampi(int(main.settings.get("gfx", 1.0)), 0, 2)
-			Kit.text(sheet, Vector2(114, 470), GFX_SAY[g], 17, Kit.FADED)
+			Kit.text(sheet, Vector2(114, 520), GFX_SAY[g], 17, Kit.FADED)
 		"controls":
 			_draw_controls()
 

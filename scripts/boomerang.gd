@@ -104,7 +104,7 @@ func _check_hits() -> void:
 			hit_list.append(e)
 			var dir: Vector3 = centre - main.player.global_position
 			dir.y = 0.0
-			e.hit(dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD, 1)
+			main.might.strike(e, dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD, 1, "boom")
 			main.spawn_burst(global_position, Color(0.85, 0.95, 1.0), 8, 0.1)
 			main.play_sfx("hit")
 			if not returning and not e.is_in_group("pass_through") and (e.is_in_group("enemies") or e.has_meta("hit_offset")):

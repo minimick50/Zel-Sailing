@@ -30,7 +30,7 @@ func _ready() -> void:
 	cam.make_current()
 	jobs.append(_effects)
 	for room in [[main.dungeon, [Vector3(0, 3, 4), Vector3(0, 3, -14), Vector3(-15, 3, -18), Vector3(0, 4, -34)]], [main.vault, [Vector3(0, 3, 4), Vector3(5, 4, -14), Vector3(8, 5, -34), Vector3(-17, 3, -50), Vector3(0, 4, -64)]],
-			[main.hold, [Vector3(0, 3, 4), Vector3(6, 5, -14), Vector3(0, 4, -36), Vector3(0, 4, -64)]], [main.stair, [Vector3(0, 3, 8)]]]:
+			[main.hold, [Vector3(0, 3, 4), Vector3(6, 5, -14), Vector3(0, 4, -36), Vector3(0, 4, -64)]], [main.underforge, [Vector3(0, 3, 4), Vector3(0, 3, -14), Vector3(0, 4, -46), Vector3(0, 4, -76)]], [main.stair, [Vector3(0, 3, 8)]]]:
 		for p in room[1]:
 			jobs.append(_room.bind(room[0], p))
 	for i in main.stair.sets.size():

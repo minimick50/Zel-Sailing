@@ -95,3 +95,11 @@ static func key(ci: CanvasItem, pos: Vector2, k: String, tint := Color.WHITE, pa
 
 static func key_text(ci: CanvasItem, pos: Vector2, k: String, alpha := 1.0) -> void:
 	text(ci, pos + Vector2(0, 18.5), k, 16, Color(0.20, 0.13, 0.08, alpha), HORIZONTAL_ALIGNMENT_CENTER, key_width(k), CAPS)
+
+
+static func flags(ci: CanvasItem, mid: Vector2, danger: int, ready_: int, zoom := 1.0, alpha := 1.0) -> void:
+	## A row of storm flags, one for each step of danger. Red ones are more than you're fitted out for.
+	var gap := 19.0 * zoom
+	var x := mid.x - (danger - 1) * gap * 0.5
+	for i in danger:
+		icon(ci, "dang_ok" if i < ready_ else "dang_red", Vector2(x + i * gap, mid.y), zoom, Color(1, 1, 1, alpha))

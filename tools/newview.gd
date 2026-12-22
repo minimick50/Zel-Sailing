@@ -1,0 +1,102 @@
+extends Node
+## Dev-only: pictures of the smith, the hunt board, the gear page, named beasts and Marlo's ring.
+const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
+var main
+func hold(s: float): await get_tree().create_timer(s).timeout
+func pic(n: String):
+	for i in 3: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(SHOTS + "nv_" + n + ".png")
+	print("[pic] ", n)
+func full():
+	main.hud.dialog_chars = 9999.0
+func to_options():
+	var g := 0
+	while main.state == "dialog" and main.hud.dialog_page < main.hud.dialog_pages.size() - 1 and g < 40:
+		main.hud.dialog_chars = 9999.0
+		main.hud.dialog_input(true, 0)
+		await get_tree().process_frame
+		g += 1
+	full()
+func shut():
+	var g := 0
+	while main.state == "dialog" and g < 80:
+		main.hud.dialog_chars = 9999.0
+		if not main.hud.dialog_options.is_empty(): main.hud.dialog_choice = main.hud.dialog_options.size() - 1
+		main.hud.dialog_input(true, 0)
+		await get_tree().process_frame
+		g += 1
+func look(at: Vector3, back: Vector3):
+	main.player.global_position = at + back
+	main.player.velocity = Vector3.ZERO
+	main.cam_rig.yaw = atan2(back.x, back.z)
+	main.cam_rig.snap()
+func _ready():
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	main = load("res://main.tscn").instantiate()
+	main.warming = false
+	add_child(main)
+	main.start_game()
+	await hold(0.5)
+	var which := OS.get_cmdline_user_args()
+	main.might.lessons = ["clinker", "iron", "guard"]
+	if "ui" in which:
+		main.might.iron = 12
+		main.glass = 430
+		main.might.grades = {"blade": 2, "coat": 1, "powder": 1, "cannon": 0}
+		main.might.dress()
+		main.cave_cleared = true
+		look(main.smithy.POS + Vector3(-1, 2.0, 1), Vector3(3.0, 0, 3.4))
+		await hold(0.6)
+		main.smithy.talk()
+		await to_options()
+		await pic("smith")
+		await shut()
+		main.hunts.done = ["wartface"]
+		main.hunts.read_board()
+		await to_options()
+		main.hud.dialog_choice = 2
+		await pic("board")
+		await shut()
+		main.set_paused(true)
+		main.hud.menu.show_page("gear")
+		await hold(0.4)
+		await pic("gear")
+		main.renown.medals = ["toe", "counter", "stones", "shift", "papers", "smith"]
+		main.hud.menu.show_page("medals")
+		main.hud.menu.papers.turn()
+		await pic("medals")
+		main.set_paused(false)
+	if "beasts" in which:
+		for k in main.might.TRACKS: main.might.grades[k] = 3
+		main.might.dress()
+		main.boss_defeated = true
+		for id in which.slice(1):
+			var h: Dictionary = main.hunts.info(id)
+			main.hunts.take(id)
+			look(main.hunts.where(h), Vector3(0, 0, 6.5))
+			main.player.invuln = 60.0
+			var t := 0.0
+			while main.hunts.beast == null and t < 8.0:
+				await get_tree().process_frame
+				t += 0.1
+			await hold(1.4)
+			if is_instance_valid(main.hunts.beast):
+				look(main.hunts.beast.global_position, Vector3(1.0, 0.2, 5.0))
+			await hold(0.5)
+			await pic("h_" + id)
+	if "ring" in which:
+		for k in main.might.TRACKS: main.might.grades[k] = 5
+		main.might.dress()
+		main.arena_won = true
+		for f in ["cave_cleared", "boss_defeated", "forge_beaten", "jarl_beaten"]: main.set(f, true)
+		for i in [4, 5]:
+			main.arena.call_out(main.arena.GRUDGES[i])
+			main.player.invuln = 60.0
+			await hold(3.6)
+			if i == 5: main.arena.rival._call_ring()
+			await hold(0.5)
+			await pic("ring%d" % i)
+			main.player.global_position = Vector3(0, 3, 4)
+			await hold(0.4)
+	get_tree().quit()

@@ -260,6 +260,7 @@ func _send_wave() -> void:
 	for i in n:
 		var p: Node3D = main.spawn_pirate(_spot(spots[i][0], spots[i][1]), _spot(0, 0), 7.6)
 		p.add_to_group("boarders")
+		p.set_meta("danger", main.might.sea_danger())
 		p.face = (main.player.global_position - p.global_position).normalized()
 		if wave == 2 and i == 0:
 			# The mate: bigger, tougher, last to give up.
@@ -462,7 +463,7 @@ class Keg extends StaticBody3D:
 			for f in get_tree().get_nodes_in_group("boarders"):
 				if is_instance_valid(f) and not f.dead and f.global_position.distance_to(at) < 3.6:
 					f.hurt = 0.0
-					f.hit((f.global_position - at).normalized() * Vector3(1, 0, 1), 4)
+					main.might.strike(f, (f.global_position - at).normalized() * Vector3(1, 0, 1), 4, "bomb")
 			var d: Vector3 = main.player.global_position - at
 			if d.length() < 2.9:
 				main.player.take_damage(2, Vector3(d.x, 0, d.z).normalized())

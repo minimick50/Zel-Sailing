@@ -34,7 +34,7 @@ const WORTH := {
 	"pearls": [40, "Lodestone"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "feathers": [5, "Sky Feather"], "bottles": [5, "letter"],
 	"salvage": [8, "sunken treasure"], "fish": [6, "new fish"], "game": [15, "big fish"], "castaways": [15, "castaway"], "cargo": [12, "cargo run"],
 	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "signal flag"],
-	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "foes": [2, ""], "medals": [15, ""],
+	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "foes": [2, ""], "medals": [15, ""],
 }
 # id, name, how. The test for each is in _earned().
 const MEDALS := [
@@ -70,6 +70,14 @@ const MEDALS := [
 	["deep", "Evicted", "Beat what lives in the Quiet."],
 	["down", "Going Down", "Clear five floors of the Stair."],
 	["further", "Still Going Down", "Clear ten floors of the Stair."],
+	["bottom", "Rock Bottom", "Clear twenty floors of the Stair."],
+	["shift", "Clocking Off", "Shut down the Underforge."],
+	["papers", "Wanted: Everybody", "Take down eight hunt papers."],
+	["board", "Well. Now What.", "Take down all fourteen."],
+	["grudge", "Nothing Personal", "Settle five grudges in Marlo's ring."],
+	["smith", "Regular Customer", "Have Ma Clinker better your gear six times."],
+	["best", "Nothing Left to Sharpen", "Take a blade and a coat as far as they'll go."],
+	["signal", "What Was That Noise", "Fly three storm signals."],
 ]
 
 var main: Node
@@ -136,11 +144,15 @@ func best(what: String, n: int) -> void:
 func _tally() -> Dictionary:
 	var m := main
 	var bosses := 0
-	for b in [m.cave_cleared, m.vault_cleared, m.hold_cleared, m.sky_cleared, m.jarl_beaten, m.gulper_beaten, m.shipback_beaten, m.tide_slain, m.phantom_sunk, m.flagship_beaten, m.boss_defeated, m.tide.beaten, m.quiet_beaten]:
+	for b in [m.cave_cleared, m.vault_cleared, m.hold_cleared, m.sky_cleared, m.jarl_beaten, m.gulper_beaten, m.shipback_beaten, m.tide_slain, m.phantom_sunk, m.flagship_beaten, m.boss_defeated, m.tide.beaten, m.quiet_beaten, m.forge_beaten]:
 		bosses += 1 if b else 0
 	return {"pearls": m.pearls, "chests": m.opened_chests.size(), "isles": m.visited.size(), "feathers": m.feathers.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
-		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+
+
+func _forged() -> int:
+	return main.might.grades.values().reduce(func(a, b): return int(a) + int(b), 0)
 
 
 func _earned(id: String) -> bool:
@@ -179,6 +191,14 @@ func _earned(id: String) -> bool:
 		"deep": return m.quiet_beaten
 		"down": return m.stair.best >= 5
 		"further": return m.stair.best >= 10
+		"bottom": return m.stair.best >= 20
+		"shift": return m.forge_beaten
+		"papers": return m.hunts.total >= 8
+		"board": return m.hunts.total >= m.hunts.LIST.size()
+		"grudge": return c.call("grudges") >= 5
+		"smith": return _forged() >= 6
+		"best": return m.might.grade("blade") >= m.might.MAX_GRADE and m.might.grade("coat") >= m.might.MAX_GRADE
+		"signal": return m.might.highest >= 3
 	return false
 
 

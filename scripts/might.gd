@@ -1,0 +1,361 @@
+extends Node
+## How strong you are, how dangerous everything else is, and what a blow comes to
+## when the two meet. Danger runs from 1 upward; the main voyage ends at 7. Each
+## thing you carry has a grade from 0 to 6: grade 0 is right for danger 1, grade 1
+## for danger 2, and so on. A blade two grades short takes twice the swings, and the
+## thing you're swinging at hits you harder too.
+
+const MAX_GRADE := 6
+const EDGE := [1.0, 1.45, 2.1, 3.0, 4.3, 6.2, 9.0]           # what a grade adds, and what a danger takes away
+const HURT := [1.0, 1.25, 1.6, 2.1, 2.8, 3.7, 5.0]           # how hard each danger hits
+const SOAK := [1.0, 0.85, 0.70, 0.56, 0.44, 0.34, 0.27]      # how much of it each coat lets through
+const TRACKS := ["blade", "coat", "powder", "cannon"]
+const NAMES := {
+	"blade": ["Ship's Cutlass", "Honed Cutlass", "Boarding Cutlass", "Storm-iron Cutlass", "Riptide", "Kingbreaker", "The Last Word"],
+	"coat": ["Sailor's Coat", "Quilted Coat", "Boiled Leather", "Mail-lined Coat", "Sharkhide Coat", "Storm-iron Coat", "Leviathan Coat"],
+	"powder": ["Coarse Powder", "Corned Powder", "Fine Powder", "Double Fine", "Black Gale", "Thunder Meal", "King's Ransom"],
+	"cannon": ["Six-pounder", "Nine-pounder", "Twelve-pounder", "Long Eighteen", "Carronade", "Storm-iron Gun", "Old Thunder"],
+}
+const SAYS := {
+	"blade": "Your sword, your counters and the boomerang.",
+	"coat": "How much of a blow gets through to you.",
+	"powder": "Every gun you own, and your bombs.",
+	"cannon": "The boat's cannon, broadside and harpoon.",
+}
+# To reach grade 1, 2, 3 ... : storm iron, doubloons, and great foes you must have beaten first.
+const IRON := [2, 3, 5, 7, 9, 12]
+const COIN := [40, 90, 160, 260, 380, 520]
+const PROOF := [0, 1, 2, 4, 6, 9]
+
+const ISLE_DANGER := {
+	"Home Isle": 1, "Breezy Isle": 1, "Stone Isle": 1, "Clinker's Rock": 1, "Driftmarket": 1, "Gull Rock": 2, "Ruin Isle": 2, "Brawler's Ring": 2,
+	"Windspire Islet": 3, "Hookspire": 3, "Emberwick Isle": 3, "Redsail Fort": 3, "The Kettle": 3, "Wreckers' Reach": 4, "Lanternmire": 4,
+	"Rimehold": 5, "Wolf Skerry": 5, "The Calving": 5, "Storm Isle": 6,
+}
+const SHIPS := {"ghostship": 3, "flaggun": 4, "tidecoil": 4, "shipback": 5}     # the rest go by how far you've come
+
+# id: [the flag on main, name, danger, where to find it, what to call the place, is it part of breaking the storm]
+const GREAT := {
+	"mother": ["cave_cleared", "The Bogtoad Mother", 2, Vector3(-110, 0, -40), "Gale Cave, on Stone Isle", true],
+	"ironshell": ["vault_cleared", "The Ironshell", 3, Vector3(25, 0, 140), "Tidewell Vault, on Ruin Isle", true],
+	"barnacle": ["hold_cleared", "The Barnacle King", 3, Vector3(225, 0, 45), "Rigger's Hold, under Hookspire", true],
+	"phantom": ["phantom_sunk", "The Phantom Ship", 3, null, "open water on a dark night", true],
+	"redmane": ["flagship_beaten", "Captain Redmane", 4, Vector3(240, 0, -115), "the Crimson Maw, east of Redsail Fort", true],
+	"hawk": ["sky_cleared", "The Thunderhawk", 4, Vector3(-60, 0, 150), "the Sky Temple, over Windspire", true],
+	"gulper": ["gulper_beaten", "Old Gulper", 4, Vector3(-244, 0, -78), "the pool at Lanternmire", true],
+	"coil": ["tide_slain", "The Tidecoil", 4, Vector3(-150, 0, -165), "the Coilwater", true],
+	"shipback": ["shipback_beaten", "Old Shipback", 5, Vector3(258, 0, -222), "the wreck in the far north-east", true],
+	"jarl": ["jarl_beaten", "The Rime Jarl", 5, Vector3(-95, 0, -305), "the barrow at Rimehold", true],
+	"sexton": ["quiet_beaten", "The Sexton", 5, Vector3(-218, 0, -152), "the Quiet, under the Kettle", true],
+	"foreman": ["forge_beaten", "The Foreman", 5, Vector3(-205, 0, 35), "the Underforge, beneath Emberwick", true],
+	"king": ["boss_defeated", "The Squall King", 6, Vector3(0, 0, -215), "Storm Isle", false],
+	"crake": ["tide_beaten", "Admiral Crake", 7, Vector3(236, 0, 206), "the Red Meridian", false],
+}
+const STORM_NEEDS := 5
+
+var main: Node
+var grades := {"blade": 0, "coat": 0, "powder": 0, "cannon": 0}
+var iron := 0
+var paid: Array = []           # great foes whose iron you've had
+var highest := 0               # the most signals ever flown
+var raised := 0                # storm signals flying: each puts the danger up by one everywhere
+var lessons: Array = []        # things only worth saying once
+var carry := 0.0
+var tick := 0.0
+var warn := 0.0
+var here := 1                  # the danger where you are standing, for the corner of the screen
+var warned := []
+var clink_t := 0.0
+
+
+func told(what: String) -> bool:
+	## True the first time only.
+	if lessons.has(what):
+		return false
+	lessons.append(what)
+	return true
+
+
+# ---------------------------------------------------------------- what you carry
+
+func grade(track: String) -> int:
+	## Marlo's Gale Blade is worth a grade on its own.
+	return mini(int(grades[track]) + (1 if track == "blade" and main.sword_level > 0 else 0), MAX_GRADE)
+
+
+func title(track: String, g := -1) -> String:
+	return NAMES[track][clampi(grade(track) if g < 0 else g, 0, MAX_GRADE)]
+
+
+func ready_for() -> int:
+	## The danger you can meet as an equal: your blade and your coat, whichever is worse.
+	return mini(grade("blade"), grade("coat")) + 1
+
+
+func price(track: String) -> Dictionary:
+	var g := int(grades[track])
+	if grade(track) >= MAX_GRADE:
+		return {}
+	return {"grade": grade(track) + 1, "iron": IRON[g], "coin": COIN[g], "proof": PROOF[g]}
+
+
+func forge(track: String) -> bool:
+	var p := price(track)
+	if p.is_empty() or iron < p.iron or main.glass < p.coin or beaten() < p.proof:
+		return false
+	iron -= p.iron
+	main.glass -= p.coin
+	grades[track] = int(grades[track]) + 1
+	dress()
+	main.save_game()
+	return true
+
+
+func dress() -> void:
+	if main.player:
+		main.player.set_blade(grade("blade"))
+		main.player.set_coat(grade("coat"))
+
+
+func earn(n: int, why := "") -> void:
+	if n <= 0:
+		return
+	iron += n
+	main.play_sfx("chime")
+	main.hud.toast("+%d storm iron%s" % [n, "" if why == "" else "  -  " + why], "iron", 5.0)
+	if told("iron"):
+		main.hud.toast("A smith could make something of that. Look for Clinker's Rock, west of home.", "quest", 9.0)
+
+
+# ---------------------------------------------------------------- how bad it is out there
+
+func danger_at(pos: Vector3) -> int:
+	return base_danger(pos) + raised
+
+
+func base_danger(pos: Vector3) -> int:
+	if pos.y > 200.0:
+		for q in [[main.dungeon, 2], [main.vault, 3], [main.get("hold"), 3], [main.stair, -1], [main.get("underforge"), 5]]:
+			if q[0] != null and q[0].global_position.distance_to(pos) < 170.0:
+				return main.stair.danger() if q[1] < 0 else q[1]
+		return 5 if main.quiet != null and main.quiet.inside else 2
+	if main.arena != null and main.arena.active and Vector2(pos.x - main.arena.CENTER.x, pos.z - main.arena.CENTER.z).length() < 20.0:
+		return main.arena.danger()
+	if pos.y > 26.0 and Vector2(pos.x + 60.0, pos.z - 150.0).length() < 130.0:
+		return 4
+	var best := 16.0
+	var found := -1
+	for isl in main.islands:
+		var d := Vector2(pos.x - isl.pos.x, pos.z - isl.pos.z).length() - float(isl.r)
+		if d < best:
+			best = d
+			found = int(ISLE_DANGER.get(isl.name, 1))
+	return found if found > 0 else sea_danger()
+
+
+func sea_danger() -> int:
+	## Roaming ships and raiders keep pace with your voyage.
+	return clampi(1 + main.pearls / 2 + beaten() / 3, 1, 5)
+
+
+func danger_of(foe: Node3D) -> int:
+	if foe.has_meta("danger"):
+		return int(foe.get_meta("danger")) + raised
+	var kind := _kind(foe)
+	if SHIPS.has(kind):
+		return int(SHIPS[kind]) + raised
+	if kind in ["sloop", "prize", "captain_ship"]:
+		return sea_danger() + raised
+	var home: Variant = foe.get("home")
+	return danger_at(home if home is Vector3 and home != Vector3.ZERO else foe.global_position)
+
+
+func danger_here() -> int:
+	return danger_at(main.player.global_position)
+
+
+static func _kind(n: Node) -> String:
+	return n.get_script().resource_path.get_file().get_basename() if n.get_script() else ""
+
+
+static func _step(table: Array, i: int) -> float:
+	## Past the end of a table it keeps climbing at the same sort of rate.
+	return table[i] if i < table.size() else table[-1] * pow(1.35, i - table.size() + 1)
+
+
+# ---------------------------------------------------------------- blows
+
+func bite(how: String, danger: int) -> float:
+	## What part of a blow gets through: 1 when you're a match for it.
+	var track := "powder" if how in ["gun", "bomb"] else ("cannon" if how == "cannon" else "blade")
+	return clampf(EDGE[grade(track)] / _step(EDGE, danger - 1), 0.05, 3.0)
+
+
+func _counts(foe: Node3D) -> bool:
+	return foe.is_in_group("enemies") or foe.has_meta("danger") or SHIPS.has(_kind(foe)) or _kind(foe) in ["sloop", "prize", "captain_ship"]
+
+
+func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:
+	## Every blow you, your crew or your ship lands comes through here.
+	if not _counts(foe):
+		foe.hit(dir, maxi(int(round(base)), 1))
+		return
+	var danger := danger_of(foe)
+	var ratio := bite(how, danger)
+	var total := base * ratio
+	var guard := foe.get_node_or_null("Guard")
+	if guard != null:
+		total *= guard.take(how, ratio)
+	var traits := foe.get_node_or_null("Traits")
+	if traits != null:
+		total *= traits.take(how)
+	total += float(foe.get_meta("chip", 0.0))
+	# Shot only counts against a hull in whole balls.
+	var unit := 3 if how == "cannon" else 1
+	var whole := int(floor(total / unit + 0.001)) * unit
+	foe.set_meta("chip", total - whole)
+	if whole <= 0:
+		_clink(foe, danger, how)
+		return
+	var had: Variant = foe.get("health")
+	if how == "counter" and foe.has_method("counter_hit"):
+		foe.counter_hit(dir, whole)
+	else:
+		foe.hit(dir, whole)
+	if had != null and is_instance_valid(foe) and int(foe.health) < int(had):
+		main.hitmarks.number(int(had) - int(foe.health), _head(foe), ratio, guard != null and guard.open > 0.0)
+	if ratio < 0.55:
+		_warn(danger, how)
+
+
+func _head(foe: Node3D) -> Vector3:
+	var sz: float = foe.size if "size" in foe else 1.0
+	return foe.global_position + Vector3.UP * (float(foe.get_meta("hit_offset", 0.6 * sz)) + 0.5 * sz + 0.3)
+
+
+func _clink(foe: Node3D, danger: int, how: String) -> void:
+	if clink_t <= 0.0:
+		clink_t = 0.12
+		main.play_sfx("clang")
+	main.spawn_burst(_head(foe) - Vector3.UP * 0.4, Color(0.72, 0.72, 0.76), 5, 0.07)
+	main.hitmarks.clink(_head(foe))
+	_warn(danger, how)
+
+
+func _warn(danger: int, how: String) -> void:
+	if warn > 0.0:
+		return
+	var track := "powder" if how in ["gun", "bomb"] else ("cannon" if how == "cannon" else "blade")
+	if bite(how, danger) >= 0.72:
+		return
+	warn = 24.0
+	main.hud.toast("That barely marked it. It's danger %d, and your %s is good for %d." % [danger, title(track), grade(track) + 1], "flag", 6.0)
+
+
+func soak(amount: int) -> int:
+	## What a blow costs you, once your coat has had its say. Never your last from full health.
+	var danger := danger_here()
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and e.global_position.distance_to(main.player.global_position) < (24.0 if e.has_node("Guard") else 6.0):
+			danger = maxi(danger, danger_of(e))
+	var total: float = amount * _step(HURT, danger - 1) * SOAK[grade("coat")] + carry
+	var whole := maxi(int(floor(total + 0.001)), 1)
+	carry = clampf(total - whole, 0.0, 0.99)
+	return mini(whole, maxi(int(ceil(main.player.max_health * 0.6)), 2))
+
+
+# ---------------------------------------------------------------- great foes and the storm
+
+func has_beaten(id: String) -> bool:
+	if id == "crake":
+		return main.tide != null and main.tide.beaten
+	return bool(main.get(GREAT[id][0]))
+
+
+func beaten() -> int:
+	return GREAT.keys().filter(has_beaten).size()
+
+
+func toward_storm() -> int:
+	return GREAT.keys().filter(func(k): return GREAT[k][5] and has_beaten(k)).size()
+
+
+func storm_open() -> bool:
+	return main.boss_defeated or (main.pearls >= main.PEARLS_TOTAL and toward_storm() >= STORM_NEEDS)
+
+
+func next_foe() -> String:
+	## The gentlest great foe still standing that has a fixed address.
+	var best := ""
+	for k in GREAT:
+		if GREAT[k][5] and GREAT[k][3] != null and not has_beaten(k) and (best == "" or GREAT[k][2] < GREAT[best][2]):
+			best = k
+	return best
+
+
+func _process(delta: float) -> void:
+	warn = maxf(warn - delta, 0.0)
+	clink_t = maxf(clink_t - delta, 0.0)
+	tick -= delta
+	if tick > 0.0 or main.state == "title":
+		return
+	tick = 0.5
+	here = 0 if main.player.in_boat else danger_here()
+	if here > ready_for() and main.state == "play":
+		var at := "%d:%d" % [here, ready_for()]
+		if not warned.has(at):
+			warned.append(at)
+			main.hud.toast("Danger %d here. Your blade and coat are good for %d. Tread carefully." % [here, ready_for()], "flag", 7.0)
+	var fresh: Array = []
+	var sum := 0
+	for k in GREAT:
+		if not paid.has(k) and has_beaten(k):
+			paid.append(k)
+			fresh.append(GREAT[k][1])
+			sum += 2 + int(GREAT[k][2])
+	if sum > 0:
+		earn(sum, fresh[0] if fresh.size() == 1 else "%d great foes" % fresh.size())
+		if not main.boss_defeated and main.pearls >= main.PEARLS_TOTAL and toward_storm() < STORM_NEEDS:
+			main.hud.toast("The storm in the north thins a little.  (%d of %d)" % [toward_storm(), STORM_NEEDS], "flag", 7.0)
+		main.save_game()
+	if storm_open() and not main.storm_spawned:
+		main.open_storm()
+
+
+func signal_up() -> void:
+	## One more storm signal on Brine's mast: everything is a danger worse, and pays better.
+	raised = mini(raised + 1, 3)
+	var fresh := raised > highest
+	highest = maxi(highest, raised)
+	if fresh:
+		main.hunts.wipe()
+	warned.clear()
+	main.play_sfx("thunder")
+	main.shake_camera(0.5)
+	main.hud.show_card("Storm Signal %d" % raised, "Everything out there just got worse.", "All danger +%d" % raised)
+	if fresh:
+		main.hud.toast("The hunt board on Clinker's Rock has filled up again. Papers pay %d more storm iron each." % (2 * raised), "c_hunt", 8.0)
+	main.save_game()
+
+
+func signal_down() -> void:
+	raised = maxi(raised - 1, 0)
+	warned.clear()
+	main.play_sfx("tick")
+	main.hud.show_message("Brine takes one down. %s" % ("Fine weather." if raised == 0 else "%d still flying." % raised), 2.6)
+	main.save_game()
+
+
+func pack() -> Dictionary:
+	return {"grades": grades, "iron": iron, "paid": paid, "raised": raised, "highest": highest, "lessons": lessons}
+
+
+func unpack(d: Dictionary) -> void:
+	var g: Dictionary = d.get("grades", {})
+	for k in TRACKS:
+		grades[k] = clampi(int(g.get(k, 0)), 0, MAX_GRADE)
+	iron = int(d.get("iron", 0))
+	paid = d.get("paid", [])
+	raised = clampi(int(d.get("raised", 0)), 0, 3)
+	highest = clampi(int(d.get("highest", raised)), raised, 3)
+	lessons = d.get("lessons", [])

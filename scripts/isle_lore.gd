@@ -18,6 +18,7 @@ const LINES := {
 	"Rimehold": "The cold bites. Someone has a fire going.",
 	"Lanternmire": "Everything glows except the lanterns.",
 	"Driftmarket": "A town with no land under it.",
+	"Clinker's Rock": "You can hear it from here. She can't.",
 	"Wolf Skerry": "That howling is not the wind.",
 	"The Kettle": "One barge, one bell, one brother.",
 	"The Calving": "The ice creaks. Try to look light.",
@@ -28,7 +29,7 @@ const COIL := "Coilwater"
 ## Other ways people say it.
 const HINTS := {
 	"Ruins": "Ruin Isle", "ring of black rocks": COIL, "Coilwater": COIL, "Sky Temple": "Windspire Islet", "fighting ring": "Brawler's Ring", "Marlo": "Brawler's Ring",
-	"The Redsails have built a fort": "Redsail Fort", "Crimson Maw is anchored": "Redsail Fort", "Tamsin": "Wreckers' Reach", "Halla": "Rimehold", "undying fire": "Emberwick Isle",
+	"The Redsails have built a fort": "Redsail Fort", "Crimson Maw is anchored": "Redsail Fort", "Tamsin": "Wreckers' Reach", "Ma Clinker": "Clinker's Rock", "Halla": "Rimehold", "undying fire": "Emberwick Isle",
 	"drowned forest": "Lanternmire",
 }
 

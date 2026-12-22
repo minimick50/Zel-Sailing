@@ -6,7 +6,7 @@ const Toon = preload("res://scripts/toon.gd")
 const People = preload("res://scripts/people.gd")
 const WHO := {"captain": "brine", "shopkeeper": "pell", "wren": "wren", "scholar": "quill",
 	"skipper": "tess", "wright": "tamsin", "merchant": "nyx", "brawler": "marlo",
-	"harpooner": "halla", "lamplighter": "morel", "weigher": "grett", "carver": "fitch", "spark": "zuzu"}
+	"harpooner": "halla", "lamplighter": "morel", "weigher": "grett", "carver": "fitch", "spark": "zuzu", "smith": "clinker"}
 
 var main: Node
 var style := "captain"

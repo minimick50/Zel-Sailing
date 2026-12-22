@@ -10,6 +10,7 @@ func _ready():
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
+	for k in main.might.TRACKS: main.might.grades[k] = 3    # a fair match for it
 func tap(a):
 	Input.action_press(a)
 	await get_tree().create_timer(0.05).timeout

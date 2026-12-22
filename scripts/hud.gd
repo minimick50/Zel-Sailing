@@ -638,6 +638,13 @@ func toast(text: String, piece := "quest", secs := 5.0) -> void:
 		_toasts.pop_front()
 
 
+func show_boss_card(title: String, line: String, count: String) -> void:
+	## A great foe's name. It can't wait its turn, and it can't hang about: you're about to be hit.
+	banner_time = 0.0
+	_cards.clear()
+	_card = {"title": title, "line": line, "count": count, "t": 0.0, "brisk": true}
+
+
 func show_card(title: String, line: String, count := "") -> void:
 	## The big name of a place, the first time you set foot on it.
 	_cards.append({"title": title, "line": line, "count": count, "t": 0.0})
@@ -696,7 +703,7 @@ func _find_goal() -> Variant:
 	if main.boss_defeated or main.raid_state == "on":
 		return null
 	if main.pearls >= main.PEARLS_TOTAL:
-		return main.STORM_CENTER
+		return main.objective_target()
 	var from: Vector3 = main.player.global_position
 	var best: Variant = null
 	for p in get_tree().get_nodes_in_group("pearls"):
@@ -764,7 +771,7 @@ func _watch(delta: float) -> void:
 		_card = _cards.pop_front()
 		main.play_sfx("chime")
 	if not _card.is_empty() and not dialog_open:
-		_card.t += delta
+		_card.t += delta * (1.9 if _card.has("brisk") else 1.0)
 		if _card.t > 5.0:
 			_card = {}
 	var aboard: bool = main.player.in_boat
@@ -807,7 +814,7 @@ func _refresh_plate() -> void:
 	var low: bool = p.health <= 2
 	var now := [plate.size, p.health, p.max_health, int(Time.get_ticks_msec() * 0.012) if low else 0, int(round(glass_shown)), int(coin_bump * 12.0),
 		main.bombs if main.has_bombs else -1, main.bottles.size() if not main.bottle_reward else -1, main.pearls, main.state, p.in_boat, dialog_open, Keys.pad,
-		main.tonics, main.has_conch, main.fort_freed, main.has_boomerang, main.has_grapple, main.has_harpoon, main.has_broadside]
+		main.tonics, main.has_conch, main.fort_freed, main.has_boomerang, main.has_grapple, main.has_harpoon, main.has_broadside, main.might.here, main.might.ready_for()]
 	for it in _items():
 		now.append(it[2])
 	if p.in_boat:
@@ -842,6 +849,10 @@ func _draw_plate() -> void:
 	for q in pockets:
 		Kit.text(c, Vector2(x + 22, y + 25), q[1], 25, q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, BODY_FONT, 6)
 		x += 24.0 + Kit.width(q[1], 25) + 34.0
+	var danger: int = main.might.here
+	if danger > 1 and not p.in_boat:
+		Kit.text(c, Vector2(28, y + 58), "Danger", 17, PARCH, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.CAPS, 5)
+		Kit.flags(c, Vector2(98 + 9.5 * (danger - 1), y + 52), danger, main.might.ready_for())
 	for i in main.PEARLS_TOTAL:
 		Kit.icon(c, "stone_on" if i < main.pearls else "stone_off", Vector2(vp.x - 42 - (main.PEARLS_TOTAL - 1 - i) * 43, 40))
 	Kit.text(c, Vector2(vp.x - 200, 76), "Lodestones", 16, PARCH, HORIZONTAL_ALIGNMENT_RIGHT, 180, Kit.CAPS, 5)
@@ -1071,6 +1082,15 @@ func _draw_boss() -> void:
 	for k in range(1, 4):
 		Kit.rect(c, Rect2(pos + Vector2(bw * k / 4.0 - 1.0, 0), Vector2(2, 14)), Color(0.05, 0.03, 0.03, 0.7))
 	Kit.text(c, pos + Vector2(0, -17), boss_name, 34, PARCH, HORIZONTAL_ALIGNMENT_CENTER, bw, TITLE_FONT, 9)
+	for g in main.get_tree().get_nodes_in_group("guards"):
+		if g.title == boss_name:
+			var gp := pos + Vector2(60, 25)
+			var gw := bw - 120.0
+			var broke: bool = g.open > 0.0
+			var full: float = 1.0 - g.open / g.open_for if broke else g.left / g.most
+			Kit.rect(c, Rect2(gp - Vector2(2, 2), Vector2(gw + 4, 10)), Color(0.05, 0.05, 0.06, 0.85))
+			Kit.rect(c, Rect2(gp, Vector2(gw * clampf(full, 0.0, 1.0), 6)), Color(1.0, 0.82, 0.36, 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.012)) if broke else Color(0.56, 0.74, 0.86))
+			break
 
 
 func _draw_toasts() -> void:

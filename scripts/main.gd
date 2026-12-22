@@ -90,6 +90,10 @@ const ConsortScript = preload("res://scripts/consort.gd")
 const RenownScript = preload("res://scripts/renown.gd")
 const QuietScript = preload("res://scripts/quiet.gd")
 const StairScript = preload("res://scripts/stair.gd")
+const MightScript = preload("res://scripts/might.gd")
+const SmithyScript = preload("res://scripts/smithy.gd")
+const HuntsScript = preload("res://scripts/hunts.gd")
+const UnderforgeScript = preload("res://scripts/underforge.gd")
 const WarmupScript = preload("res://scripts/warmup.gd")
 const DEEP_DYE := [Color(0.13, 0.20, 0.30), Color(0.52, 0.86, 1.0)]
 const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
@@ -163,6 +167,13 @@ var quiet_pearls: Array = []
 var has_fins := false
 var quiet: Node3D
 var stair: Node3D
+var might: Node
+var smithy: Node3D
+var hunts: Node
+var underforge: Node3D
+var forge_beaten := false
+var forge_bridge := false
+var has_regulator := false
 var warmup: Node
 var warming := true
 var stair_best := 0
@@ -214,6 +225,7 @@ var has_bombs := false
 var bombs := 0
 var rocks_broken: Array = []
 var arena_won := false
+var grudge_wins := {}
 var sword_level := 0
 var arena: Node3D
 var lock_target: Node3D = null
@@ -235,7 +247,7 @@ var visited: Array = []
 var rumours: Array = []
 var visit_tick := 0.0
 var quill_paid := false
-const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire", "Driftmarket"]
+const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire", "Driftmarket", "Clinker's Rock"]
 var spawn_records: Array = []
 var recording_spawns := false
 var respawn_tick := 0.0
@@ -346,7 +358,7 @@ var wanted_ship: Node3D
 var wreckers_left := 0
 var brambles_burnt: Array = []
 var weapons: Node
-var hitting_shot: Node = null
+var hitting_shot: Object = null      # the shot (or the regulator's fire) landing a blow right now, so its target can ask about it
 var flagship_beaten := false
 var hats_owned: Array = []
 var tonics := 0
@@ -377,7 +389,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 35
+const CHEST_TOTAL := 38
 const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -393,7 +405,7 @@ var swift_sail := false
 var boss_defeated := false
 var storm_spawned := false
 var has_save := false
-var settings := {"sens": 1.0, "Music": 0.8, "SFX": 0.8, "invert_y": 0.0, "gfx": 1.0}
+var settings := {"sens": 1.0, "Music": 0.8, "SFX": 0.8, "invert_y": 0.0, "gfx": 1.0, "numbers": 1.0}
 var storm_clouds: Array[Node3D] = []
 var lightning_timer := 4.0
 var autosave_timer := 30.0
@@ -495,6 +507,12 @@ func _ready() -> void:
 	weapons = WeaponsScript.new()
 	weapons.main = self
 	add_child(weapons)
+	might = MightScript.new()
+	might.main = self
+	add_child(might)
+	hunts = HuntsScript.new()
+	hunts.main = self
+	add_child(hunts)
 	rng.seed = 20261221
 	_load_game()
 	_setup_input()
@@ -507,6 +525,7 @@ func _ready() -> void:
 	arena.main = self
 	add_child(arena)
 	arena.build()
+	arena.unpack(grudge_wins)
 	_build_sky_props()
 	sky = SkyTempleScript.new()
 	sky.main = self
@@ -547,6 +566,10 @@ func _ready() -> void:
 	driftmarket.main = self
 	add_child(driftmarket)
 	driftmarket.build()
+	smithy = SmithyScript.new()
+	smithy.main = self
+	add_child(smithy)
+	smithy.build()
 	var dress := DressScript.new()
 	dress.main = self
 	add_child(dress)
@@ -571,6 +594,9 @@ func _ready() -> void:
 	hold = HoldScript.new()
 	hold.main = self
 	add_child(hold)
+	underforge = UnderforgeScript.new()
+	underforge.main = self
+	add_child(underforge)
 	cargo = CargoScript.new()
 	cargo.main = self
 	add_child(cargo)
@@ -627,7 +653,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	player.max_health = 6 + heart_upgrades * 2
 	player.health = player.max_health
-	player.set_blade(sword_level)
+	might.dress()
 	boat.speed_mult = 1.35 if swift_sail else 1.0
 	boat.set_jib(has_jib)
 	boat.set_deckhand(has_deckhand)
@@ -641,7 +667,7 @@ func _ready() -> void:
 	player.show_gun(weapons.current)
 	for k in settings:
 		set_setting(k, settings[k])
-	if pearls >= PEARLS_TOTAL:
+	if might.storm_open():
 		_spawn_storm_isle()
 	stair = StairScript.new()
 	stair.main = self
@@ -2608,7 +2634,7 @@ func _update_ram(delta: float) -> void:
 		if d.length() > 1.6 + float(s.size) * 0.75:
 			continue
 		ram_cool = 1.6
-		s.hit(boat.forward(), 5)
+		might.strike(s, boat.forward(), 5, "cannon")
 		boat.speed *= -0.35
 		shake_camera(0.6)
 		play_sfx("boom")
@@ -2878,6 +2904,29 @@ func exit_vault() -> void:
 	in_cave = false
 	_teleport(VAULT_HATCH + Vector3(0, 0.5, 3.4), 0.0)
 	hud.flash(Color(0, 0, 0, 1), 1.0)
+
+
+func enter_forge() -> void:
+	in_cave = true
+	_teleport(underforge.to_global(Vector3(0, 0.3, 2.5)), 0.0)
+	hud.flash(Color(0, 0, 0, 1), 1.0)
+	hud.show_card("The Underforge", "The shift never ended.", "Danger %d" % might.danger_here())
+	if is_instance_valid(phantom):
+		phantom.leaving = true
+
+
+func exit_forge() -> void:
+	in_cave = false
+	_teleport(EMBER_POS + FORGE_DOOR + Vector3(FORGE_OUT.x, 0.0, FORGE_OUT.z) * 2.4 + Vector3(0, 0.6, 0), atan2(-FORGE_OUT.x, -FORGE_OUT.z))
+	hud.flash(Color(0, 0, 0, 1), 1.0)
+
+
+func _try_forge() -> void:
+	if might.grade("coat") < UnderforgeScript.COAT_NEEDED:
+		play_sfx("tick")
+		hud.show_message("You get within a yard of it and your eyebrows start to curl.\nIt would take a %s, or better, to stand that heat. (Ma Clinker can help.)" % might.title("coat", UnderforgeScript.COAT_NEEDED), 4.5)
+		return
+	enter_forge()
 
 
 func enter_cave() -> void:
@@ -3215,6 +3264,7 @@ func _update_wanted() -> void:
 	s.ship_name = w.ship
 	s.sail_color = w.sail
 	s.hp_max = w.hp
+	s.set_meta("danger", 2 + WANTED.find(w))
 	s.volley = w.volley
 	s.position = lair
 	s.heading = atan2(lair.x - boat.global_position.x, lair.z - boat.global_position.z)
@@ -3423,6 +3473,28 @@ func _build_perches() -> void:
 		mark.rotation.y = atan2(out.x, out.z)
 
 
+# Round the back, the only side of the volcano that no thrown fire has to cross.
+const FORGE_DOOR := Vector3(0.0, 1.82, -12.3)
+const FORGE_OUT := Vector3(0.0, 0.0, -1.0)
+
+
+func _build_forge_door(isl: StaticBody3D, forged: Dictionary) -> void:
+	## The way down into the Underforge: an iron door in the side of the volcano, hot to look at.
+	var yaw := atan2(-FORGE_OUT.x, -FORGE_OUT.z)
+	Beasts._scenery(isl, "ember", DressScript.BASE, "dg_portal", FORGE_DOOR + Vector3(0, -0.04, 0), yaw, 0.80, forged)
+	var hot := {8: Color(0.60, 0.36, 0.20), 13: Color(0.62, 0.22, 0.10, 1.4), 14: Color(1.0, 0.44, 0.12, 2.2), 10: Color(0.10, 0.08, 0.09)}
+	Beasts._scenery(isl, "ember", DressScript.BASE, "dg_door_v", FORGE_DOOR + Vector3(0, -0.04, 0) - FORGE_OUT * 0.15, yaw, 0.80, hot)
+	_collider(isl, FORGE_DOOR + Vector3(0, 1.9, 0) - FORGE_OUT * 0.4, _box_shape(Vector3(4.8, 3.9, 1.2)), Vector3(0, rad_to_deg(yaw), 0))
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.44, 0.16)
+	l.omni_range = 5.5
+	l.light_energy = 1.6
+	l.position = FORGE_DOOR + FORGE_OUT * 1.4 + Vector3(0, 1.6, 0)
+	isl.add_child(l)
+	add_interactable(isl.to_global(FORGE_DOOR + FORGE_OUT * 1.5 + Vector3(0, 0.6, 0)), 2.6, "E  Try the iron door", _try_forge)
+	_sign(isl, FORGE_DOOR + FORGE_OUT * 3.0 + Vector3(-FORGE_OUT.z, 0, FORGE_OUT.x) * 2.6, "\"STAFF ENTRANCE\"\nProtective clothing must be worn.\nNo, that doesn't count.")
+
+
 func _build_emberwick() -> void:
 	var c := EMBER_POS
 	var r := 17.0
@@ -3482,7 +3554,9 @@ func _build_emberwick() -> void:
 		var rp := Vector3(cos(ang) * 11.0, 1.85, sin(ang) * 11.0)
 		if rp.z > 6.0 or absf(absf(rp.x) - 10.5) + absf(rp.z + 5.0) < 4.0:
 			continue
-		_rock(isl, rp, rng.randf_range(0.8, 1.3))
+		var big := rng.randf_range(0.8, 1.3)
+		if Vector2(rp.x - FORGE_DOOR.x, rp.z - FORGE_DOOR.z).length() > 3.5:
+			_rock(isl, rp, big)
 	_palm(isl, Vector3(-11, 0.7, 9), 5.0)
 	_palm(isl, Vector3(12, 0.7, 7), 4.6)
 	# The vault: a niche in the volcano's south face, sealed by a stone door.
@@ -3491,8 +3565,9 @@ func _build_emberwick() -> void:
 		_collider(isl, niche + Vector3(sx * 1.75, 1.7, -0.2), _box_shape(Vector3(0.9, 3.4, 2.2)))
 	var forged := {3: basalt.lightened(0.24), 4: basalt.lightened(0.10), 6: Color(0.62, 0.36, 0.20), 8: Color(0.88, 0.54, 0.26), 10: Color(0.10, 0.08, 0.09), 11: Color(0.24, 0.22, 0.25), 13: Color(0.44, 0.31, 0.27), 14: Color(1.0, 0.50, 0.16, 2.0)}
 	Beasts._scenery(isl, "ember", DressScript.BASE, "dg_portal", niche + Vector3(0, -0.04, 0.55), PI, 0.80, forged)
+	_build_forge_door(isl, forged)
 	_collider(isl, niche + Vector3(0, 3.6, -0.2), _box_shape(Vector3(4.4, 0.6, 2.4)))
-	_sign(isl, Vector3(4.5, 1.85, 9.5), "\"Emberwick Isle\"\nThe old fire never dies here. Four braziers guard the vault.\nCarry the flame on the wind and light them all at once.")
+	_sign(isl, Vector3(4.5, 1.85, 9.5), "\"Emberwick Isle\"\nThe old fire never dies here. Four braziers guard the vault.\nCarry the flame on the wind and light them all at once.\nStaff and deliveries: round the back.")
 	_gloops(c, r, 3, Color(0.95, 0.35, 0.15))
 	_bramble_chest(c + Vector3(10.5, 1.85, -5), "thorn_e", "glass", 100)
 	_bramble_chest(c + Vector3(-10.5, 1.85, -5), "thorn_w", "ember_hat", 0)
@@ -3989,9 +4064,9 @@ func collect(p: Node) -> void:
 			hud.flash(Color(1, 1, 1, 0.7), 1.0)
 			spawn_burst(p.global_position, Color(0.8, 0.93, 1.0), 40, 0.18)
 			if pearls >= PEARLS_TOTAL:
-				hud.show_message("All three Lodestones are yours!\nBut a dark storm gathers far to the NORTH...", 6.0)
-				_spawn_storm_isle()
 				shake_camera(0.6)
+				if not might.storm_open():
+					hud.show_message("All three Lodestones are yours!\nBut a storm stands in the NORTH like a wall. The great foes are feeding it. Break %d of them and it breaks too." % might.STORM_NEEDS, 8.0)
 			elif pearls == 1 and not has_conch:
 				hud.show_message("You found a Lodestone!  (1 / %d)\nCaptain Brine has something for you back on Home Isle." % PEARLS_TOTAL, 5.0)
 			else:
@@ -4225,7 +4300,7 @@ func _process(delta: float) -> void:
 	gun_buf = maxf(gun_buf - delta, 0.0)
 	broadside_cool = maxf(broadside_cool - delta, 0.0)
 	cam_rig.indoors = in_cave
-	for room in [dungeon, vault, hold]:
+	for room in [dungeon, vault, hold, underforge]:
 		if room.visible != in_cave:
 			room.visible = in_cave
 	for hub in windmill_blades:
@@ -4824,6 +4899,8 @@ func on_chest_opened(c: Node) -> void:
 		player.max_health += 2
 		player.health = player.max_health
 		hud.show_message("You found a Vigor Charm!\nYour health grows.", 4.0)
+	elif c.contents == "iron":
+		might.earn(c.amount, "a lump at the bottom of a chest")
 	else:
 		glass += c.amount
 		hud.show_message("You found %d doubloons!" % c.amount, 3.0)
@@ -4862,10 +4939,12 @@ func _start_raid() -> void:
 		pr.home_radius = 13.0
 		pr.position = p
 		add_child(pr)
+		pr.set_meta("danger", might.sea_danger())
 		raid_nodes.append(pr)
 	for k in 3:
 		var a := TAU * k / 3.0 + 1.4
 		var g := spawn_enemy(Vector3(cos(a) * 7.0, 3.0, sin(a) * 7.0), Vector3.ZERO, 13.0, Color(0.3, 0.32, 0.45), 1.2)
+		g.set_meta("danger", might.sea_danger())
 		raid_nodes.append(g)
 	open_dialog("Captain Brine", ["Sailor! Thank the winds you're back! Raiders! Redsail pirates, and bogtoads black as storm clouds!",
 		"They must have heard about the lodestones. Drive them off Home Isle!"])
@@ -4881,7 +4960,7 @@ func _end_raid() -> void:
 	if boss_defeated:
 		news = "And word is you've beaten the Squall King himself! That lot must have missed the news."
 	elif pearls >= PEARLS_TOTAL:
-		news = "Those storm toads worry me, though. The Squall King has woken. Sail NORTH to Storm Isle and finish this!"
+		news = "Those storm toads worry me, though. The Squall King has woken." + (" Sail NORTH to Storm Isle and finish this!" if might.storm_open() else " Every great foe you beat takes some of the wind out of him.")
 	open_dialog("Captain Brine", ["You sent them packing! Home Isle owes you one.",
 		news,
 		"Here, take this for your trouble. (+100 doubloons)"])
@@ -4891,6 +4970,24 @@ func raid_hud_text() -> String:
 	if raid_state == "on":
 		return "Drive the raiders off Home Isle!  (%d left)" % raid_nodes.size()
 	return ""
+
+
+func _storm_signals() -> void:
+	## After the King: put the danger back up, for better pay.
+	var pages := ["See that bare mast by the hut? Run a storm signal up it and every foul thing on this sea takes it as an invitation." if might.highest == 0 else "%s flying. %s" % [["None", "One", "Two", "Three"][might.raised], "Peaceful, isn't it?" if might.raised == 0 else "And you can tell."],
+		"Everything goes up a danger for each one, great foes and all. But the hunt board fills up again, the papers pay more, and so does Marlo. Three's the most the mast will take."]
+	var rows: Array = []
+	var acts: Array = []
+	if might.raised < 3:
+		rows.append("Run %s up" % ("one" if might.raised == 0 else "another"))
+		acts.append(might.signal_up)
+	if might.raised > 0:
+		rows.append("Take one down")
+		acts.append(might.signal_down)
+	rows.append("Leave it as it is")
+	open_dialog("Captain Brine", pages, rows, func(c: int):
+		if c < acts.size():
+			acts[c].call())
 
 
 func _talk_captain() -> void:
@@ -4914,10 +5011,20 @@ func _talk_captain() -> void:
 		pages = ["The Gale Isles owe you one, sailor. Sail wherever the wind takes you!"]
 		if not again:
 			pages.push_front("Ha! The sky's clear as a bell. You did it!")
-	elif pearls >= PEARLS_TOTAL:
-		pages = ["Storm Isle's due NORTH. When the Squall King leaps, JUMP over his shockwave with Space, and strike when he lands."]
+	elif pearls >= PEARLS_TOTAL and might.storm_open():
+		pages = ["Storm Isle's due NORTH. When the Squall King leaps, JUMP over his shockwave with Space, and strike when he lands. Wear his guard down with spins, shot and counters, or you'll be there till Tuesday."]
 		if not again:
-			pages.push_front("All three lodestones! But that storm to the north... the Squall King has woken.")
+			pages.push_front("The storm's broken open! He's got nothing left to hide behind.")
+		if might.ready_for() < 5:
+			pages.append("I'll be honest with you. He's danger 6, and that gear of yours is good for %d. See Ma Clinker first." % might.ready_for())
+	elif pearls >= PEARLS_TOTAL:
+		var g: String = might.next_foe()
+		pages = ["The Squall King's hiding behind that wall of weather. The great foes feed it. Beat %d of them and it'll come down. You've done %d." % [might.STORM_NEEDS, might.toward_storm()]]
+		if not again:
+			pages.push_front("All three lodestones! But that storm to the north... I've never seen one stand still before.")
+		if g != "":
+			pages.append("If it were me I'd start with %s. Danger %d. That's %s." % [might.GREAT[g][1], might.GREAT[g][2], might.GREAT[g][4]])
+		pages.append("Pick your own order. But mind the flags: if there's more red than white over a thing's head, get your gear seen to first.")
 	elif pearls > 0:
 		pages = ["%d down, %d to go. Follow the beams of light, or press M for your sea chart. The lodestones are marked in teal." % [pearls, PEARLS_TOTAL - pearls]]
 		if not again:
@@ -4936,9 +5043,13 @@ func _talk_captain() -> void:
 		options.append("Call off the race")
 	elif sail_lesson >= 4 or pearls >= 1 or race_best > 0.0:
 		options.append("Try the Ring Race!" + ("" if race_best <= 0.0 else "  (best: %.1fs)" % race_best))
+	if boss_defeated:
+		options.append("About those storm signals" + ("" if might.raised == 0 else "  (%d flying)" % might.raised))
 	var racing := race_state != ""
 	open_dialog("Captain Brine", pages, options, func(choice):
-		if choice == 1:
+		if choice == options.size() - 1 and boss_defeated:
+			_storm_signals()
+		elif choice == 1:
 			open_dialog("Captain Brine", [_captain_tip()])
 		elif choice == 2 and racing:
 			_clear_race()
@@ -4998,7 +5109,7 @@ func _update_visited(delta: float) -> void:
 			visited.append(isl.name)
 			if isl.name != "Home Isle":
 				var seen := CHART_ISLES.filter(func(n): return visited.has(n)).size()
-				hud.show_card(isl.name, IsleLore.LINES.get(isl.name, ""), "Isles charted  %d / %d" % [seen, CHART_ISLES.size()] if CHART_ISLES.has(isl.name) else "")
+				hud.show_card(isl.name, IsleLore.LINES.get(isl.name, ""), "Danger %d" % might.danger_at(isl.pos) + ("      Isles charted  %d / %d" % [seen, CHART_ISLES.size()] if CHART_ISLES.has(isl.name) else ""))
 	# What you sail past goes on the chart too.
 	for sv in get_tree().get_nodes_in_group("salvage"):
 		var id := "wreck:" + str(sv.salvage_id)
@@ -5147,7 +5258,9 @@ func _main_hint() -> String:
 	if boss_defeated:
 		return ""
 	if pearls >= PEARLS_TOTAL:
-		return "The Squall King is awake on Storm Isle, due north. Bring a Revive Tonic from Pell if you can spare the coin."
+		if might.storm_open():
+			return "The Squall King is awake on Storm Isle, due north. It's danger 6, and you're fitted out for %d. Bring a Revive Tonic from Pell if you can spare the coin." % might.ready_for()
+		return "The storm won't let you past until %d great foes are beaten. You've done %d. Try %s: %s." % [might.STORM_NEEDS, might.toward_storm(), might.GREAT[might.next_foe()][1] if might.next_foe() != "" else "the Phantom Ship", might.GREAT[might.next_foe()][4] if might.next_foe() != "" else "open water on a dark night"]
 	if pearls == 0 and brine_heard < 0:
 		return "Captain Brine is waiting by the dock on Home Isle. He has a boat, and nobody daft enough to sail it. Yet."
 	if pearls >= 1 and not has_conch:
@@ -5192,6 +5305,14 @@ func _all_tips() -> Array:
 	var tips: Array = []
 	if has_grapple and not (opened_chests.has("perch_stone") and opened_chests.has("perch_breezy") and opened_chests.has("perch_ruin")):
 		tips.append([3, "Brass rings on stakes have turned up along the shores of Stone, Breezy and Ruin Isle. Look out to sea from them... and bring your Grapple Hook.", true])
+	if not visited.has("Clinker's Rock"):
+		tips.append([1, "See the smoke just WEST of here? That's Clinker's Rock. Ma Clinker makes blades bite and coats turn a blow. Bring her storm iron, and shout.", true])
+	elif hunts.total < 8:
+		tips.append([2 if hunts.total == 0 else 4, "The hunt board on Clinker's Rock is all over papers. Named beasts, every one, and good storm iron for each. Start at the bottom of the danger and work up.", true])
+	if ember_solved and not forge_beaten:
+		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
+	if boss_defeated and might.highest == 0:
+		tips.append([4, "Too quiet for you? I could run a storm signal up that mast. Ask me when you're feeling brave.", true])
 	if bounty_claimed and not flagship_beaten:
 		tips.append([3, "The Crimson Maw is anchored east of Redsail Fort. Her guns only fire broadside, so come at her from an angle and keep moving. Then board her and mind Redmane's parries!", true])
 	if pearls >= 1 and sloops_sunk == 0:
@@ -5751,12 +5872,16 @@ func objective_text() -> String:
 		return "Deck's full of fish: sell them to Grett at Driftmarket"
 	if rimehold and rimehold.near > 0.55 and not jarl_beaten and rime_seals.size() > 0:
 		return "Free the rune stones (%d/3)" % rime_seals.size() if rime_seals.size() < 3 else "Face the Rime Jarl at the barrow"
+	if hunts.objective() != "":
+		return hunts.objective()
 	if tide and tide.objective() != "":
 		return tide.objective()
 	if boss_defeated:
 		return "The Gale Isles are at peace. Explore freely!"
 	if pearls >= PEARLS_TOTAL:
-		return "Sail NORTH to Storm Isle and defeat the Squall King"
+		if might.storm_open():
+			return "Sail NORTH to Storm Isle and defeat the Squall King"
+		return "Break the storm: beat great foes (%d/%d)" % [might.toward_storm(), might.STORM_NEEDS]
 	if pearls >= 1 and not has_conch:
 		return "Show the Lodestone to Captain Brine on Home Isle"
 	if pearls == 0:
@@ -5815,12 +5940,17 @@ func _objective_spot() -> Array:
 		return [castaways.target_pos(), castaways.port, false]
 	if player.in_boat and game_catch.size() >= DeepScript.DECK_FISH:
 		return [Vector3(DriftmarketScript.POS), "Driftmarket", false]
+	if not hunts.target().is_empty():
+		return hunts.target()
 	if tide and not tide.target().is_empty():
 		return tide.target()
 	if boss_defeated:
 		return []
 	if pearls >= PEARLS_TOTAL:
-		return [STORM_CENTER, "Storm Isle", false]
+		if might.storm_open():
+			return [STORM_CENTER, "Storm Isle", false]
+		var g: String = might.next_foe()
+		return [] if g == "" else [might.GREAT[g][3], might.GREAT[g][1], false]
 	if pearls == 0 and brine_heard < 0 and not player.in_boat and _flat_from(Vector3.ZERO) < 40.0:
 		return [BRINE_AT, "Captain Brine", false]
 	if pearls == 0 and not player.in_boat and _flat_from(Vector3.ZERO) < 40.0:
@@ -5854,6 +5984,17 @@ func wind_alarm() -> bool:
 	return lesson != null and lesson.tack == 1
 
 
+func open_storm() -> void:
+	## Three Lodestones, and enough of the great foes beaten: the wall in the north comes down.
+	_spawn_storm_isle()
+	_send_isles_to_ocean()
+	play_sfx("thunder")
+	shake_camera(0.8)
+	hud.flash(Color(0.85, 0.95, 1.0, 0.6), 0.8)
+	hud.show_card("The Storm Breaks", "Storm Isle is open. The Squall King knows you're coming.", "Danger 6")
+	save_game()
+
+
 func _spawn_storm_isle() -> void:
 	if storm_spawned:
 		return
@@ -5872,7 +6013,6 @@ func _spawn_storm_isle() -> void:
 		b.home_radius = 17.0 * 0.68
 		b.size = 3.2
 		b.color = Color(0.3, 0.3, 0.5)
-		b.health = 40
 		b.damage = 2
 		b.position = STORM_CENTER + Vector3(0, 4, 0)
 		add_child.call_deferred(b)
@@ -5955,6 +6095,8 @@ func completion() -> float:
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
+		[mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
+		[might.TRACKS.map(func(k): return might.grade(k)).reduce(func(a, b): return a + b, 0), might.TRACKS.size() * might.MAX_GRADE],
 	]
 	var got := 0.0
 	var total := 0.0
@@ -6001,6 +6143,7 @@ func progress_rows() -> Array:
 		["Voyage", "Emberwick vault", "open" if ember_solved else "shut", ember_solved or visited.has("Emberwick Isle")],
 		["Voyage", "Tidewell Vault", "cleared" if vault_cleared else "open", vault_cleared or vault_open],
 		["Voyage", "Rigger's Hold", "cleared" if hold_cleared else "open", has_grapple],
+		["Voyage", "The Underforge", "shut down" if forge_beaten else "still running", forge_beaten or forge_bridge or visited.has("Emberwick Isle")],
 		["Voyage", "Redsail Fort", "freed" if fort_freed else "%d / 3 towers" % fort_towers.size(), fort_freed or fort_towers.size() > 0 or been.call("Redsail Fort")],
 		["Voyage", "Wreckers' Reach", "cleared" if reach_cleared else "held by wreckers", reach_cleared or visited.has("Wreckers' Reach")],
 		["Voyage", "Rune stones", "%d / 3 freed" % rime_seals.size(), rime_seals.size() > 0 or visited.has("Rimehold")],
@@ -6023,6 +6166,9 @@ func progress_rows() -> Array:
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
+		["Foes", "Grudges settled", "%d" % arena.wins.values().reduce(func(a, b): return int(a) + int(b), 0), not arena.wins.is_empty()],
+		["Foes", "Great foes", "%d / %d" % [might.beaten(), might.GREAT.size()], might.beaten() > 0],
+		["Foes", "Hunts", "%d" % hunts.total if hunts.total >= HuntsScript.LIST.size() else "%d / %d" % [hunts.total, HuntsScript.LIST.size()], hunts.total > 0 or visited.has("Clinker's Rock")],
 		["Collections", "Pearls from the Quiet", "%d / 3" % quiet_pearls.size(), not quiet_pearls.is_empty()],
 		["Foes", "Old Shipback", "sunk", shipback_beaten],
 		["Collections", "Sky Feathers", "%d / %d" % [feathers.size(), FEATHER_SPOTS.size()], feathers_known or feathers.size() > 0],
@@ -6100,7 +6246,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6147,6 +6293,9 @@ func _load_game() -> void:
 	hold_key = bool(data.get("hold_key", false))
 	hold_door_open = bool(data.get("hold_door_open", false))
 	hold_cleared = bool(data.get("hold_cleared", false))
+	forge_beaten = bool(data.get("forge_beaten", false))
+	forge_bridge = bool(data.get("forge_bridge", false))
+	has_regulator = bool(data.get("has_regulator", false))
 	sloops_sunk = int(data.get("sloops_sunk", 0))
 	bounty_claimed = bool(data.get("bounty_claimed", false))
 	merchant_rescues = int(data.get("merchant_rescues", 0))
@@ -6205,6 +6354,12 @@ func _load_game() -> void:
 	quiet_pearls = data.get("quiet_pearls", []).map(func(v): return int(v))
 	var papers: Variant = data.get("papers", {})
 	renown.unpack(papers if typeof(papers) == TYPE_DICTIONARY else {})
+	var strong: Variant = data.get("might", {})
+	might.unpack(strong if typeof(strong) == TYPE_DICTIONARY else {})
+	var papers_up: Variant = data.get("hunts", {})
+	hunts.unpack(papers_up if typeof(papers_up) == TYPE_DICTIONARY else {})
+	var grudges: Variant = data.get("grudges", {})
+	grudge_wins = grudges if typeof(grudges) == TYPE_DICTIONARY else {}
 	fleet_saved = data.get("fleet", {})
 	if typeof(fleet_saved) != TYPE_DICTIONARY:
 		fleet_saved = {}

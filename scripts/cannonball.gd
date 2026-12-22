@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
 		var d: Vector3 = e.global_position - global_position
 		var flat := Vector2(d.x, d.z).length()
 		if flat < 1.6 + e.size * 0.6 and d.y > -3.5 and d.y < 1.0:
-			e.hit(velocity.normalized() * Vector3(1, 0, 1), 3)
+			main.might.strike(e, velocity.normalized() * Vector3(1, 0, 1), 3, "cannon")
 			var st = e.get_node_or_null("Status")
 			if st != null and ammo == "chain":
 				st.chain()

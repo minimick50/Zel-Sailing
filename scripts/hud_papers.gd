@@ -1,5 +1,6 @@
 extends Control
-## Two pages of the pause menu: rank with its three ropes of knots, and medals.
+## Three pages of the pause menu: what you carry and how good it is, rank with its
+## three ropes of knots, and medals.
 
 const Kit = preload("res://scripts/hud_kit.gd")
 const Renown = preload("res://scripts/renown.gd")
@@ -8,10 +9,13 @@ const ROPE_TINT := {"blade": Color(0.58, 0.16, 0.12), "powder": Color(0.62, 0.40
 const COL_W := 236.0
 const TOP := 236.0
 const STEP := 58.0
+const PER_SHEET := 20
 
 var main: Node
 var page := ""
 var knots: Array = []
+var turner: Button            # turns the medals over to the next sheet
+var medal_sheet := 0
 var cur := ["blade", 0]
 var just := {"id": "", "t": 0.0}
 
@@ -35,13 +39,25 @@ func _ready() -> void:
 			b.pressed.connect(func(): _tie(rope, n))
 			add_child(b)
 			knots.append(b)
+	turner = Button.new()
+	turner.flat = true
+	turner.position = Vector2(560, 566)
+	turner.size = Vector2(230, 34)
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		turner.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	turner.focus_entered.connect(queue_redraw)
+	turner.focus_exited.connect(queue_redraw)
+	turner.mouse_entered.connect(func(): turner.grab_focus())
+	turner.pressed.connect(turn)
+	add_child(turner)
 
 
 func show_page(p: String) -> void:
 	page = p
-	visible = p in ["renown", "medals"]
+	visible = p in ["gear", "renown", "medals"]
 	for b in knots:
 		b.visible = p == "renown"
+	turner.visible = p == "medals"
 	queue_redraw()
 
 
@@ -52,6 +68,12 @@ func first() -> Button:
 			if main.renown.can_tie(Renown.ROPES[c], i):
 				return knots[c * 5 + i]
 	return knots[0]
+
+
+func turn() -> void:
+	medal_sheet = (medal_sheet + 1) % int(ceil(Renown.MEDALS.size() / float(PER_SHEET)))
+	main.play_sfx("tick")
+	queue_redraw()
 
 
 func _look(rope: String, i: int) -> void:
@@ -79,12 +101,42 @@ func _draw() -> void:
 		_draw_ropes()
 	elif page == "medals":
 		_draw_medals()
+	elif page == "gear":
+		_draw_gear()
 
 
 func _head(s: String, right: String) -> void:
 	Kit.text(self, Vector2(76, 96), s, 48, RED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
 	draw_line(Vector2(76, 110), Vector2(784, 110), Color(Kit.SEPIA, 0.45), 1.2)
 	Kit.text(self, Vector2(434, 96), right, 18, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 350)
+
+
+func _draw_gear() -> void:
+	var m = main.might
+	_head("What You Carry", "")
+	Kit.icon(self, "iron", Vector2(664, 90), 1.0)
+	Kit.text(self, Vector2(684, 96), "%d storm iron" % m.iron, 18, Kit.SEPIA)
+	var y := 138.0
+	for track in m.TRACKS:
+		var g: int = m.grade(track)
+		Kit.icon(self, "g_" + track, Vector2(108, y + 34), 1.35)
+		Kit.text(self, Vector2(152, y + 24), m.title(track), 28, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+		Kit.text(self, Vector2(152, y + 46), m.SAYS[track], 16, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		for i in m.MAX_GRADE + 1:
+			Kit.icon(self, "dang_ok" if i <= g else "dang_off", Vector2(566 + i * 21, y + 14), 1.0, Color(1, 1, 1, 1.0 if i <= g else 0.35))
+		Kit.text(self, Vector2(484, y + 46), "Good for danger %d" % (g + 1), 17, Kit.SEPIA, HORIZONTAL_ALIGNMENT_RIGHT, 300)
+		var p: Dictionary = m.price(track)
+		var next := "As good as it gets."
+		if not p.is_empty():
+			next = "Next: %s.  %d storm iron, %d doubloons%s." % [m.title(track, p.grade), p.iron, p.coin, ", and %d great foes beaten" % p.proof if p.proof > m.beaten() else ""]
+		Kit.text(self, Vector2(152, y + 68), next, 16, RED if not p.is_empty() and p.proof > m.beaten() else Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		draw_line(Vector2(76, y + 86), Vector2(784, y + 86), Color(Kit.SEPIA, 0.25), 1.0)
+		y += 98.0
+	Kit.text(self, Vector2(76, y + 18), "Clinker's Rock, west of home, is where it all gets better.", 17, Kit.FADED)
+	if not main.boss_defeated:
+		Kit.text(self, Vector2(76, y + 44), "Great foes beaten: %d.  The storm in the north breaks at %d, with all three Lodestones." % [m.toward_storm(), m.STORM_NEEDS], 17, Kit.SEPIA)
+	elif m.raised > 0:
+		Kit.text(self, Vector2(76, y + 44), "Storm signals flying: %d.  Everything out there is that much worse." % m.raised, 17, RED)
 
 
 func _draw_ropes() -> void:
@@ -154,13 +206,16 @@ func _knot(at: Vector2, tint: Color, done: bool, open: bool, pop: float) -> void
 func _draw_medals() -> void:
 	var rn = main.renown
 	_head("Medals", "%d of %d" % [rn.medals.size(), Renown.MEDALS.size()])
-	for i in Renown.MEDALS.size():
+	var from := medal_sheet * PER_SHEET
+	for i in range(from, mini(from + PER_SHEET, Renown.MEDALS.size())):
 		var md: Array = Renown.MEDALS[i]
 		var got: bool = rn.medals.has(md[0])
-		var at := Vector2(90 + (i % 2) * 362, 134 + (i / 2) * 29)
+		var at := Vector2(90 + (i % 2) * 356, 142 + ((i - from) / 2) * 42)
 		_medal(at, got, i)
-		Kit.text(self, at + Vector2(20, 0), md[1], 17, Kit.SEPIA if got else Color(Kit.SEPIA, 0.55))
-		Kit.text(self, at + Vector2(20, 14), md[2], 13, Color(Kit.SEPIA, 0.80 if got else 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		Kit.text(self, at + Vector2(24, 0), md[1], 20, Kit.SEPIA if got else Color(Kit.SEPIA, 0.55))
+		Kit.text(self, at + Vector2(24, 17), md[2], 15, Color(Kit.SEPIA, 0.80 if got else 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+	var on := turner.has_focus()
+	Kit.text(self, Vector2(434, 590), "Turn over  (%d of %d)" % [medal_sheet + 1, int(ceil(Renown.MEDALS.size() / float(PER_SHEET)))], 21, RED if on else Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 350)
 
 
 func _medal(at: Vector2, got: bool, i: int) -> void:

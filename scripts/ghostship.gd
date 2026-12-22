@@ -6,7 +6,7 @@ const GhostshipLook = preload("res://scripts/ghostship_look.gd")
 const ShipStatusScript = preload("res://scripts/ship_status.gd")
 const GhostballScript = preload("res://scripts/ghostball.gd")
 
-const MAX_HP := 12
+const MAX_HP := 15
 const UNDER := -13.0
 
 signal sunk

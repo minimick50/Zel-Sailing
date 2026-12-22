@@ -128,6 +128,8 @@ func _ready():
 	p.global_position = j.global_position + Vector3(0, -0.9, 2.2)
 	p.invuln = 0.0
 	hp = p.health
+	for k in main.might.TRACKS: main.might.grades[k] = 4    # dressed for danger 5
+	main.might.carry = 0.0
 	j.hit(Vector3(0, 0, -1), 1)
 	check("hitting a lit jelly stings", p.health == hp - 1 and j.health == 2, "%d %d" % [p.health, j.health])
 	j.t = PI * 1.5 / 0.9
@@ -219,7 +221,7 @@ func _ready():
 	near_.hit(Vector3.ZERO, 1)
 	check("a bell needs a rest", not near_.ready_to_ring())
 	s.hurt = 0.0
-	s.hit(Vector3(0, 0, 1), 20)
+	s.hit(Vector3(0, 0, 1), int(s.health) - s.MAX_HP / 2)
 	check("half way", s.second)
 	s.mode = "toll"
 	s.tolls = 2

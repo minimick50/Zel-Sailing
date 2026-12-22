@@ -2,12 +2,14 @@ extends Control
 ## Marks drawn over the picture during a fight: a red arc on the side a blow
 ## came from, and a row of health pips above whatever you are locked on to.
 
+const Kit = preload("res://scripts/hud_kit.gd")
 const HURT_TIME := 0.6
 const MAX_PIPS := 12
 
 var main: Node
 var hurts: Array = []
 var drawn := false
+var floats: Array = []      # what blows came to, drifting up and fading
 
 
 func _ready() -> void:
@@ -25,12 +27,59 @@ func hurt(push: Vector3) -> void:
 		hurts.pop_front()
 
 
+func number(n: int, at: Vector3, ratio: float, opened: bool) -> void:
+	## What a blow took off. Small and grey when the weapon is too weak, big and gold when it bites.
+	var tint := Color(0.98, 0.94, 0.84)
+	if opened:
+		tint = Color(1.0, 0.80, 0.30)
+	elif ratio < 0.72:
+		tint = Color(0.70, 0.68, 0.68)
+	elif ratio > 1.3:
+		tint = Color(1.0, 0.88, 0.52)
+	_float(str(n), at, tint, int(clampf(22.0 + 2.2 * n, 22.0, 46.0)) + (8 if opened else 0), 0.75)
+
+
+func clink(at: Vector3) -> void:
+	_float("clink", at, Color(0.66, 0.66, 0.70), 18, 0.5)
+
+
+func shout(words: String, at: Vector3) -> void:
+	_float(words, at, Color(1.0, 0.86, 0.40), 40, 1.3)
+
+
+func _float(words: String, at: Vector3, tint: Color, fs: int, life: float) -> void:
+	if float(main.settings.get("numbers", 1.0)) < 0.5 and life < 1.0:
+		return
+	floats.append({"say": words, "at": at + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.25, 0.25)), "tint": tint, "size": fs, "life": life, "t": 0.0})
+	if floats.size() > 14:
+		floats.pop_front()
+
+
+func _draw_floats() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	for f in floats:
+		if cam.is_position_behind(f.at):
+			continue
+		var k: float = f.t / f.life
+		var p := cam.unproject_position(f.at) + Vector2(0, -34.0 * (1.0 - pow(1.0 - k, 2.0)))
+		var pop := 1.0 + 0.45 * maxf(1.0 - f.t / 0.12, 0.0)
+		var fs := int(f.size * pop)
+		var a := 1.0 - smoothstep(0.55, 1.0, k)
+		var w := Kit.width(f.say, fs, Kit.TITLE)
+		Kit.text(self, p - Vector2(w * 0.5, 0), f.say, fs, Color(f.tint, a), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE, 7)
+
+
 func _process(delta: float) -> void:
+	for f in floats:
+		f.t += delta
+	floats = floats.filter(func(f): return f.t < f.life)
 	for h in hurts:
 		h[1] -= delta
 	while not hurts.is_empty() and hurts[0][1] <= 0.0:
 		hurts.pop_front()
-	var on: bool = not hurts.is_empty() or main.lock_target != null
+	var on: bool = not hurts.is_empty() or main.lock_target != null or not floats.is_empty()
 	if on or drawn:
 		drawn = on
 		queue_redraw()
@@ -39,6 +88,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	for h in hurts:
 		_draw_hurt(h[0], clampf(h[1] / HURT_TIME, 0.0, 1.0))
+	_draw_floats()
 	if main.lock_target != null and is_instance_valid(main.lock_target) and main.hud.boss_name == "":
 		_draw_pips(main.lock_target)
 
@@ -93,3 +143,4 @@ func _draw_pips(foe: Node3D) -> void:
 		draw_rect(box, Color(0.86, 0.22, 0.16) if i < lit else Color(0.26, 0.13, 0.12))
 		if i < lit:
 			draw_rect(Rect2(box.position, Vector2(w, 2)), Color(1.0, 0.52, 0.42))
+	Kit.flags(self, p + Vector2(0, -20), main.might.danger_of(foe), main.might.ready_for(), 0.8)

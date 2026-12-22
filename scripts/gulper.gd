@@ -308,7 +308,7 @@ func hit(_dir: Vector3, dmg: int) -> void:
 		return
 	var by := dmg + 1 if winded else 1
 	var shot = main.hitting_shot
-	if not winded and mode == "inhale" and shot != null and "kind" in shot:
+	if not winded and mode == "inhale" and shot != null and "kind" in shot and shot.kind != "blaze":
 		by = dmg * 2
 	elif not winded:
 		_hint("tough", "Too blubbery! Wait till it's winded, or feed it something nasty.")

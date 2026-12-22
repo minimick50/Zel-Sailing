@@ -1,12 +1,18 @@
 extends "res://scripts/enemy.gd"
 ## The Squall King: final boss of Storm Isle.
-## Hops after you, does big leaps that send out a shockwave (jump over it!),
-## and calls in little bogtoads when hurt.
+## Hops after you, does big leaps that send out a shockwave (jump over it!), and
+## calls in little bogtoads when hurt. He carries a guard that plain swings barely
+## touch: spin, shoot or counter it down and he reels. Below two thirds he brings
+## the lightning; below a third he leaps three times running and throws rings of it.
 
 const Bolt = preload("res://scripts/bolt.gd")
 const WALL_SHADER = preload("res://shaders/shock_wall.gdshader")
+const GuardScript = preload("res://scripts/guard.gd")
+const TITLE := "The Squall King"
 
-var max_hp := 30
+const MAX_HP := 120
+
+var max_hp := MAX_HP
 var leap_timer := 4.0
 var leaping := false
 var summoned := 0
@@ -18,6 +24,10 @@ var active := false
 var strike_timer := 2.0
 var strikes: Array = []
 var phase2 := false
+var phase3 := false
+var dazed := 0.0           # set by the guard when it breaks
+var chained := false
+var bounds_left := 0
 var veins: MeshInstance3D
 var stone_light: OmniLight3D
 var dust: CPUParticles3D
@@ -25,7 +35,8 @@ var dust: CPUParticles3D
 
 func _ready() -> void:
 	super._ready()
-	max_hp = health
+	health = MAX_HP
+	GuardScript.put(main, self, TITLE, 20.0, 5.0)
 	# No reef on this one's back; the crown sits there.
 	var pal: PackedColorArray = mat.get_shader_parameter("pal")
 	pal[4].a = 0.0
@@ -122,18 +133,26 @@ func _physics_process(delta: float) -> void:
 	var was_active := active
 	active = p_home.length() < home_radius + 2.0 and not player.in_boat and player.health > 0 and main.state == "play"
 	if active or was_active:
-		main.hud.set_boss("The Squall King" if active else "", float(health) / max_hp)
+		main.hud.set_boss(TITLE if active else "", float(health) / max_hp)
 	if active and not main.boss_intro_done:
 		main.boss_intro_done = true
-		main.hud.show_message("The Squall King rises!\nJump over his shockwaves, strike when he lands!", 4.0)
+		main.hud.show_message("The Squall King rises!\nJump over his shockwaves. Break his guard with spins, shot and counters!", 5.0)
 		main.shake_camera(0.6)
 		main.play_sfx("thunder")
 		leap_timer = 3.0
+
+	if dazed > 0.0:
+		_reel(delta)
+		return
 
 	if is_on_floor():
 		if leaping:
 			leaping = false
 			_land()
+			if bounds_left > 0:
+				# Straight up again, before you've got your feet under you.
+				bounds_left -= 1
+				leap_timer = 0.28
 		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
 		hop_timer -= delta
@@ -144,7 +163,10 @@ func _physics_process(delta: float) -> void:
 				var flight := 2.0 * 16.0 / 30.0
 				velocity = to_p.normalized() * minf(to_p.length() / flight, 14.0) + Vector3.UP * 16.0
 				leaping = true
-				leap_timer = randf_range(4.5, 6.5) if health > max_hp / 2 else randf_range(3.0, 4.5)
+				leap_timer = randf_range(4.5, 6.5) if not phase2 else randf_range(3.2, 4.6)
+				if phase3 and bounds_left == 0 and not chained:
+					bounds_left = 2
+				chained = bounds_left > 0
 				main.play_sfx("wind")
 			elif hop_timer <= 0.0:
 				velocity = to_p.normalized() * 5.0 + Vector3.UP * 7.0
@@ -176,7 +198,7 @@ func _physics_process(delta: float) -> void:
 		player.take_damage(damage, to_p)
 
 	# Phase two: lightning from the storm above.
-	if active and health <= max_hp / 2:
+	if active and health <= max_hp * 2 / 3:
 		if not phase2:
 			phase2 = true
 			_crack_open()
@@ -186,7 +208,18 @@ func _physics_process(delta: float) -> void:
 		strike_timer -= delta
 		if strike_timer <= 0.0:
 			strike_timer = randf_range(2.6, 3.6)
-			_call_strikes()
+			if phase3 and randf() < 0.5:
+				strike_timer += 0.8
+				_call_ring()
+			else:
+				_call_strikes()
+	if active and not phase3 and health <= max_hp / 3:
+		phase3 = true
+		leap_timer = 1.2
+		main.hud.show_message("The Squall King has stopped playing.\nThree leaps at a time now, and rings of lightning: find the gap!", 4.5)
+		main.play_sfx("roar")
+		main.shake_camera(0.7)
+		main.hud.flash(Color(0.6, 1.0, 0.95, 0.4), 0.6)
 
 	# Call for help when hurt.
 	if summoned == 0 and health <= max_hp * 2 / 3:
@@ -195,6 +228,27 @@ func _physics_process(delta: float) -> void:
 	elif summoned == 1 and health <= max_hp / 3:
 		summoned = 2
 		_summon(3)
+
+
+func _reel(delta: float) -> void:
+	## Guard gone: he sways on the spot and takes whatever you give him.
+	dazed -= delta
+	velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)
+	velocity.z = move_toward(velocity.z, 0.0, 30.0 * delta)
+	move_and_slide()
+	if leaping and is_on_floor():
+		leaping = false
+	bounds_left = 0
+	leap_timer = maxf(leap_timer, 1.4)
+	hop_timer = 0.8
+	var sway := sin(Time.get_ticks_msec() * 0.007)
+	visual.rotation.z = sway * 0.12 * clampf(dazed, 0.0, 1.0)
+	visual.scale = Vector3(1.06, 0.86 + 0.03 * sway, 1.06) * size
+	_pose_toad(delta)
+	mat.set_shader_parameter("flash", Color(1.0, 0.9, 0.5, 0.18 + 0.12 * sway + clampf(hurt_timer * 2.0, 0.0, 0.6)))
+	if dazed <= 0.0:
+		visual.rotation.z = 0.0
+		main.play_sfx("snarl")
 
 
 func _land() -> void:
@@ -261,15 +315,32 @@ func _call_strikes() -> void:
 		var r := randf_range(2.0, home_radius - 1.0)
 		spots.append(home + Vector3(cos(a) * r, 1.85, sin(a) * r))
 	for sp in spots:
-		var mark := Bolt.mark(main, sp + Vector3.UP * 0.09, 1.9)
-		strikes.append({"pos": sp, "t": 1.2, "mark": mark, "mat": mark.material_override, "bolt": null})
+		_mark(sp, 1.2)
+
+
+func _call_ring() -> void:
+	## Lightning all round you with one way out.
+	var at := Vector3(player.global_position.x, home.y + 1.85, player.global_position.z)
+	var gap := randi() % 7
+	for i in 7:
+		var a := i * TAU / 7.0
+		var p := at + Vector3(cos(a), 0, sin(a)) * 3.4
+		if i == gap or Vector2(p.x - home.x, p.z - home.z).length() > home_radius + 1.0:
+			continue
+		_mark(p, 1.35)
+	_mark(at, 1.65)
+
+
+func _mark(p: Vector3, wait: float) -> void:
+	var mark := Bolt.mark(main, p + Vector3.UP * 0.09, 1.9)
+	strikes.append({"pos": p, "t": wait, "full": wait, "mark": mark, "mat": mark.material_override, "bolt": null})
 
 
 func _update_strikes(delta: float) -> void:
 	for st in strikes.duplicate():
 		st.t -= delta
 		if st.t > 0.0:
-			var k: float = 1.0 - st.t / 1.2
+			var k: float = 1.0 - st.t / st.full
 			st.mat.set_shader_parameter("fill", k)
 		elif st.bolt == null:
 			st.bolt = Bolt.strike(main, st.pos, {"width": 2.6})
@@ -311,4 +382,5 @@ func die(drop: bool) -> void:
 	if is_instance_valid(shock):
 		shock.queue_free()
 	main.hud.set_boss("", 0.0)
-	main.on_boss_defeated()
+	if not has_meta("grudge"):
+		main.on_boss_defeated()

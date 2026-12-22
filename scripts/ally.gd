@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 					main.play_sfx("swing")
 					if to.length() < 2.6:
 						foe.hurt = 0.0
-						foe.hit(to.normalized(), 2 if randf() < 0.35 else 1)
+						main.might.strike(foe, to.normalized(), 2 if randf() < 0.35 else 1, "ally")
 			elif to.length() > 1.9:
 				move = to.normalized() * 3.8
 			elif swing <= 0.0:

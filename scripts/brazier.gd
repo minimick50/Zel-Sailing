@@ -90,7 +90,7 @@ func _thrown_near() -> bool:
 
 func hit(_dir: Vector3, _dmg: int) -> void:
 	var shot = main.hitting_shot
-	if shot != null and "kind" in shot and shot.kind == "bolt":
+	if shot != null and "kind" in shot and shot.kind in ["bolt", "blaze"]:
 		if lit:
 			if not shot.aflame:
 				shot.set_aflame()

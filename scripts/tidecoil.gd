@@ -9,7 +9,7 @@ const TidebombScript = preload("res://scripts/tidebomb.gd")
 
 const LAIR := Vector3(-150, 0, -165)
 const LAIR_R := 42.0
-const MAX_HP := 21
+const MAX_HP := 27
 
 var main: Node
 var size := 2.0

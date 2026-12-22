@@ -7,7 +7,7 @@ const Beasts = preload("res://scripts/beasts.gd")
 const FX = preload("res://scripts/fx.gd")
 const Toon = preload("res://scripts/toon.gd")
 
-const MAX_HP := 42
+const MAX_HP := 48
 const EAR := 11.0
 const SCALE := 3.6
 

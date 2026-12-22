@@ -8,7 +8,7 @@ const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Gear = preload("res://scripts/gear.gd")
 
-const MAX_HP := 18
+const MAX_HP := 28
 
 var main: Node
 var ship: Node3D
@@ -44,6 +44,7 @@ func _ready() -> void:
 	player = main.player
 	add_to_group("hittable")
 	add_to_group("enemies")
+	set_meta("danger", 4)
 	add_to_group("grapple_targets")
 	collision_layer = 8
 	collision_mask = 1

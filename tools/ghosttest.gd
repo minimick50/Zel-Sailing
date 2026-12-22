@@ -12,6 +12,7 @@ func _ready():
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
+	for k in main.might.TRACKS: main.might.grades[k] = 2    # a fair match for it
 	main._board_boat()
 	main.boat.global_position = Vector3(40, 0, 30)
 	main.tod = 0.97

@@ -289,7 +289,7 @@ func _ready():
 	check("open guard takes it", c.health == hp - 3, str(c.health))
 	c.hurt = 0.0
 	c._open(2.0)
-	c.hit(-c.face, 13)
+	c.hit(-c.face, int(c.health) - c.MAX_HP / 2)
 	await hold(0.4)
 	check("half way she calls the marines", c.second and m.foes.size() >= 2)
 	p.health = 60

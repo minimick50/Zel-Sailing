@@ -211,7 +211,7 @@ func _blast(muzzle: Vector3, dir: Vector3) -> void:
 		if not main.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			continue
 		main.hitting_shot = self
-		e.hit(Vector3(to.x, 0, to.z).normalized() if Vector2(to.x, to.z).length() > 0.05 else flat, 2 * mult + main.stair.powder())
+		main.might.strike(e, Vector3(to.x, 0, to.z).normalized() if Vector2(to.x, to.z).length() > 0.05 else flat, 2 * mult + main.stair.powder(), "gun")
 		main.hitting_shot = null
 		main.spawn_burst(c, Color(1.0, 0.85, 0.55), 8, 0.1)
 	for k in 7:

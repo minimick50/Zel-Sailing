@@ -29,6 +29,11 @@ const PALS := {
 		5: Color(0.52, 0.86, 1.0, 2.2), 6: Color(0.80, 0.68, 0.44), 7: Color(0.74, 0.22, 0.18), 8: Color(0.95, 0.72, 0.30), 9: Color(0.24, 0.40, 0.58),
 		10: Color(0.10, 0.09, 0.12), 11: Color(0.27, 0.28, 0.34), 12: Color(0.86, 0.72, 0.50), 13: Color(0.78, 0.42, 0.26), 14: Color(0.92, 0.50, 0.36), 15: Color(0.93, 0.91, 0.85),
 	},
+	"forge": {
+		0: Color(0.46, 0.38, 0.36), 1: Color(0.28, 0.24, 0.27), 2: Color(0.22, 0.22, 0.26), 3: Color(0.48, 0.33, 0.22), 4: Color(0.30, 0.21, 0.17),
+		5: Color(1.0, 0.50, 0.14, 2.6), 6: Color(0.60, 0.50, 0.36), 7: Color(0.80, 0.26, 0.17), 8: Color(0.90, 0.64, 0.28), 9: Color(0.40, 0.74, 0.90, 1.4),
+		10: Color(0.10, 0.09, 0.11), 11: Color(0.30, 0.30, 0.35), 12: Color(0.80, 0.66, 0.48), 13: Color(0.80, 0.42, 0.24), 14: Color(0.94, 0.50, 0.30), 15: Color(0.93, 0.90, 0.84),
+	},
 	"vault": {
 		0: Color(0.44, 0.60, 0.62), 1: Color(0.24, 0.36, 0.42), 2: Color(0.20, 0.44, 0.34), 3: Color(0.56, 0.38, 0.24), 4: Color(0.32, 0.23, 0.20),
 		5: Color(1.0, 0.80, 0.42, 2.6), 6: Color(0.76, 0.68, 0.48), 7: Color(0.84, 0.28, 0.22), 8: Color(0.80, 0.66, 0.36), 9: Color(0.28, 0.44, 0.72),
@@ -45,6 +50,7 @@ const PALS := {
 const AIR := {
 	"stair": {"amb": Color(0.56, 0.54, 0.74), "amb_e": 0.32, "fog": Color(0.09, 0.09, 0.14), "fog_d": 0.012, "hero": Color(1.0, 0.95, 0.88), "hero_e": 0.75, "sat": 1.08},
 	"cave": {"amb": Color(0.46, 0.54, 0.82), "amb_e": 0.30, "fog": Color(0.07, 0.10, 0.17), "fog_d": 0.013, "hero": Color(0.86, 0.90, 1.0), "hero_e": 0.70, "sat": 1.10},
+	"forge": {"amb": Color(0.62, 0.46, 0.52), "amb_e": 0.34, "fog": Color(0.15, 0.06, 0.05), "fog_d": 0.013, "hero": Color(1.0, 0.92, 0.84), "hero_e": 0.72, "sat": 1.06},
 	"vault": {"amb": Color(0.30, 0.66, 0.74), "amb_e": 0.32, "fog": Color(0.03, 0.15, 0.19), "fog_d": 0.013, "hero": Color(0.86, 1.0, 0.98), "hero_e": 0.70, "sat": 1.12},
 	"hold": {"amb": Color(0.66, 0.50, 0.56), "amb_e": 0.32, "fog": Color(0.10, 0.06, 0.06), "fog_d": 0.012, "hero": Color(1.0, 0.92, 0.82), "hero_e": 0.70, "sat": 1.08},
 }
@@ -610,7 +616,7 @@ func _wall_at(p: Vector3) -> Transform3D:
 func torch(p: Vector3) -> void:
 	var f := _wall_at(p)
 	match style:
-		"cave", "stair":
+		"cave", "stair", "forge":
 			solo("dg_sconce", f)
 			var flame := Node3D.new()
 			flame.transform = f * Transform3D(Basis(), Vector3(0, 0.12, -0.42))
@@ -680,7 +686,7 @@ func bars(parent: Node3D, yaw := 0.0) -> void:
 
 
 func door_leaf(parent: Node3D) -> void:
-	piece_on(parent, {"cave": "dg_door_c", "vault": "dg_door_v", "hold": "dg_door_h"}[style], PI)
+	piece_on(parent, {"cave": "dg_door_c", "vault": "dg_door_v", "hold": "dg_door_h", "forge": "dg_door_v"}[style], PI)
 
 
 func way_out(p: Vector3) -> void:

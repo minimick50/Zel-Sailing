@@ -156,7 +156,7 @@ func _physics_process(delta: float) -> void:
 		var dir := Vector3(seg_dir.x, 0, seg_dir.z).normalized()
 		main.hitting_shot = self
 		var far: bool = born != Vector3.INF and damage > 0 and main.renown.has("eye") and born.distance_to(e.global_position) > 12.0
-		e.hit(dir if dir.length() > 0.01 else Vector3.FORWARD, damage + (1 if far else 0))
+		_deal(e, dir if dir.length() > 0.01 else Vector3.FORWARD, damage + (1 if far else 0))
 		main.hitting_shot = null
 		main.play_sfx("hit")
 		if e.is_in_group("pass_through"):
@@ -200,6 +200,12 @@ func _physics_process(delta: float) -> void:
 	_face()
 
 
+func _deal(e: Node3D, dir: Vector3, dmg: int) -> void:
+	# The show pellets of a blunderbuss carry nothing; the blast itself did the work.
+	if dmg > 0:
+		main.might.strike(e, dir, dmg, "gun")
+
+
 func _boom(at: Vector3) -> void:
 	bang(main, at, blast, damage, self)
 	for k in finale:
@@ -220,7 +226,7 @@ static func bang(root: Node, at: Vector3, r: float, dmg: int, shot: Node) -> voi
 		if d.length() < r + size * 0.5:
 			var dir := Vector3(d.x, 0, d.z)
 			root.hitting_shot = shot
-			e.hit(dir.normalized() if dir.length() > 0.05 else Vector3.FORWARD, dmg)
+			root.might.strike(e, dir.normalized() if dir.length() > 0.05 else Vector3.FORWARD, dmg, "bomb")
 			root.hitting_shot = null
 
 
@@ -262,7 +268,7 @@ func _end(at: Vector3, burst: bool) -> void:
 			if d.length() < 3.0:
 				var dir := Vector3(d.x, 0, d.z)
 				main.hitting_shot = self
-				e.hit(dir.normalized() if dir.length() > 0.05 else Vector3.FORWARD, damage)
+				_deal(e, dir.normalized() if dir.length() > 0.05 else Vector3.FORWARD, damage)
 				main.hitting_shot = null
 	else:
 		main.spawn_burst(at, Color(0.75, 0.72, 0.68), 5, 0.08)

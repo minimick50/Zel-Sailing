@@ -1,7 +1,7 @@
 extends "res://scripts/enemy.gd"
 ## Bogtoad Mother: a huge crowned bogtoad. When beaten she bursts into three small bogtoads.
 
-var max_hp := 14
+var max_hp := 16
 var active := false
 
 
