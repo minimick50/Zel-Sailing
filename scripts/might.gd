@@ -31,7 +31,7 @@ const PROOF := [0, 1, 2, 4, 6, 9]
 
 const ISLE_DANGER := {
 	"Home Isle": 1, "Breezy Isle": 1, "Stone Isle": 1, "Clinker's Rock": 1, "Driftmarket": 1, "Gull Rock": 2, "Ruin Isle": 2, "Brawler's Ring": 2,
-	"Windspire Islet": 3, "Hookspire": 3, "Emberwick Isle": 3, "Redsail Fort": 3, "The Kettle": 3, "Wreckers' Reach": 4, "Lanternmire": 4, "Lenswick": 4, "The Plot": 1,
+	"Windspire Islet": 3, "Hookspire": 3, "Emberwick Isle": 3, "Redsail Fort": 3, "The Kettle": 3, "Wreckers' Reach": 4, "Lanternmire": 4, "Lenswick": 4, "The Plot": 1, "The Lodger": 1,
 	"Rimehold": 5, "Wolf Skerry": 5, "The Calving": 5, "Storm Isle": 6,
 }
 const SHIPS := {"ghostship": 3, "flaggun": 4, "tidecoil": 4, "shipback": 5}     # the rest go by how far you've come

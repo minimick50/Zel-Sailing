@@ -334,6 +334,52 @@ func _ready():
 		await hold(0.4)
 		await pic("asks")
 		main.set_paused(false)
+	if "lodger" in which:
+		var L = main.lodger
+		var cam := Camera3D.new()
+		cam.fov = 58.0
+		cam.far = 1200.0
+		add_child(cam)
+		main.hud.visible = false
+		main.player.global_position = L.at(Vector3(-1.4, 2.4, -5.0))
+		L.peek = 1.0
+		await hold(1.6)
+		L.peek = 1.0
+		cam.look_at_from_position(L.at(Vector3(-13, 7.5, -21)), L.at(Vector3(0.3, 3.0, -1)), Vector3.UP)
+		cam.make_current()
+		await hold(1.2)
+		await pic("lodger_front")
+		cam.look_at_from_position(L.at(Vector3(19, 9, 12)), L.at(Vector3(0.5, 3.6, 0)), Vector3.UP)
+		await pic("lodger_side")
+		cam.look_at_from_position(L.at(Vector3(-4.0, 4.2, -7.0)), L.at(Vector3(0.6, 4.0, 0.5)), Vector3.UP)
+		await pic("lodger_keeper")
+		cam.look_at_from_position(L.at(Vector3(-5.0, 10.6, 6.6)), L.at(Vector3(1.3, 8.2, 1.5)), Vector3.UP)
+		await pic("lodger_top")
+		main.player.invuln = 999.0
+		L.begin()
+		L.wave = 2
+		L.wait = 0.0
+		await hold(0.5)
+		L.stomp_t = 0.0
+		for i in 60:
+			await get_tree().process_frame
+			if not L.stomp.is_empty(): break
+			L.stomp_t = 0.0
+		cam.look_at_from_position(L.at(Vector3(-9.0, 6.5, -11.0)), L.at(Vector3(0, 2.6, 0)), Vector3.UP)
+		await hold(0.55)
+		await pic("lodger_stomp")
+		L._call_off()
+		main.has_pane = true
+		main.player.set_shield("pane")
+		main.player.global_position = Vector3(6, 2.6, 5)
+		main.player.facing = Vector3(-0.3, 0, 1)
+		await hold(0.6)
+		Input.action_press("shield")
+		await hold(0.5)
+		cam.look_at_from_position(main.player.global_position + main.player.facing * 2.3 + Vector3(0.7, 1.3, 0), main.player.global_position + Vector3(0, 0.95, 0), Vector3.UP)
+		await pic("lodger_pane")
+		Input.action_release("shield")
+		main.hud.visible = true
 	if "king" in which:
 		var A = main.arena
 		var c: Vector3 = A.CENTER

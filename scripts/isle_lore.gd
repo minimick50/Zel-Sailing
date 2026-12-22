@@ -19,6 +19,7 @@ const LINES := {
 	"Lanternmire": "Everything glows except the lanterns.",
 	"Driftmarket": "A town with no land under it.",
 	"Lenswick": "Somebody left the light on.",
+	"The Lodger": "It wasn't here yesterday.",
 	"The Plot": "Unfurnished. Sea views, all sides.",
 	"Clinker's Rock": "You can hear it from here. She can't.",
 	"Wolf Skerry": "That howling is not the wind.",

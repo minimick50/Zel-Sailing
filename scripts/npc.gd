@@ -11,6 +11,7 @@ const WHO := {"captain": "brine", "shopkeeper": "pell", "wren": "wren", "scholar
 var main: Node
 var style := "captain"
 var who := ""                 # as the prompt names them
+var over := {}                 # colours that aren't the usual ones
 var nod: Label3D              # the mark over their head when they've something to say
 var nod_t := 0.0
 var visual: Node3D
@@ -32,6 +33,11 @@ func _ready() -> void:
 	visual = Node3D.new()
 	add_child(visual)
 	rig = People.make(visual, WHO[style])
+	if not over.is_empty():
+		var cols: Array = People.LOOKS[WHO[style]]["colors"].duplicate()
+		for k in over:
+			cols[k] = over[k]
+		People.paint(rig.mat, cols)
 	rig.set_process(false)
 	if style in ["merchant", "lamplighter"]:
 		var glow := OmniLight3D.new()

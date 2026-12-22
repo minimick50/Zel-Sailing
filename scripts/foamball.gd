@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 		for e in get_tree().get_nodes_in_group("hittable"):
 			var d: Vector3 = e.global_position + Vector3.UP * float(e.get_meta("hit_offset", 0.5 * e.size)) - global_position
 			if d.length() < 1.0 + e.size * 0.6:
-				main.might.strike(e, velocity.normalized() * Vector3(1, 0, 1), 3, "counter")
+				main.might.strike(e, velocity.normalized() * Vector3(1, 0, 1), 6 if main.has_pane else 3, "counter")
 				_pop()
 				return
 	else:

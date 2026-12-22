@@ -244,6 +244,7 @@ class MusketBall extends Node3D:
 	var velocity := Vector3.ZERO
 	var at_boat := false
 	var life := 1.4
+	var turned := false        # off the Keeper's Pane, and on its way home
 
 	func _ready() -> void:
 		var mi := MeshInstance3D.new()
@@ -262,7 +263,13 @@ class MusketBall extends Node3D:
 		var from := global_position
 		var to := from + velocity * delta
 		var p: Node3D = main.player
-		if at_boat:
+		if turned:
+			for e in get_tree().get_nodes_in_group("hittable"):
+				if e.is_in_group("enemies") and (e.global_position + Vector3.UP * 1.0).distance_to(to) < 1.1:
+					main.might.strike(e, velocity.normalized() * Vector3(1, 0, 1), 5.0, "counter")
+					queue_free()
+					return
+		elif at_boat:
 			var b: Node3D = main.boat
 			if to.distance_to(b.global_position + Vector3.UP * 0.8) < 2.2:
 				if p.in_boat:
@@ -274,7 +281,11 @@ class MusketBall extends Node3D:
 			var seg := to - from
 			var along := clampf((chest - from).dot(seg.normalized()), 0.0, seg.length())
 			if (from + seg.normalized() * along).distance_to(chest) < 0.6:
-				p.take_damage(2, Vector3(velocity.x, 0, velocity.z).normalized())
+				if p.take_damage(2, Vector3(velocity.x, 0, velocity.z).normalized()) and main.has_pane:
+					turned = true
+					velocity = -velocity
+					life = 1.4
+					return
 				queue_free()
 				return
 		var q := PhysicsRayQueryParameters3D.create(from, to, 1)

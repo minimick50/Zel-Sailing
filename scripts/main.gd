@@ -102,6 +102,7 @@ const DaybookScript = preload("res://scripts/daybook.gd")
 const HomesteadScript = preload("res://scripts/homestead.gd")
 const RegattaScript = preload("res://scripts/regatta.gd")
 const PhotoScript = preload("res://scripts/photo.gd")
+const LodgerScript = preload("res://scripts/lodger.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
@@ -204,6 +205,8 @@ var daybook: Node
 var homestead: Node3D
 var regatta: Node3D
 var photo: CanvasLayer
+var lodger: Node3D
+var has_pane := false
 var outfit := ""               # which coat from the wardrobe, if not Ma Clinker's
 var plot_owned: bool:
 	get:
@@ -433,7 +436,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 39
+const CHEST_TOTAL := 40
 const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -560,6 +563,9 @@ func _ready() -> void:
 	homestead = HomesteadScript.new()
 	homestead.main = self
 	add_child(homestead)
+	lodger = LodgerScript.new()
+	lodger.main = self
+	add_child(lodger)
 	photo = PhotoScript.new()
 	photo.main = self
 	add_child(photo)
@@ -648,6 +654,7 @@ func _ready() -> void:
 	_place_strays()
 	recording_spawns = false
 	_send_isles_to_ocean()
+	lodger.build()
 	harpoon = HarpoonScript.new()
 	harpoon.main = self
 	add_child(harpoon)
@@ -726,6 +733,8 @@ func _ready() -> void:
 	player.max_health = 6 + heart_upgrades * 2
 	player.health = player.max_health
 	might.dress()
+	if has_pane:
+		player.set_shield("pane")
 	boat.speed_mult = 1.35 if swift_sail else 1.0
 	boat.set_jib(has_jib)
 	boat.set_deckhand(has_deckhand)
@@ -5509,6 +5518,8 @@ func _all_tips() -> Array:
 		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
 	if not weapons.owned.has("Burning Glass") and pearls >= 1:
 		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
+	if not lodger.met and pearls >= 2:
+		tips.append([3, "I saw a lighthouse off the west side yesterday. Blue one. Today it's gone, and there's one just like it to the south. I've stopped having the strong rum.", true])
 	if regatta.best.is_empty() and pearls >= 1:
 		tips.append([3, "Seen the boat with all the flags on, out north-east? That's the race committee. Commodore Tibbs. He's got a cannon and nobody to stop him. Pull up alongside and he'll sign you on.", true])
 	elif not regatta.won_all() and randf() < 0.5:
@@ -6318,7 +6329,7 @@ func completion() -> float:
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
-		[pages.size(), DaybookScript.PAGES.size()], [1 if has_boots else 0, 1], [homestead.built.size(), HomesteadScript.PLANS.size()], [regatta.wins(), RegattaScript.COURSES.size()], [favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
+		[pages.size(), DaybookScript.PAGES.size()], [1 if has_boots else 0, 1], [homestead.built.size(), HomesteadScript.PLANS.size()], [regatta.wins(), RegattaScript.COURSES.size()], [1 if lodger.saved else 0, 1], [1 if has_pane else 0, 1], [favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
 		[might.TRACKS.map(func(k): return might.grade(k)).reduce(func(a, b): return a + b, 0), might.TRACKS.size() * might.MAX_GRADE],
 	]
 	var got := 0.0
@@ -6410,6 +6421,7 @@ func progress_rows() -> Array:
 		["Collections", "Cracked boulders", "%d / %d" % [rocks_broken.size(), ROCK_SPOTS.size()], rocks_broken.size() > 0],
 		["Collections", "Cracked sea stacks", "%d / %d" % [stacks_broken.size(), STACK_SPOTS.size()], stacks_broken.size() > 0],
 		["Collections", "Cannon Gallery best", "%d" % gallery_best, gallery_best > 0],
+		["Voyage", "The Lodger", "Lamp lit, dinner cancelled" if lodger.saved else ("Lamp lit" if lodger.lamp else "Lamp out"), visited.has("The Lodger")],
 		["Collections", "Regatta courses won", "%d / %d" % [regatta.wins(), RegattaScript.COURSES.size()], not regatta.best.is_empty()],
 		["Collections", "Ring Race best", "%.1f s" % race_best, race_best > 0.0],
 		["", "Time played", "%dh %02dm" % [mins / 60, mins % 60], true],
@@ -6476,7 +6488,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6594,6 +6606,9 @@ func _load_game() -> void:
 	outfit = str(Wardrobe.coat(str(data.get("outfit", ""))).id)
 	var plot: Variant = data.get("homestead", {})
 	homestead.unpack(plot if typeof(plot) == TYPE_DICTIONARY else {})
+	has_pane = bool(data.get("has_pane", false))
+	var crab: Variant = data.get("lodger", {})
+	lodger.unpack(crab if typeof(crab) == TYPE_DICTIONARY else {})
 	var cups: Variant = data.get("regatta", {})
 	regatta.unpack(cups if typeof(cups) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})

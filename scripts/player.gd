@@ -295,13 +295,7 @@ func _build_model() -> void:
 	gun_root.visible = false
 	j["hand_r"].add_child(gun_root)
 	_build_guns()
-	shield_arm = Gear.make(j["hand_l"], "buckler")
-	shield_arm.position = Vector3(0.0, -0.03, 0.0)
-	shield_arm.visible = false
-	shield_back = Gear.make(j["chest"], "buckler")
-	shield_back.position = Vector3(0.0, 0.19, 0.225)
-	shield_back.rotation.x = -PI / 2.0
-	shield_back.scale = Vector3.ONE * 0.86
+	set_shield("buckler")
 	# The feather cape spreads from both arms while gliding.
 	for side in [1.0, -1.0]:
 		var w := Node3D.new()
@@ -443,6 +437,19 @@ func _pose_thrust(p: float) -> void:
 	_set_goal("fore_l", Vector3(0.55, 0, 0))
 
 
+func set_shield(model: String) -> void:
+	for n in [shield_arm, shield_back]:
+		if n != null:
+			n.queue_free()
+	shield_arm = Gear.make(j["hand_l"], model)
+	shield_arm.position = Vector3(0.0, -0.03, 0.0)
+	shield_arm.visible = false
+	shield_back = Gear.make(j["chest"], model)
+	shield_back.position = Vector3(0.0, 0.19, 0.225)
+	shield_back.rotation.x = -PI / 2.0
+	shield_back.scale = Vector3.ONE * 0.86
+
+
 func set_coat(level: int) -> void:
 	coat_level = level
 	_paint_hero()
@@ -477,7 +484,7 @@ func blocks(from_dir: Vector3) -> bool:
 	var d := Vector3(from_dir.x, 0, from_dir.z)
 	if not blocking or d.length() < 0.01:
 		return false
-	return facing.dot(-d.normalized()) > 0.3
+	return facing.dot(-d.normalized()) > (-0.25 if main.has_pane else 0.3)
 
 
 func _physics_process(delta: float) -> void:
