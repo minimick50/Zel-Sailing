@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## Dodge sideways, roll, or block with your shield. Up close it's clumsy.
 
 const Toon = preload("res://scripts/toon.gd")
+const FX = preload("res://scripts/fx.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 
 var main: Node
@@ -175,7 +176,7 @@ func _fire(tgt: Node3D) -> void:
 	var from: Vector3 = body.muzzle_position()
 	var dir: Vector3 = (aim_at - from).normalized()
 	main.play_sfx("boom")
-	main.spawn_burst(from + dir * 0.3, Color(0.85, 0.85, 0.8), 10, 0.12)
+	FX.muzzle(main, from, dir, Color(1.0, 0.72, 0.30), 0.85)
 	var ball := MusketBall.new()
 	ball.main = main
 	ball.velocity = dir * 32.0

@@ -4,7 +4,14 @@ extends RefCounted
 
 const Toon = preload("res://scripts/toon.gd")
 
+const WATER := Color(0.9, 0.97, 1.0)
+
 static var _star: ArrayMesh
+static var _crown: ArrayMesh
+static var _flame: ArrayMesh
+static var _foam_mat: StandardMaterial3D
+static var _water_mat: StandardMaterial3D
+static var _flame_mats := {}
 static var _ball: Mesh
 static var _ring: Mesh
 static var _spark_mat: StandardMaterial3D
@@ -13,6 +20,9 @@ static var _ring_mat: StandardMaterial3D
 
 
 static func burst(root: Node3D, pos: Vector3, color: Color, count: int, size: float) -> void:
+	if color.is_equal_approx(WATER):
+		splash(root, pos, clampf(size * 4.5, 0.35, 2.4) * (0.7 + count * 0.018), count)
+		return
 	var smoky := color.s < 0.18 and color.v < 0.6
 	var fiery := not smoky and color.s > 0.4 and (color.h < 0.17 or color.h > 0.95) and count >= 24
 	if smoky and count >= 12:
@@ -23,6 +33,196 @@ static func burst(root: Node3D, pos: Vector3, color: Color, count: int, size: fl
 	if fiery:
 		fireball(root, pos, size * 4.2)
 		shock_ring(root, pos, size * 16.0)
+
+
+static func splash(root: Node3D, pos: Vector3, s: float, count: int) -> void:
+	## A crown of water thrown up off the sea, drops, and a widening ring of foam.
+	for k in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _crown_mesh()
+		mi.material_override = _water_material()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+		mi.global_position = pos - Vector3.UP * 0.12
+		mi.rotation.y = randf() * TAU
+		var wide := s * (0.62 if k == 0 else 0.30)
+		var tall := s * (0.55 if k == 0 else 1.0)
+		mi.scale = Vector3(wide * 0.35, 0.05, wide * 0.35)
+		var tw := mi.create_tween()
+		tw.tween_property(mi, "scale", Vector3(wide * 0.8, tall, wide * 0.8), 0.13 + k * 0.05).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(mi, "scale", Vector3(wide * 1.35, tall * 0.08, wide * 1.35), 0.30 + k * 0.08).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.parallel().tween_property(mi, "transparency", 0.85, 0.30 + k * 0.08).set_ease(Tween.EASE_IN)
+		tw.tween_callback(mi.queue_free)
+	var ring := MeshInstance3D.new()
+	ring.mesh = _ring_mesh()
+	ring.material_override = _foam_material()
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.scale = Vector3(s * 0.3, 0.25, s * 0.3)
+	root.add_child(ring)
+	ring.global_position = pos + Vector3.UP * 0.05
+	var rt := ring.create_tween()
+	rt.tween_property(ring, "scale", Vector3(s * 1.15, 0.12, s * 1.15), 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	rt.parallel().tween_property(ring, "transparency", 1.0, 0.9)
+	rt.tween_callback(ring.queue_free)
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.amount = maxi(count, 6)
+	p.lifetime = 0.75
+	p.lifetime_randomness = 0.4
+	p.mesh = _ball_mesh()
+	p.material_override = _spark_material()
+	p.direction = Vector3.UP
+	p.spread = 34.0
+	p.initial_velocity_min = 2.2 * sqrt(s)
+	p.initial_velocity_max = 6.4 * sqrt(s)
+	p.gravity = Vector3(0, -13, 0)
+	p.scale_amount_min = 0.026 * (1.0 + s)
+	p.scale_amount_max = 0.062 * (1.0 + s)
+	var c := Curve.new()
+	c.add_point(Vector2(0, 1))
+	c.add_point(Vector2(0.7, 0.8))
+	c.add_point(Vector2(1, 0))
+	p.scale_amount_curve = c
+	p.color = Color(0.93, 0.98, 1.0)
+	root.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	root.get_tree().create_timer(1.6).timeout.connect(p.queue_free)
+
+
+static func muzzle(root: Node3D, pos: Vector3, dir: Vector3, color: Color, s: float, smoke_n := 5) -> void:
+	## A tongue of flame, a blink of light and a roll of smoke pushed out ahead.
+	var mi := MeshInstance3D.new()
+	mi.mesh = _flame_mesh()
+	mi.material_override = _flame_mat(color)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	var up := Vector3.UP if absf(dir.y) < 0.95 else Vector3.FORWARD
+	mi.global_transform = Transform3D(Basis.looking_at(dir, up).rotated(dir, randf() * TAU).scaled(Vector3.ONE * s * 0.35), pos)
+	var full := Basis.looking_at(dir, up).rotated(dir, randf() * TAU).scaled(Vector3.ONE * s)
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "global_transform", Transform3D(full, pos), 0.035)
+	tw.tween_interval(0.03)
+	tw.tween_property(mi, "transparency", 1.0, 0.07)
+	tw.tween_callback(mi.queue_free)
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.omni_range = 5.0 * s
+	light.light_energy = 2.4
+	root.add_child(light)
+	light.global_position = pos + dir * 0.3
+	var lt := light.create_tween()
+	lt.tween_property(light, "light_energy", 0.0, 0.12)
+	lt.tween_callback(light.queue_free)
+	if smoke_n <= 0:
+		return
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = smoke_n
+	p.lifetime = 0.9
+	p.lifetime_randomness = 0.3
+	var q := QuadMesh.new()
+	q.size = Vector2(0.5, 0.5) * s
+	q.material = Toon.soft(Color(0.86, 0.85, 0.83, 0.5))
+	p.mesh = q
+	p.direction = dir
+	p.spread = 16.0
+	p.initial_velocity_min = 1.5 * s
+	p.initial_velocity_max = 4.5 * s
+	p.damping_min = 4.0
+	p.damping_max = 7.0
+	p.gravity = Vector3(0, 0.7, 0)
+	var c := Curve.new()
+	c.add_point(Vector2(0, 0.35))
+	c.add_point(Vector2(0.4, 1.0))
+	c.add_point(Vector2(1, 0.0))
+	p.scale_amount_curve = c
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.5
+	root.add_child(p)
+	p.global_position = pos + dir * 0.15
+	p.emitting = true
+	root.get_tree().create_timer(1.8).timeout.connect(p.queue_free)
+
+
+static func _crown_mesh() -> ArrayMesh:
+	if _crown == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 26
+		var r := RandomNumberGenerator.new()
+		r.seed = 5
+		var tips: Array = []
+		for i in n:
+			tips.append(1.0 - 0.45 * r.randf() if i % 2 == 0 else 0.45 + 0.25 * r.randf())
+		for i in n:
+			var j := (i + 1) % n
+			var a := TAU * i / n
+			var b := TAU * (i + 1) / n
+			var ha: float = tips[i]
+			var hb: float = tips[j]
+			var lo_a := Vector3(cos(a) * 0.62, 0, sin(a) * 0.62)
+			var lo_b := Vector3(cos(b) * 0.62, 0, sin(b) * 0.62)
+			var hi_a := Vector3(cos(a) * (0.70 + 0.34 * ha), ha, sin(a) * (0.70 + 0.34 * ha))
+			var hi_b := Vector3(cos(b) * (0.70 + 0.34 * hb), hb, sin(b) * (0.70 + 0.34 * hb))
+			for v in [lo_a, hi_a, hi_b, lo_a, hi_b, lo_b]:
+				st.set_color(Color(0.55, 0.82, 0.92).lerp(Color(1, 1, 1), clampf(v.y * 1.6, 0.0, 1.0)))
+				st.add_vertex(v)
+		_crown = st.commit()
+	return _crown
+
+
+static func _water_material() -> StandardMaterial3D:
+	if _water_mat == null:
+		_water_mat = StandardMaterial3D.new()
+		_water_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_water_mat.vertex_color_use_as_albedo = true
+		_water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_water_mat.albedo_color = Color(1, 1, 1, 0.92)
+	return _water_mat
+
+
+static func _foam_material() -> StandardMaterial3D:
+	if _foam_mat == null:
+		_foam_mat = _ring_material().duplicate()
+		_foam_mat.albedo_color = Color(0.93, 0.98, 1.0, 0.7)
+	return _foam_mat
+
+
+static func _flame_mesh() -> ArrayMesh:
+	if _flame == null:
+		# Three crossed tongues along -z, bright at the root.
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var prof := [Vector2(0.0, 0.05), Vector2(0.12, 0.22), Vector2(0.34, 0.15), Vector2(0.44, 0.24), Vector2(0.72, 0.09), Vector2(1.05, 0.0)]
+		for k in 3:
+			var ang := k * PI / 3.0
+			var side := Vector3(cos(ang), sin(ang), 0)
+			for i in prof.size() - 1:
+				var p0: Vector2 = prof[i]
+				var p1: Vector2 = prof[i + 1]
+				var q := [side * p0.y - Vector3(0, 0, p0.x), side * p1.y - Vector3(0, 0, p1.x), -side * p1.y - Vector3(0, 0, p1.x), -side * p0.y - Vector3(0, 0, p0.x)]
+				for v in [q[0], q[1], q[2], q[0], q[2], q[3]]:
+					st.set_color(Color(1, 1, 1).lerp(Color(0.62, 0.5, 0.5), clampf(-v.z, 0.0, 1.0)))
+					st.add_vertex(v)
+		_flame = st.commit()
+	return _flame
+
+
+static func _flame_mat(color: Color) -> StandardMaterial3D:
+	if not _flame_mats.has(color):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.disable_fog = true
+		m.albedo_color = Color(color.r * 1.35, color.g * 1.35, color.b * 1.35)
+		_flame_mats[color] = m
+	return _flame_mats[color]
 
 
 static func flash(root: Node3D, pos: Vector3, color: Color, s: float) -> void:

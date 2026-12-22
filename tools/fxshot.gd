@@ -25,13 +25,27 @@ func _process(d):
 	main.hud.visible = false
 	if not fired:
 		t += d
+		if t > 1.8 and Engine.time_scale == 1.0 and OS.get_cmdline_user_args().has("gun"):
+			Engine.time_scale = 0.015
+			t = 1.999
 		if t > 2.0:
 			fired = true
 			t = 0.0
 			Engine.time_scale = 0.1
-			main.spawn_burst(Vector3(1.5, 2.2, 3), Color(1.0, 0.75, 0.3), 36, 0.35)
-			main.spawn_burst(Vector3(1.5, 2.7, 3), Color(0.35, 0.33, 0.35), 24, 0.45)
-			main.spawn_burst(Vector3(5.5, 2.8, 4), Color(0.9, 0.3, 0.3), 10, 0.12)
+			if OS.get_cmdline_user_args().has("gun"):
+				Engine.time_scale = 0.015
+				shots = [0.02, 0.04, 0.06, 0.09, 0.2, 0.4]
+				cam.global_position = Vector3(3, 3.6, 10)
+				cam.look_at(Vector3(3, 2.6, 3))
+				FXS.muzzle(main, Vector3(0.5, 2.6, 4), Vector3(1, 0.05, 0), Color(1.0, 0.72, 0.30), 0.75)
+				FXS.muzzle(main, Vector3(0.5, 3.7, 4), Vector3(1, 0.05, 0), Color(1.0, 0.66, 0.26), 1.4, 9)
+				FXS.muzzle(main, Vector3(4.0, 2.6, 4), Vector3(1, 0.05, 0), Color(0.45, 0.92, 1.0), 0.85, 0)
+				main.spawn_burst(Vector3(5.5, 1.9, 5), Color(0.9, 0.97, 1.0), 16, 0.22)
+				main.spawn_burst(Vector3(2.0, 1.9, 6), Color(0.9, 0.97, 1.0), 30, 0.30)
+			else:
+				main.spawn_burst(Vector3(1.5, 2.2, 3), Color(1.0, 0.75, 0.3), 36, 0.35)
+				main.spawn_burst(Vector3(1.5, 2.7, 3), Color(0.35, 0.33, 0.35), 24, 0.45)
+				main.spawn_burst(Vector3(5.5, 2.8, 4), Color(0.9, 0.3, 0.3), 10, 0.12)
 		return
 	t += d
 	if k < shots.size() and t >= shots[k]:

@@ -1662,6 +1662,7 @@ func _fire_cannon() -> void:
 		add_child(c)
 		c.global_position = boat.cannon.global_position + Vector3.UP * 0.35 + d * 0.9 + Vector3(-d.z, 0, d.x) * sp * 12.0
 	boat.recoil()
+	FX.muzzle(self, boat.cannon.global_position + Vector3.UP * 0.35 + dir * 0.9, (dir + Vector3.UP * 0.1).normalized(), Color(1.0, 0.70, 0.30), 1.4, 9)
 	play_sfx("boom")
 	shake_camera(0.15)
 

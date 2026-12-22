@@ -3,6 +3,7 @@ extends Node3D
 ## broadside, lobbing cannonballs. Two good cannon hits send it to the bottom.
 
 const Toon = preload("res://scripts/toon.gd")
+const FX = preload("res://scripts/fx.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const WakeTrail = preload("res://scripts/wake_trail.gd")
 const ShipStatusScript = preload("res://scripts/ship_status.gd")
@@ -174,7 +175,7 @@ func _fire(tgt: Node3D) -> void:
 	var flight := clampf(flat.length() / 20.0, 0.8, 2.2)
 	b.velocity = flat / flight + Vector3.UP * ((d.y + 0.5 * 11.0 * flight * flight) / flight)
 	main.play_sfx("boom")
-	main.spawn_burst(from, Color(0.85, 0.85, 0.85), 12, 0.25)
+	FX.muzzle(main, from, (global_transform.basis.x * side + Vector3.UP * 0.25).normalized(), Color(1.0, 0.68, 0.28), 1.5, 9)
 
 
 func hit(_dir: Vector3, dmg: int) -> void:

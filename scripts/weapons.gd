@@ -1,6 +1,7 @@
 extends Node
 ## The sailor's guns: aiming, firing and reloading.
 
+const FX = preload("res://scripts/fx.gd")
 const ShotScript = preload("res://scripts/shot.gd")
 
 const SPECS := {
@@ -140,8 +141,15 @@ func fire() -> bool:
 			main.play_sfx("whirr")
 			main.play_sfx("chime")
 			main.shake_camera(0.08)
-	if current != "Crossbow":
-		main.spawn_burst(muzzle + dir * 0.3, Color(0.6, 0.95, 1.0) if current in ["Gale Blaster", "Rimelock"] else Color(0.85, 0.85, 0.82), 10, 0.1)
+	match current:
+		"Flintlock":
+			FX.muzzle(main, muzzle, dir, Color(1.0, 0.72, 0.30), 0.75)
+		"Blunderbuss":
+			FX.muzzle(main, muzzle, dir, Color(1.0, 0.66, 0.26), 1.25, 9)
+		"Gale Blaster":
+			FX.muzzle(main, muzzle, dir, Color(0.45, 0.92, 1.0), 0.85, 0)
+		"Rimelock":
+			FX.muzzle(main, muzzle, dir, Color(0.72, 0.93, 1.0), 0.85, 6)
 	return true
 
 
