@@ -28,6 +28,8 @@ func _ready():
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
+	if not OS.get_cmdline_user_args().has("pics"):
+		get_viewport().scaling_3d_scale = 0.3
 	await hold(1.0)
 	var p = main.player
 	var r = main.rimehold
@@ -101,7 +103,7 @@ func _ready():
 	var seen := {}
 	var j0: int = j.health
 	var pics := {}
-	for i in 900:
+	for i in 620:
 		await get_tree().physics_frame
 		if not is_instance_valid(j) or j.dead: break
 		seen[j.mode] = true

@@ -34,6 +34,15 @@ func _ready():
 	cam.far = 1500.0
 	main.add_child(cam)
 	cam.make_current()
+	if args.size() > 1:
+		main.nyx.visible = true
+		await shot(Vector3(-22.5, 4.0, 9.0), Vector3(-16.5, 1.6, 3.4), 0.93, 1.2)
+		var g: Node3D = main.birds[0].node
+		for k in 3:
+			cam.global_position = g.global_position + Vector3(2.5, 0.8, 3.0)
+			await shot(g.global_position + Vector3(2.5, 0.8, 3.0), g.global_position, 0.42, 0.05)
+		_finish(args[0])
+		return
 	await shot(c + Vector3(34, 13, 38), c + Vector3(0, 3, 0))
 	await shot(c + Vector3(3, 4.2, 15), c + Vector3(3.0, 3.2, -4))
 	await shot(c + Vector3(-1.5, 4.0, 7.0), main.rimehold.arena + Vector3(-1.5, 1.0, -6))
@@ -44,11 +53,15 @@ func _ready():
 	var w: Vector3 = main.rimehold.SKERRY
 	await shot(w + Vector3(7, 5.5, 13), w + Vector3(0, 2, -1))
 	await shot(c + Vector3(20, 6, 46), c + Vector3(-8, 24, -40), 0.93, 1.0, 65.0)
+	_finish(args[0])
+
+
+func _finish(tag: String):
 	var cols := 2
 	var W: int = cells[0].get_width()
 	var H: int = cells[0].get_height()
 	var out := Image.create(W * cols, H * int(ceil(cells.size() / 2.0)), false, Image.FORMAT_RGBA8)
 	for i in cells.size():
 		out.blit_rect(cells[i], Rect2i(0, 0, W, H), Vector2i((i % cols) * W, (i / cols) * H))
-	out.save_png(OUT + "rime_" + args[0] + ".png")
+	out.save_png(OUT + "rime_" + tag + ".png")
 	get_tree().quit()

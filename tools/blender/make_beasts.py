@@ -540,7 +540,64 @@ def whale():
     m.bake(reach=0.4).save()
 
 
-CAST = (toad, toad_crown, storm_crown, crab, crab_king, barnacle_plate, shellback, mossguard, moss_shield, snapfin, divebird, thunderhawk, tidecoil_head, tidecoil_neck, tidecoil_hump, whale)
+def dolphin():
+    m = Model("dolphin", {"body": (None, (0, 0, 0)), "tail": ("body", (0, 0.02, 0.45)), "fluke": ("tail", (0, 0.02, 0.98)), "jaw": ("body", (0, -0.06, -0.82)),
+                          "flip_r": ("body", (0.24, -0.16, -0.30)), "flip_l": ("body", (-0.24, -0.16, -0.30))})
+    trunk = U(lock([(0, 0.02, -0.86), (0, 0.03, -0.55), (0, 0.02, -0.10), (0, 0.02, 0.35), (0, 0.03, 0.80), (0, 0.04, 1.12)], [0.17, 0.255, 0.300, 0.235, 0.110, 0.048], n=24), ell((0, 0.055, -0.78), (0.175, 0.165, 0.200)), k=0.08)
+    beak = lock([(0, -0.030, -0.88), (0, -0.045, -1.04), (0, -0.045, -1.18)], [0.085, 0.060, 0.036], 0.8, (0, 1, 0), 10)
+    swim = lambda p: (lambda a, b: {"body": 1 - a, "tail": a * (1 - b), "fluke": a * b})(sm(0.25, 0.70, p[:, 2]), sm(0.80, 1.08, p[:, 2]))
+    top = U(trunk, beak, k=0.045)
+    fin = lock([(0, 0.24, -0.06), (0, 0.42, 0.10), (0, 0.55, 0.28)], [0.160, 0.110, 0.008], 0.24, (1, 0, 0), 10)
+    lip = above(-0.052, (0, 0.03))
+    m.add(both(U(top, fin, k=0.05), F(lambda p: np.where(p[:, 2] < -0.84, lip(p), -1)), k=0.008), HIDE, swim, 0.0125, 1900, tone=tone(0.80, 1.08, -0.2, 0.3))
+    side = F(lambda p: p[:, 1] + 0.075 - 0.085 * np.sin(p[:, 2] * 3.2 + 1.9) - 0.03)
+    m.add(both(both(top.grow(0.005), side), F(lambda p: np.where(p[:, 2] < -0.84, lip(p), -1))), BELLY, swim, 0.0120, 1100)
+    m.add(both(beak.grow(0.003), below(-0.058, (0, 0.03))), BELLY, "jaw", 0.0100, 260, tone=flat(0.95))
+    m.add(lock([(0.22, -0.15, -0.34), (0.40, -0.26, -0.20), (0.50, -0.34, -0.02)], [0.085, 0.080, 0.006], 0.26, (0.3, 1, 0), 10), SHADE, "flip_r", 0.0105, 300, mirror=True)
+    fl = [lock([(0, 0.04, 1.06), (s * 0.16, 0.045, 1.14), (s * 0.36, 0.05, 1.30)], [0.055, 0.085, 0.005], 0.24, (0, 1, 0), 10) for s in (1, -1)]
+    m.add(U(*fl, k=0.012), SHADE, "fluke", 0.0105, 420)
+    m.add(ell((0.166, 0.040, -0.800), (0.018, 0.024, 0.024)), DARK, "body", 0.0060, 100, mirror=True)
+    m.add(ell((0.180, 0.050, -0.808), 0.0075), WHITE, "body", 0.0040, 50, mirror=True)
+    m.bake(reach=0.3).save()
+
+
+def dummy():
+    """A straw sailor on a post, much patched. Rocks about y = 0.5."""
+    m = Model("dummy")
+    m.add(cap((0, -0.5, 0), (0, 0.2, 0), 0.075, 0.070).plus(lambda p: -0.004 * np.sin(p[:, 1] * 50 + p[:, 0] * 80)), WOOD, None, 0.0125, 260)
+    straw = lambda p: -0.008 * np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 17 + np.sin(p[:, 1] * 22) * 0.6))
+    trunk = loft([(0.02, 0.250, 0.230), (0.22, 0.330, 0.290), (0.50, 0.335, 0.285), (0.74, 0.270, 0.230), (0.86, 0.13, 0.12)], 0.02, 2.0)
+    m.add(trunk.plus(straw), BELLY, None, 0.0130, 1500, tone=tone(0.80, 1.05, 0.0, 0.8))
+    m.add(cap((-0.62, 0.64, 0), (0.62, 0.66, 0), 0.058, 0.054).plus(lambda p: -0.004 * np.sin(p[:, 0] * 50)), WOOD, None, 0.0120, 320)
+    for s in (1, -1):
+        tuft_ = [lock([(s * 0.52, 0.65, 0), (s * (0.66 + 0.04 * (k % 3)), 0.65 + 0.05 * math.sin(k * 1.05), 0.05 * math.cos(k * 1.05)), (s * (0.74 + 0.04 * (k % 2)), 0.65 + 0.10 * math.sin(k * 1.05), 0.10 * math.cos(k * 1.05))], [0.045, 0.032, 0.005], n=6) for k in range(6)]
+        m.add(U(*tuft_), BELLY, None, 0.0105, 420, tone=flat(1.08))
+        m.add(tor((s * 0.55, 0.65, 0), 0.066, 0.014, "x"), CRUST, None, 0.0090, 220)
+    head = ell((0, 1.115, 0), (0.275, 0.285, 0.265)).plus(lambda p: -0.006 * np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 13)))
+    m.add(head, CRUST, None, 0.0125, 760, tone=tone(0.86, 1.05, 0.9, 1.3))
+    m.add(tor((0, 0.868, 0), 0.150, 0.026, "y").plus(lambda p: -0.004 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 24)), WOOD, None, 0.0100, 420, tone=flat(1.4))
+    z = lambda x, y: hit(head, (x, y, -0.8), (0, 0, 1))
+    cross = []
+    for s in (1, -1):
+        for d in (1, -1):
+            a, b = z(s * 0.105 - 0.035, 1.150 - d * 0.035), z(s * 0.105 + 0.035, 1.150 + d * 0.035)
+            cross.append(cap(tuple(a), tuple(b), 0.0125))
+    mouth = [z(x, 1.010 + 0.022 * (k % 2)) for k, x in enumerate(np.linspace(-0.11, 0.11, 7))]
+    m.add(U(*cross, *[cap(tuple(a), tuple(b), 0.0095) for a, b in zip(mouth, mouth[1:])]), DARK, None, 0.0065, 760)
+    # A dented tricorn, a red sash and a painted target.
+    y = 1.285
+    m.add(rev((0, y, 0), [(0, 0.12), (0.17, 0.115), (0.215, 0.04), (0.235, 0.0), (0, 0)], 0.008, (6, 0, -7)), ACC2, None, 0.0110, 420)
+    m.add(rev((0, y, 0), [(0.20, -0.010), (0.40, -0.012), (0.405, 0.004), (0.20, 0.014)], 0.004, (6, 0, -7), (1, 1), lambda a, r: 0.150 * sm(0.24, 0.40, r) * (0.5 - 0.5 * np.cos(a * 3))), ACC2, None, 0.0105, 1100, crease=60, tone=flat(0.88))
+    m.add(both(trunk.grow(0.014), F(lambda p: np.abs(p[:, 1] - 0.20 - 0.14 * p[:, 0]) - 0.045), k=0.006), ACC, None, 0.0115, 620)
+    ringq = lambda r0, r1: both(both(trunk.grow(0.010), F(lambda p: np.maximum(np.hypot(p[:, 0], p[:, 1] - 0.50) - r1, r0 - np.hypot(p[:, 0], p[:, 1] - 0.50)))), front(-0.05))
+    m.add(ringq(0.115, 0.160), ACC, None, 0.0095, 460)
+    m.add(ringq(-1.0, 0.060), ACC, None, 0.0095, 200)
+    patch = both(trunk.grow(0.010), box((-0.20, 0.30, 0.20), (0.075, 0.070, 0.15), 0.004, (0, 0, 12)))
+    m.add(patch, HIDE, None, 0.0100, 160)
+    m.bake(reach=0.35).save()
+
+
+CAST = (dolphin, dummy, toad, toad_crown, storm_crown, crab, crab_king, barnacle_plate, shellback, mossguard, moss_shield, snapfin, divebird, thunderhawk, tidecoil_head, tidecoil_neck, tidecoil_hump, whale)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

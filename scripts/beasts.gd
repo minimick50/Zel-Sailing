@@ -28,6 +28,8 @@ const LOOKS := {
 	"tidecoil_neck": {0: Color(0.11, 0.44, 0.47), 1: Color(0.86, 0.80, 0.54), 4: Color(0.93, 0.46, 0.18)},
 	"tidecoil_hump": {0: Color(0.11, 0.44, 0.47), 1: Color(0.86, 0.80, 0.54), 4: Color(0.93, 0.46, 0.18)},
 	"whale": {0: Color(0.23, 0.33, 0.45), 1: Color(0.84, 0.87, 0.88)},
+	"dolphin": {0: Color(0.36, 0.50, 0.65), 1: Color(0.90, 0.93, 0.95), 2: Color(0.29, 0.42, 0.57)},
+	"dummy": {0: Color(0.30, 0.42, 0.52), 1: Color(0.84, 0.70, 0.40), 3: Color(0.86, 0.76, 0.56), 4: Color(0.74, 0.22, 0.18), 7: Color(0.46, 0.30, 0.18), 9: Color(0.20, 0.17, 0.22)},
 	"rimewolf": {0: Color(0.72, 0.78, 0.85), 1: Color(0.93, 0.95, 0.96), 2: Color(0.50, 0.57, 0.68), 4: Color(0.55, 0.85, 1.0, 1.25), 5: Color(0.40, 0.92, 1.0, 2.0)},
 }
 # Rimehold's scenery (tools/blender/make_frost.py): 0 ice, 1 deep ice, 2 snow,
@@ -38,7 +40,7 @@ const FROST := {
 	8: Color(0.96, 0.75, 0.34), 9: Color(0.66, 0.20, 0.17), 10: Color(0.07, 0.07, 0.10), 11: Color(0.32, 0.34, 0.39),
 	12: Color(0.50, 0.53, 0.58), 13: Color(1, 1, 1), 14: Color(1, 1, 1), 15: Color(0.95, 0.95, 0.93),
 }
-const STILL := ["toad_crown", "storm_crown", "barnacle_plate", "moss_shield", "tidecoil_neck", "tidecoil_hump"]
+const STILL := ["dummy", "toad_crown", "storm_crown", "barnacle_plate", "moss_shield", "tidecoil_neck", "tidecoil_hump"]
 
 
 static func colors(beast: String, over := {}) -> Array:

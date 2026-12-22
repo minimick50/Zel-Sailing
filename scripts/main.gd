@@ -4,6 +4,7 @@ extends Node3D
 const FX = preload("res://scripts/fx.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Landform = preload("res://scripts/landform.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 const PlayerScript = preload("res://scripts/player.gd")
 const BoatScript = preload("res://scripts/boat.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
@@ -1703,17 +1704,10 @@ func _build_sky_props() -> void:
 	for i in 6:
 		var b := Node3D.new()
 		add_child(b)
-		Toon.add(b, Toon.sphere(0.25), Color.WHITE, Vector3.ZERO, Vector3.ZERO, Vector3(0.8, 0.8, 2.0))
-		Toon.add(b, Toon.cyl(0.0, 0.08, 0.25, 6), Color(1, 0.75, 0.2), Vector3(0, 0, -0.55), Vector3(-90, 0, 0), Vector3.ONE, false)
-		var wings: Array[Node3D] = []
-		for s in [-1.0, 1.0]:
-			var w := Node3D.new()
-			w.position = Vector3(0.15 * s, 0.05, 0)
-			b.add_child(w)
-			Toon.add(w, Toon.box(Vector3(1.1, 0.04, 0.4)), Color.WHITE, Vector3(0.55 * s, 0, 0))
-			wings.append(w)
+		var gull := Beasts.make(b, "divebird", {0: Color(0.93, 0.95, 0.97), 1: Color(0.97, 0.97, 0.96), 2: Color(0.62, 0.68, 0.76), 8: Color(1.0, 0.72, 0.22)})
+		gull.scale = Vector3.ONE * 1.35
 		var center: Vector3 = [Vector3.ZERO, Vector3(105, 0, -50), Vector3(25, 0, 140), Vector3(-110, 0, -40)][i % 4]
-		birds.append({"node": b, "wings": wings, "center": center, "r": rng.randf_range(10, 25),
+		birds.append({"node": b, "rig": gull, "center": center, "r": rng.randf_range(10, 25),
 			"h": rng.randf_range(12, 20), "speed": rng.randf_range(0.25, 0.45) * (1 if i % 2 == 0 else -1), "phase": rng.randf() * TAU})
 
 
@@ -2576,14 +2570,19 @@ func _build_nyx(home: StaticBody3D) -> void:
 	nyx_skiff.position = Vector3(-17.5, 0.05, 4.0)
 	nyx_skiff.rotation_degrees.y = 70
 	add_child(nyx_skiff)
-	var hull := Color(0.18, 0.16, 0.3)
-	Toon.add(nyx_skiff, Toon.box(Vector3(1.3, 0.45, 3.0)), hull, Vector3(0, 0.15, 0))
-	Toon.add(nyx_skiff, Toon.cyl(0.0, 0.65, 0.9, 4), hull, Vector3(0, 0.15, 1.9), Vector3(90, 45, 0), Vector3(1, 1, 0.7))
-	Toon.add(nyx_skiff, Toon.cyl(0.05, 0.05, 2.2, 6), Color(0.4, 0.3, 0.2), Vector3(0, 1.4, -0.4))
-	var lamp := Toon.add(nyx_skiff, Toon.sphere(0.16, 8, 4), Color(1.0, 0.8, 0.4), Vector3(0, 2.5, -0.4), Vector3.ZERO, Vector3.ONE, false)
-	lamp.material_override = Toon.unshaded(Color(1.0, 0.85, 0.45))
-	var sail := Toon.add(nyx_skiff, Toon.box(Vector3(0.05, 1.3, 1.0)), Color(0.3, 0.32, 0.6), Vector3(0, 1.45, 0.15))
-	sail.rotation_degrees.y = 8
+	Toon.ship_parts(nyx_skiff, 1.7, 0.85, 4.2, Vector3(0, 0.15, -0.2), Color(0.17, 0.15, 0.30), Color(0.40, 0.26, 0.50), Color(0.38, 0.32, 0.42))
+	Toon.add(nyx_skiff, Toon.cyl(0.06, 0.09, 3.6, 8), Color(0.28, 0.20, 0.22), Vector3(0, 2.1, -0.3))
+	var sail := MeshInstance3D.new()
+	sail.mesh = Toon.sail_mesh()
+	sail.scale = Vector3(1.9, 1.7, 1.5)
+	sail.position = Vector3(0, 2.6, -0.28)
+	sail.material_override = Toon.mat_cloth(Color(0.24, 0.24, 0.52), Color(0.98, 0.86, 0.48), Color(0, 0, 0, 0), 5.0, 4, Color(0.24, 0.24, 0.52), false)
+	nyx_skiff.add_child(sail)
+	Toon.add(nyx_skiff, Toon.cyl(0.04, 0.04, 2.1, 6), Color(0.28, 0.20, 0.22), Vector3(0, 3.45, -0.3), Vector3(0, 0, 90), Vector3.ONE, false)
+	for at in [Vector3(0, 1.15, 1.75), Vector3(0, 1.0, -2.1)]:
+		Toon.add(nyx_skiff, Toon.model("lantern_frame"), Color(0.2, 0.18, 0.24), at, Vector3.ZERO, Vector3.ONE * 0.9, false)
+		Toon.add(nyx_skiff, Toon.model("lantern_glass"), Color(1.0, 0.7, 0.3), at, Vector3.ZERO, Vector3.ONE * 0.9, false).material_override = Toon.unshaded(Color(1.0, 0.82, 0.45))
+	Toon.add(nyx_skiff, Toon.model("crate_frame"), Color(0.36, 0.26, 0.30), Vector3(0.1, 0.80, 0.8), Vector3(0, 25, 0), Vector3.ONE * 0.6)
 	nyx.visible = false
 	nyx_skiff.visible = false
 
@@ -3417,9 +3416,9 @@ func _process(delta: float) -> void:
 		var tangent := Vector3(-sin(ang), 0, cos(ang)) * signf(b.speed)
 		n.look_at(n.position + tangent, Vector3.UP)
 		n.rotate_object_local(Vector3.FORWARD, 0.3 * signf(b.speed))
-		var flap := sin(time * 9.0 + b.phase) * 0.6
-		b.wings[0].rotation.z = flap
-		b.wings[1].rotation.z = -flap
+		# A few beats, then a long glide.
+		var beat := smoothstep(-0.2, 0.4, sin(time * 0.5 + b.phase * 3.0))
+		DivebirdScript.pose_bird(b.rig, lerpf(0.14, sin(time * 8.0 + b.phase) * 0.6, beat), 0.0, 0.0, 0.0, time + b.phase)
 
 	if died_timer >= 0.0:
 		died_timer -= delta
