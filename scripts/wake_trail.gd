@@ -62,6 +62,7 @@ func _ready() -> void:
 
 
 func _register(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("noise_tex", preload("res://shaders/sea_noise.png"))
 	if main and "foam_mats" in main:
 		main.foam_mats.append(m)
 

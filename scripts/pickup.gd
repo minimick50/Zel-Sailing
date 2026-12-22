@@ -16,6 +16,9 @@ var carried := false
 var pearl_id := ""
 var glint: MeshInstance3D
 var floating := false
+var beacon: Node3D
+var beacon_mat: ShaderMaterial
+var beacon_ring: ShaderMaterial
 
 
 func _ready() -> void:
@@ -112,19 +115,78 @@ func _ready() -> void:
 			light.omni_range = 5.0
 			light.light_energy = 0.6
 			add_child(light)
-			# Tall beam of light so the pearl can be spotted from far away.
-			var beam := MeshInstance3D.new()
-			beam.mesh = Toon.cyl(0.6, 0.6, 160.0, 12)
-			var bm := Toon.unshaded(Color(0.5, 1.0, 0.85, 0.24), true)
-			bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-			bm.disable_fog = true
-			beam.material_override = bm
-			beam.position.y = 80.0
-			beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(beam)
+			_build_beacon()
 	base_y = position.y
 	t = randf() * TAU
 	body_entered.connect(_on_body_entered)
+
+
+func _build_beacon() -> void:
+	## A shaft of light so the stone can be spotted from far off.
+	beacon = Node3D.new()
+	add_child(beacon)
+	beacon_mat = ShaderMaterial.new()
+	beacon_mat.shader = preload("res://shaders/beacon.gdshader")
+	beacon_mat.set_shader_parameter("noise_tex", preload("res://shaders/sea_noise.png"))
+	var cone := Toon.cyl(2.6, 0.55, 96.0, 24)
+	cone.rings = 8
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var beam := MeshInstance3D.new()
+	beam.mesh = cone
+	beam.material_override = beacon_mat
+	beam.position.y = 47.4
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon.add_child(beam)
+	beacon_ring = ShaderMaterial.new()
+	beacon_ring.shader = preload("res://shaders/pulse_ring.gdshader")
+	var disc := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(5.0, 5.0)
+	disc.mesh = pm
+	disc.material_override = beacon_ring
+	disc.position.y = -0.62
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon.add_child(disc)
+	var motes := CPUParticles3D.new()
+	motes.amount = 14
+	motes.lifetime = 3.6
+	motes.preprocess = 3.6
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	motes.emission_ring_axis = Vector3.UP
+	motes.emission_ring_radius = 0.9
+	motes.emission_ring_inner_radius = 0.4
+	motes.emission_ring_height = 0.6
+	motes.direction = Vector3.UP
+	motes.spread = 6.0
+	motes.gravity = Vector3.ZERO
+	motes.initial_velocity_min = 2.0
+	motes.initial_velocity_max = 3.4
+	motes.orbit_velocity_min = 0.0
+	motes.tangential_accel_min = 0.5
+	motes.tangential_accel_max = 1.2
+	motes.scale_amount_min = 0.5
+	var fade := Curve.new()
+	fade.add_point(Vector2(0, 0))
+	fade.add_point(Vector2(0.2, 1))
+	fade.add_point(Vector2(1, 0))
+	motes.scale_amount_curve = fade
+	var q := QuadMesh.new()
+	q.size = Vector2(0.2, 0.2)
+	q.material = Toon.soft(Color(0.7, 1.0, 0.9, 0.9))
+	motes.mesh = q
+	motes.visibility_range_end = 90.0
+	beacon.add_child(motes)
+
+
+func _update_beacon() -> void:
+	beacon.visible = main.state != "title"
+	if not beacon.visible or main.player == null:
+		return
+	var d: float = main.player.global_position.distance_to(global_position)
+	var s := lerpf(0.62, 1.0, main.night) * smoothstep(5.0, 17.0, d)
+	beacon_mat.set_shader_parameter("strength", s)
+	beacon_ring.set_shader_parameter("strength", lerpf(0.55, 0.9, main.night))
 
 
 func pop_from(start: Vector3) -> void:
@@ -141,6 +203,8 @@ func _process(delta: float) -> void:
 	if collected:
 		return
 	t += delta
+	if beacon:
+		_update_beacon()
 	model.rotation.y += delta * (1.0 if kind == "pearl" or kind == "bottle" or kind == "feather" else 2.5)
 	model.position.y = sin(t * 2.5) * 0.15 + 0.5
 	if glint:
@@ -162,6 +226,8 @@ func _on_body_entered(body: Node) -> void:
 	if kind == "heart" and main.player.health >= main.player.max_health:
 		return
 	collected = true
+	if beacon:
+		beacon.visible = false
 	remove_from_group("pearls")
 	remove_from_group("bottles")
 	remove_from_group("feathers")
