@@ -19,10 +19,10 @@ const WAVES := [
 const GAUNTLET := [
 	[["wolf", 3]],
 	[["rime", 3]],
-	[["gun", 2], ["crab", 2]],
+	[["monkey", 2], ["spine", 2]],
 	[["shell", 2], ["wolf", 2]],
 	[["pirate", 4]],
-	[["moss", 2], ["bird", 2]],
+	[["moss", 2], ["hush", 2]],
 	[["huge", 2], ["wolf", 2], ["gun", 1]],
 ]
 const GAUNTLET_PAY := 200
@@ -364,6 +364,8 @@ func _spawn_wave() -> void:
 					foe = _enter(MusketeerScript.new(), pos)
 				"moss":
 					foe = main.spawn_mossguard(pos, CENTER, R)
+				"monkey", "spine", "hush":
+					foe = _enter(main.STRAY_SCRIPTS[group[0]].new(), pos)
 			foes.append(foe)
 			main.spawn_burst(pos, Color(1.0, 0.9, 0.6), 14, 0.18)
 	main.play_sfx("tick")

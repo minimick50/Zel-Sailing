@@ -34,7 +34,7 @@ const WORTH := {
 	"pearls": [40, "Lodestone"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "feathers": [5, "Sky Feather"], "bottles": [5, "letter"],
 	"salvage": [8, "sunken treasure"], "fish": [6, "new fish"], "game": [15, "big fish"], "castaways": [15, "castaway"], "cargo": [12, "cargo run"],
 	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "signal flag"],
-	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "favours": [15, "favour"], "foes": [2, ""], "medals": [15, ""],
+	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "favours": [15, "favour"], "pages": [10, "torn page"], "foes": [2, ""], "medals": [15, ""],
 }
 # id, name, how. The test for each is in _earned().
 const MEDALS := [
@@ -72,6 +72,7 @@ const MEDALS := [
 	["further", "Still Going Down", "Clear ten floors of the Stair."],
 	["bottom", "Rock Bottom", "Clear twenty floors of the Stair."],
 	["lens", "Bright Idea", "Light all three crystals at Lenswick."],
+	["story", "Sorry About the Toad", "Find every page of the Windsmiths' daybook."],
 	["many", "Hands to Yourself", "Beat Old Many."],
 	["shift", "Clocking Off", "Shut down the Underforge."],
 	["papers", "Wanted: Everybody", "Take down eight hunt papers."],
@@ -154,7 +155,7 @@ func _tally() -> Dictionary:
 		bosses += 1 if b else 0
 	return {"pearls": m.pearls, "chests": m.opened_chests.size(), "isles": m.visited.size(), "feathers": m.feathers.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
-		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "foes": int(counts.get("foes", 0)), "medals": medals.size()}
 
 
 func _forged() -> int:
@@ -199,6 +200,7 @@ func _earned(id: String) -> bool:
 		"further": return m.stair.best >= 10
 		"bottom": return m.stair.best >= 20
 		"lens": return m.lens_lit.size() >= 3
+		"story": return m.daybook != null and m.daybook.done()
 		"many": return m.many_beaten
 		"shift": return m.forge_beaten
 		"papers": return m.hunts.total >= 8

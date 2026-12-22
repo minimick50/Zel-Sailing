@@ -54,7 +54,7 @@ func _ready() -> void:
 
 func show_page(p: String) -> void:
 	page = p
-	visible = p in ["gear", "errands", "renown", "medals"]
+	visible = p in ["gear", "errands", "daybook", "renown", "medals"]
 	for b in knots:
 		b.visible = p == "renown"
 	turner.visible = p == "medals"
@@ -105,6 +105,8 @@ func _draw() -> void:
 		_draw_gear()
 	elif page == "errands":
 		_draw_errands()
+	elif page == "daybook":
+		_draw_daybook()
 
 
 func _head(s: String, right: String) -> void:
@@ -139,6 +141,24 @@ func _draw_gear() -> void:
 		Kit.text(self, Vector2(76, y + 44), "Great foes beaten: %d.  The storm in the north breaks at %d, with all three Lodestones." % [m.toward_storm(), m.STORM_NEEDS], 17, Kit.SEPIA)
 	elif m.raised > 0:
 		Kit.text(self, Vector2(76, y + 44), "Storm signals flying: %d.  Everything out there is that much worse." % m.raised, 17, RED)
+
+
+func _draw_daybook() -> void:
+	## The pages in order, with gaps where they're missing.
+	var all: Array = main.daybook.PAGES
+	_head("The Windsmiths' Daybook", "")
+	var y := 128.0
+	for i in all.size():
+		var got: bool = main.pages.has(i)
+		Kit.text(self, Vector2(76, y + 12), "Day %d" % all[i].day if got else "Day ?", 16, RED if got else Color(Kit.SEPIA, 0.35), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+		if got:
+			var s: String = str(all[i].text).replace("\n\n", " ")
+			var box: Vector2 = Kit.PLAIN.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 636, 14)
+			draw_multiline_string(Kit.PLAIN, Vector2(150, y + 11), s, HORIZONTAL_ALIGNMENT_LEFT, 636, 14, -1, Kit.SEPIA)
+			y += maxf(box.y, 18.0) + 6.0
+		else:
+			draw_line(Vector2(150, y + 9), Vector2(480 + 40 * sin(i * 2.0), y + 9), Color(Kit.SEPIA, 0.18), 1.0)
+			y += 24.0
 
 
 func _draw_errands() -> void:

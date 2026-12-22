@@ -316,6 +316,25 @@ func _ready():
 		cam.make_current()
 		main.weapons.ray.heat = 0.2
 		await pic("lens_hand")
+	if "pages" in which:
+		var at: Vector3 = main.daybook.spots[3]
+		look(at, Vector3(1.4, 0.2, 2.8))
+		await hold(0.6)
+		await pic("page_found")
+		main.pages = [0, 1, 2, 3, 5, 6, 8, 9, 10, 11]
+		main.set_paused(true)
+		main.hud.menu.show_page("daybook")
+		await hold(0.4)
+		await pic("daybook")
+		main.set_paused(false)
+		var f: Vector3 = main.fishing.places["Lanternmire"]
+		look(f, Vector3(2.4, 0.4, 2.6))
+		await hold(0.6)
+		await pic("fishing_spot")
+		var L = main.lenswick
+		look(L.POS + Vector3(3.0, 2.0, -2.4), Vector3(-2.6, 0, 1.6))
+		await hold(0.6)
+		await pic("lens_tower")
 	if "chart" in which:
 		main.visited = ["Home Isle", "Clinker's Rock", "Stone Isle", "Breezy Isle"]
 		main.hunts.active = "pinch"

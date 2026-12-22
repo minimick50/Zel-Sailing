@@ -78,6 +78,19 @@ func _ready() -> void:
 			glow.light_color = Color(0.6, 1.0, 0.7)
 			glow.omni_range = 4.0
 			add_child(glow)
+		"page":
+			# A sheet of old paper that won't lie flat, with writing on both sides.
+			add_to_group("pages")
+			magnet = false
+			var sheet := Toon.add(model, Toon.box(Vector3(0.46, 0.60, 0.012)), Color(0.95, 0.88, 0.70), Vector3.ZERO, Vector3(-14, 0, 8))
+			for k in 7:
+				Toon.add(sheet, Toon.box(Vector3(0.34 - 0.10 * float(k == 6) - 0.04 * float(k % 3 == 1), 0.018, 0.016)), Color(0.34, 0.26, 0.22), Vector3(-0.03 * float(k % 3 == 1) - 0.05 * float(k == 6), 0.21 - k * 0.066, 0))
+			Toon.add(sheet, Toon.box(Vector3(0.13, 0.13, 0.0135)), Color(0.86, 0.76, 0.56), Vector3(0.19, 0.26, 0), Vector3(0, 0, 45))
+			var pl := OmniLight3D.new()
+			pl.light_color = Color(1.0, 0.86, 0.56)
+			pl.omni_range = 3.2
+			pl.light_energy = 0.9
+			add_child(pl)
 		"feather":
 			add_to_group("feathers")
 			var fm := Toon.add(model, Toon.sphere(0.3, 10, 5), Color(0.98, 0.98, 1.0), Vector3.ZERO, Vector3(0, 0, 25), Vector3(0.35, 1.5, 0.1))
@@ -204,7 +217,7 @@ func _process(delta: float) -> void:
 	t += delta
 	if beacon:
 		_update_beacon()
-	model.rotation.y += delta * (1.0 if kind == "pearl" or kind == "bottle" or kind == "feather" else 2.5)
+	model.rotation.y += delta * (1.0 if kind == "pearl" or kind == "bottle" or kind == "feather" or kind == "page" else 2.5)
 	model.position.y = sin(t * 2.5) * 0.15 + 0.5
 	if glint:
 		glint.scale = Vector3.ONE * (0.01 + pow(maxf(sin(t * 1.7), 0.0), 24.0) * 0.32)
@@ -230,6 +243,7 @@ func _on_body_entered(body: Node) -> void:
 	remove_from_group("pearls")
 	remove_from_group("bottles")
 	remove_from_group("feathers")
+	remove_from_group("pages")
 	main.collect(self)
 	var tw := create_tween()
 	tw.tween_property(model, "scale", Vector3.ONE * 1.6, 0.08)

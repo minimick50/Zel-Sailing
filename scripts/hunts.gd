@@ -153,6 +153,8 @@ func _process(delta: float) -> void:
 	look_t -= delta
 	if look_t <= 0.0:
 		look_t = 0.8
+		if main.state == "play":
+			_hand_downs()
 		_season()
 	if active == "" or main.state == "title":
 		return
@@ -240,6 +242,14 @@ func _won(h: Dictionary) -> void:
 func wipe() -> void:
 	## A storm signal went up: the board fills again.
 	done.clear()
+
+
+func _hand_downs() -> void:
+	## Papers taken down before anybody thought to leave something behind.
+	for id in done:
+		var h := info(id)
+		if h.has("gift"):
+			main.might.give_arm(h.gift)
 
 
 func _season() -> void:

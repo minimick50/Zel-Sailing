@@ -51,6 +51,7 @@ func _ready():
 	if which.is_empty() or "maw" in which: await maw()
 	if which.is_empty() or "hush" in which: await hush()
 	if which.is_empty() or "monkey" in which: await monkey()
+	if which.is_empty() or "stair" in which: await stair()
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)
 
@@ -229,3 +230,24 @@ func monkey():
 	ok("its keg goes too, in a moment", get_tree().get_nodes_in_group("projectiles").size() > 0)
 	await hold(3.0)
 	ok("and that's that", get_tree().get_nodes_in_group("projectiles").is_empty())
+
+func stair():
+	## All of them turn up down the Stair too, and in Marlo's Gauntlet.
+	var st = main.stair
+	main.in_cave = true
+	st.inside = true
+	st.floor_n = 11
+	put(st.to_global(Vector3(0, 0.4, 7)))
+	for k in ["spine", "monkey", "hush"]:
+		var e: Node3D = st._spawn(k, st.to_global(Vector3(0, 0.9, -4)))
+		safe()
+		await hold(1.2)
+		safe()
+		ok("%s on the Stair" % k, is_instance_valid(e) and st.to_local(e.global_position).y > -0.4 and st.to_local(e.global_position).y < 3.0 and main.might.danger_of(e) == st.danger(), str(st.to_local(e.global_position).round()))
+		e._die(false)
+	st.leave()
+	main.in_cave = false
+	var kinds := {}
+	for w in main.arena.GAUNTLET:
+		for g in w: kinds[g[0]] = true
+	ok("and the Gauntlet asks for three of them", kinds.has("spine") and kinds.has("monkey") and kinds.has("hush"))

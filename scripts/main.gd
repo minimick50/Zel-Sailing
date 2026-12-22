@@ -98,6 +98,7 @@ const HuntsScript = preload("res://scripts/hunts.gd")
 const UnderforgeScript = preload("res://scripts/underforge.gd")
 const GalleyScript = preload("res://scripts/galley.gd")
 const FavoursScript = preload("res://scripts/favours.gd")
+const DaybookScript = preload("res://scripts/daybook.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
 const STRAYS := [
@@ -194,6 +195,9 @@ var lens_lit: Array = []
 var hunts: Node
 var galley: Node
 var favours: Node
+var daybook: Node
+var pages: Array = []          # which of the Windsmiths' pages you've found
+var has_boots := false
 var underforge: Node3D
 var forge_beaten := false
 var many_beaten := false
@@ -612,6 +616,9 @@ func _ready() -> void:
 	add_child(dress)
 	dress.build()
 	rng.state = dice
+	daybook = DaybookScript.new()
+	daybook.main = self
+	add_child(daybook)
 	recording_spawns = true
 	_place_strays()
 	recording_spawns = false
@@ -4163,6 +4170,8 @@ func collect(p: Node) -> void:
 			else:
 				hud.show_message("A message in a bottle!  (%d / %d)\nPell the Trader might want this." % [bottles.size(), BOTTLES_TOTAL], 3.5)
 			save_game()
+		"page":
+			daybook.found(int(p.pearl_id))
 		"feather":
 			feathers.append(p.pearl_id)
 			play_sfx("chime")
@@ -5188,6 +5197,8 @@ func _wind_word(to: Vector3) -> String:
 
 
 func _talk_quill() -> void:
+	if daybook.to_quill():
+		return
 	var seen := 0
 	var missing: Array = []
 	for n in CHART_ISLES:
@@ -5439,6 +5450,8 @@ func _all_tips() -> Array:
 		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
 	if not weapons.owned.has("Burning Glass") and pearls >= 1:
 		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
+	if not daybook.done() and pearls >= 1:
+		tips.append([4, "Bits of an old book keep blowing about. Windsmiths' handwriting, terrible. There's a page on most of the isles, if you look round the back of things. Quill'd give his other glove for the set. (%d of %d)" % [pages.size(), DaybookScript.PAGES.size()], true])
 	if not many_beaten and (tide_slain or pearls >= 3):
 		tips.append([4, "Far to the SOUTH, past Ruin Isle, there's a patch of sea called the Long Dark. Boats go in. It's something with a great many arms. You'll want better guns than you've got, and a deck full of planks.", true])
 	if boss_defeated and might.highest == 0:
@@ -6229,7 +6242,7 @@ func completion() -> float:
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
-		[favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
+		[pages.size(), DaybookScript.PAGES.size()], [1 if has_boots else 0, 1], [favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
 		[might.TRACKS.map(func(k): return might.grade(k)).reduce(func(a, b): return a + b, 0), might.TRACKS.size() * might.MAX_GRADE],
 	]
 	var got := 0.0
@@ -6302,6 +6315,7 @@ func progress_rows() -> Array:
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
+		["Collections", "Daybook pages", "%d / %d" % [pages.size(), DaybookScript.PAGES.size()], not pages.is_empty()],
 		["Collections", "Meals cooked", "%d / %d" % [galley.cooked.size(), GalleyScript.MENU.size()], not galley.cooked.is_empty()],
 		["Collections", "Favours done", "%d / %d" % [favours.done.size(), FavoursScript.LIST.size()], not favours.done.is_empty() or not favours.active.is_empty()],
 		["Foes", "Grudges settled", "%d" % arena.wins.values().reduce(func(a, b): return int(a) + int(b), 0), not arena.wins.is_empty()],
@@ -6384,7 +6398,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6517,6 +6531,8 @@ func _load_game() -> void:
 	nyx_heart = bool(data.get("nyx_heart", false))
 	phantom_sunk = bool(data.get("phantom_sunk", false))
 	many_beaten = bool(data.get("many_beaten", false))
+	pages = Array(data.get("pages", [])).map(func(i): return int(i))
+	has_boots = bool(data.get("has_boots", false))
 	lens_lit = Array(data.get("lens_lit", [])).map(func(i): return int(i))
 	tide_slain = bool(data.get("tide_slain", false))
 	for k in ["vault_open", "vault_wall_open", "vault_bridge", "vault_key", "vault_door_open", "vault_cleared", "big_bag"]:

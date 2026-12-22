@@ -95,6 +95,7 @@ var buf_attack := 0.0
 var buf_roll := 0.0
 var buf_jump := 0.0
 var coyote := 0.0
+var air_jumps := 1            # what the Gale Boots have left in them
 var hop_t := 0.0
 var down_t := 0.0
 var dizzy: Node3D
@@ -587,6 +588,15 @@ func _physics_process(delta: float) -> void:
 			buf_jump = 0.0
 			coyote = 0.0
 			main.play_sfx("swing")
+		elif main.has_boots and buf_jump > 0.0 and coyote <= 0.0 and air_jumps > 0 and not is_on_floor() and not diving and not swimming and roll_timer <= 0.0:
+			# The Gale Boots: one more, off nothing.
+			air_jumps -= 1
+			buf_jump = 0.0
+			velocity.y = JUMP_VELOCITY * 0.96
+			gliding = false
+			main.play_sfx("wind")
+			FX.shock_ring(main, global_position + Vector3.UP * 0.1, 0.9)
+			main.spawn_burst(global_position + Vector3.UP * 0.1, Color(0.85, 0.97, 1.0), 12, 0.12)
 		elif buf_jump > 0.0 and coyote > 0.0 and roll_timer <= 0.0:
 			velocity.y = JUMP_VELOCITY
 			buf_jump = 0.0
@@ -647,6 +657,8 @@ func _physics_process(delta: float) -> void:
 
 func _read_buffers(delta: float) -> void:
 	coyote = COYOTE if is_on_floor() else maxf(coyote - delta, 0.0)
+	if is_on_floor() or swimming:
+		air_jumps = 1
 	if not controls_enabled or input_lock > 0.0 or grappling:
 		clear_buffers()
 		return

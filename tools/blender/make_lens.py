@@ -58,9 +58,9 @@ def ob_tower():
         r = math.radians(a)
         c = np.array((math.sin(r), 0, -math.cos(r)))
         face = lambda f, k: f.rot((0, -a, 0)).move(tuple(c * k + np.array((0, 2.15, 0))))
-        m.add(face(cut(cyl((0, 0, 0), 0.52, 0.16, 0.03, "z"), cyl((0, 0, 0), 0.39, 0.4, 0.0, "z")), 3.12), TRIM_, None, 0.040, 420, **A)
-        m.add(face(cyl((0, 0, 0), 0.41, 0.05, 0.01, "z"), 3.14), GLOW, None, 0.045, 200, tone=flat(1.0), **A)
-        m.add(face(U(box((0, 0, 0), (0.026, 0.40, 0.05)), box((0, 0, 0), (0.40, 0.026, 0.05))), 3.20), IRN, None, 0.030, 200, **A)
+        m.add(face(cut(cyl((0, 0, 0), 0.52, 0.16, 0.03, "z"), cyl((0, 0, 0), 0.39, 0.4, 0.0, "z")), 3.24), TRIM_, None, 0.040, 420, **A)
+        m.add(face(cyl((0, 0, 0), 0.41, 0.05, 0.01, "z"), 3.31), GLOW, None, 0.045, 200, tone=flat(1.0), **A)
+        m.add(face(U(box((0, 0, 0), (0.026, 0.40, 0.05)), box((0, 0, 0), (0.40, 0.026, 0.05))), 3.37), IRN, None, 0.030, 200, **A)
     m.bake(reach=1.0, ground=0.0).save()
 
 

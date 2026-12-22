@@ -185,7 +185,7 @@ func secret_near(from: Vector3, reach: float) -> Variant:
 	for c in main.get_tree().get_nodes_in_group("chests"):
 		if not c.opened:
 			spots.append(c.global_position)
-	for g in ["feathers", "bottles", "salvage"]:
+	for g in ["feathers", "bottles", "salvage", "pages"]:
 		for n in main.get_tree().get_nodes_in_group(g):
 			spots.append(n.global_position)
 	for s in spots:
