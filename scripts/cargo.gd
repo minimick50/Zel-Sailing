@@ -157,7 +157,7 @@ func _build_marker() -> void:
 		Toon.add(b, Toon.cyl(0.35, 0.5, 1.4, 8), Color(0.75, 0.2, 0.15) if k == 0 else Color(0.2, 0.45, 0.25), Vector3(0, 0.4, 0))
 		Toon.add(b, Toon.cyl(0.36, 0.36, 0.3, 8), Color(0.9, 0.88, 0.8), Vector3(0, 0.75, 0))
 		Toon.add(b, Toon.cyl(0.05, 0.05, 1.2, 5), Color(0.2, 0.18, 0.16), Vector3(0, 1.6, 0))
-		var lamp := Toon.add(b, Toon.box(Vector3(0.3, 0.36, 0.3)), Color(1.0, 0.8, 0.4), Vector3(0, 2.3, 0), Vector3.ZERO, Vector3.ONE, false)
+		var lamp := Toon.add(b, Toon.box(Vector3(0.3, 0.36, 0.3)), Color(1.0, 0.8, 0.4), Vector3(0, 2.3, 0))
 		lamp.material_override = Toon.unshaded(Color(1.0, 0.82, 0.45))
 	var beam := MeshInstance3D.new()
 	beam.mesh = Toon.cyl(0.5, 0.5, 120.0, 10)
@@ -185,14 +185,14 @@ func _build_crates() -> void:
 		crates.add_child(c)
 		if job.goods == "powder kegs" or job.goods == "lamp oil":
 			Toon.add(c, Toon.cyl(0.2, 0.2, 0.46, 10), wood, Vector3.ZERO)
-			Toon.add(c, Toon.cyl(0.215, 0.215, 0.05, 10), Color(0.25, 0.25, 0.27), Vector3(0, 0.14, 0), Vector3.ZERO, Vector3.ONE, false)
-			Toon.add(c, Toon.cyl(0.215, 0.215, 0.05, 10), Color(0.25, 0.25, 0.27), Vector3(0, -0.14, 0), Vector3.ZERO, Vector3.ONE, false)
+			Toon.add(c, Toon.cyl(0.215, 0.215, 0.05, 10), Color(0.25, 0.25, 0.27), Vector3(0, 0.14, 0))
+			Toon.add(c, Toon.cyl(0.215, 0.215, 0.05, 10), Color(0.25, 0.25, 0.27), Vector3(0, -0.14, 0))
 		else:
 			Toon.add(c, Toon.box(Vector3(0.46, 0.46, 0.46)), wood, Vector3.ZERO)
-			Toon.add(c, Toon.box(Vector3(0.48, 0.07, 0.48)), wood.darkened(0.3), Vector3(0, 0.12, 0), Vector3.ZERO, Vector3.ONE, false)
-			Toon.add(c, Toon.box(Vector3(0.48, 0.07, 0.48)), wood.darkened(0.3), Vector3(0, -0.12, 0), Vector3.ZERO, Vector3.ONE, false)
+			Toon.add(c, Toon.box(Vector3(0.48, 0.07, 0.48)), wood.darkened(0.3), Vector3(0, 0.12, 0))
+			Toon.add(c, Toon.box(Vector3(0.48, 0.07, 0.48)), wood.darkened(0.3), Vector3(0, -0.12, 0))
 		if job.fragile:
-			Toon.add(c, Toon.box(Vector3(0.2, 0.2, 0.02)), Color(0.85, 0.2, 0.15), Vector3(0, 0.05, 0.24), Vector3.ZERO, Vector3.ONE, false)
+			Toon.add(c, Toon.box(Vector3(0.2, 0.2, 0.02)), Color(0.85, 0.2, 0.15), Vector3(0, 0.05, 0.24))
 
 
 func on_hit() -> void:

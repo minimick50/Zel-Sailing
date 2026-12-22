@@ -21,7 +21,7 @@ func _ready():
 	for part in args[1].split(","):
 		var bits := part.split(":")
 		var c := Color.html(bits[1]) if bits.size() > 1 else Color(0.8, 0.8, 0.8)
-		Toon.add(holder, Toon.model(bits[0]), c, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false).visibility_range_end = 0.0
+		Toon.add(holder, Toon.model(bits[0]), c).visibility_range_end = 0.0
 	var aabb := AABB()
 	var first := true
 	for ch in holder.get_children():

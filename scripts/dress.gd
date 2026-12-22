@@ -187,6 +187,19 @@ func _windspire(b: StaticBody3D) -> void:
 	for a in [1.25, 2.75, 4.35, 5.85]:
 		_pinwheel(b, Vector3(cos(a) * 6.2, 1.80, sin(a) * 6.2), 1.15, i)
 		i += 1
+	# A gate of two stone wings, from when people walked up to the Sky Temple's wind on purpose.
+	var shrine := {0: Color(0.80, 0.77, 0.70), 1: Color(0.50, 0.49, 0.50), 2: Color(0.48, 0.42, 0.60), 8: Color(0.86, 0.62, 0.30), 9: Color(0.18, 0.42, 0.52)}
+	for q in [["wing_pylon", Vector3(7.0, 1.72, -0.2)], ["wing_broken", Vector3(-7.0, 1.72, 0.2)]]:
+		_put(b, q[0], q[1], _inward(q[1]), 1.55, shrine)
+		_post(b, q[1], 0.75, 3.6)
+	# What the wind has done to the trees, and what has come down from above.
+	var turf := {6: Color(0.47, 0.37, 0.60)}
+	for q in [[Vector3(0.4, 1.72, -7.3), 1.5], [Vector3(-5.0, 1.72, 5.4), 1.15], [Vector3(4.4, 1.72, -6.0), 1.05]]:
+		_put(b, "wind_pine", q[0], 0.6 + q[0].x * 0.05, q[1], turf)
+		_post(b, q[0], 0.22, 1.8)
+	for q in [[Vector3(-3.6, 1.45, 8.9), 1.7, 3.6], [Vector3(8.6, 1.45, -4.4), 1.6, 2.2]]:
+		_put(b, "sky_rock", q[0], q[2], q[1], shrine.merged(turf)).rotation.x = 1.15
+		_post(b, q[0] - Vector3(0, 0.9, 0), 0.45 * q[1], 1.3)
 
 
 func _fort(b: StaticBody3D) -> void:
@@ -236,6 +249,30 @@ func _hook(b: StaticBody3D) -> void:
 	var p := Vector3(7.6, 1.80, 4.2)
 	_put(b, "net_rack", p, _inward(p), 1.05)
 	_slab(b, p, Vector3(2.7, 1.6, 0.4), _inward(p))
+	# The rigger's practice mast: a crow's nest, stays pegged out all round, and his colours.
+	var foot := Vector3(7.4, 1.80, -0.8)
+	var wood := Color(0.46, 0.31, 0.19)
+	Toon.add(b, Toon.cyl(0.10, 0.17, 6.8, 10), wood, foot + Vector3(0, 3.4, 0))
+	Toon.add(b, Toon.cyl(0.06, 0.06, 3.0, 8), wood, foot + Vector3(0, 4.3, 0), Vector3(0, 0, 90))
+	Toon.add(b, Toon.model("crows_nest"), Color(0.58, 0.41, 0.27), foot + Vector3(0, 5.0, 0), Vector3.ZERO, Vector3.ONE * 1.35)
+	Toon.flag(b, Vector2(1.5, 0.6), Color(0.20, 0.46, 0.52), foot + Vector3(0, 6.45, 0), -50.0, Color(0, 0, 0, 0), -1)
+	_post(b, foot, 0.2, 4.0)
+	for a in [0.5, 1.9, 3.3, 5.0]:
+		var peg := foot + Vector3(cos(a) * 2.3, 0.05, sin(a) * 2.3)
+		_line(b, foot + Vector3(0, 4.9, 0), peg)
+		Toon.add(b, Toon.cyl(0.03, 0.05, 0.4, 6), wood, peg)
+	for q in [[Vector3(5.6, 1.82, -7.6), 1.3], [Vector3(3.2, 1.82, -7.9), 1.0], [Vector3(8.6, 1.82, 1.0), 0.9]]:
+		_put(b, "rope_coil", q[0], q[0].x, q[1])
+	for q in [Vector3(-7.6, 1.80, -5.6), Vector3(-6.6, 1.80, -6.4)]:
+		Toon.add(b, Toon.model("barrel_body"), Color(0.58, 0.40, 0.24), q + Vector3(0, 0.52, 0), Vector3(0, q.x * 40.0, 0), Vector3(0.9, 1.05, 0.9))
+		Toon.add(b, Toon.model("barrel_hoops"), Color(0.30, 0.28, 0.30), q + Vector3(0, 0.52, 0), Vector3(0, q.x * 40.0, 0), Vector3(0.9, 1.05, 0.9))
+		_post(b, q, 0.45, 1.0)
+	Toon.add(b, Toon.model("anchor_iron"), Color(0.24, 0.24, 0.28), Vector3(-7.3, 2.42, 4.25), Vector3(-14, 6, 0), Vector3.ONE * 1.15)
+
+
+func _line(b: StaticBody3D, from: Vector3, to: Vector3) -> void:
+	var mi := Toon.add(b, Toon.cyl(0.018, 0.018, from.distance_to(to), 5), Color(0.62, 0.52, 0.36), (from + to) * 0.5)
+	mi.basis = Basis(Quaternion(Vector3.UP, (from - to).normalized()))
 
 
 func _reach(b: StaticBody3D) -> void:
@@ -261,11 +298,11 @@ func _ember(b: StaticBody3D) -> void:
 		_post(b, q, 0.35, 1.0)
 	# Seams of lava showing through the black sand.
 	for q in [Vector3(9.6, 0.72, 11.4), Vector3(-14.4, 0.72, 3.2), Vector3(-8.2, 0.72, -12.6)]:
-		var rim := Toon.add(b, Toon.cyl(1.25, 1.45, 0.16, 14), Color(0.20, 0.17, 0.18), q, Vector3.ZERO, Vector3(1.25, 1, 0.85), false)
+		var rim := Toon.add(b, Toon.cyl(1.25, 1.45, 0.16, 14), Color(0.20, 0.17, 0.18), q, Vector3.ZERO, Vector3(1.25, 1, 0.85))
 		rim.material_override = Toon.mat_surface(Color(0.22, 0.19, 0.20), 3)
-		var pool := Toon.add(b, Toon.cyl(1.05, 1.05, 0.05, 14), Color(1.0, 0.45, 0.1), q + Vector3(0, 0.09, 0), Vector3.ZERO, Vector3(1.25, 1, 0.85), false)
+		var pool := Toon.add(b, Toon.cyl(1.05, 1.05, 0.05, 14), Color(1.0, 0.45, 0.1), q + Vector3(0, 0.09, 0), Vector3.ZERO, Vector3(1.25, 1, 0.85))
 		pool.material_override = Toon.unshaded(Color(1.0, 0.46, 0.12))
-		var heart := Toon.add(b, Toon.cyl(0.62, 0.62, 0.05, 12), Color(1.0, 0.8, 0.3), q + Vector3(0.1, 0.105, 0), Vector3.ZERO, Vector3(1.25, 1, 0.8), false)
+		var heart := Toon.add(b, Toon.cyl(0.62, 0.62, 0.05, 12), Color(1.0, 0.8, 0.3), q + Vector3(0.1, 0.105, 0), Vector3.ZERO, Vector3(1.25, 1, 0.8))
 		heart.material_override = Toon.unshaded(Color(1.0, 0.80, 0.34))
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.46, 0.16)

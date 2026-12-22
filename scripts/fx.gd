@@ -281,7 +281,7 @@ static func smoke(root: Node3D, pos: Vector3, spread: float, n: int, color := Co
 	## Round cel-shaded puffs that swell, drift up and shrink away.
 	for i in n:
 		var tone := color.lightened(randf_range(0.05, 0.35))
-		var mi := Toon.add(root, _ball_mesh(), tone, Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 0.01, i < 4)
+		var mi := Toon.add(root, _ball_mesh(), tone, Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 0.01)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var off := Vector3(randf_range(-1, 1), randf_range(-0.3, 0.8), randf_range(-1, 1)) * spread * 0.5
 		mi.global_position = pos + off
@@ -303,7 +303,7 @@ static func fireball(root: Node3D, pos: Vector3, r: float) -> void:
 		var tone: Color = tones[mini(i / 2, 2)] if i > 0 else tones[0]
 		var mi := MeshInstance3D.new()
 		mi.mesh = _ball_mesh()
-		mi.material_override = Toon.mat(tone, true, 0.05, Color(tone.r, tone.g * 0.8, tone.b * 0.5, 0.55))
+		mi.material_override = Toon.mat(tone, Color(tone.r, tone.g * 0.8, tone.b * 0.5, 0.55))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.scale = Vector3.ONE * 0.01
 		root.add_child(mi)

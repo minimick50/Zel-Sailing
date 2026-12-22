@@ -4,6 +4,7 @@ extends Node3D
 ## Ring the three lost handbells to open the churchyard. Then mind the church.
 
 const Toon = preload("res://scripts/toon.gd")
+const Join = preload("res://scripts/join.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const Kit = preload("res://scripts/dungeonkit.gd")
@@ -64,6 +65,8 @@ func _ready() -> void:
 	_build_bed()
 	_build_street()
 	_build_yard()
+	Join.run(bed)
+	Join.forget()
 	_build_ui()
 	tune = AudioStreamPlayer.new()
 	tune.stream = load("res://audio/quiet_theme.wav")
@@ -80,7 +83,7 @@ func _build_kettle() -> void:
 	b.position = KETTLE
 	add_child(b)
 	Toon.ship_parts(b, 7.4, 2.0, 14.0, Vector3(0, 0.15, 0), Color(0.42, 0.30, 0.22), Color(0.72, 0.46, 0.20), Color(0.62, 0.48, 0.32))
-	var deck := Toon.add(b, Toon.box(Vector3(6.6, 0.16, 11.6)), Color(0.60, 0.46, 0.31), Vector3(0, 1.24, 0.3), Vector3.ZERO, Vector3.ONE, false)
+	var deck := Toon.add(b, Toon.box(Vector3(6.6, 0.16, 11.6)), Color(0.60, 0.46, 0.31), Vector3(0, 1.24, 0.3))
 	deck.material_override = Toon.mat_surface(Color(0.60, 0.46, 0.31), 4)
 	_solid(b, Vector3(7.0, 2.4, 12.6), Vector3(0, 0.12, 0.3))
 	_solid(b, Vector3(3.6, 2.4, 2.6), Vector3(0, 0.12, -6.4))
@@ -89,7 +92,7 @@ func _build_kettle() -> void:
 	for s in [-1.0, 1.0]:
 		Toon.add(b, Toon.cyl(0.13, 0.19, 6.4, 8), Color(0.34, 0.24, 0.17), Vector3(2.3 * s, 4.3, 3.6), Vector3(0, 0, 15.0 * s))
 	Toon.add(b, Toon.cyl(0.12, 0.12, 3.4, 8), Color(0.34, 0.24, 0.17), Vector3(0, 7.3, 3.6), Vector3(0, 0, 90))
-	Toon.add(b, Toon.cyl(0.035, 0.035, 2.7, 6), Color(0.24, 0.24, 0.27), Vector3(0, 5.95, 3.6), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(b, Toon.cyl(0.035, 0.035, 2.7, 6), Color(0.24, 0.24, 0.27), Vector3(0, 5.95, 3.6))
 	Toon.flag(b, Vector2(1.5, 0.8), Color(0.72, 0.46, 0.20), Vector3(1.55, 8.0, 3.6), -80.0, Color(0.95, 0.92, 0.84), 4)
 	for q in [["shot_stack", Vector3(-2.5, 1.32, -2.6), 0.4], ["rope_coil", Vector3(2.4, 1.32, -1.2), 1.0], ["fish_net", Vector3(-2.7, 1.32, 1.0), 1.5]]:
 		_piece(b, q[0], q[1], q[2], 1.0)
@@ -304,7 +307,7 @@ func _build_bed() -> void:
 	bed.add_child(sp)
 	# The bell you came down in.
 	_piece(bed, "dive_bell", Vector3(0, 0.62, 7.2), 0.0, 1.15)
-	Toon.add(bed, Toon.cyl(0.05, 0.05, 16.0, 6), Color(0.14, 0.17, 0.19), Vector3(0, 11.5, 7.2), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(bed, Toon.cyl(0.05, 0.05, 16.0, 6), Color(0.14, 0.17, 0.19), Vector3(0, 11.5, 7.2))
 	_solid(body, Vector3(2.4, 3.0, 2.4), Vector3(0, 2.2, 7.2))
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.78, 0.46)

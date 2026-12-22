@@ -109,7 +109,7 @@ func _stair() -> void:
 	at("dg_slab_a", Vector3(1.45, 0.75, -12.2), PI * 0.5, Vector3(1.0, 1.4, 0.5))
 	lamp(Vector3(0, 2.6, -13.2), Color(0.55, 0.82, 1.0), 1.4, 6.5)
 	for k in 3:
-		var dark := Toon.add(zone, Toon.box(Vector3(4.2, 5.2, 0.05)), Color(0.03, 0.035, 0.06), Vector3(0, 1.4, -15.2 - k * 0.3), Vector3.ZERO, Vector3.ONE, false)
+		var dark := Toon.add(zone, Toon.box(Vector3(4.2, 5.2, 0.05)), Color(0.03, 0.035, 0.06), Vector3(0, 1.4, -15.2 - k * 0.3))
 		dark.material_override = Toon.unshaded(Color(0.02, 0.025, 0.045, 0.55 if k < 2 else 1.0), k < 2)
 
 
@@ -1015,7 +1015,7 @@ func _hold_den(r: Rect2) -> void:
 	for x in [-6.6, 6.6]:
 		var an := MeshInstance3D.new()
 		an.mesh = Toon.model("anchor_iron")
-		an.material_override = Toon.mat(PALS.hold[11], false)
+		an.material_override = Toon.mat(PALS.hold[11])
 		an.transform = n.frame * Transform3D(Basis.from_euler(Vector3(-0.16, PI * 0.5 if x > 0 else -PI * 0.5, 0)).scaled(Vector3.ONE * 3.0), Vector3(x, 1.9, -0.75))
 		an.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		zone.add_child(an)

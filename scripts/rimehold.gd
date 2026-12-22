@@ -8,7 +8,6 @@ const WolfScript = preload("res://scripts/rimewolf.gd")
 const JarlScript = preload("res://scripts/jarl.gd")
 const SealScript = preload("res://scripts/frostseal.gd")
 const PirateScript = preload("res://scripts/pirate.gd")
-const Fighter = preload("res://scripts/fighter.gd")
 const AURORA = preload("res://shaders/aurora.gdshader")
 
 const POS := Vector3(-95, 0, -305)
@@ -60,7 +59,7 @@ func _drifts(body: StaticBody3D, r: float, count: int, rng: RandomNumberGenerato
 		var a := rng.randf() * TAU
 		var d := r * sqrt(rng.randf()) * 0.68
 		var s := rng.randf_range(0.7, 1.9)
-		Toon.add(body, Toon.sphere(1.0, 14, 7), Color(0.84, 0.89, 0.96), Vector3(cos(a) * d, 1.80, sin(a) * d), Vector3(0, rng.randf() * 360.0, 0), Vector3(s * 1.3, 0.22 * s, s), false)
+		Toon.add(body, Toon.sphere(1.0, 14, 7), Color(0.84, 0.89, 0.96), Vector3(cos(a) * d, 1.80, sin(a) * d), Vector3(0, rng.randf() * 360.0, 0), Vector3(s * 1.3, 0.22 * s, s))
 
 
 func _build_main_isle(rng: RandomNumberGenerator) -> void:
@@ -84,6 +83,7 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 	hearth.light_energy = 0.9
 	hearth.position = hall + Basis(Vector3.UP, yaw) * Vector3(0, 1.9, 4.2)
 	isl.add_child(hearth)
+	hearth.set_meta("fixed", true)
 	var smoke := CPUParticles3D.new()
 	smoke.amount = 12
 	smoke.lifetime = 4.0
@@ -114,9 +114,9 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 	var camp := Vector3(6.6, 1.85, 3.4)
 	for k in 7:
 		var a := k * TAU / 7.0
-		Toon.add(isl, Toon.model("rock_a"), Color(0.42, 0.44, 0.48), camp + Vector3(cos(a) * 0.62, 0.02, sin(a) * 0.62), Vector3(0, a * 90.0, 0), Vector3.ONE * 0.22, false)
+		Toon.add(isl, Toon.model("rock_a"), Color(0.42, 0.44, 0.48), camp + Vector3(cos(a) * 0.62, 0.02, sin(a) * 0.62), Vector3(0, a * 90.0, 0), Vector3.ONE * 0.22)
 	for k in 3:
-		Toon.add(isl, Toon.cyl(0.06, 0.08, 0.9, 6), Color(0.30, 0.20, 0.14), camp + Vector3(0, 0.18, 0), Vector3(72, k * 60.0, 0), Vector3.ONE, false)
+		Toon.add(isl, Toon.cyl(0.06, 0.08, 0.9, 6), Color(0.30, 0.20, 0.14), camp + Vector3(0, 0.18, 0), Vector3(72, k * 60.0, 0))
 	var fire := CPUParticles3D.new()
 	fire.amount = 26
 	fire.lifetime = 0.55
@@ -153,13 +153,14 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 	ship.position = Vector3(-15.0, 0.75, 7.0)
 	ship.rotation = Vector3(0.10, 0.75, 0.26)
 	isl.add_child(ship)
+	ship.set_meta("fixed", true)
 	Toon.ship_parts(ship, 2.6, 1.3, 7.6, Vector3(0, 0.3, -0.5), Color(0.30, 0.34, 0.40), Color(0.22, 0.32, 0.44), Color(0.62, 0.70, 0.78))
 	Toon.add(ship, Toon.cyl(0.12, 0.17, 5.6, 8), Color(0.28, 0.27, 0.30), Vector3(0, 3.2, -0.4), Vector3(0, 0, 6))
 	Toon.add(ship, Toon.cyl(0.07, 0.07, 3.4, 6), Color(0.28, 0.27, 0.30), Vector3(-0.3, 4.9, -0.4), Vector3(0, 0, 78))
 	for k in 5:
 		var z := -2.6 + k * 1.2
 		for s in [-1.0, 1.0]:
-			Toon.add(ship, Toon.cyl(0.42, 0.42, 0.07, 16), [Color(0.55, 0.22, 0.20), Color(0.30, 0.42, 0.56)][(k + int(s > 0)) % 2], Vector3(1.42 * s * (1.0 - absf(z + 0.4) * 0.07), 0.95, z), Vector3(0, 0, 90 - 12 * s), Vector3.ONE, false)
+			Toon.add(ship, Toon.cyl(0.42, 0.42, 0.07, 16), [Color(0.55, 0.22, 0.20), Color(0.30, 0.42, 0.56)][(k + int(s > 0)) % 2], Vector3(1.42 * s * (1.0 - absf(z + 0.4) * 0.07), 0.95, z), Vector3(0, 0, 90 - 12 * s))
 	for g in [[Vector3(-13.2, 0.1, 10.2), 1.5], [Vector3(-17.8, -0.2, 8.6), 1.9], [Vector3(-17.0, -0.1, 3.4), 1.5], [Vector3(-12.6, 0.6, 4.0), 0.9]]:
 		Beasts.frost(isl, "ice_spikes", g[0], rng.randf() * TAU, g[1])
 	_solid(isl, Vector3(-15.0, 1.6, 7.0), main._box_shape(Vector3(2.6, 2.4, 7.0)), 0.75)

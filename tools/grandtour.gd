@@ -1,5 +1,5 @@
 extends Node
-## Dev-only: one overview and one eye-level shot of every named isle.
+## Dev-only: one overview and one eye-level shot of every named isle, or of those named as arguments.
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
@@ -16,6 +16,7 @@ func _ready():
 	var i := 0
 	for isl in main.islands:
 		if isl.name == "" or isl.name in ["Rimehold", "Lanternmire", "Driftmarket", "Wolf Skerry", "The Calving"]: continue
+		if not OS.get_cmdline_user_args().is_empty() and not isl.name in OS.get_cmdline_user_args(): continue
 		for k in 2:
 			var a := 0.6 if k == 0 else 3.5
 			var r: float = isl.r

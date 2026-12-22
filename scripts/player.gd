@@ -189,7 +189,7 @@ func _build_dust() -> void:
 	m.height = 0.26
 	m.radial_segments = 14
 	m.rings = 7
-	m.material = Toon.mat(Color(0.90, 0.88, 0.78), false)
+	m.material = Toon.mat(Color(0.90, 0.88, 0.78))
 	dust.mesh = m
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	dust.emission_sphere_radius = 0.16
@@ -831,7 +831,7 @@ func _animate_down(delta: float) -> void:
 			visual.add_child(dizzy)
 			for k in 3:
 				var a := k * TAU / 3.0
-				Toon.add(dizzy, Toon.sphere(0.075, 8, 4), Color(1.0, 0.92, 0.4), Vector3(cos(a) * 0.34, 0, sin(a) * 0.34), Vector3.ZERO, Vector3.ONE, false)
+				Toon.add(dizzy, Toon.sphere(0.075, 8, 4), Color(1.0, 0.92, 0.4), Vector3(cos(a) * 0.34, 0, sin(a) * 0.34))
 	var before := down_t
 	down_t += delta
 	var landed := 0.38

@@ -2,6 +2,7 @@ extends StaticBody3D
 ## A thick bush of thorny vines. Swords bounce off; a flaming boomerang burns it away.
 
 const Toon = preload("res://scripts/toon.gd")
+const Join = preload("res://scripts/join.gd")
 
 var main: Node
 var bramble_id := ""
@@ -34,7 +35,7 @@ func _ready() -> void:
 		var h := rng.randf_range(1.6, 2.9)
 		var p := Vector3(cos(a) * d, h * 0.45, sin(a) * d)
 		var tilt := Vector3(rng.randf_range(-35, 35), rng.randf() * 360.0, rng.randf_range(-35, 35))
-		Toon.add(self, Toon.cyl(0.05, 0.12, h, 5), vine, p, tilt, Vector3.ONE, i % 3 == 0)
+		Toon.add(self, Toon.cyl(0.05, 0.12, h, 5), vine, p, tilt)
 	for i in 14:
 		var a := rng.randf() * TAU
 		var d := radius * rng.randf_range(0.6, 1.0)
@@ -43,9 +44,10 @@ func _ready() -> void:
 	for i in 18:
 		var a := rng.randf() * TAU
 		var p := Vector3(cos(a) * radius * 1.02, rng.randf_range(0.4, 2.6), sin(a) * radius * 1.02)
-		var thorn := Toon.add(self, Toon.cyl(0.0, 0.07, 0.3, 4), Color(0.85, 0.8, 0.65), p, Vector3.ZERO, Vector3.ONE, false)
+		var thorn := Toon.add(self, Toon.cyl(0.0, 0.07, 0.3, 4), Color(0.85, 0.8, 0.65), p)
 		thorn.look_at_from_position(p, p + Vector3(cos(a), 0.2, sin(a)), Vector3.UP)
 		thorn.rotate_object_local(Vector3.RIGHT, -PI * 0.5)
+	Join.run(self, [], 100.0)
 
 
 func hit(_dir: Vector3, _dmg: int) -> void:

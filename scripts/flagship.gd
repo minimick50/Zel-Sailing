@@ -47,7 +47,7 @@ func _ready() -> void:
 	add_child(body)
 	_block(body, Vector3(6.4, 4.2, 22.0), Vector3(0, 0.5, 0), hull, false)
 	for pair in [["galleon_hull", hull], ["galleon_band", trim.darkened(0.12)], ["galleon_rail", hull.lightened(0.05)]]:
-		var mi := Toon.add(self, Toon.model(pair[0]), pair[1], Vector3(0, DECK_Y - 2.3, -1.6), Vector3.ZERO, Vector3(7.0, 4.6, 27.0), false)
+		var mi := Toon.add(self, Toon.model(pair[0]), pair[1], Vector3(0, DECK_Y - 2.3, -1.6), Vector3.ZERO, Vector3(7.0, 4.6, 27.0))
 		mi.visibility_range_end = 0.0
 	WakeTrail.attach(main, self, 12.0, 3.0, WakeTrail.ship_outline(12.5, 3.3, -1.8, 0.25), 2.2)
 	_fit_out()
@@ -94,9 +94,9 @@ func _ready() -> void:
 		patches.scale = cloth.scale
 		patches.rotation_degrees.y = 180.0
 		Toon.add(sail, Toon.cyl(0.09, 0.12, 8.0 - k * 1.0, 8), Color(0.3, 0.2, 0.12), Vector3(0, 2.85 - k * 0.35, -0.1), Vector3(0, 0, 90))
-		var nest := Toon.add(self, Toon.model("crows_nest"), Color(0.42, 0.26, 0.16), Vector3(0, DECK_Y + h - 1.6, z), Vector3.ZERO, Vector3.ONE * 1.7, false)
+		var nest := Toon.add(self, Toon.model("crows_nest"), Color(0.42, 0.26, 0.16), Vector3(0, DECK_Y + h - 1.6, z), Vector3.ZERO, Vector3.ONE * 1.7)
 		nest.visibility_range_end = 0.0
-		Toon.add(self, Toon.cyl(0.82, 0.82, 0.14, 20), Color(0.75, 0.12, 0.12), Vector3(0, DECK_Y + h - 1.0, z), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(self, Toon.cyl(0.82, 0.82, 0.14, 20), Color(0.75, 0.12, 0.12), Vector3(0, DECK_Y + h - 1.0, z))
 		var head := Vector3(0, DECK_Y + h - 0.2, z)
 		for side in [-1.0, 1.0]:
 			for dz in [-1.2, 0.0, 1.2]:
@@ -112,22 +112,22 @@ func _ready() -> void:
 	maw.scale = Vector3.ONE * 1.9
 	add_child(maw)
 	for pair in [["maw_head", Color(0.72, 0.14, 0.12)], ["maw_teeth", Color(0.95, 0.9, 0.78)]]:
-		var mm := Toon.add(maw, Toon.model(pair[0]), pair[1], Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		var mm := Toon.add(maw, Toon.model(pair[0]), pair[1])
 		mm.visibility_range_end = 0.0
 	for side in [-1.0, 1.0]:
-		var eye := Toon.add(maw, Toon.sphere(0.16, 10, 5), Color(1.0, 0.85, 0.2), Vector3(0.5 * side, 0.6, -0.42), Vector3.ZERO, Vector3.ONE, false)
+		var eye := Toon.add(maw, Toon.sphere(0.16, 10, 5), Color(1.0, 0.85, 0.2), Vector3(0.5 * side, 0.6, -0.42))
 		eye.material_override = Toon.unshaded(Color(1.0, 0.86, 0.25))
-		Toon.add(maw, Toon.sphere(0.07, 8, 4), Color(0.1, 0.05, 0.05), Vector3(0.53 * side, 0.6, -0.55), Vector3.ZERO, Vector3(0.6, 1.4, 0.6), false)
+		Toon.add(maw, Toon.sphere(0.07, 8, 4), Color(0.1, 0.05, 0.05), Vector3(0.53 * side, 0.6, -0.55), Vector3.ZERO, Vector3(0.6, 1.4, 0.6))
 	# Stern lanterns.
 	for side in [-1.0, 1.0]:
 		var lp := Vector3(2.7 * side, DECK_Y + 0.8, 10.8)
-		Toon.add(self, Toon.cyl(0.07, 0.09, 2.2, 8), Color(0.18, 0.18, 0.2), lp + Vector3(0, 1.1, 0), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(self, Toon.cyl(0.07, 0.09, 2.2, 8), Color(0.18, 0.18, 0.2), lp + Vector3(0, 1.1, 0))
 		var lan := Node3D.new()
 		lan.position = lp + Vector3(0, 2.5, 0)
 		lan.scale = Vector3.ONE * 1.8
 		add_child(lan)
-		Toon.add(lan, Toon.model("lantern_frame"), Color(0.18, 0.18, 0.2), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
-		var gl := Toon.add(lan, Toon.model("lantern_glass"), Color(1.0, 0.24, 0.14), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(lan, Toon.model("lantern_frame"), Color(0.18, 0.18, 0.2))
+		var gl := Toon.add(lan, Toon.model("lantern_glass"), Color(1.0, 0.24, 0.14))
 		gl.material_override = Toon.unshaded(Color(1.0, 0.25, 0.13))
 	Toon.flag(self, Vector2(2.8, 1.5), Color(0.12, 0.1, 0.13), Vector3(0, DECK_Y + 11.6, -6.45), -90.0, Color(0.95, 0.9, 0.8), 1, Color(0.12, 0.1, 0.13), 0.0, 0.25)
 	_deck_clutter()
@@ -186,7 +186,7 @@ func _deck_clutter() -> void:
 	## Gear stowed hard against the rails, clear of the fighting.
 	for q in [["barrel_body", Color(0.50, 0.35, 0.22)], ["barrel_hoops", Color(0.3, 0.28, 0.28)]]:
 		for p in [Vector3(-2.62, DECK_Y, 5.7), Vector3(2.62, DECK_Y, -9.9), Vector3(2.55, DECK_Y + 0.8, 10.3), Vector3(1.75, DECK_Y + 0.34, -12.2)]:
-			Toon.add(self, Toon.model(q[0]), q[1], p + Vector3(0, 0.45, 0), Vector3.ZERO, Vector3.ONE * 0.9, q[0] == "barrel_body")
+			Toon.add(self, Toon.model(q[0]), q[1], p + Vector3(0, 0.45, 0), Vector3.ZERO, Vector3.ONE * 0.9)
 	for p in [Vector3(2.66, 0.02, 5.6), Vector3(-2.66, 0.02, -8.9), Vector3(-2.66, 0.02, 1.2), Vector3(-1.4, 0.34, -11.9), Vector3(0.2, 0.34, -12.9)]:
 		_put("rope_coil", p, p.z, 0.72)
 	for p in [Vector3(2.62, 0.02, -3.5), Vector3(-2.62, 0.02, -2.5), Vector3(2.62, 0.02, 1.7)]:
@@ -206,7 +206,7 @@ func _ratlines(top: Vector3, foot: Vector3, spread: float) -> void:
 	for k in range(1, 15):
 		var f := k / 16.5
 		st.append_from(rung, 0, Transform3D(Basis.from_scale(Vector3(1, 1, 2.0 * spread * (1.0 - f))), foot.lerp(top, f)))
-	Toon.add(self, st.commit(), Color(0.32, 0.26, 0.19), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(self, st.commit(), Color(0.32, 0.26, 0.19))
 
 
 func _drill_hands(delta: float) -> void:
@@ -250,7 +250,7 @@ func _block(body: StaticBody3D, size: Vector3, pos: Vector3, color: Color, visib
 
 
 func _rope(a: Vector3, b: Vector3) -> void:
-	var mi := Toon.add(self, Toon.cyl(0.025, 0.025, a.distance_to(b), 4), Color(0.25, 0.2, 0.15), (a + b) * 0.5, Vector3.ZERO, Vector3.ONE, false)
+	var mi := Toon.add(self, Toon.cyl(0.025, 0.025, a.distance_to(b), 4), Color(0.25, 0.2, 0.15), (a + b) * 0.5)
 	var dir := (b - a).normalized()
 	var axis := Vector3.UP.cross(dir)
 	if axis.length() > 0.001:

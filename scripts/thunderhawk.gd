@@ -52,7 +52,7 @@ func _ready() -> void:
 	visual.add_child(stars)
 	for i in 4:
 		var a := i * TAU / 4.0
-		Toon.add(stars, Toon.sphere(0.16, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.7, 0, sin(a) * 0.7), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(stars, Toon.sphere(0.16, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.7, 0, sin(a) * 0.7))
 	global_position = _circle_pos()
 
 

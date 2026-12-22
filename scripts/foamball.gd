@@ -26,7 +26,7 @@ func reflect(dir: Vector3) -> void:
 	if shooter != null and is_instance_valid(shooter):
 		velocity = (shooter.global_position + Vector3.UP * 0.5 - global_position).normalized() * 24.0
 	life = 3.0
-	mesh.material_override = Toon.mat(Color(1.0, 0.85, 0.35), true, 0.035, Color(1.0, 0.8, 0.3, 0.6))
+	mesh.material_override = Toon.mat(Color(1.0, 0.85, 0.35), Color(1.0, 0.8, 0.3, 0.6))
 	main.play_sfx("hit")
 
 

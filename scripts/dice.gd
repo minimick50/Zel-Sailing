@@ -33,13 +33,13 @@ var cam_was := 9.0
 func _ready() -> void:
 	# An upturned barrel for a table, crates to sit on.
 	Toon.add(self, Toon.model("barrel_body"), Color(0.5, 0.35, 0.22), Vector3(0, 0.42, 0), Vector3.ZERO, Vector3(1.05, 0.84, 1.05))
-	Toon.add(self, Toon.model("barrel_hoops"), Color(0.3, 0.28, 0.28), Vector3(0, 0.42, 0), Vector3.ZERO, Vector3(1.05, 0.84, 1.05), false)
-	Toon.add(self, Toon.cyl(0.66, 0.66, 0.07, 24), Color(0.62, 0.46, 0.30), Vector3(0, 0.88, 0), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(self, Toon.cyl(0.52, 0.52, 0.012, 24), Color(0.16, 0.36, 0.30), Vector3(0, 0.922, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(self, Toon.model("barrel_hoops"), Color(0.3, 0.28, 0.28), Vector3(0, 0.42, 0), Vector3.ZERO, Vector3(1.05, 0.84, 1.05))
+	Toon.add(self, Toon.cyl(0.66, 0.66, 0.07, 24), Color(0.62, 0.46, 0.30), Vector3(0, 0.88, 0))
+	Toon.add(self, Toon.cyl(0.52, 0.52, 0.012, 24), Color(0.16, 0.36, 0.30), Vector3(0, 0.922, 0))
 	Toon.add(self, Toon.model("crate_frame"), Color(0.62, 0.46, 0.30), Vector3(0, 0.36, -1.05), Vector3.ZERO, Vector3.ONE * 0.64)
 	Toon.add(self, Toon.model("crate_frame"), Color(0.55, 0.40, 0.26), Vector3(0, 0.30, 1.15), Vector3(0, 14, 0), Vector3.ONE * 0.54)
 	for q in [Vector3(-0.40, 0.95, -0.22), Vector3(-0.43, 0.965, -0.12), Vector3(-0.36, 0.95, -0.10)]:
-		Toon.add(self, Toon.model("coin"), Color(0.98, 0.76, 0.28), q, Vector3(90, 0, 0), Vector3.ONE * 0.07, false)
+		Toon.add(self, Toon.model("coin"), Color(0.98, 0.76, 0.28), q, Vector3(90, 0, 0), Vector3.ONE * 0.07)
 	otter = Node3D.new()
 	otter.position = Vector3(0, 0.74, -1.02)
 	otter.rotation.y = PI
@@ -49,13 +49,13 @@ func _ready() -> void:
 	die = Node3D.new()
 	die.position = Vector3(0.05, 1.03, 0.05)
 	add_child(die)
-	Toon.add(die, Toon.box(Vector3.ONE * 0.2), Color(0.95, 0.91, 0.80), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(die, Toon.box(Vector3.ONE * 0.2), Color(0.95, 0.91, 0.80))
 	for n in FACES:
 		var up: Vector3 = FACES[n]
 		var a := Vector3(up.y, up.z, up.x)
 		var b := up.cross(a)
 		for p in PIPS[n]:
-			var pip := Toon.add(die, Toon.cyl(0.022, 0.022, 0.006, 8), Color(0.75, 0.16, 0.14) if n == 1 else Color(0.12, 0.10, 0.12), up * 0.101 + a * 0.055 * p[0] + b * 0.055 * p[1], Vector3.ZERO, Vector3.ONE, false)
+			var pip := Toon.add(die, Toon.cyl(0.022, 0.022, 0.006, 8), Color(0.75, 0.16, 0.14) if n == 1 else Color(0.12, 0.10, 0.12), up * 0.101 + a * 0.055 * p[0] + b * 0.055 * p[1])
 			pip.basis = Basis(a, up, b)
 	main.add_interactable(global_position + Vector3(0, 0.5, 0.9), 2.6, "E  Sit down with Bo", sit)
 

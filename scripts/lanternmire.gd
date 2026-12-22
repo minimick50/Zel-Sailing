@@ -92,9 +92,9 @@ func _glow(pos: Vector3, reach: float, col := Color(0.4, 1.0, 0.82)) -> OmniLigh
 
 
 func _pool() -> void:
-	Toon.add(isl, Toon.cyl(POOL_R + 0.5, POOL_R + 0.9, 0.12, 40), Color(0.20, 0.19, 0.18), Vector3(0, 1.84, 0), Vector3.ZERO, Vector3.ONE, false)
-	var water := Toon.add(isl, Toon.cyl(POOL_R, POOL_R, 0.06, 44), Color(0.05, 0.20, 0.22), Vector3(0, 1.89, 0), Vector3.ZERO, Vector3.ONE, false)
-	pool_mat = Toon.mat_unique(Color(0.05, 0.22, 0.24), false)
+	Toon.add(isl, Toon.cyl(POOL_R + 0.5, POOL_R + 0.9, 0.12, 40), Color(0.20, 0.19, 0.18), Vector3(0, 1.84, 0))
+	var water := Toon.add(isl, Toon.cyl(POOL_R, POOL_R, 0.06, 44), Color(0.05, 0.20, 0.22), Vector3(0, 1.89, 0))
+	pool_mat = Toon.mat_unique(Color(0.05, 0.22, 0.24))
 	pool_mat.set_shader_parameter("emission_color", Color(0.10, 0.55, 0.50, 0.35))
 	water.material_override = pool_mat
 	for q in [[Vector3(2.9, 1.95, 1.8), 0.9, 0.4], [Vector3(-2.6, 1.95, 2.6), 1.1, 2.1], [Vector3(-3.0, 1.95, -1.9), 0.8, 4.0], [Vector3(1.6, 1.95, -3.2), 1.0, 5.2], [Vector3(3.7, 1.95, -0.7), 0.6, 1.1]]:

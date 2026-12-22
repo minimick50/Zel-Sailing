@@ -3,6 +3,7 @@ extends Node3D
 ## square, with stalls, a tavern, a carver of figureheads and a firework maker.
 
 const Toon = preload("res://scripts/toon.gd")
+const Join = preload("res://scripts/join.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Fireworks = preload("res://scripts/fireworks.gd")
@@ -65,7 +66,7 @@ func build() -> void:
 	_house(Vector3(16.8, DECK, -3.6), PI * 0.5, 1.7, {9: Color(0.60, 0.22, 0.18)})
 	_house(Vector3(-16.8, DECK, -2.4), -PI * 0.5, 1.7, {9: Color(0.38, 0.26, 0.48)})
 	Beasts.drift(base, "tavern_sign", Vector3(0.4, DECK + 2.7, -11.2), PI, 1.5)
-	Toon.add(base, Toon.cyl(0.05, 0.05, 2.2, 6), Color(0.30, 0.20, 0.14), Vector3(0.2, DECK + 3.5, -11.2), Vector3(0, 0, 90), Vector3.ONE, false)
+	Toon.add(base, Toon.cyl(0.05, 0.05, 2.2, 6), Color(0.30, 0.20, 0.14), Vector3(0.2, DECK + 3.5, -11.2), Vector3(0, 0, 90))
 	# Stalls down both sides of the square.
 	for q in [["stall_fish", Vector3(-2.6, DECK, 3.0), PI, {2: Color(0.93, 0.62, 0.20)}], ["stall_goods", Vector3(4.6, DECK, -6.4), PI, {2: Color(0.62, 0.30, 0.46)}], ["stall_fish", Vector3(8.6, DECK, 5.6), PI * 0.5, {}], ["stall_goods", Vector3(8.8, DECK, 1.6), PI * 0.5, {2: Color(0.20, 0.48, 0.60)}], ["stall_goods", Vector3(-8.8, DECK, 4.8), -PI * 0.5, {2: Color(0.36, 0.56, 0.30)}]]:
 		Beasts.drift(base, q[0], q[1], q[2], 1.12, q[3])
@@ -93,6 +94,8 @@ func build() -> void:
 	main._chest(POS + Vector3(6.0, DECK + 0.02, -13.8), "drift_deck", "glass", 110)
 	main._chest(POS + Vector3(-16.6, DECK + 0.02, 6.4), "drift_stern", "glass", 70)
 	show_catch()
+	Join.run(base)
+	Join.forget()
 
 
 # ------------------------------------------------------------------ building
@@ -114,14 +117,14 @@ func _square() -> void:
 		for iz in 3:
 			var c := Vector3(-9.9 + ix * 6.6, DECK - 0.13 + r.randf_range(-0.012, 0.012), -6.6 + iz * 6.1)
 			var wood := Color(0.56, 0.42, 0.29).darkened(r.randf_range(0.0, 0.16))
-			var m := Toon.add(base, Toon.box(Vector3(6.56, 0.26, 6.06)), wood, c, Vector3(0, r.randf_range(-0.6, 0.6), 0), Vector3.ONE, false)
+			var m := Toon.add(base, Toon.box(Vector3(6.56, 0.26, 6.06)), wood, c, Vector3(0, r.randf_range(-0.6, 0.6), 0))
 			m.material_override = Toon.mat_surface(wood, 4)
 			for k in 2:
-				Toon.add(base, Toon.box(Vector3(6.4, 0.05, 0.16)), wood.darkened(0.35), c + Vector3(0, 0.135, -2.0 + k * 4.0), Vector3.ZERO, Vector3.ONE, false)
+				Toon.add(base, Toon.box(Vector3(6.4, 0.05, 0.16)), wood.darkened(0.35), c + Vector3(0, 0.135, -2.0 + k * 4.0))
 	for ix in 7:
 		for z in [-9.4, 8.6]:
-			Toon.add(base, Toon.model("barrel_body"), Color(0.44, 0.31, 0.21), Vector3(-11.4 + ix * 3.8, 0.35, z), Vector3(90, 0, 90), Vector3(1.0, 1.6, 1.0), false)
-			Toon.add(base, Toon.model("barrel_hoops"), Color(0.27, 0.26, 0.27), Vector3(-11.4 + ix * 3.8, 0.35, z), Vector3(90, 0, 90), Vector3(1.0, 1.6, 1.0), false)
+			Toon.add(base, Toon.model("barrel_body"), Color(0.44, 0.31, 0.21), Vector3(-11.4 + ix * 3.8, 0.35, z), Vector3(90, 0, 90), Vector3(1.0, 1.6, 1.0))
+			Toon.add(base, Toon.model("barrel_hoops"), Color(0.27, 0.26, 0.27), Vector3(-11.4 + ix * 3.8, 0.35, z), Vector3(90, 0, 90), Vector3(1.0, 1.6, 1.0))
 	# Boats stop at the edge.
 	var wall := StaticBody3D.new()
 	wall.collision_layer = 2
@@ -137,10 +140,11 @@ func _hull(pos: Vector3, yaw: float, beam: float, length: float, wood: Color, pa
 	n.position = pos
 	n.rotation_degrees.y = yaw
 	base.add_child(n)
+	n.set_meta("fixed", true)
 	Toon.ship_parts(n, beam, 3.4, length, Vector3(0, DECK - 1.62, 0), wood, paint, Color(0.60, 0.46, 0.32))
 	Toon.add(n, Toon.cyl(0.16, 0.24, 9.0, 10), wood.darkened(0.25), Vector3(0, DECK + 4.4, -length * 0.30), Vector3.ZERO)
-	Toon.add(n, Toon.cyl(0.09, 0.09, 5.0, 8), wood.darkened(0.25), Vector3(0, DECK + 7.2, -length * 0.30), Vector3(0, 0, 90), Vector3.ONE, false)
-	Toon.add(n, Toon.sphere(0.2, 10, 5), Color(0.95, 0.74, 0.34), Vector3(0, DECK + 9.0, -length * 0.30), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(n, Toon.cyl(0.09, 0.09, 5.0, 8), wood.darkened(0.25), Vector3(0, DECK + 7.2, -length * 0.30), Vector3(0, 0, 90))
+	Toon.add(n, Toon.sphere(0.2, 10, 5), Color(0.95, 0.74, 0.34), Vector3(0, DECK + 9.0, -length * 0.30))
 	Toon.flag(n, Vector2(2.2, 0.8), paint, Vector3(0, DECK + 8.5, -length * 0.30), -60.0, Color(0, 0, 0, 0), -1, Color(0, 0, 0), 0.5, 0.25)
 	main._collider(base, pos + Vector3(0, DECK - 0.5, 0), main._box_shape(Vector3(beam * 0.92, 1.0, length * 0.86)), Vector3(0, yaw, 0))
 	var foot := pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, -length * 0.30)
@@ -153,7 +157,7 @@ func _bridge(at: Vector3, yaw: float) -> void:
 	var wood := Color(0.66, 0.51, 0.35)
 	for q in [[Vector3(0, 0.48, 1.22), Vector3(1.8, 0.12, 1.86), 34.0], [Vector3(0, 0.98, 0), Vector3(1.8, 0.12, 1.0), 0.0], [Vector3(0, 0.48, -1.22), Vector3(1.8, 0.12, 1.86), -34.0]]:
 		var tilt := turn * Basis(Vector3.RIGHT, deg_to_rad(q[2]))
-		var m := Toon.add(base, Toon.box(q[1]), wood, at, Vector3.ZERO, Vector3.ONE, false)
+		var m := Toon.add(base, Toon.box(q[1]), wood, at)
 		m.material_override = Toon.mat_surface(wood, 4)
 		m.transform = Transform3D(tilt, at + turn * q[0])
 		var cs := CollisionShape3D.new()
@@ -163,7 +167,7 @@ func _bridge(at: Vector3, yaw: float) -> void:
 		cs.transform = m.transform
 		base.add_child(cs)
 	for sx in [-0.92, 0.92]:
-		Toon.add(base, Toon.box(Vector3(0.1, 1.0, 0.1)), wood.darkened(0.4), at + turn * Vector3(sx, 1.4, 0), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(base, Toon.box(Vector3(0.1, 1.0, 0.1)), wood.darkened(0.4), at + turn * Vector3(sx, 1.4, 0))
 
 
 func _rail(a: Vector3, b: Vector3) -> void:
@@ -262,7 +266,7 @@ func _rigging() -> void:
 	var posts := [Vector3(12.2, DECK, 8.2), Vector3(-12.2, DECK, 8.2), Vector3(10.6, DECK, -8.8)]
 	for p in posts:
 		Toon.add(base, Toon.cyl(0.08, 0.12, 5.4, 8), Color(0.36, 0.25, 0.17), p + Vector3(0, 2.7, 0))
-		Toon.add(base, Toon.sphere(0.14, 8, 5), Color(0.95, 0.74, 0.34), p + Vector3(0, 5.45, 0), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(base, Toon.sphere(0.14, 8, 5), Color(0.95, 0.74, 0.34), p + Vector3(0, 5.45, 0))
 		_block(p + Vector3(0, 1.5, 0), main._cyl_shape(0.15, 3.0))
 	for p in [Vector3(-11.4, DECK, -10.2), Vector3(13.4, DECK, 1.0)]:
 		Toon.add(base, Toon.cyl(0.07, 0.10, 5.6, 8), Color(0.36, 0.25, 0.17), p + Vector3(0, 2.8, 0))
@@ -271,11 +275,11 @@ func _rigging() -> void:
 	var pole := Vector3(0.6, DECK, -1.6)
 	Toon.add(base, Toon.cyl(0.13, 0.24, 8.6, 12), Color(0.40, 0.28, 0.19), pole + Vector3(0, 4.3, 0))
 	for k in 5:
-		Toon.add(base, Toon.torus(0.15, 0.24, 14, 5), [Color(0.80, 0.24, 0.20), Color(0.95, 0.90, 0.78)][k % 2], pole + Vector3(0, 1.4 + k * 0.5, 0), Vector3.ZERO, Vector3(1, 1.6, 1), false)
+		Toon.add(base, Toon.torus(0.15, 0.24, 14, 5), [Color(0.80, 0.24, 0.20), Color(0.95, 0.90, 0.78)][k % 2], pole + Vector3(0, 1.4 + k * 0.5, 0), Vector3.ZERO, Vector3(1, 1.6, 1))
 	Toon.add(base, Toon.model("crows_nest"), Color(0.58, 0.41, 0.27), pole + Vector3(0, 7.2, 0), Vector3.ZERO, Vector3.ONE * 1.3)
 	Toon.flag(base, Vector2(2.6, 1.0), Color(0.93, 0.62, 0.20), pole + Vector3(0, 8.4, 0), -60.0, Color(0, 0, 0, 0), -1, Color(0, 0, 0), 0.5, 0.25)
-	Toon.add(base, Toon.cyl(1.25, 1.25, 0.10, 8), Color(0.64, 0.48, 0.32), pole + Vector3(0, 0.50, 0), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(base, Toon.cyl(0.85, 0.95, 0.46, 8), Color(0.42, 0.30, 0.20), pole + Vector3(0, 0.23, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(base, Toon.cyl(1.25, 1.25, 0.10, 8), Color(0.64, 0.48, 0.32), pole + Vector3(0, 0.50, 0))
+	Toon.add(base, Toon.cyl(0.85, 0.95, 0.46, 8), Color(0.42, 0.30, 0.20), pole + Vector3(0, 0.23, 0))
 	_block(pole + Vector3(0, 0.27, 0), main._cyl_shape(1.2, 0.55))
 	_block(pole + Vector3(0, 2.5, 0), main._cyl_shape(0.25, 5.0))
 	var hub := pole + Vector3(0, 6.6, 0)
@@ -321,7 +325,7 @@ func _clutter() -> void:
 		_solid(q[0] + Vector3(0, DECK, 0), Vector3.ONE * 1.05 * s)
 	for q in [Vector3(0.6, DECK + 0.05, 4.4), Vector3(9.4, DECK + 0.05, -3.4), Vector3(-9.8, DECK + 0.05, -4.6)]:
 		for k in 3:
-			Toon.add(base, Toon.torus(0.20, 0.42 - k * 0.05, 16, 6), Color(0.76, 0.64, 0.44), q + Vector3(0, k * 0.08, 0), Vector3.ZERO, Vector3(1, 0.7, 1), false)
+			Toon.add(base, Toon.torus(0.20, 0.42 - k * 0.05, 16, 6), Color(0.76, 0.64, 0.44), q + Vector3(0, k * 0.08, 0), Vector3.ZERO, Vector3(1, 0.7, 1))
 	# Dinghies tied up alongside.
 	for q in [[Vector3(15.0, 0, 10.8), 0.5, Color(0.80, 0.52, 0.20)], [Vector3(-14.6, 0, 11.0), -0.4, Color(0.22, 0.46, 0.50)], [Vector3(13.0, 0, -13.8), 1.2, Color(0.60, 0.24, 0.20)]]:
 		var b := Node3D.new()
@@ -329,7 +333,7 @@ func _clutter() -> void:
 		b.rotation.y = q[1]
 		main.add_child(b)
 		Toon.ship_parts(b, 1.5, 0.9, 3.6, Vector3(0, 0.15, 0), Color(0.52, 0.37, 0.25), q[2], Color(0.62, 0.48, 0.33))
-		Toon.add(b, Toon.box(Vector3(1.2, 0.07, 0.34)), Color(0.62, 0.48, 0.33), Vector3(0, 0.62, 0.3), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(b, Toon.box(Vector3(1.2, 0.07, 0.34)), Color(0.62, 0.48, 0.33), Vector3(0, 0.62, 0.3))
 		bobbers.append(b)
 
 
@@ -366,9 +370,9 @@ func _edges() -> void:
 		var lad := Vector3(q.x, 0, q.z)
 		if absf(q.z - 9.4) < 0.1:
 			for k in 4:
-				Toon.add(base, Toon.box(Vector3(0.7, 0.07, 0.07)), Color(0.42, 0.30, 0.20), Vector3(lad.x, 0.05 + k * 0.36, 9.0), Vector3.ZERO, Vector3.ONE, false)
+				Toon.add(base, Toon.box(Vector3(0.7, 0.07, 0.07)), Color(0.42, 0.30, 0.20), Vector3(lad.x, 0.05 + k * 0.36, 9.0))
 			for sx in [-0.36, 0.36]:
-				Toon.add(base, Toon.box(Vector3(0.08, 1.9, 0.08)), Color(0.36, 0.25, 0.17), Vector3(lad.x + sx, 0.75, 9.0), Vector3.ZERO, Vector3.ONE, false)
+				Toon.add(base, Toon.box(Vector3(0.08, 1.9, 0.08)), Color(0.36, 0.25, 0.17), Vector3(lad.x + sx, 0.75, 9.0))
 
 
 # ------------------------------------------------------------------ folk

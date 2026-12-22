@@ -33,26 +33,26 @@ func _ready() -> void:
 	add_child(model)
 	match kind:
 		"bolt":
-			Toon.add(model, Toon.cyl(0.025, 0.025, 0.7, 5), Color(0.45, 0.32, 0.2), Vector3.ZERO, Vector3(90, 0, 0), Vector3.ONE, false)
-			Toon.add(model, Toon.cyl(0.0, 0.05, 0.14, 4), Color(0.6, 0.62, 0.66), Vector3(0, 0, -0.4), Vector3(-90, 0, 0), Vector3.ONE, false)
+			Toon.add(model, Toon.cyl(0.025, 0.025, 0.7, 5), Color(0.45, 0.32, 0.2), Vector3.ZERO, Vector3(90, 0, 0))
+			Toon.add(model, Toon.cyl(0.0, 0.05, 0.14, 4), Color(0.6, 0.62, 0.66), Vector3(0, 0, -0.4), Vector3(-90, 0, 0))
 			for k in 2:
-				Toon.add(model, Toon.box(Vector3(0.12, 0.01, 0.14)), Color(0.8, 0.25, 0.2), Vector3(0, 0, 0.3), Vector3(0, 0, k * 90), Vector3.ONE, false)
+				Toon.add(model, Toon.box(Vector3(0.12, 0.01, 0.14)), Color(0.8, 0.25, 0.2), Vector3(0, 0, 0.3), Vector3(0, 0, k * 90))
 		"gale":
-			var core := Toon.add(model, Toon.sphere(0.18, 10, 5), Color(0.6, 0.95, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 2.2), false)
+			var core := Toon.add(model, Toon.sphere(0.18, 10, 5), Color(0.6, 0.95, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 2.2))
 			core.material_override = Toon.unshaded(Color(0.75, 0.97, 1.0))
-			var halo := Toon.add(model, Toon.sphere(0.32, 10, 5), Color(0.5, 0.85, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 1.6), false)
+			var halo := Toon.add(model, Toon.sphere(0.32, 10, 5), Color(0.5, 0.85, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 1.6))
 			halo.material_override = Toon.unshaded(Color(0.45, 0.8, 1.0, 0.35), true)
 		"rime":
 			var shard := Beasts.frost(model, "ice_spikes", Vector3(0, 0, 0.25), 0.0, 0.42)
 			shard.rotation.x = -PI * 0.5
-			var haze := Toon.add(model, Toon.sphere(0.26, 10, 5), Color(0.6, 0.9, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 1.8), false)
+			var haze := Toon.add(model, Toon.sphere(0.26, 10, 5), Color(0.6, 0.9, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 1.8))
 			haze.material_override = Toon.unshaded(Color(0.6, 0.92, 1.0, 0.3), true)
 		"rocket":
-			Toon.add(model, Toon.cyl(0.075, 0.075, 0.34, 10), Color(0.86, 0.22, 0.24), Vector3.ZERO, Vector3(90, 0, 0), Vector3.ONE, false)
-			Toon.add(model, Toon.cyl(0.0, 0.11, 0.18, 10), Color(0.98, 0.78, 0.30), Vector3(0, 0, -0.26), Vector3(-90, 0, 0), Vector3.ONE, false)
-			Toon.add(model, Toon.cyl(0.012, 0.012, 0.7, 4), Color(0.70, 0.55, 0.36), Vector3(0, -0.08, 0.35), Vector3(90, 0, 0), Vector3.ONE, false)
+			Toon.add(model, Toon.cyl(0.075, 0.075, 0.34, 10), Color(0.86, 0.22, 0.24), Vector3.ZERO, Vector3(90, 0, 0))
+			Toon.add(model, Toon.cyl(0.0, 0.11, 0.18, 10), Color(0.98, 0.78, 0.30), Vector3(0, 0, -0.26), Vector3(-90, 0, 0))
+			Toon.add(model, Toon.cyl(0.012, 0.012, 0.7, 4), Color(0.70, 0.55, 0.36), Vector3(0, -0.08, 0.35), Vector3(90, 0, 0))
 		_:
-			var ball := Toon.add(model, Toon.sphere(0.06 if kind == "pellet" else 0.08, 6, 3), Color(0.25, 0.25, 0.28), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+			var ball := Toon.add(model, Toon.sphere(0.06 if kind == "pellet" else 0.08, 6, 3), Color(0.25, 0.25, 0.28))
 			ball.material_override = Toon.unshaded(Color(1.0, 0.85, 0.5))
 	trail = CPUParticles3D.new()
 	trail.amount = 24 if kind != "pellet" else 8

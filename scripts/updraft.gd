@@ -24,7 +24,7 @@ func _ready() -> void:
 	body_exited.connect(func(b): if b == main.player: inside = false)
 	# Stone vent ring.
 	Toon.part(self, "vent_stones", Color(0.62, 0.6, 0.57), Vector3.ZERO, 3)
-	Toon.add(self, Toon.cyl(1.15, 1.15, 0.08, 24), Color(0.12, 0.2, 0.3), Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(self, Toon.cyl(1.15, 1.15, 0.08, 24), Color(0.12, 0.2, 0.3), Vector3(0, 0.05, 0))
 	swirl = Toon.part(self, "vent_swirl", Color(0.75, 0.97, 1.0), Vector3(0, 0.02, 0), -1, false)
 	var sm := Toon.unshaded(Color(0.72, 0.96, 1.0))
 	sm.cull_mode = BaseMaterial3D.CULL_DISABLED

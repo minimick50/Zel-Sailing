@@ -16,9 +16,9 @@ func _ready() -> void:
 		add_child(spin)
 		Toon.add(spin, Toon.sphere(0.2, 10, 5), Color(0.2, 0.2, 0.24), Vector3(-0.45, 0, 0))
 		Toon.add(spin, Toon.sphere(0.2, 10, 5), Color(0.2, 0.2, 0.24), Vector3(0.45, 0, 0))
-		Toon.add(spin, Toon.box(Vector3(0.9, 0.06, 0.06)), Color(0.4, 0.4, 0.42), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(spin, Toon.box(Vector3(0.9, 0.06, 0.06)), Color(0.4, 0.4, 0.42))
 	elif ammo == "fire":
-		var b := Toon.add(self, Toon.sphere(0.3, 12, 6), Color(1.0, 0.5, 0.15), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		var b := Toon.add(self, Toon.sphere(0.3, 12, 6), Color(1.0, 0.5, 0.15))
 		b.material_override = Toon.unshaded(Color(1.0, 0.55, 0.2))
 		var trail := CPUParticles3D.new()
 		trail.amount = 20

@@ -4,34 +4,27 @@ extends RefCounted
 const Msh = preload("res://scripts/msh.gd")
 const TOON_SHADER = preload("res://shaders/toon.gdshader")
 const DOUBLE_SHADER = preload("res://shaders/toon_double.gdshader")
-const OUTLINE_SHADER = preload("res://shaders/outline.gdshader")
 
-const OUTLINES := false
 const EYE := Color(0.08, 0.06, 0.1)
 
 static var _cache := {}
 
 
-static func mat(color: Color, outline := true, width := 0.035, emission := Color(0, 0, 0, 0)) -> ShaderMaterial:
-	var key := "%s|%s|%s|%s" % [color, outline, width, emission]
+static func mat(color: Color, emission := Color(0, 0, 0, 0)) -> ShaderMaterial:
+	var key := "%s|%s" % [color, emission]
 	if _cache.has(key):
 		return _cache[key]
-	var m := mat_unique(color, outline, width, emission)
+	var m := mat_unique(color, emission)
 	_cache[key] = m
 	return m
 
 
-static func mat_unique(color: Color, outline := true, width := 0.035, emission := Color(0, 0, 0, 0)) -> ShaderMaterial:
+static func mat_unique(color: Color, emission := Color(0, 0, 0, 0)) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = TOON_SHADER
 	m.set_shader_parameter("albedo", color)
 	m.set_shader_parameter("emission_color", emission)
 	m.set_shader_parameter("surface", surface_of(color))
-	if outline and OUTLINES:
-		var o := ShaderMaterial.new()
-		o.shader = OUTLINE_SHADER
-		o.set_shader_parameter("thickness", width)
-		m.next_pass = o
 	return m
 
 
@@ -50,10 +43,10 @@ static func surface_of(c: Color) -> int:
 	return 0
 
 
-static func add(parent: Node, m: Mesh, color: Color, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE, outline := true) -> MeshInstance3D:
+static func add(parent: Node, m: Mesh, color: Color, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
-	mi.material_override = mat(color, outline)
+	mi.material_override = mat(color)
 	mi.position = pos
 	mi.rotation_degrees = rot
 	mi.scale = scl
@@ -75,7 +68,7 @@ static func _dress_eye(eye: MeshInstance3D, r: float) -> void:
 	## Turn a plain dark bead into a lively eye: a white behind it and a catchlight.
 	var white := MeshInstance3D.new()
 	white.mesh = sphere(r * 1.22, 12, 6)
-	white.material_override = mat(Color(0.97, 0.96, 0.93), false)
+	white.material_override = mat(Color(0.97, 0.96, 0.93))
 	white.position = Vector3(0, 0, r * 0.6)
 	white.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	eye.add_child(white)
@@ -93,7 +86,9 @@ static func mat_sway(color: Color, amount := 0.25, floor_y := 0.0) -> ShaderMate
 	var key := "sway|%s|%s|%s" % [color, amount, floor_y]
 	if _cache.has(key):
 		return _cache[key]
-	var m := mat_unique(color, false)
+	var m := mat_unique(color)
+	# Leaves are leaves, even when autumn turns them the colour of a plank.
+	m.set_shader_parameter("surface", 1)
 	m.set_shader_parameter("sway", amount)
 	m.set_shader_parameter("sway_floor", floor_y)
 	_cache[key] = m
@@ -168,7 +163,7 @@ static func mat_bank(earth: Color, grass: Color, line_y: float) -> ShaderMateria
 	var key := "bank|%s|%s|%s" % [earth, grass, line_y]
 	if _cache.has(key):
 		return _cache[key]
-	var m := mat_unique(earth, false)
+	var m := mat_unique(earth)
 	m.set_shader_parameter("surface", 6)
 	m.set_shader_parameter("albedo2", grass)
 	m.set_shader_parameter("grass_line", line_y)
@@ -210,7 +205,7 @@ static func sculpt(parent: Node3D, model_name: String, colors: Array, pos := Vec
 
 static func mat_surface(color: Color, surface: int) -> ShaderMaterial:
 	## A unique toon material with the detail type chosen by hand.
-	var m := mat_unique(color, false)
+	var m := mat_unique(color)
 	m.set_shader_parameter("surface", surface)
 	return m
 
@@ -219,7 +214,7 @@ static func part(parent: Node3D, model_name: String, color: Color, pos := Vector
 	## A Blender model already built in its parent's coordinates.
 	var mi := MeshInstance3D.new()
 	mi.mesh = model(model_name)
-	mi.material_override = mat(color, false) if surface < 0 else mat_surface(color, surface)
+	mi.material_override = mat(color) if surface < 0 else mat_surface(color, surface)
 	mi.position = pos
 	if not shadow:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -266,7 +261,7 @@ static func ship_parts(parent: Node3D, beam: float, height: float, length: float
 	for pair in [["ship_hull", hull_col], ["ship_deck", deck_col], ["ship_rail", rail_col], ["ship_band", rail_col.darkened(0.08)]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = model(pair[0])
-		mi.material_override = mat_unique(pair[1], false)
+		mi.material_override = mat_unique(pair[1])
 		if pair[0] != "ship_band" and surface_of(pair[1]) == 0 and pair[1].h > 0.03 and pair[1].h < 0.12 and pair[1].s > 0.3:
 			mi.material_override.set_shader_parameter("surface", 4)
 		mi.position = center

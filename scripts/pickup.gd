@@ -42,8 +42,8 @@ func _ready() -> void:
 				col = Color(0.8, 0.82, 0.86)
 			var r := 0.26 if value < 5 else (0.3 if value < 20 else 0.36)
 			var coin := Toon.add(model, Toon.model("coin"), col, Vector3.ZERO, Vector3.ZERO, Vector3(r, r, r * 0.85))
-			coin.material_override = Toon.mat(col, true, 0.02, Color(col.r, col.g, col.b, 0.12))
-			Toon.add(model, Toon.model("coin_star"), col.darkened(0.3), Vector3.ZERO, Vector3.ZERO, Vector3(r, r, r * 0.85), false)
+			coin.material_override = Toon.mat(col, Color(col.r, col.g, col.b, 0.12))
+			Toon.add(model, Toon.model("coin_star"), col.darkened(0.3), Vector3.ZERO, Vector3.ZERO, Vector3(r, r, r * 0.85))
 			glint = MeshInstance3D.new()
 			glint.mesh = FX._star_mesh()
 			glint.material_override = FX._flash_mat(Color(1, 1, 1))
@@ -56,23 +56,23 @@ func _ready() -> void:
 			for k in 3:
 				Toon.add(model, Toon.box(Vector3(0.9, 0.08, 0.2)), Color(0.62, 0.47, 0.3).darkened(k * 0.06), Vector3(0, k * 0.09 - 0.09, (k - 1) * 0.06), Vector3(0, (k - 1) * 8, 0))
 			for k in 2:
-				Toon.add(model, Toon.box(Vector3(0.06, 0.32, 0.3)), Color(0.75, 0.66, 0.45), Vector3(-0.25 + k * 0.5, 0, 0), Vector3.ZERO, Vector3.ONE, false)
+				Toon.add(model, Toon.box(Vector3(0.06, 0.32, 0.3)), Color(0.75, 0.66, 0.45), Vector3(-0.25 + k * 0.5, 0, 0))
 		"bomb":
 			Toon.add(model, Toon.sphere(0.28, 12, 6), Color(0.16, 0.18, 0.3))
 			Toon.add(model, Toon.cyl(0.08, 0.1, 0.1, 8), Color(0.6, 0.62, 0.7), Vector3(0, 0.3, 0))
-			Toon.add(model, Toon.sphere(0.06, 6, 3), Color(1.0, 0.8, 0.3), Vector3(0.05, 0.42, 0), Vector3.ZERO, Vector3.ONE, false)
+			Toon.add(model, Toon.sphere(0.06, 6, 3), Color(1.0, 0.8, 0.3), Vector3(0.05, 0.42, 0))
 		"heart":
 			# A fresh lime: keeps the scurvy off and the health up.
 			var lime := Color(0.5, 0.78, 0.22)
 			Toon.add(model, Toon.sphere(0.24, 12, 6), lime, Vector3.ZERO, Vector3.ZERO, Vector3(1, 0.85, 0.85))
-			Toon.add(model, Toon.sphere(0.06, 6, 3), lime.darkened(0.3), Vector3(0.24, 0, 0), Vector3.ZERO, Vector3.ONE, false)
-			Toon.add(model, Toon.sphere(0.1, 8, 4), Color(0.25, 0.5, 0.18), Vector3(-0.2, 0.15, 0), Vector3(0, 0, 40), Vector3(1.4, 0.3, 0.7), false)
+			Toon.add(model, Toon.sphere(0.06, 6, 3), lime.darkened(0.3), Vector3(0.24, 0, 0))
+			Toon.add(model, Toon.sphere(0.1, 8, 4), Color(0.25, 0.5, 0.18), Vector3(-0.2, 0.15, 0), Vector3(0, 0, 40), Vector3(1.4, 0.3, 0.7))
 		"bottle":
 			var glass_col := Color(0.45, 0.8, 0.55)
 			Toon.add(model, Toon.cyl(0.22, 0.22, 0.6, 12), glass_col, Vector3(0, 0, 0), Vector3(0, 0, 80))
 			Toon.add(model, Toon.cyl(0.08, 0.2, 0.2, 12), glass_col, Vector3(-0.38, 0.05, 0), Vector3(0, 0, 80))
 			Toon.add(model, Toon.cyl(0.07, 0.07, 0.14, 8), Color(0.7, 0.5, 0.3), Vector3(-0.53, 0.08, 0), Vector3(0, 0, 80))
-			Toon.add(model, Toon.box(Vector3(0.35, 0.18, 0.18)), Color(0.98, 0.95, 0.8), Vector3(0.02, 0, 0), Vector3(0, 0, -10), Vector3.ONE, false)
+			Toon.add(model, Toon.box(Vector3(0.35, 0.18, 0.18)), Color(0.98, 0.95, 0.8), Vector3(0.02, 0, 0), Vector3(0, 0, -10))
 			add_to_group("bottles")
 			var glow := OmniLight3D.new()
 			glow.light_color = Color(0.6, 1.0, 0.7)
@@ -81,9 +81,9 @@ func _ready() -> void:
 		"feather":
 			add_to_group("feathers")
 			var fm := Toon.add(model, Toon.sphere(0.3, 10, 5), Color(0.98, 0.98, 1.0), Vector3.ZERO, Vector3(0, 0, 25), Vector3(0.35, 1.5, 0.1))
-			fm.material_override = Toon.mat(Color(0.98, 0.98, 1.0), true, 0.03, Color(0.7, 0.9, 1.0, 0.5))
-			Toon.add(model, Toon.sphere(0.12, 8, 4), Color(0.4, 0.75, 1.0), Vector3(0.12, 0.28, 0), Vector3(0, 0, 25), Vector3(0.6, 1.4, 0.3), false)
-			Toon.add(model, Toon.cyl(0.015, 0.015, 0.9, 4), Color(0.85, 0.8, 0.7), Vector3(0, -0.05, 0.03), Vector3(0, 0, 25), Vector3.ONE, false)
+			fm.material_override = Toon.mat(Color(0.98, 0.98, 1.0), Color(0.7, 0.9, 1.0, 0.5))
+			Toon.add(model, Toon.sphere(0.12, 8, 4), Color(0.4, 0.75, 1.0), Vector3(0.12, 0.28, 0), Vector3(0, 0, 25), Vector3(0.6, 1.4, 0.3))
+			Toon.add(model, Toon.cyl(0.015, 0.015, 0.9, 4), Color(0.85, 0.8, 0.7), Vector3(0, -0.05, 0.03), Vector3(0, 0, 25))
 			var fl := OmniLight3D.new()
 			fl.light_color = Color(0.75, 0.9, 1.0)
 			fl.omni_range = 3.0
@@ -100,15 +100,15 @@ func _ready() -> void:
 				band.inner_radius = 0.43 - absf(k - 1) * 0.1
 				band.outer_radius = band.inner_radius + 0.05
 				band.rings = 16
-				var bi := Toon.add(model, band, Color(0.4, 1.0, 0.85), Vector3(0, (k - 1) * 0.28, 0), Vector3(0, k * 40, 0), Vector3(1, 1, 0.9), false)
+				var bi := Toon.add(model, band, Color(0.4, 1.0, 0.85), Vector3(0, (k - 1) * 0.28, 0), Vector3(0, k * 40, 0), Vector3(1, 1, 0.9))
 				bi.material_override = Toon.unshaded(Color(0.45, 1.0, 0.85))
 			for k in 4:
 				var ka := k * TAU / 4.0 + 0.4
-				Toon.add(model, Toon.cyl(0.035, 0.035, 1.3, 5), Color(0.18, 0.18, 0.2), Vector3(cos(ka) * 0.5, 0.0, sin(ka) * 0.5), Vector3(0, -rad_to_deg(ka), 10), Vector3.ONE, false)
+				Toon.add(model, Toon.cyl(0.035, 0.035, 1.3, 5), Color(0.18, 0.18, 0.2), Vector3(cos(ka) * 0.5, 0.0, sin(ka) * 0.5), Vector3(0, -rad_to_deg(ka), 10))
 			var cradle := TorusMesh.new()
 			cradle.inner_radius = 0.48
 			cradle.outer_radius = 0.56
-			Toon.add(model, cradle, Color(0.18, 0.18, 0.2), Vector3(0, -0.5, 0), Vector3.ZERO, Vector3.ONE, false)
+			Toon.add(model, cradle, Color(0.18, 0.18, 0.2), Vector3(0, -0.5, 0))
 			var light := OmniLight3D.new()
 			light.light_color = Color(0.45, 1.0, 0.85)
 			light.omni_range = 5.0
@@ -117,6 +117,8 @@ func _ready() -> void:
 			_build_beacon()
 	t = randf() * TAU
 	body_entered.connect(_on_body_entered)
+	if beacon == null:
+		add_to_group("bobbing")
 
 
 func _build_beacon() -> void:

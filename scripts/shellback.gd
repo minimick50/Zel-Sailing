@@ -52,7 +52,7 @@ func _ready() -> void:
 	visual.add_child(stars)
 	for i in 3:
 		var a := i * TAU / 3.0
-		Toon.add(stars, Toon.sphere(0.12, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.45, 0, sin(a) * 0.45), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(stars, Toon.sphere(0.12, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.45, 0, sin(a) * 0.45))
 	visual.scale = Vector3.ONE * size / 1.2
 
 

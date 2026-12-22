@@ -134,7 +134,7 @@ func _build_spray() -> void:
 func _build_cloud() -> void:
 	cloud = Node3D.new()
 	add_child(cloud)
-	cloud_mat = Toon.mat_unique(Color(0.20, 0.23, 0.29), false)
+	cloud_mat = Toon.mat_unique(Color(0.20, 0.23, 0.29))
 	cloud_mat.set_shader_parameter("shade_tint", Color(0.46, 0.50, 0.66))
 	cloud_mat.set_shader_parameter("grain", 0.05)
 	cloud_mat.set_shader_parameter("can_fade", false)

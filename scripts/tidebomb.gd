@@ -11,8 +11,8 @@ var color := Color(0.35, 0.7, 1.0)
 
 func _ready() -> void:
 	var m := Toon.add(self, Toon.sphere(0.45, 12, 6), color)
-	m.material_override = Toon.mat(color, true, 0.04, Color(color.r + 0.05, color.g + 0.05, color.b, 0.5))
-	Toon.add(self, Toon.sphere(0.2, 8, 4), color.lightened(0.6), Vector3(0.15, 0.2, -0.15), Vector3.ZERO, Vector3.ONE, false)
+	m.material_override = Toon.mat(color, Color(color.r + 0.05, color.g + 0.05, color.b, 0.5))
+	Toon.add(self, Toon.sphere(0.2, 8, 4), color.lightened(0.6), Vector3(0.15, 0.2, -0.15))
 
 
 func _physics_process(delta: float) -> void:

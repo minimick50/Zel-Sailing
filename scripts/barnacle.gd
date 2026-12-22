@@ -64,7 +64,7 @@ func _ready() -> void:
 	stars.position = Vector3(0, 3.6, 0.6)
 	for k in 4:
 		var a := k * TAU / 4.0
-		var s := Toon.add(stars, Toon.sphere(0.16, 6, 4), Color(1, 0.9, 0.3), Vector3(cos(a) * 0.8, 0, sin(a) * 0.8), Vector3.ZERO, Vector3.ONE, false)
+		var s := Toon.add(stars, Toon.sphere(0.16, 6, 4), Color(1, 0.9, 0.3), Vector3(cos(a) * 0.8, 0, sin(a) * 0.8))
 		s.material_override = Toon.unshaded(Color(1, 0.9, 0.3))
 	stars.visible = false
 	visual.add_child(stars)

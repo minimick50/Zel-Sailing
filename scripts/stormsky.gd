@@ -25,11 +25,11 @@ func _ready() -> void:
 	add_child(wheel)
 	var g := RandomNumberGenerator.new()
 	g.seed = 77
-	var mat := Toon.mat_unique(SLATE, false)
+	var mat := Toon.mat_unique(SLATE)
 	mat.set_shader_parameter("shade_tint", Color(0.50, 0.50, 0.66))
 	mat.set_shader_parameter("rim_strength", 0.10)
 	mat.set_shader_parameter("can_fade", false)
-	var dark := Toon.mat_unique(SLATE.darkened(0.28), false)
+	var dark := Toon.mat_unique(SLATE.darkened(0.28))
 	dark.set_shader_parameter("shade_tint", Color(0.50, 0.50, 0.66))
 	dark.set_shader_parameter("rim_strength", 0.0)
 	dark.set_shader_parameter("can_fade", false)

@@ -61,52 +61,6 @@ def lathe(name, profile, segs=16, shape=None):
     return obj
 
 
-# ---------------------------------------------------------------- hero coat
-def coat():
-    reset()
-    # Origin at the belt line. Shoulders above, flared skirt below (to the knee).
-    prof = [(0.12, 0.42), (0.25, 0.38), (0.29, 0.3), (0.27, 0.12), (0.24, 0.0), (0.26, -0.12), (0.29, -0.28), (0.315, -0.38)]
-    def shape(a, r, z):
-        x = math.cos(a) * r * 1.12
-        y = math.sin(a) * r * 0.82
-        # Open front (+Y): the coat parts in a V over the shirt.
-        front = max(0.0, math.sin(a))
-        if z > -0.05:
-            y -= front ** 6 * 0.06 * (1.0 if z < 0.35 else 0.5)
-        # Back vent: the skirt hangs a little further back than front.
-        if z < -0.05:
-            y -= max(0.0, -math.sin(a)) * 0.04 * (-z)
-        return x, y, z
-    obj = lathe("coat", prof, 20, shape)
-    finish(obj, 2)
-    export("hero_coat")
-
-
-# ---------------------------------------------------------------- boot
-def boot():
-    reset()
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    for v in bm.verts:
-        x, y, z = v.co
-        # Shaft: tall and round-ish; foot: long toward the front (+Y).
-        if z > 0:
-            v.co = (x * 0.24, y * 0.24, z * 0.62 + 0.1)
-        else:
-            v.co = (x * 0.22, y * 0.36 + 0.07, z * 0.16 - 0.02)
-    me = bpy.data.meshes.new("boot")
-    bm.to_mesh(me)
-    obj = bpy.data.objects.new("boot", me)
-    bpy.context.collection.objects.link(obj)
-    bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.mesh.subdivide(number_cuts=1)
-    bpy.ops.object.mode_set(mode="OBJECT")
-    finish(obj, 2)
-    export("boot")
-
-
 # ---------------------------------------------------------------- pine tier
 def pine_tier():
     reset()
@@ -2142,9 +2096,6 @@ if "--only" in sys.argv:
     globals()[sys.argv[sys.argv.index("--only") + 1]]()
     print("MODELS DONE")
     raise SystemExit
-
-coat()
-boot()
 barrel()
 hull()
 deck()

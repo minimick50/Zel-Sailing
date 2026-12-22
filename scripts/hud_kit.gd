@@ -5,7 +5,6 @@ extends RefCounted
 
 const Atlas = preload("res://scripts/hud_atlas.gd")
 const TEX = preload("res://art/hud/atlas.png")
-const PARCHMENT = preload("res://art/hud/parchment.webp")
 const BODY = preload("res://fonts/AlegreyaSans-Bold.ttf")
 const PLAIN = preload("res://fonts/AlegreyaSans-Medium.ttf")
 const CAPS = preload("res://fonts/AlegreyaSansSC-ExtraBold.ttf")
@@ -20,6 +19,17 @@ const FADED := Color(0.29, 0.18, 0.10, 0.62)
 
 ## Borders of the nine-slice pieces, in pixels of the picture.
 const EDGE := {"plaque": 44, "card": 20, "row": 20, "inkrow": 20, "keycap": 22, "padcap": 30, "frame": 16}
+
+
+## The big sheet is kept as the small picture it was saved as, and unpacked once.
+static var parchment := _parchment()
+
+
+static func _parchment() -> ImageTexture:
+	var img := Image.new()
+	img.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://art/hud/parchment.webp"))
+	img.fix_alpha_edges()
+	return ImageTexture.create_from_image(img)
 
 
 static func icon(ci: CanvasItem, piece: String, center: Vector2, zoom := 1.0, tint := Color.WHITE, turn := 0.0) -> void:

@@ -28,7 +28,7 @@ func _ready() -> void:
 	var stone := Color(0.42, 0.38, 0.36)
 	Toon.part(self, "brazier_stand", stone.lightened(0.06), Vector3.ZERO, 3)
 	Toon.part(self, "brazier_iron", Color(0.2, 0.19, 0.21))
-	Toon.add(self, Toon.cyl(0.62, 0.62, 0.06, 10), Color(0.12, 0.1, 0.1), Vector3(0, 1.62, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(self, Toon.cyl(0.62, 0.62, 0.06, 10), Color(0.12, 0.1, 0.1), Vector3(0, 1.62, 0))
 	var cs := CollisionShape3D.new()
 	var shape := CylinderShape3D.new()
 	shape.radius = 0.6

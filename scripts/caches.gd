@@ -69,9 +69,9 @@ func _build_tin(p: Vector3) -> void:
 	var tar := Color(0.16, 0.13, 0.11)
 	Toon.add(tin, Toon.cyl(0.32, 0.32, 0.7, 12), tar, Vector3.ZERO, Vector3(0, 0, 90))
 	for side in [-1, 1]:
-		Toon.add(tin, Toon.cyl(0.34, 0.34, 0.06, 12), Color(0.55, 0.5, 0.42), Vector3(0.3 * side, 0, 0), Vector3(0, 0, 90), Vector3.ONE, false)
-	Toon.add(tin, Toon.cyl(0.02, 0.02, 1.3, 4), Color(0.4, 0.3, 0.2), Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(tin, Toon.box(Vector3(0.45, 0.28, 0.02)), Color(0.85, 0.2, 0.15), Vector3(0.23, 1.1, 0), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(tin, Toon.cyl(0.34, 0.34, 0.06, 12), Color(0.55, 0.5, 0.42), Vector3(0.3 * side, 0, 0), Vector3(0, 0, 90))
+	Toon.add(tin, Toon.cyl(0.02, 0.02, 1.3, 4), Color(0.4, 0.3, 0.2), Vector3(0, 0.6, 0))
+	Toon.add(tin, Toon.box(Vector3(0.45, 0.28, 0.02)), Color(0.85, 0.2, 0.15), Vector3(0.23, 1.1, 0))
 	var beam := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.12
@@ -210,10 +210,10 @@ func _build_mound() -> void:
 	main.add_child(mound)
 	mound.global_position = dig_pos()
 	var sand := Color(0.78, 0.66, 0.45)
-	Toon.add(mound, Toon.sphere(0.9, 14, 6), sand.darkened(0.12), Vector3(0, -0.15, 0), Vector3.ZERO, Vector3(1.0, 0.3, 1.0), false)
+	Toon.add(mound, Toon.sphere(0.9, 14, 6), sand.darkened(0.12), Vector3(0, -0.15, 0), Vector3.ZERO, Vector3(1.0, 0.3, 1.0))
 	for a in [45, -45]:
-		Toon.add(mound, Toon.box(Vector3(1.3, 0.07, 0.18)), Color(0.6, 0.12, 0.1), Vector3(0, 0.08, 0), Vector3(0, a, 0), Vector3.ONE, false)
-	Toon.add(mound, Toon.cyl(0.03, 0.04, 0.9, 5), Color(0.45, 0.32, 0.2), Vector3(0.75, 0.35, 0.2), Vector3(0, 0, -12), Vector3.ONE, false)
+		Toon.add(mound, Toon.box(Vector3(1.3, 0.07, 0.18)), Color(0.6, 0.12, 0.1), Vector3(0, 0.08, 0), Vector3(0, a, 0))
+	Toon.add(mound, Toon.cyl(0.03, 0.04, 0.9, 5), Color(0.45, 0.32, 0.2), Vector3(0.75, 0.35, 0.2), Vector3(0, 0, -12))
 	var glint := Node3D.new()
 	glint.name = "Glint"
 	glint.position = Vector3(0, 0.9, 0)

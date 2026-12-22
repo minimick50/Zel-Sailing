@@ -157,7 +157,7 @@ func _tire() -> void:
 		lid.radial_segments = 14
 		lid.rings = 5
 		var at: Vector3 = Vector3(0.300 * side, 0.800, -0.325) - rig.joint("body").position
-		Toon.add(rig.joint("body"), lid, color.darkened(0.12), at, Vector3(-28, 0, 14.0 * side), Vector3.ONE, false)
+		Toon.add(rig.joint("body"), lid, color.darkened(0.12), at, Vector3(-28, 0, 14.0 * side))
 
 
 func die(drop: bool) -> void:

@@ -103,22 +103,22 @@ func _ready() -> void:
 	var dark := Color(0.22, 0.14, 0.12)
 	var gold := Color(0.95, 0.75, 0.35)
 	for pair in [["galleon_hull", red.darkened(0.25)], ["galleon_rail", hull], ["galleon_band", gold]]:
-		var mi := Toon.add(self, Toon.model(pair[0]), pair[1], Vector3(0, DECK - 3.4, -2.2), Vector3.ZERO, Vector3(10.0, 6.8, 38.0), false)
+		var mi := Toon.add(self, Toon.model(pair[0]), pair[1], Vector3(0, DECK - 3.4, -2.2), Vector3.ZERO, Vector3(10.0, 6.8, 38.0))
 		mi.visibility_range_end = 0.0
 	WakeTrail.attach(main, self, 16.0, 4.6, WakeTrail.ship_outline(17.5, 4.7, -2.4, 0.25), 2.4)
 	for y in [DECK - 1.15, DECK - 2.35]:
-		var strake := Toon.add(self, Toon.box(Vector3(9.35, 0.16, 27.0)), gold, Vector3(0, y + 0.55, 0.4), Vector3.ZERO, Vector3.ONE, false)
+		var strake := Toon.add(self, Toon.box(Vector3(9.35, 0.16, 27.0)), gold, Vector3(0, y + 0.55, 0.4))
 		strake.visibility_range_end = 0.0
-	var boards := Toon.add(self, Toon.box(Vector3(9.0, 0.08, 31.0)), Color(0.66, 0.50, 0.33), Vector3(0, DECK, 0), Vector3.ZERO, Vector3.ONE, false)
+	var boards := Toon.add(self, Toon.box(Vector3(9.0, 0.08, 31.0)), Color(0.66, 0.50, 0.33), Vector3(0, DECK, 0))
 	boards.material_override = Toon.mat_surface(Color(0.66, 0.50, 0.33), 4)
 	# Three rows of gunports; each opens a moment before it fires.
 	for s in [-1.0, 1.0]:
 		for k in 7:
 			for row in 2:
-				var lid := Toon.add(self, Toon.box(Vector3(0.10, 0.62, 0.72)), dark, Vector3(4.72 * s, DECK - 1.15 - row * 1.2, -10.5 + k * 3.6), Vector3.ZERO, Vector3.ONE, false)
+				var lid := Toon.add(self, Toon.box(Vector3(0.10, 0.62, 0.72)), dark, Vector3(4.72 * s, DECK - 1.15 - row * 1.2, -10.5 + k * 3.6))
 				lid.visibility_range_end = 260.0
 				if row == 0:
-					lid.material_override = Toon.mat_unique(dark, false)
+					lid.material_override = Toon.mat_unique(dark)
 					ports.append([lid, s, k])
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -133,8 +133,8 @@ func _ready() -> void:
 	for w in [[Vector3(0.3, 8, 32), Vector3(HALF.x + 0.15, DECK + 4, 0)], [Vector3(0.3, 8, 32), Vector3(-HALF.x - 0.15, DECK + 4, 0)], [Vector3(9, 8, 0.3), Vector3(0, DECK + 4, -HALF.y)], [Vector3(9, 8, 0.3), Vector3(0, DECK + 4, HALF.y)]]:
 		_box(walls, w[0], w[1])
 	# The quarterdeck, two steps up, where she waits.
-	Toon.add(self, Toon.box(Vector3(8.9, 0.5, 6.0)), red, Vector3(0, DECK + 0.25, 12.4), Vector3.ZERO, Vector3.ONE, false)
-	var qd := Toon.add(self, Toon.box(Vector3(8.8, 0.08, 5.9)), Color(0.72, 0.56, 0.38), Vector3(0, DECK + 0.52, 12.4), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(self, Toon.box(Vector3(8.9, 0.5, 6.0)), red, Vector3(0, DECK + 0.25, 12.4))
+	var qd := Toon.add(self, Toon.box(Vector3(8.8, 0.08, 5.9)), Color(0.72, 0.56, 0.38), Vector3(0, DECK + 0.52, 12.4))
 	qd.material_override = Toon.mat_surface(Color(0.72, 0.56, 0.38), 4)
 	_box(body, Vector3(8.9, 0.5, 6.0), Vector3(0, DECK + 0.25, 12.4))
 	var ramp := CollisionShape3D.new()
@@ -145,7 +145,7 @@ func _ready() -> void:
 	ramp.rotation.x = -0.36
 	body.add_child(ramp)
 	for k in 2:
-		Toon.add(self, Toon.box(Vector3(8.9, 0.22, 0.45)), Color(0.60, 0.44, 0.30), Vector3(0, DECK + 0.11 + k * 0.17, 8.9 + k * 0.4), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(self, Toon.box(Vector3(8.9, 0.22, 0.45)), Color(0.60, 0.44, 0.30), Vector3(0, DECK + 0.11 + k * 0.17, 8.9 + k * 0.4))
 	for m in MASTS:
 		_mast(body, m, red, dark, gold)
 	for s in [-1.0, 1.0]:
@@ -154,9 +154,9 @@ func _ready() -> void:
 			lan.position = Vector3(4.2 * s, DECK + 2.6, z)
 			lan.scale = Vector3.ONE * 2.0
 			add_child(lan)
-			Toon.add(self, Toon.cyl(0.07, 0.09, 2.2, 8), gold, Vector3(4.2 * s, DECK + 1.2, z), Vector3.ZERO, Vector3.ONE, false)
-			Toon.add(lan, Toon.model("lantern_frame"), gold, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
-			Toon.add(lan, Toon.model("lantern_glass"), Color(1.0, 0.5, 0.35), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false).material_override = Toon.unshaded(Color(1.0, 0.52, 0.38))
+			Toon.add(self, Toon.cyl(0.07, 0.09, 2.2, 8), gold, Vector3(4.2 * s, DECK + 1.2, z))
+			Toon.add(lan, Toon.model("lantern_frame"), gold)
+			Toon.add(lan, Toon.model("lantern_glass"), Color(1.0, 0.5, 0.35)).material_override = Toon.unshaded(Color(1.0, 0.52, 0.38))
 	for g in GUN_SPOTS:
 		var gun := FlagGunScript.new()
 		gun.main = main

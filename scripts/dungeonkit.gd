@@ -64,6 +64,7 @@ var bounds := AABB()
 var inside := false
 var kept := {}
 var tick := 0.0
+var fires: Array = []      # torches: [flame, halo, light]
 var dim := 1.0             # how lit the place is, and a wash over the air
 var tint := Color(1, 1, 1)
 var clock := 0.0
@@ -362,7 +363,7 @@ func lamp(pos: Vector3, color: Color, energy: float, reach: float, flame: Node3D
 	return l
 
 
-func halo(parent: Node3D, pos: Vector3, color: Color, size: float) -> void:
+func halo(parent: Node3D, pos: Vector3, color: Color, size: float) -> MeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * size
 	var mi := MeshInstance3D.new()
@@ -371,6 +372,7 @@ func halo(parent: Node3D, pos: Vector3, color: Color, size: float) -> void:
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+	return mi
 
 
 static func _halo_mat(color: Color) -> StandardMaterial3D:
@@ -491,7 +493,7 @@ func rope(a: Vector3, b: Vector3, r := 0.03, sag := 0.0) -> void:
 		var p := a.lerp(b, k) - Vector3.UP * sag * 4.0 * k * (1.0 - k)
 		var mi := MeshInstance3D.new()
 		mi.mesh = Toon.cyl(r, r, 1.0, 5)
-		mi.material_override = Toon.mat(PALS[style][6].darkened(0.15), false)
+		mi.material_override = Toon.mat(PALS[style][6].darkened(0.15))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var d := p - last
 		var up := d.normalized()
@@ -536,8 +538,8 @@ func torch(p: Vector3) -> void:
 			mi.scale = Vector3(0.78, 0.78, 0.72)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			flame.add_child(mi)
-			halo(zone, f * Vector3(0, 0.45, -0.5), Color(1.0, 0.52, 0.18, 0.55), 2.6)
-			lamp(f * Vector3(0, 0.75, -0.95), Color(1.0, 0.66, 0.36), 2.3, 10.0, flame, 0.10)
+			var ring := halo(zone, f * Vector3(0, 0.45, -0.5), Color(1.0, 0.52, 0.18, 0.55), 2.6)
+			fires.append([mi, ring, lamp(f * Vector3(0, 0.75, -0.95), Color(1.0, 0.66, 0.36), 2.3, 10.0, flame, 0.10)])
 		"vault":
 			solo("dg_lamp", f)
 			halo(zone, f * Vector3(0, 0, -0.46), Color(1.0, 0.72, 0.34, 0.45), 2.0)
@@ -570,6 +572,22 @@ func piece_on(parent: Node3D, model: String, yaw := 0.0) -> void:
 	mi.material_override = mat()
 	mi.rotation.y = yaw
 	parent.add_child(mi)
+
+
+func burn(color: Color) -> void:
+	## Every torch in the place burns this colour from now on.
+	for f in fires:
+		f[0].material_override = FX._flame_mat(color)
+		f[1].material_override = _halo_mat(Color(color.r, color.g * 0.86, color.b * 0.9, 0.55))
+		f[2].light_color = color.lerp(Color.WHITE, 0.14)
+
+
+func repaint(over: Dictionary) -> void:
+	## Gives the stone, wood and brass of the place other colours.
+	var cols := PackedColorArray()
+	for i in 16:
+		cols.append(over.get(i, PALS[style][i]))
+	mat().set_shader_parameter("pal", cols)
 
 
 func bars(parent: Node3D, yaw := 0.0) -> void:

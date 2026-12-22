@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## drop anchor with R. Speed depends on how the wind meets the sail.
 
 const Toon = preload("res://scripts/toon.gd")
+const Join = preload("res://scripts/join.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Gear = preload("res://scripts/gear.gd")
 const Beasts = preload("res://scripts/beasts.gd")
@@ -206,37 +207,37 @@ func _build_model() -> void:
 	bird_parts.append(Toon.part(visual, "figure_beak", Color(0.96, 0.62, 0.2), Vector3.ZERO, -1, false))
 	bird_parts.append(Toon.part(visual, "figure_tips", Color(0.28, 0.33, 0.42), Vector3.ZERO, -1, false))
 	for side in [-1, 1]:
-		bird_parts.append(Toon.add(visual, Toon.sphere(0.035, 8, 4), Toon.EYE, Vector3(0.105 * side, 1.38, -3.93), Vector3(0, -62 * side, 0), Vector3.ONE, false))
+		bird_parts.append(Toon.add(visual, Toon.sphere(0.035, 8, 4), Toon.EYE, Vector3(0.105 * side, 1.38, -3.93), Vector3(0, -62 * side, 0)))
 	# Rudder: swings with the helm.
 	rudder_node = Node3D.new()
 	rudder_node.position = Vector3(0, 0.5, 2.84)
 	visual.add_child(rudder_node)
 	Toon.part(rudder_node, "skiff_rudder", Color(0.3, 0.2, 0.13), Vector3.ZERO, 4)
 	for y in [0.45, -0.05, -0.45]:
-		Toon.add(rudder_node, Toon.box(Vector3(0.13, 0.07, 0.42)), Color(0.2, 0.2, 0.23), Vector3(0, y, 0.27), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(rudder_node, Toon.box(Vector3(0.13, 0.07, 0.42)), Color(0.2, 0.2, 0.23), Vector3(0, y, 0.27))
 	# Helm on the raised stern deck.
 	wheel = Node3D.new()
 	wheel.position = Vector3(0, DECK_Y + 1.15, 1.55)
 	visual.add_child(wheel)
-	Toon.add(visual, Toon.cyl(0.07, 0.11, 0.85, 8), dark, Vector3(0, DECK_Y + 0.72, 1.62), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(visual, Toon.cyl(0.14, 0.16, 0.08, 8), gold, Vector3(0, DECK_Y + 0.33, 1.62), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(wheel, Toon.torus(0.38, 0.46, 20, 6), trim, Vector3.ZERO, Vector3(90, 0, 0), Vector3.ONE, false)
+	Toon.add(visual, Toon.cyl(0.07, 0.11, 0.85, 8), dark, Vector3(0, DECK_Y + 0.72, 1.62))
+	Toon.add(visual, Toon.cyl(0.14, 0.16, 0.08, 8), gold, Vector3(0, DECK_Y + 0.33, 1.62))
+	Toon.add(wheel, Toon.torus(0.38, 0.46, 20, 6), trim, Vector3.ZERO, Vector3(90, 0, 0))
 	for k in 8:
 		var a := k * TAU / 8.0
-		Toon.add(wheel, Toon.cyl(0.025, 0.025, 1.0, 5), dark, Vector3.ZERO, Vector3(0, 0, rad_to_deg(a)), Vector3.ONE, false)
-		Toon.add(wheel, Toon.capsule(0.035, 0.16), trim, Vector3(sin(a) * 0.56, cos(a) * 0.56, 0), Vector3(0, 0, -rad_to_deg(a)), Vector3.ONE, false)
-	Toon.add(wheel, Toon.cyl(0.1, 0.1, 0.14, 10), gold, Vector3.ZERO, Vector3(90, 0, 0), Vector3.ONE, false)
+		Toon.add(wheel, Toon.cyl(0.025, 0.025, 1.0, 5), dark, Vector3.ZERO, Vector3(0, 0, rad_to_deg(a)))
+		Toon.add(wheel, Toon.capsule(0.035, 0.16), trim, Vector3(sin(a) * 0.56, cos(a) * 0.56, 0), Vector3(0, 0, -rad_to_deg(a)))
+	Toon.add(wheel, Toon.cyl(0.1, 0.1, 0.14, 10), gold, Vector3.ZERO, Vector3(90, 0, 0))
 	# Stern lantern on a curled iron arm.
 	var ly := _sheer(2.8)
-	Toon.add(visual, Toon.cyl(0.035, 0.045, 1.1, 6), iron, Vector3(0, ly + 0.55, 2.86), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(visual, Toon.box(Vector3(0.05, 0.05, 0.42)), iron, Vector3(0, ly + 1.08, 3.05), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(visual, Toon.torus(0.06, 0.1, 10, 4), iron, Vector3(0, ly + 1.0, 3.26), Vector3(0, 0, 90), Vector3.ONE, false)
+	Toon.add(visual, Toon.cyl(0.035, 0.045, 1.1, 6), iron, Vector3(0, ly + 0.55, 2.86))
+	Toon.add(visual, Toon.box(Vector3(0.05, 0.05, 0.42)), iron, Vector3(0, ly + 1.08, 3.05))
+	Toon.add(visual, Toon.torus(0.06, 0.1, 10, 4), iron, Vector3(0, ly + 1.0, 3.26), Vector3(0, 0, 90))
 	var lantern := Node3D.new()
 	lantern.position = Vector3(0, ly + 0.7, 3.24)
 	visual.add_child(lantern)
 	Toon.part(lantern, "lantern_frame", iron, Vector3.ZERO, -1, false)
 	var glass := Toon.part(lantern, "lantern_glass", Color(1.0, 0.82, 0.45), Vector3.ZERO, -1, false)
-	lantern_mat = Toon.mat_unique(Color(1.0, 0.82, 0.45), false)
+	lantern_mat = Toon.mat_unique(Color(1.0, 0.82, 0.45))
 	glass.material_override = lantern_mat
 	lantern_light = OmniLight3D.new()
 	lantern_light.light_color = Color(1.0, 0.72, 0.4)
@@ -245,19 +246,19 @@ func _build_model() -> void:
 	lantern_light.position = Vector3(0, ly + 0.7, 3.1)
 	visual.add_child(lantern_light)
 	# Cargo and gear on deck.
-	Toon.add(visual, Toon.model("barrel_body"), Color(0.5, 0.35, 0.22), Vector3(0.62, DECK_Y + 0.31, 0.6), Vector3.ZERO, Vector3(0.55, 0.62, 0.55), false)
-	Toon.add(visual, Toon.model("barrel_hoops"), Color(0.3, 0.28, 0.28), Vector3(0.62, DECK_Y + 0.31, 0.6), Vector3.ZERO, Vector3(0.55, 0.62, 0.55), false)
-	Toon.add(visual, Toon.model("crate_frame"), Color(0.58, 0.42, 0.26), Vector3(-0.6, DECK_Y + 0.25, 0.75), Vector3(0, 12, 0), Vector3.ONE * 0.5, false)
-	Toon.add(visual, Toon.model("crate_frame"), Color(0.62, 0.47, 0.3), Vector3(-0.62, DECK_Y + 0.67, 0.78), Vector3(0, -8, 0), Vector3.ONE * 0.34, false)
-	Toon.add(visual, Toon.torus(0.16, 0.3, 14, 6), Color(0.8, 0.7, 0.5), Vector3(-0.5, DECK_Y + 0.04, -1.5), Vector3.ZERO, Vector3(1, 0.7, 1), false)
-	Toon.add(visual, Toon.torus(0.12, 0.25, 14, 6), Color(0.8, 0.7, 0.5), Vector3(-0.5, DECK_Y + 0.1, -1.5), Vector3.ZERO, Vector3(1, 0.7, 1), false)
-	Toon.add(visual, Toon.torus(0.12, 0.24, 14, 6), Color(0.8, 0.7, 0.5), Vector3(0.62, 0.9 + 0.04, 2.25), Vector3.ZERO, Vector3(1, 0.7, 1), false)
+	Toon.add(visual, Toon.model("barrel_body"), Color(0.5, 0.35, 0.22), Vector3(0.62, DECK_Y + 0.31, 0.6), Vector3.ZERO, Vector3(0.55, 0.62, 0.55))
+	Toon.add(visual, Toon.model("barrel_hoops"), Color(0.3, 0.28, 0.28), Vector3(0.62, DECK_Y + 0.31, 0.6), Vector3.ZERO, Vector3(0.55, 0.62, 0.55))
+	Toon.add(visual, Toon.model("crate_frame"), Color(0.58, 0.42, 0.26), Vector3(-0.6, DECK_Y + 0.25, 0.75), Vector3(0, 12, 0), Vector3.ONE * 0.5)
+	Toon.add(visual, Toon.model("crate_frame"), Color(0.62, 0.47, 0.3), Vector3(-0.62, DECK_Y + 0.67, 0.78), Vector3(0, -8, 0), Vector3.ONE * 0.34)
+	Toon.add(visual, Toon.torus(0.16, 0.3, 14, 6), Color(0.8, 0.7, 0.5), Vector3(-0.5, DECK_Y + 0.04, -1.5), Vector3.ZERO, Vector3(1, 0.7, 1))
+	Toon.add(visual, Toon.torus(0.12, 0.25, 14, 6), Color(0.8, 0.7, 0.5), Vector3(-0.5, DECK_Y + 0.1, -1.5), Vector3.ZERO, Vector3(1, 0.7, 1))
+	Toon.add(visual, Toon.torus(0.12, 0.24, 14, 6), Color(0.8, 0.7, 0.5), Vector3(0.62, 0.9 + 0.04, 2.25), Vector3.ZERO, Vector3(1, 0.7, 1))
 	for k in 2:
 		var ox := -0.72 - k * 0.1
-		Toon.add(visual, Toon.cyl(0.035, 0.035, 2.4, 6), trim.lightened(0.1), Vector3(ox, DECK_Y + 0.08 + k * 0.06, -0.3), Vector3(90, 0, 0), Vector3.ONE, false)
-		Toon.add(visual, Toon.box(Vector3(0.05, 0.2, 0.6)), trim.lightened(0.1), Vector3(ox, DECK_Y + 0.08 + k * 0.06, -1.75), Vector3(0, 0, 90), Vector3.ONE, false)
+		Toon.add(visual, Toon.cyl(0.035, 0.035, 2.4, 6), trim.lightened(0.1), Vector3(ox, DECK_Y + 0.08 + k * 0.06, -0.3), Vector3(90, 0, 0))
+		Toon.add(visual, Toon.box(Vector3(0.05, 0.2, 0.6)), trim.lightened(0.1), Vector3(ox, DECK_Y + 0.08 + k * 0.06, -1.75), Vector3(0, 0, 90))
 	# Anchor on its cathead (it goes over the side when anchored).
-	Toon.add(visual, Toon.box(Vector3(0.5, 0.1, 0.12)), dark, Vector3(_half_width(-2.0) + 0.05, _sheer(-2.0) + 0.04, -2.0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(visual, Toon.box(Vector3(0.5, 0.1, 0.12)), dark, Vector3(_half_width(-2.0) + 0.05, _sheer(-2.0) + 0.04, -2.0))
 	anchor_node = Node3D.new()
 	anchor_node.position = Vector3(_half_width(-2.0) + 0.16, _sheer(-2.0) - 0.42, -2.0)
 	anchor_node.rotation_degrees = Vector3(0, 90, -12)
@@ -265,28 +266,28 @@ func _build_model() -> void:
 	visual.add_child(anchor_node)
 	Toon.part(anchor_node, "anchor_iron", iron)
 	Toon.part(anchor_node, "anchor_ring", iron, Vector3.ZERO, -1, false)
-	anchor_rode = Toon.add(visual, Toon.cyl(0.025, 0.025, 3.2, 5), Color(0.55, 0.45, 0.3), Vector3(_half_width(-2.0) + 0.45, _sheer(-2.0) - 1.3, -2.3), Vector3(-12, 0, -16), Vector3.ONE, false)
+	anchor_rode = Toon.add(visual, Toon.cyl(0.025, 0.025, 3.2, 5), Color(0.55, 0.45, 0.3), Vector3(_half_width(-2.0) + 0.45, _sheer(-2.0) - 1.3, -2.3), Vector3(-12, 0, -16))
 	# Bowsprit.
 	var sprit_a := Vector3(0, 1.62, -3.0)
 	var sprit_b := Vector3(0, 2.1, -5.0)
-	var sp := Toon.add(visual, Toon.cyl(0.05, 0.085, sprit_a.distance_to(sprit_b), 8), dark, (sprit_a + sprit_b) * 0.5, Vector3.ZERO, Vector3.ONE, false)
+	var sp := Toon.add(visual, Toon.cyl(0.05, 0.085, sprit_a.distance_to(sprit_b), 8), dark, (sprit_a + sprit_b) * 0.5)
 	sp.basis = Basis(Vector3.RIGHT, Vector3.UP.angle_to(sprit_a - sprit_b))
-	Toon.add(visual, Toon.cyl(0.1, 0.1, 0.08, 8), gold, sprit_b.lerp(sprit_a, 0.04), Vector3(-76, 0, 0), Vector3.ONE, false)
+	Toon.add(visual, Toon.cyl(0.1, 0.1, 0.08, 8), gold, sprit_b.lerp(sprit_a, 0.04), Vector3(-76, 0, 0))
 	# Mast, crow's nest, yard and sail.
 	var mast_z := -0.5
-	Toon.add(visual, Toon.cyl(0.075, 0.13, 6.6, 10), dark, Vector3(0, DECK_Y + 3.3, mast_z), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(visual, Toon.cyl(0.2, 0.22, 0.14, 10), trim, Vector3(0, DECK_Y + 0.06, mast_z), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(visual, Toon.cyl(0.075, 0.13, 6.6, 10), dark, Vector3(0, DECK_Y + 3.3, mast_z))
+	Toon.add(visual, Toon.cyl(0.2, 0.22, 0.14, 10), trim, Vector3(0, DECK_Y + 0.06, mast_z))
 	for k in 3:
-		Toon.add(visual, Toon.torus(0.09, 0.13, 12, 4), gold, Vector3(0, DECK_Y + 1.2 + k * 1.3, mast_z), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(visual, Toon.torus(0.09, 0.13, 12, 4), gold, Vector3(0, DECK_Y + 1.2 + k * 1.3, mast_z))
 	Toon.part(visual, "crows_nest", trim, Vector3(0, DECK_Y + 5.42, mast_z), 4)
-	Toon.add(visual, Toon.cyl(0.47, 0.47, 0.1, 20), paint, Vector3(0, DECK_Y + 5.6, mast_z), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(visual, Toon.sphere(0.1, 10, 5), gold, Vector3(0, DECK_Y + 6.62, mast_z), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(visual, Toon.cyl(0.47, 0.47, 0.1, 20), paint, Vector3(0, DECK_Y + 5.6, mast_z))
+	Toon.add(visual, Toon.sphere(0.1, 10, 5), gold, Vector3(0, DECK_Y + 6.62, mast_z))
 	sail = Node3D.new()
 	sail.position = Vector3(0, DECK_Y + 5.2, mast_z - 0.12)
 	visual.add_child(sail)
-	Toon.add(sail, Toon.cyl(0.05, 0.075, 4.3, 8), dark, Vector3.ZERO, Vector3(0, 0, 90), Vector3.ONE, false)
+	Toon.add(sail, Toon.cyl(0.05, 0.075, 4.3, 8), dark, Vector3.ZERO, Vector3(0, 0, 90))
 	for side in [-1, 1]:
-		Toon.add(sail, Toon.sphere(0.07, 8, 4), gold, Vector3(2.15 * side, 0, 0), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(sail, Toon.sphere(0.07, 8, 4), gold, Vector3(2.15 * side, 0, 0))
 	var cloth_node := Node3D.new()
 	cloth_node.name = "Cloth"
 	sail.add_child(cloth_node)
@@ -301,7 +302,7 @@ func _build_model() -> void:
 		var feet := [Vector3(side * (_half_width(mast_z + 0.45) + 0.06), _sheer(mast_z + 0.45) - 0.05, mast_z + 0.45), Vector3(side * (_half_width(mast_z - 0.5) + 0.06), _sheer(mast_z - 0.5) - 0.05, mast_z - 0.5)]
 		for f in feet:
 			_rope(top, f)
-			Toon.add(visual, Toon.cyl(0.07, 0.07, 0.05, 8), dark, f + Vector3(0, 0.12, 0), Vector3(0, 0, 90 * side), Vector3.ONE, false)
+			Toon.add(visual, Toon.cyl(0.07, 0.07, 0.05, 8), dark, f + Vector3(0, 0.12, 0), Vector3(0, 0, 90 * side))
 		for k in 8:
 			var t := 0.12 + k * 0.1
 			_rope(feet[0].lerp(top, t), feet[1].lerp(top, t))
@@ -314,10 +315,10 @@ func _build_model() -> void:
 	cannon = Node3D.new()
 	cannon.position = Vector3(0, _sheer(-2.6) + 0.05, -2.6)
 	visual.add_child(cannon)
-	Toon.add(cannon, Toon.cyl(0.06, 0.09, 0.3, 8), dark, Vector3(0, 0.0, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(cannon, Toon.cyl(0.06, 0.09, 0.3, 8), dark, Vector3(0, 0.0, 0))
 	Toon.part(cannon, "swivel_yoke", iron, Vector3(0, 0.36, 0), -1, false)
 	Toon.part(cannon, "swivel_barrel", iron, Vector3(0, 0.36, -0.1))
-	Toon.add(cannon, Toon.torus(0.11, 0.15, 12, 4), gold, Vector3(0, 0.36, -0.72), Vector3(90, 0, 0), Vector3.ONE, false)
+	Toon.add(cannon, Toon.torus(0.11, 0.15, 12, 4), gold, Vector3(0, 0.36, -0.72), Vector3(90, 0, 0))
 
 	wake = CPUParticles3D.new()
 	wake.amount = 18
@@ -387,11 +388,16 @@ func _build_model() -> void:
 	churn.scale_amount_curve = c
 	churn.position = Vector3(0, 0.22, -3.35)
 	add_child(churn)
+	Join.run(visual, [anchor_rode] + bird_parts, 100.0, 4000)
+	Join.run(wheel, [], 100.0, 4000)
+	Join.run(cannon, [], 100.0, 4000)
+	Join.run(anchor_node, [], 100.0, 4000)
+	Join.run(rudder_node, [], 100.0, 4000)
 
 
 func _rope(a: Vector3, b: Vector3) -> void:
 	var len := a.distance_to(b)
-	var mi := Toon.add(visual, Toon.cyl(0.012, 0.012, len, 4), Color(0.3, 0.25, 0.18), (a + b) * 0.5, Vector3.ZERO, Vector3.ONE, false)
+	var mi := Toon.add(visual, Toon.cyl(0.012, 0.012, len, 4), Color(0.3, 0.25, 0.18), (a + b) * 0.5)
 	var dir := (b - a).normalized()
 	var axis := Vector3.UP.cross(dir)
 	if axis.length() > 0.001:
@@ -578,9 +584,9 @@ func punch_hole(shot_dir: Vector3) -> void:
 	hole.position = p
 	hole.rotation.y = -side * PI * 0.5
 	visual.add_child(hole)
-	Toon.add(hole, Toon.box(Vector3(0.5, 0.36, 0.06)), Color(0.05, 0.04, 0.04), Vector3.ZERO, Vector3(0, 0, randf_range(-20, 20)), Vector3.ONE, false)
+	Toon.add(hole, Toon.box(Vector3(0.5, 0.36, 0.06)), Color(0.05, 0.04, 0.04), Vector3.ZERO, Vector3(0, 0, randf_range(-20, 20)))
 	for k in 4:
-		Toon.add(hole, Toon.box(Vector3(0.05, 0.22, 0.04)), Color(0.55, 0.42, 0.28), Vector3(randf_range(-0.26, 0.26), randf_range(-0.2, 0.2), 0.04), Vector3(0, 0, randf_range(-70, 70)), Vector3.ONE, false)
+		Toon.add(hole, Toon.box(Vector3(0.05, 0.22, 0.04)), Color(0.55, 0.42, 0.28), Vector3(randf_range(-0.26, 0.26), randf_range(-0.2, 0.2), 0.04), Vector3(0, 0, randf_range(-70, 70)))
 	var gush := CPUParticles3D.new()
 	gush.amount = 14
 	gush.lifetime = 0.5
@@ -605,9 +611,9 @@ func patch_hole() -> bool:
 	patch.position = h.position
 	patch.rotation = h.rotation
 	visual.add_child(patch)
-	Toon.add(patch, Toon.box(Vector3(0.62, 0.42, 0.05)), Color(0.66, 0.5, 0.32), Vector3(0, 0, 0.03), Vector3(0, 0, randf_range(-12, 12)), Vector3.ONE, false)
+	Toon.add(patch, Toon.box(Vector3(0.62, 0.42, 0.05)), Color(0.66, 0.5, 0.32), Vector3(0, 0, 0.03), Vector3(0, 0, randf_range(-12, 12)))
 	for k in 4:
-		Toon.add(patch, Toon.sphere(0.03, 4, 2), Color(0.3, 0.3, 0.32), Vector3(-0.25 + (k % 2) * 0.5, -0.15 + (k / 2) * 0.3, 0.07), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(patch, Toon.sphere(0.03, 4, 2), Color(0.3, 0.3, 0.32), Vector3(-0.25 + (k % 2) * 0.5, -0.15 + (k / 2) * 0.3, 0.07))
 	h.queue_free()
 	patches.append(patch)
 	if patches.size() > MAX_PATCHES:
@@ -688,7 +694,7 @@ func set_broadside(on: bool) -> void:
 			visual.add_child(g)
 			Toon.part(g, "swivel_yoke", Color(0.2, 0.2, 0.23), Vector3(0, 0.20, 0), -1, false)
 			Toon.part(g, "swivel_barrel", Color(0.2, 0.2, 0.23), Vector3(0, 0.20, -0.1))
-			Toon.add(g, Toon.torus(0.11, 0.15, 12, 4), Color(0.86, 0.66, 0.3), Vector3(0, 0.20, -0.72), Vector3(90, 0, 0), Vector3.ONE, false)
+			Toon.add(g, Toon.torus(0.11, 0.15, 12, 4), Color(0.86, 0.66, 0.3), Vector3(0, 0.20, -0.72), Vector3(90, 0, 0))
 			g.scale = Vector3.ONE * 0.86
 			g.set_meta("side", side)
 			side_guns.append(g)
@@ -735,7 +741,7 @@ func set_jib(on: bool) -> void:
 		st.add_vertex(v + Vector3(0.05, 0, 0))
 	_add_mesh(jib_node, st.commit(), Toon.mat_double(Color(0.92, 0.88, 0.76)))
 	var line := top.distance_to(fore)
-	var stay := Toon.add(jib_node, Toon.cyl(0.015, 0.015, line, 4), Color(0.25, 0.2, 0.15), (top + fore) * 0.5, Vector3.ZERO, Vector3.ONE, false)
+	var stay := Toon.add(jib_node, Toon.cyl(0.015, 0.015, line, 4), Color(0.25, 0.2, 0.15), (top + fore) * 0.5)
 	stay.look_at_from_position(stay.position, fore, Vector3.RIGHT)
 	stay.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 

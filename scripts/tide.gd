@@ -62,7 +62,7 @@ func _pole(n: String) -> void:
 	p.visible = false
 	add_child(p)
 	Toon.add(p, Toon.cyl(0.08, 0.13, 7.0, 8), Color(0.34, 0.24, 0.16), Vector3(0, 3.5, 0))
-	Toon.add(p, Toon.sphere(0.16, 10, 5), Color(0.95, 0.74, 0.34), Vector3(0, 7.1, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(p, Toon.sphere(0.16, 10, 5), Color(0.95, 0.74, 0.34), Vector3(0, 7.1, 0))
 	var f := Toon.flag(p, Vector2(2.6, 1.5), Color(0.74, 0.13, 0.13), Vector3(0, 6.0, 0.06), -60.0, Color(0.95, 0.93, 0.87), 1, Color(0.74, 0.13, 0.13), 0.0, 0.25)
 	f.visibility_range_end = 0.0
 	poles[n] = p

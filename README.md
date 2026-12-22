@@ -133,8 +133,6 @@ Download the zip for your system from the
 
 ## Building
 
-The smooth models in `models/` (hero coat, boots, pine tiers, leaf canopies) are made in Blender from a script. To rebuild them: `blender -b --python tools/blender/make_models.py`
-
 Install Godot 4.3 and its export templates, then run:
 
 ```bash
@@ -144,4 +142,24 @@ GODOT=/path/to/Godot_v4.3-stable ./build.sh
 The zips appear in `build/dist/`. You can also open the folder in the Godot editor and
 press F5 to play.
 
-`tools/` holds dev-only test and screenshot scenes, which are left out of exports.
+If `advzip` is installed (`apt install advancecomp`), the zips come out a little smaller.
+
+### Changing a model
+
+Models go through two steps:
+
+1. A script in `tools/blender/` sculpts them into `sculpts/` as `.glb` files. That folder isn't kept in
+   the repo because the scripts can make it again:
+   `blender -b --python tools/blender/make_isles.py`
+2. `python3 tools/pack_models.py` turns the sculpts into the small `.msh` files in `models/`, which is
+   all the game loads. Give it names to pack only those. It needs
+   `pip install numpy brotli meshoptimizer`.
+
+Scenery that never moves is joined into a few big pieces when the world is built
+(`scripts/join.gd`), so anything new that should move later needs a script or its own `Node3D`.
+
+### Tests and dev views
+
+`tools/` holds dev-only test and screenshot scenes, which are left out of exports. Handy ones:
+`perfcheck` (draw calls and triangles in eight places), `drawcount` (what costs the most draw calls),
+`modelsheet` (a picture of every model) and `abview` (fixed views for comparing two builds).

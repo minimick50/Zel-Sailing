@@ -3,6 +3,7 @@ extends Node3D
 
 const FX = preload("res://scripts/fx.gd")
 const Toon = preload("res://scripts/toon.gd")
+const Join = preload("res://scripts/join.gd")
 const Landform = preload("res://scripts/landform.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const PlayerScript = preload("res://scripts/player.gd")
@@ -647,6 +648,7 @@ func _ready() -> void:
 	quiet.main = self
 	add_child(quiet)
 	_build_fleet()
+	_join_places()
 	_skip_specks()
 	renown.start()
 
@@ -717,6 +719,14 @@ func sea_fight() -> bool:
 	return tide != null and is_instance_valid(tide.meridian) and tide.meridian.announced
 
 
+func _join_places() -> void:
+	## The scenery is up, so what never moves can be joined together.
+	for isl in islands:
+		if isl.has("body"):
+			Join.run(isl.body)
+	Join.forget()
+
+
 func _skip_specks() -> void:
 	## Stops drawing things once they are only a few pixels tall. The spyglass
 	## stretches these distances (see the "vr" group).
@@ -745,6 +755,7 @@ func _skip_specks() -> void:
 
 const SLEEP_AT := 80.0
 const WAKE_AT := 68.0
+const BOB_AT := 140.0
 # Boss fights look after themselves.
 const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "shipback", "thunderhawk", "boss"]
 var nap_t := 0.0
@@ -762,6 +773,9 @@ func update_sleepers() -> void:
 		elif not napping and far > SLEEP_AT and not e.is_in_group("always_awake") and not e.is_in_group("boarders") \
 				and not e.get_script().resource_path.get_file().get_basename() in NO_NAP:
 			e.process_mode = PROCESS_MODE_DISABLED
+	# Nobody can see a coin turn or a barrel bob from this far off.
+	for p in get_tree().get_nodes_in_group("bobbing"):
+		p.set_process(p.global_position.distance_squared_to(at) < BOB_AT * BOB_AT)
 
 
 func _setup_input() -> void:
@@ -1322,7 +1336,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 		var bk := MeshInstance3D.new()
 		bk.mesh = Landform.rock_mesh(rng.randf() * 50.0)
 		bk.scale = Vector3(bs, bs * rng.randf_range(0.8, 1.1), bs)
-		bk.material_override = Toon.mat(c_rock.lerp(c_earth, rng.randf() * 0.5).darkened(rng.randf_range(0.0, 0.15)), false)
+		bk.material_override = Toon.mat(c_rock.lerp(c_earth, rng.randf() * 0.5).darkened(rng.randf_range(0.0, 0.15)))
 		bk.position = Vector3(cos(ba), 0, sin(ba)) * r * rng.randf_range(0.8, 0.88) + Vector3(0, rng.randf_range(0.7, 1.1), 0)
 		bk.rotation.y = rng.randf() * TAU
 		body.add_child(bk)
@@ -1342,7 +1356,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 		var rock := MeshInstance3D.new()
 		rock.mesh = Landform.rock_mesh(rng.randf() * 50.0)
 		rock.scale = Vector3(rs, rs * rng.randf_range(0.85, 1.15), rs)
-		rock.material_override = Toon.mat(c_rock.darkened(rng.randf_range(0.0, 0.2)), false)
+		rock.material_override = Toon.mat(c_rock.darkened(rng.randf_range(0.0, 0.2)))
 		rock.position = Vector3(cos(ra) * rd, ry - rs * 0.1, sin(ra) * rd)
 		rock.rotation.y = rng.randf() * TAU
 		body.add_child(rock)
@@ -1410,7 +1424,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 			var fc: Color = [Color(0.66, 0.42, 0.82), Color(0.95, 0.5, 0.6), Color(0.97, 0.95, 0.88), Color(0.98, 0.72, 0.28)][rng.randi() % 4]
 			var fturn := rng.randf() * 360.0
 			for bit in [["flower_leaves", Color(0.3, 0.5, 0.24)], ["flower_petals", fc], ["flower_hearts", Color(0.98, 0.78, 0.3)]]:
-				var fm := Toon.add(body, Toon.model(bit[0]), bit[1], p - Vector3(0, 0.02, 0), Vector3(0, fturn, 0), Vector3.ONE * 1.25, false)
+				var fm := Toon.add(body, Toon.model(bit[0]), bit[1], p - Vector3(0, 0.02, 0), Vector3(0, fturn, 0), Vector3.ONE * 1.25)
 				fm.material_override = Toon.mat_double_sway(bit[1], 0.12, 0.0)
 				fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				fm.visibility_range_end = 80.0
@@ -1439,7 +1453,7 @@ func _terrain_look(body: StaticBody3D, mesh: Mesh, color: Color, pos: Vector3, g
 	if grass.a > 0.0:
 		mi.material_override = Toon.mat_bank(color, grass, line_y)
 	else:
-		mi.material_override = Toon.mat_surface(color, surface) if surface > 0 else Toon.mat(color, false)
+		mi.material_override = Toon.mat_surface(color, surface) if surface > 0 else Toon.mat(color)
 	mi.position = pos
 	body.add_child(mi)
 
@@ -1458,7 +1472,7 @@ func _terrain(body: StaticBody3D, mesh: Mesh, color: Color, pos: Vector3) -> voi
 		else:
 			var jit := maxf(cm.top_radius, cm.bottom_radius) * 0.07
 			mi.mesh = Landform.bank(cm.top_radius, cm.bottom_radius, cm.height, clampi(cm.radial_segments, 7, 24), jit, lseed)
-	mi.material_override = Toon.mat(color, false)
+	mi.material_override = Toon.mat(color)
 	mi.position = pos
 	body.add_child(mi)
 	var cs := CollisionShape3D.new()
@@ -1495,6 +1509,7 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 	root.position = pos
 	root.rotation.y = rng.randf() * TAU
 	body.add_child(root)
+	root.set_meta("fixed", true)
 	var pine := rng.randf() < 0.6
 	var segs := 4
 	var seg_len := h / segs
@@ -1508,6 +1523,7 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 		var top_l := Node3D.new()
 		top_l.position.y = h
 		root.add_child(top_l)
+		top_l.set_meta("fixed", true)
 		node = top_l
 	for i in segs:
 		var s := Node3D.new()
@@ -1515,11 +1531,13 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 		s.rotation.x = lean
 		s.rotation.z = rng.randf_range(-0.06, 0.06) if not pine else 0.0
 		node.add_child(s)
+		s.set_meta("fixed", true)
 		Toon.add(s, Toon.cyl(0.17 - i * 0.03, 0.24 - i * 0.03, seg_len * 1.08, 7), bark, Vector3(0, seg_len * 0.5, 0))
 		node = s
 	var top := Node3D.new()
 	top.position.y = seg_len if pine else 0.0
 	node.add_child(top)
+	top.set_meta("fixed", true)
 	if pine:
 		var needle := Color(0.18, 0.34, 0.24).lerp(Color(0.24, 0.38, 0.22), rng.randf())
 		if ground.has("leaf"):
@@ -1568,8 +1586,8 @@ func _windmill(body: StaticBody3D, pos: Vector3) -> void:
 	for piece in [["arch_door", Color(0.16, 0.42, 0.47)], ["arch_straps", Color(0.2, 0.2, 0.22)], ["arch_frame", Color(0.5, 0.48, 0.45)]]:
 		Toon.add(body, Toon.model(piece[0]), piece[1], pos + Vector3(0, 0.0, -1.78), Vector3(-3.8, 180, 0), Vector3(0.95, 1.05, 1.0))
 	for w in [[Vector3(0, 3.1, -1.51), 180.0], [Vector3(1.47, 3.6, 0), 90.0], [Vector3(-1.47, 2.4, 0), -90.0]]:
-		Toon.add(body, Toon.model("arch_pane"), Color(0.14, 0.15, 0.2), pos + w[0], Vector3(0, w[1], 0), Vector3(0.42, 0.42, 1.0), false).material_override = window_mat
-		Toon.add(body, Toon.model("arch_frame"), Color(0.5, 0.48, 0.45), pos + w[0], Vector3(0, w[1], 0), Vector3(0.42, 0.42, 1.0), false)
+		Toon.add(body, Toon.model("arch_pane"), Color(0.14, 0.15, 0.2), pos + w[0], Vector3(0, w[1], 0), Vector3(0.42, 0.42, 1.0)).material_override = window_mat
+		Toon.add(body, Toon.model("arch_frame"), Color(0.5, 0.48, 0.45), pos + w[0], Vector3(0, w[1], 0), Vector3(0.42, 0.42, 1.0))
 	_collider(body, pos + Vector3(0, 3.0, 0), _cyl_shape(1.5, 6.0))
 	var hub := Node3D.new()
 	hub.position = pos + Vector3(0, 5.6, -1.75)
@@ -1593,7 +1611,7 @@ func _windmill(body: StaticBody3D, pos: Vector3) -> void:
 func _rock(body: StaticBody3D, pos: Vector3, s: float) -> void:
 	var rk := Toon.add(body, Landform.rock_mesh(rng.randf() * 50.0), ROCK, pos, Vector3(rng.randf_range(-20, 20), rng.randf() * 360, 0), Vector3(s, s * 0.85, s * rng.randf_range(0.8, 1.2)))
 	var tint: Color = body.get_meta("ground", {}).get("rock", ROCK)
-	rk.material_override = Toon.mat(tint.darkened(rng.randf_range(0.0, 0.12)), false)
+	rk.material_override = Toon.mat(tint.darkened(rng.randf_range(0.0, 0.12)))
 	var sh := SphereShape3D.new()
 	sh.radius = s * 0.8
 	_collider(body, pos, sh)
@@ -1605,6 +1623,7 @@ func _tent(body: Node3D, kind: String, pos: Vector3, yaw: float, base: Color, st
 	n.position = pos
 	n.rotation_degrees.y = yaw
 	body.add_child(n)
+	n.set_meta("fixed", true)
 	for piece in [["_a", base], ["_b", stripe], ["_v", stripe]]:
 		if kind == "tent" and piece[0] == "_v":
 			continue
@@ -1638,13 +1657,14 @@ func _sign(body: StaticBody3D, pos: Vector3, text: String) -> void:
 	for face in [0.0, 180.0]:
 		var fr := tilt + Vector3(0, face, 0)
 		Toon.add(body, Toon.model("sign_board"), Color(0.6, 0.45, 0.3), pos, fr).material_override = Toon.mat_surface(Color(0.6, 0.45, 0.3), 4)
-		Toon.add(body, Toon.model("sign_nails"), Color(0.25, 0.25, 0.28), pos, fr, Vector3.ONE, false)
+		Toon.add(body, Toon.model("sign_nails"), Color(0.25, 0.25, 0.28), pos, fr)
 		var face_node := Node3D.new()
 		face_node.position = pos
 		face_node.rotation_degrees = fr
 		body.add_child(face_node)
+		face_node.set_meta("fixed", true)
 		for i in 3:
-			Toon.add(face_node, Toon.box(Vector3(0.95 - i * 0.22, 0.05, 0.02)), Color(0.3, 0.19, 0.1), Vector3(-0.05 + i * 0.02, 1.76 - i * 0.28, 0.16), Vector3.ZERO, Vector3.ONE, false)
+			Toon.add(face_node, Toon.box(Vector3(0.95 - i * 0.22, 0.05, 0.02)), Color(0.3, 0.19, 0.1), Vector3(-0.05 + i * 0.02, 1.76 - i * 0.28, 0.16))
 	_collider(body, pos + Vector3(0, 0.7, 0), _box_shape(Vector3(0.3, 1.4, 0.3)))
 	add_interactable(body.to_global(pos), 2.6, "E  Read", func(): open_dialog("Signpost", [text]))
 
@@ -1652,7 +1672,7 @@ func _sign(body: StaticBody3D, pos: Vector3, text: String) -> void:
 func _pedestal(body: StaticBody3D, pos: Vector3, pearl_id: String) -> void:
 	Toon.add(body, Toon.cyl(0.7, 0.95, 0.9, 6), Color(0.28, 0.29, 0.31), pos + Vector3(0, 0.45, 0))
 	Toon.add(body, Toon.cyl(0.85, 0.85, 0.15, 6), Color(0.2, 0.2, 0.22), pos + Vector3(0, 0.95, 0))
-	var rune := Toon.add(body, Toon.cyl(0.72, 0.8, 0.06, 6), Color(0.45, 1.0, 0.85), pos + Vector3(0, 0.6, 0), Vector3.ZERO, Vector3.ONE, false)
+	var rune := Toon.add(body, Toon.cyl(0.72, 0.8, 0.06, 6), Color(0.45, 1.0, 0.85), pos + Vector3(0, 0.6, 0))
 	rune.material_override = Toon.unshaded(Color(0.45, 1.0, 0.85))
 	_collider(body, pos + Vector3(0, 0.5, 0), _cyl_shape(0.85, 1.0))
 	if not collected_pearls.has(pearl_id):
@@ -1669,7 +1689,7 @@ func _pillar(body: StaticBody3D, pos: Vector3, h: float, broken := false) -> voi
 	else:
 		Toon.add(body, Toon.model("column_shaft"), stone, pos + Vector3(0, 0.34, 0), Vector3.ZERO, Vector3(1.0, h - 0.56, 1.0))
 		Toon.add(body, Toon.model("column_cap"), stone, pos + Vector3(0, h - 0.24, 0), Vector3.ZERO, Vector3(1.0, 1.0, 1.0))
-	Toon.add(body, Toon.cyl(0.62, 0.7, minf(h * 0.22, 1.2), 12), Color(0.42, 0.55, 0.3), pos + Vector3(0, 0.34 + minf(h * 0.11, 0.6), 0), rot, Vector3(1.0, 1.0, 1.0), false).material_override = Toon.mat_sway(Color(0.42, 0.55, 0.3), 0.0, 0.0)
+	Toon.add(body, Toon.cyl(0.62, 0.7, minf(h * 0.22, 1.2), 12), Color(0.42, 0.55, 0.3), pos + Vector3(0, 0.34 + minf(h * 0.11, 0.6), 0), rot, Vector3(1.0, 1.0, 1.0)).material_override = Toon.mat_sway(Color(0.42, 0.55, 0.3), 0.0, 0.0)
 	_collider(body, pos + Vector3(0, h * 0.5, 0), _cyl_shape(0.6, h))
 
 
@@ -1706,6 +1726,7 @@ func _build_islands() -> void:
 	lh_door.position = lh + Vector3(0, 0.42, 1.66)
 	lh_door.rotation_degrees.x = -3.8
 	home.add_child(lh_door)
+	lh_door.set_meta("fixed", true)
 	Toon.add(lh_door, Toon.model("arch_door"), Color(0.4, 0.26, 0.16), Vector3.ZERO, Vector3.ZERO, Vector3(0.72, 0.8, 1.0))
 	Toon.add(lh_door, Toon.model("arch_straps"), lh_iron, Vector3.ZERO, Vector3.ZERO, Vector3(0.72, 0.8, 1.0))
 	Toon.add(lh_door, Toon.model("arch_frame"), lh_red, Vector3(0, 0, 0.02), Vector3.ZERO, Vector3(0.72, 0.8, 1.0))
@@ -1714,10 +1735,11 @@ func _build_islands() -> void:
 		lw.position = lh + Vector3(0, wy, 1.62 - wy * 0.068 + 0.04)
 		lw.rotation_degrees.x = -3.8
 		home.add_child(lw)
-		var pane := Toon.add(lw, Toon.model("arch_pane"), Color(0.14, 0.15, 0.2), Vector3.ZERO, Vector3.ZERO, Vector3(0.36, 0.42, 1.0), false)
+		lw.set_meta("fixed", true)
+		var pane := Toon.add(lw, Toon.model("arch_pane"), Color(0.14, 0.15, 0.2), Vector3.ZERO, Vector3.ZERO, Vector3(0.36, 0.42, 1.0))
 		pane.material_override = window_mat
-		Toon.add(lw, Toon.model("arch_bars"), lh_iron, Vector3(0, 0, 0.005), Vector3.ZERO, Vector3(0.36, 0.42, 1.0), false)
-		Toon.add(lw, Toon.model("arch_frame"), Color(0.62, 0.6, 0.56), Vector3(0, 0, 0.01), Vector3.ZERO, Vector3(0.36, 0.42, 1.0), false)
+		Toon.add(lw, Toon.model("arch_bars"), lh_iron, Vector3(0, 0, 0.005), Vector3.ZERO, Vector3(0.36, 0.42, 1.0))
+		Toon.add(lw, Toon.model("arch_frame"), Color(0.62, 0.6, 0.56), Vector3(0, 0, 0.01), Vector3.ZERO, Vector3(0.36, 0.42, 1.0))
 	Toon.part(home, "lh_frame", lh_iron, lh)
 	var glass := Toon.part(home, "lh_glass", Color(0.8, 0.9, 0.95), lh, -1, false)
 	glass.material_override = Toon.soft(Color(0.85, 0.95, 1.0, 0.28))
@@ -1727,7 +1749,7 @@ func _build_islands() -> void:
 	Toon.part(home, "lh_cap", lh_red, lh)
 	Toon.part(home, "lh_ball", Color(0.86, 0.66, 0.3), lh)
 	var lamp := Toon.add(home, Toon.sphere(0.42), Color(1, 0.95, 0.6), lh + Vector3(0, 8.4, 0))
-	lamp.material_override = Toon.mat(Color(1, 0.95, 0.6), true, 0.04, Color(1, 0.85, 0.4, 0.8))
+	lamp.material_override = Toon.mat(Color(1, 0.95, 0.6), Color(1, 0.85, 0.4, 0.8))
 	lighthouse_light = OmniLight3D.new()
 	lighthouse_light.position = lh + Vector3(0, 8.3, 0)
 	lighthouse_light.omni_range = 16.0
@@ -1766,6 +1788,7 @@ func _build_islands() -> void:
 	hut_frame.position = hut
 	hut_frame.rotation_degrees.y = -20.0
 	home.add_child(hut_frame)
+	hut_frame.set_meta("fixed", true)
 	# A log cottage on a stone footing: slate roof, board gables, stone chimney.
 	var cot_trim := Color(0.93, 0.86, 0.68)
 	var cot_paint := Color(0.16, 0.42, 0.47)
@@ -1800,10 +1823,10 @@ func _build_islands() -> void:
 	Toon.add(hut_frame, Toon.model("arch_frame"), cot_trim, Vector3(0.0, 0.52, 2.16), Vector3.ZERO, Vector3(1.05, 1.12, 1.0))
 	Toon.add(hut_frame, Toon.box(Vector3(1.8, 0.14, 0.9)), Color(0.55, 0.53, 0.5), Vector3(0.0, 0.5, 2.55)).material_override = Toon.mat_surface(Color(0.55, 0.53, 0.5), 3)
 	# Fishing net drying on a pole by the wall.
-	Toon.add(hut_frame, Toon.model("fish_net"), Color(0.86, 0.78, 0.58), Vector3(2.68, 1.75, 0.3), Vector3(0, 90, 0), Vector3(1.35, 1.1, 1.0), false)
+	Toon.add(hut_frame, Toon.model("fish_net"), Color(0.86, 0.78, 0.58), Vector3(2.68, 1.75, 0.3), Vector3(0, 90, 0), Vector3(1.35, 1.1, 1.0))
 	for fz in 5:
 		var fu := fz / 4.0
-		Toon.add(hut_frame, Toon.sphere(0.1, 10, 5), [Color(0.9, 0.42, 0.24), Color(0.35, 0.7, 0.72)][fz % 2], Vector3(2.78, 2.5 - 0.22 * sin(PI * fu), 1.45 - fu * 2.3), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(hut_frame, Toon.sphere(0.1, 10, 5), [Color(0.9, 0.42, 0.24), Color(0.35, 0.7, 0.72)][fz % 2], Vector3(2.78, 2.5 - 0.22 * sin(PI * fu), 1.45 - fu * 2.3))
 	var flower_cols := [Color(0.95, 0.4, 0.45), Color(1.0, 0.85, 0.35), Color(0.95, 0.95, 0.9), Color(0.7, 0.5, 0.95)]
 	for wx in [-1.5, 1.6]:
 		var wmi := MeshInstance3D.new()
@@ -1817,8 +1840,8 @@ func _build_islands() -> void:
 		Toon.add(hut_frame, Toon.model("cot_flowerbox"), Color(0.55, 0.38, 0.24), Vector3(wx, 1.1, 2.3))
 		for f in 6:
 			var fp := Vector3(wx - 0.42 + f * 0.17, 1.42 + rng.randf_range(0.0, 0.08), 2.3 + rng.randf_range(-0.06, 0.06))
-			Toon.add(hut_frame, Toon.sphere(0.1, 8, 4), Color(0.3, 0.55, 0.26), fp - Vector3(0, 0.06, 0), Vector3.ZERO, Vector3(1.2, 0.8, 1.2), false)
-			Toon.add(hut_frame, Toon.sphere(0.065, 8, 4), flower_cols[(f + int(wx)) % 4], fp + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+			Toon.add(hut_frame, Toon.sphere(0.1, 8, 4), Color(0.3, 0.55, 0.26), fp - Vector3(0, 0.06, 0), Vector3.ZERO, Vector3(1.2, 0.8, 1.2))
+			Toon.add(hut_frame, Toon.sphere(0.065, 8, 4), flower_cols[(f + int(wx)) % 4], fp + Vector3(0, 0.05, 0))
 	_collider(home, hut + Vector3(0, 1.5, 0), _box_shape(Vector3(5, 3, 4)), Vector3(0, -20, 0))
 	# Dock out to the east with the boat moored at the end.
 	Toon.part(home, "dock_planks", WOOD, Vector3.ZERO, 4)
@@ -1895,16 +1918,16 @@ func _build_islands() -> void:
 	_palm(west, Vector3(-9, 0.7, 7))
 	_terrain_shape(west, Toon.sphere(3.2, 16, 8), Vector3(1.5, 1.4, 12.0))
 	for rk in [["rock_a", Vector3(1.3, 1.9, 13.0), Vector3(5.0, 5.6, 3.9), 40.0], ["rock_c", Vector3(-1.9, 1.5, 11.6), Vector3(2.0, 2.1, 2.1), 100.0], ["rock_b", Vector3(4.7, 1.4, 11.7), Vector3(2.0, 2.3, 2.0), 10.0], ["rock_d", Vector3(3.9, 1.5, 9.4), Vector3(0.95, 1.1, 0.9), 70.0]]:
-		Toon.add(west, Toon.model(rk[0]), ROCK.darkened(0.04), rk[1], Vector3(0, rk[3], 0), rk[2]).material_override = Toon.mat(ROCK.darkened(0.04), false)
-	Toon.add(west, Toon.box(Vector3(2.7, 2.5, 0.9)), ROCK.darkened(0.12), Vector3(1.5, 2.9, 9.95), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(west, Toon.model(rk[0]), ROCK.darkened(0.04), rk[1], Vector3(0, rk[3], 0), rk[2]).material_override = Toon.mat(ROCK.darkened(0.04))
+	Toon.add(west, Toon.box(Vector3(2.7, 2.5, 0.9)), ROCK.darkened(0.12), Vector3(1.5, 2.9, 9.95))
 	Toon.part(west, "cave_arch", Color(0.6, 0.58, 0.55), Vector3(1.5, 1.8, 9.4), 3)
-	var gloom := Toon.add(west, Toon.model("arch_pane"), Color(0.05, 0.06, 0.1), Vector3(1.5, 1.8, 9.46), Vector3(0, 180, 0), Vector3(2.5, 1.62, 1.0), false)
+	var gloom := Toon.add(west, Toon.model("arch_pane"), Color(0.05, 0.06, 0.1), Vector3(1.5, 1.8, 9.46), Vector3(0, 180, 0), Vector3(2.5, 1.62, 1.0))
 	gloom.material_override = Toon.unshaded(Color(0.05, 0.07, 0.12))
 	for sx in [-1.0, 1.0]:
 		var lamp_p := Vector3(1.5 + sx * 2.05, 3.55, 8.85)
-		Toon.add(west, Toon.model("lantern_frame"), Color(0.2, 0.2, 0.22), lamp_p, Vector3.ZERO, Vector3.ONE * 1.5, false)
-		Toon.add(west, Toon.model("lantern_glass"), Color(0.5, 1.0, 0.9), lamp_p, Vector3.ZERO, Vector3.ONE * 1.5, false).material_override = Toon.unshaded(Color(0.55, 1.0, 0.9))
-		Toon.add(west, Toon.box(Vector3(0.07, 0.07, 0.6)), Color(0.2, 0.2, 0.22), lamp_p + Vector3(0, 0.36, 0.25), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(west, Toon.model("lantern_frame"), Color(0.2, 0.2, 0.22), lamp_p, Vector3.ZERO, Vector3.ONE * 1.5)
+		Toon.add(west, Toon.model("lantern_glass"), Color(0.5, 1.0, 0.9), lamp_p, Vector3.ZERO, Vector3.ONE * 1.5).material_override = Toon.unshaded(Color(0.55, 1.0, 0.9))
+		Toon.add(west, Toon.box(Vector3(0.07, 0.07, 0.6)), Color(0.2, 0.2, 0.22), lamp_p + Vector3(0, 0.36, 0.25))
 	add_interactable(west_c + Vector3(1.5, 1.85, 10.6) - Vector3(0, 0, 2.0), 2.2, "E  Enter Gale Cave", enter_cave)
 	_gloops(west_c, 13.0, 4, Color(0.95, 0.45, 0.25))
 	spawn_divebird(west_c, 13.0 * 0.68)
@@ -2804,10 +2827,10 @@ func _build_vault_hatch(south: StaticBody3D) -> void:
 	# Stone frame around a dark stairwell.
 	var stone := Color(0.62, 0.6, 0.58)
 	Toon.add(south, Toon.box(Vector3(4.2, 0.4, 4.2)), stone, local + Vector3(0, 0.15, 0))
-	var hole := Toon.add(south, Toon.box(Vector3(3.0, 0.05, 3.0)), Color(0.05, 0.05, 0.08), local + Vector3(0, 0.38, 0), Vector3.ZERO, Vector3.ONE, false)
+	var hole := Toon.add(south, Toon.box(Vector3(3.0, 0.05, 3.0)), Color(0.05, 0.05, 0.08), local + Vector3(0, 0.38, 0))
 	hole.material_override = Toon.unshaded(Color(0.04, 0.04, 0.07))
 	for k in 3:
-		Toon.add(south, Toon.box(Vector3(2.6, 0.06, 0.5)), stone.darkened(0.3 + k * 0.15), local + Vector3(0, 0.42, -0.9 + k * 0.6), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(south, Toon.box(Vector3(2.6, 0.06, 0.5)), stone.darkened(0.3 + k * 0.15), local + Vector3(0, 0.42, -0.9 + k * 0.6))
 	for side in [-1.0, 1.0]:
 		Toon.add(south, Toon.box(Vector3(0.5, 2.2, 0.5)), stone, local + Vector3(1.9 * side, 1.1, 1.9))
 	Toon.add(south, Toon.box(Vector3(4.4, 0.5, 0.7)), V_TRIM_COLOR, local + Vector3(0, 2.4, 1.9))
@@ -2992,7 +3015,7 @@ func _build_hold_hatch(isl: StaticBody3D) -> void:
 	var local := Vector3(3, 1.85, 5)
 	var wood := Color(0.5, 0.33, 0.18)
 	Toon.add(isl, Toon.box(Vector3(3.6, 0.3, 3.6)), wood.darkened(0.1), local + Vector3(0, 0.1, 0))
-	var hole := Toon.add(isl, Toon.box(Vector3(2.6, 0.05, 2.6)), Color(0.05, 0.05, 0.08), local + Vector3(0, 0.28, 0), Vector3.ZERO, Vector3.ONE, false)
+	var hole := Toon.add(isl, Toon.box(Vector3(2.6, 0.05, 2.6)), Color(0.05, 0.05, 0.08), local + Vector3(0, 0.28, 0))
 	hole.material_override = Toon.unshaded(Color(0.04, 0.04, 0.07))
 	var lid := Node3D.new()
 	lid.position = local + Vector3(0, 0.3, -1.3)
@@ -3000,7 +3023,7 @@ func _build_hold_hatch(isl: StaticBody3D) -> void:
 	for k in 4:
 		Toon.add(lid, Toon.box(Vector3(0.62, 0.12, 2.6)), wood.lightened(0.1), Vector3(-0.96 + k * 0.64, 0.06, 1.3))
 	var ring := Toon.add(lid, Toon.torus(0.15, 0.24), Color(0.95, 0.75, 0.3), Vector3(0, 0.15, 2.3), Vector3(0, 0, 0))
-	ring.material_override = Toon.mat(Color(0.95, 0.75, 0.3), false)
+	ring.material_override = Toon.mat(Color(0.95, 0.75, 0.3))
 	if has_grapple:
 		lid.rotation_degrees.x = -110.0
 	hold_lid = lid
@@ -3032,9 +3055,9 @@ func _build_bounty_board(home: StaticBody3D, c: Vector3) -> void:
 	var notes := [Vector3(-0.6, 1.65, 0.08), Vector3(0.05, 1.45, 0.08), Vector3(0.65, 1.7, 0.08)]
 	for i in notes.size():
 		var n: Vector3 = notes[i]
-		Toon.add(home, Toon.box(Vector3(0.5, 0.62, 0.02)), Color(0.96, 0.92, 0.8), c + n, Vector3(0, 0, (i - 1) * 6.0), Vector3.ONE, false)
-		Toon.add(home, Toon.box(Vector3(0.22, 0.2, 0.02)), Color(0.85, 0.2, 0.18), c + n + Vector3(0, 0.08, 0.012), Vector3(0, 0, (i - 1) * 6.0), Vector3.ONE, false)
-		Toon.add(home, Toon.box(Vector3(0.3, 0.03, 0.02)), Color(0.3, 0.22, 0.15), c + n + Vector3(0, -0.16, 0.012), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(home, Toon.box(Vector3(0.5, 0.62, 0.02)), Color(0.96, 0.92, 0.8), c + n, Vector3(0, 0, (i - 1) * 6.0))
+		Toon.add(home, Toon.box(Vector3(0.22, 0.2, 0.02)), Color(0.85, 0.2, 0.18), c + n + Vector3(0, 0.08, 0.012), Vector3(0, 0, (i - 1) * 6.0))
+		Toon.add(home, Toon.box(Vector3(0.3, 0.03, 0.02)), Color(0.3, 0.22, 0.15), c + n + Vector3(0, -0.16, 0.012))
 	_collider(home, c + Vector3(0, 1.1, 0), _box_shape(Vector3(2.3, 2.2, 0.3)))
 	add_interactable(home.to_global(c + Vector3(0, 0, 0.8)), 2.6, "E  Read bounty board", _read_bounty)
 
@@ -3047,9 +3070,9 @@ func _trade_board(body: StaticBody3D, c: Vector3, origin: String, valid := Calla
 	var notes := [Vector3(-0.55, 1.55, 0.08), Vector3(0.0, 1.35, 0.08), Vector3(0.55, 1.6, 0.08)]
 	for i in notes.size():
 		var n: Vector3 = notes[i]
-		Toon.add(body, Toon.box(Vector3(0.45, 0.55, 0.02)), Color(0.93, 0.89, 0.78), c + n, Vector3(0, 0, (i - 1) * -5.0), Vector3.ONE, false)
-		Toon.add(body, Toon.box(Vector3(0.3, 0.04, 0.02)), Color(0.2, 0.33, 0.5), c + n + Vector3(0, 0.14, 0.012), Vector3.ZERO, Vector3.ONE, false)
-		Toon.add(body, Toon.box(Vector3(0.24, 0.03, 0.02)), Color(0.3, 0.22, 0.15), c + n + Vector3(0, -0.05, 0.012), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(body, Toon.box(Vector3(0.45, 0.55, 0.02)), Color(0.93, 0.89, 0.78), c + n, Vector3(0, 0, (i - 1) * -5.0))
+		Toon.add(body, Toon.box(Vector3(0.3, 0.04, 0.02)), Color(0.2, 0.33, 0.5), c + n + Vector3(0, 0.14, 0.012))
+		Toon.add(body, Toon.box(Vector3(0.24, 0.03, 0.02)), Color(0.3, 0.22, 0.15), c + n + Vector3(0, -0.05, 0.012))
 	Toon.add(body, Toon.box(Vector3(0.5, 0.5, 0.5)), Color(0.55, 0.4, 0.25), c + Vector3(1.4, 0.25, 0.3), Vector3(0, 20, 0))
 	Toon.add(body, Toon.box(Vector3(0.45, 0.45, 0.45)), Color(0.5, 0.36, 0.22), c + Vector3(1.35, 0.72, 0.25), Vector3(0, 50, 0))
 	_collider(body, c + Vector3(0, 1.0, 0), _box_shape(Vector3(2.0, 2.0, 0.3)))
@@ -3102,10 +3125,10 @@ func _wanted_board(body: StaticBody3D, c: Vector3) -> void:
 	Toon.add(body, Toon.box(Vector3(1.3, 1.5, 0.1)), Color(0.35, 0.27, 0.2), c + Vector3(0, 1.6, 0.1))
 	for k in 3:
 		var pp := c + Vector3(-0.35 + (k % 2) * 0.7, 1.95 - (k / 2) * 0.72, 0.17)
-		Toon.add(body, Toon.box(Vector3(0.52, 0.62, 0.02)), Color(0.88, 0.8, 0.62), pp, Vector3(0, 0, (k - 1) * 4.0), Vector3.ONE, false)
-		Toon.add(body, Toon.box(Vector3(0.36, 0.08, 0.02)), Color(0.15, 0.1, 0.08), pp + Vector3(0, 0.2, 0.012), Vector3.ZERO, Vector3.ONE, false)
-		Toon.add(body, Toon.sphere(0.1, 8, 4), Color(0.25, 0.18, 0.12), pp + Vector3(0, 0.0, 0.015), Vector3.ZERO, Vector3(1, 1, 0.3), false)
-		Toon.add(body, Toon.box(Vector3(0.3, 0.04, 0.02)), Color(0.6, 0.12, 0.1), pp + Vector3(0, -0.2, 0.012), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(body, Toon.box(Vector3(0.52, 0.62, 0.02)), Color(0.88, 0.8, 0.62), pp, Vector3(0, 0, (k - 1) * 4.0))
+		Toon.add(body, Toon.box(Vector3(0.36, 0.08, 0.02)), Color(0.15, 0.1, 0.08), pp + Vector3(0, 0.2, 0.012))
+		Toon.add(body, Toon.sphere(0.1, 8, 4), Color(0.25, 0.18, 0.12), pp + Vector3(0, 0.0, 0.015), Vector3.ZERO, Vector3(1, 1, 0.3))
+		Toon.add(body, Toon.box(Vector3(0.3, 0.04, 0.02)), Color(0.6, 0.12, 0.1), pp + Vector3(0, -0.2, 0.012))
 	_collider(body, c + Vector3(0, 1.15, 0), _box_shape(Vector3(1.3, 2.3, 0.3)))
 	add_interactable(body.to_global(c + Vector3(0, 0, 0.9)), 2.2, "E  Read wanted posters", _read_wanted)
 
@@ -3240,9 +3263,9 @@ func _build_hammock(home: StaticBody3D, c: Vector3) -> void:
 	var cloth := Toon.add(home, Toon.box(Vector3(2.6, 0.08, 0.9)), Color(0.64, 0.57, 0.44), c + Vector3(0, 0.75, 0))
 	cloth.scale = Vector3(1, 1, 1)
 	for k in 3:
-		Toon.add(home, Toon.box(Vector3(2.62, 0.09, 0.12)), Color(0.42, 0.34, 0.25), c + Vector3(0, 0.76, -0.3 + k * 0.3), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(home, Toon.box(Vector3(2.62, 0.09, 0.12)), Color(0.42, 0.34, 0.25), c + Vector3(0, 0.76, -0.3 + k * 0.3))
 	for side in [-1.0, 1.0]:
-		Toon.add(home, Toon.box(Vector3(0.35, 0.05, 0.05)), Color(0.8, 0.7, 0.5), c + Vector3(1.42 * side, 0.95, 0), Vector3(0, 0, -30 * side), Vector3.ONE, false)
+		Toon.add(home, Toon.box(Vector3(0.35, 0.05, 0.05)), Color(0.8, 0.7, 0.5), c + Vector3(1.42 * side, 0.95, 0), Vector3(0, 0, -30 * side))
 	add_interactable(c, 2.4, "E  Rest in the hammock", _rest)
 
 
@@ -3279,10 +3302,10 @@ func _build_nyx() -> void:
 	sail.position = Vector3(0, 2.6, -0.28)
 	sail.material_override = Toon.mat_cloth(Color(0.24, 0.24, 0.52), Color(0.98, 0.86, 0.48), Color(0, 0, 0, 0), 5.0, 4, Color(0.24, 0.24, 0.52), false)
 	nyx_skiff.add_child(sail)
-	Toon.add(nyx_skiff, Toon.cyl(0.04, 0.04, 2.1, 6), Color(0.28, 0.20, 0.22), Vector3(0, 3.45, -0.3), Vector3(0, 0, 90), Vector3.ONE, false)
+	Toon.add(nyx_skiff, Toon.cyl(0.04, 0.04, 2.1, 6), Color(0.28, 0.20, 0.22), Vector3(0, 3.45, -0.3), Vector3(0, 0, 90))
 	for at in [Vector3(0, 1.15, 1.75), Vector3(0, 1.0, -2.1)]:
-		Toon.add(nyx_skiff, Toon.model("lantern_frame"), Color(0.2, 0.18, 0.24), at, Vector3.ZERO, Vector3.ONE * 0.9, false)
-		Toon.add(nyx_skiff, Toon.model("lantern_glass"), Color(1.0, 0.7, 0.3), at, Vector3.ZERO, Vector3.ONE * 0.9, false).material_override = Toon.unshaded(Color(1.0, 0.82, 0.45))
+		Toon.add(nyx_skiff, Toon.model("lantern_frame"), Color(0.2, 0.18, 0.24), at, Vector3.ZERO, Vector3.ONE * 0.9)
+		Toon.add(nyx_skiff, Toon.model("lantern_glass"), Color(1.0, 0.7, 0.3), at, Vector3.ZERO, Vector3.ONE * 0.9).material_override = Toon.unshaded(Color(1.0, 0.82, 0.45))
 	Toon.add(nyx_skiff, Toon.model("crate_frame"), Color(0.36, 0.26, 0.30), Vector3(0.1, 0.80, 0.8), Vector3(0, 25, 0), Vector3.ONE * 0.6)
 	nyx.visible = false
 	nyx_skiff.visible = false
@@ -3366,13 +3389,13 @@ func _build_perches() -> void:
 		_terrain(body, Toon.cyl(pr * 1.02, pr * 1.02, 0.35, 12), GRASS_DARK, Vector3(0, top + 0.05, 0))
 		for k in 3:
 			var a := k * TAU / 3.0 + 0.6
-			Toon.add(body, Toon.box(Vector3(0.35, 2.2, 0.2)), Color(0.25, 0.5, 0.3), Vector3(cos(a) * pr * 1.25, 0.2, sin(a) * pr * 1.25), Vector3(0, -rad_to_deg(a), 8), Vector3.ONE, false)
+			Toon.add(body, Toon.box(Vector3(0.35, 2.2, 0.2)), Color(0.25, 0.5, 0.3), Vector3(cos(a) * pr * 1.25, 0.2, sin(a) * pr * 1.25), Vector3(0, -rad_to_deg(a), 8))
 		var to_isl := -out
 		var post := out * 0.9
 		Toon.add(body, Toon.cyl(0.13, 0.16, 2.6, 6), WOOD, post + Vector3(0, top + 1.3, 0))
 		_collider(body, post + Vector3(0, top + 1.2, 0), _cyl_shape(0.18, 2.4))
 		var ring := Toon.add(body, Toon.torus(0.38, 0.58), brass, post + Vector3(0, top + 3.15, 0), Vector3(90, 0, 0))
-		ring.material_override = Toon.mat(brass, false)
+		ring.material_override = Toon.mat(brass)
 		ring.rotation.y = atan2(to_isl.x, to_isl.z)
 		grapple.add_point(pc + post + Vector3(0, top + 3.15, 0), pc - out * 0.5 + Vector3(0, top + 0.25, 0))
 		_chest(pc + Vector3(-out.z, 0, out.x) * 1.3 + out * 0.2 + Vector3(0, top + 0.2, 0), info[3], info[4], info[5])
@@ -3409,7 +3432,7 @@ func _build_emberwick() -> void:
 			rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			rib.position = foot
 			isl.add_child(rib)
-	var lava := Toon.add(isl, Toon.cyl(1.35, 1.35, 0.1, 20), Color(1.0, 0.45, 0.1), foot + Vector3(0, 8.3, 0), Vector3.ZERO, Vector3.ONE, false)
+	var lava := Toon.add(isl, Toon.cyl(1.35, 1.35, 0.1, 20), Color(1.0, 0.45, 0.1), foot + Vector3(0, 8.3, 0))
 	lava.material_override = hot
 	var crater_light := OmniLight3D.new()
 	crater_light.light_color = Color(1.0, 0.5, 0.2)
@@ -3481,7 +3504,7 @@ func _build_emberwick() -> void:
 	for k in 4:
 		Toon.add(door, Toon.box(Vector3(2.7, 0.77, 0.4)), Color(0.56, 0.47, 0.42).darkened(0.05 * (k % 2)), Vector3(0, 0.4 + k * 0.8, 0)).material_override = Toon.mat_surface(Color(0.56, 0.47, 0.42).darkened(0.05 * (k % 2)), 3)
 	for sx in [-1.0, 1.0]:
-		Toon.add(door, Toon.box(Vector3(0.14, 3.2, 0.06)), Color(0.86, 0.6, 0.28), Vector3(sx * 1.2, 1.6, 0.21), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(door, Toon.box(Vector3(0.14, 3.2, 0.06)), Color(0.86, 0.6, 0.28), Vector3(sx * 1.2, 1.6, 0.21))
 	Toon.add(door, Toon.torus(0.35, 0.55), Color(1.0, 0.55, 0.2), Vector3(0, 2.1, 0.22), Vector3(90, 0, 0))
 	var gems: Array = []
 	for k in 4:
@@ -3579,14 +3602,14 @@ func _build_hookspire() -> void:
 		_terrain(body, Toon.cyl(pr * 1.02, pr * 1.02, 0.35, 12), GRASS_DARK, Vector3(0, top + 0.05, 0))
 		for k in 4:
 			var a := k * TAU / 4.0 + i
-			Toon.add(body, Toon.box(Vector3(0.35, 2.2, 0.2)), Color(0.25, 0.5, 0.3), Vector3(cos(a) * pr * 1.22, 0.2, sin(a) * pr * 1.22), Vector3(0, -rad_to_deg(a), 8), Vector3.ONE, false)
+			Toon.add(body, Toon.box(Vector3(0.35, 2.2, 0.2)), Color(0.25, 0.5, 0.3), Vector3(cos(a) * pr * 1.22, 0.2, sin(a) * pr * 1.22), Vector3(0, -rad_to_deg(a), 8))
 		var post_off := Vector3.ZERO
 		if i == HOOK_PILLARS.size() - 1:
 			post_off = Vector3(-1.6, 0, 1.4)
 		Toon.add(body, Toon.cyl(0.13, 0.16, 2.6, 6), wood, post_off + Vector3(0, top + 1.3, 0))
 		_collider(body, post_off + Vector3(0, top + 1.2, 0), _cyl_shape(0.18, 2.4))
 		var ring := Toon.add(body, Toon.torus(0.38, 0.58), brass, post_off + Vector3(0, top + 3.15, 0), Vector3(90, 0, 0))
-		ring.material_override = Toon.mat(brass, false)
+		ring.material_override = Toon.mat(brass)
 		var ring_pos: Vector3 = pc + post_off + Vector3(0, top + 3.15, 0)
 		var dir := Vector3(prev.x - pc.x, 0, prev.z - pc.z).normalized()
 		ring.rotation.y = atan2(dir.x, dir.z)
@@ -3632,6 +3655,7 @@ func _build_fort() -> void:
 		pal.position = Vector3(cos(a2) * wall_r, 1.85, sin(a2) * wall_r)
 		pal.rotation.y = -a2
 		isl.add_child(pal)
+		pal.set_meta("fixed", true)
 		Toon.part(pal, "pal_a" if i % 2 == 0 else "pal_b", wood.lightened(0.04).darkened(0.05 * (i % 3)), Vector3.ZERO, 4)
 		Toon.part(pal, "pal_rails", wood.darkened(0.22), Vector3.ZERO, 4)
 		Toon.part(pal, "pal_rope", Color(0.5, 0.38, 0.24), Vector3.ZERO, -1, false)
@@ -3661,7 +3685,7 @@ func _build_fort() -> void:
 	# Inside: flag, tent, treasure, and the cage.
 	Toon.add(isl, Toon.cyl(0.12, 0.15, 9.0, 8), Color(0.35, 0.22, 0.12), Vector3(0, 6.35, 0))
 	Toon.flag(isl, Vector2(3.2, 1.9), Color(0.85, 0.16, 0.14), Vector3(0, 9.7, 0.12), -90.0, Color(0.95, 0.9, 0.78), 1, Color(0.12, 0.1, 0.12), 0.0, 0.25).name = "fort_flag"
-	Toon.add(isl, Toon.sphere(0.2, 10, 5), Color(0.86, 0.66, 0.3), Vector3(0, 10.95, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(isl, Toon.sphere(0.2, 10, 5), Color(0.86, 0.66, 0.3), Vector3(0, 10.95, 0))
 	var tent_p := -to_home * 5.5 + Vector3(0, 1.85, 0) + Vector3(to_home.z, 0, -to_home.x) * 3.0
 	_tent(isl, "tent", tent_p, rad_to_deg(atan2(to_home.x, to_home.z)), Color(0.9, 0.82, 0.64), Color(0.76, 0.2, 0.16))
 	var ts := BoxShape3D.new()
@@ -4186,6 +4210,7 @@ func _process(delta: float) -> void:
 	cannon_cooldown = maxf(cannon_cooldown - delta, 0.0)
 	gun_buf = maxf(gun_buf - delta, 0.0)
 	broadside_cool = maxf(broadside_cool - delta, 0.0)
+	cam_rig.indoors = in_cave
 	for room in [dungeon, vault, hold]:
 		if room.visible != in_cave:
 			room.visible = in_cave
@@ -4570,6 +4595,7 @@ func _build_reach() -> void:
 	hulk.position = Vector3(-2.0, 1.85, -1.0)
 	hulk.rotation.y = 0.5
 	isl.add_child(hulk)
+	hulk.set_meta("fixed", true)
 	Toon.add(hulk, Toon.box(Vector3(0.5, 0.5, 11.0)), timber.darkened(0.2), Vector3(0, 0.1, 0), Vector3(4, 0, 0))
 	for k in 8:
 		var rz := -4.5 + k * 1.3
@@ -4588,16 +4614,16 @@ func _build_reach() -> void:
 		isl.add_child(f)
 		Toon.part(f, "sh_posts", timber.darkened(0.15), Vector3.ZERO, 4)
 		Toon.part(f, "sh_deck", Color(0.56, 0.44, 0.31), Vector3.ZERO, 4)
-		Toon.add(f, Toon.box(Vector3(2.5, 2.0, 2.1)), Color(0.12, 0.09, 0.07), Vector3(0, 1.1, 0), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(f, Toon.box(Vector3(2.5, 2.0, 2.1)), Color(0.12, 0.09, 0.07), Vector3(0, 1.1, 0))
 		Toon.part(f, "sh_wall_a", Color(0.5, 0.38, 0.27), Vector3.ZERO, 4)
 		Toon.part(f, "sh_wall_b", Color(0.42, 0.33, 0.25), Vector3.ZERO, 4)
 		Toon.part(f, "sh_roof_a", Color(0.26, 0.42, 0.42))
 		Toon.part(f, "sh_roof_b", Color(0.62, 0.36, 0.24))
-		Toon.add(f, Toon.box(Vector3(0.72, 1.45, 0.05)), Color(0.1, 0.08, 0.07), Vector3(0.4, 0.84, 1.17), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(f, Toon.box(Vector3(0.72, 1.45, 0.05)), Color(0.1, 0.08, 0.07), Vector3(0.4, 0.84, 1.17))
 		for fr in [[Vector3(0.1, 1.55, 0.08), Vector3(0.0, 0.87, 1.19)], [Vector3(0.1, 1.55, 0.08), Vector3(0.8, 0.87, 1.19)], [Vector3(0.96, 0.1, 0.08), Vector3(0.4, 1.62, 1.19)]]:
 			Toon.add(f, Toon.box(fr[0]), Color(0.66, 0.52, 0.36), fr[1])
-		Toon.add(f, Toon.model("lantern_frame"), Color(0.2, 0.2, 0.22), Vector3(-0.85, 1.55, 1.34), Vector3.ZERO, Vector3.ONE, false)
-		Toon.add(f, Toon.model("lantern_glass"), Color(1.0, 0.7, 0.3), Vector3(-0.85, 1.55, 1.34), Vector3.ZERO, Vector3.ONE, false).material_override = Toon.unshaded(Color(1.0, 0.8, 0.42))
+		Toon.add(f, Toon.model("lantern_frame"), Color(0.2, 0.2, 0.22), Vector3(-0.85, 1.55, 1.34))
+		Toon.add(f, Toon.model("lantern_glass"), Color(1.0, 0.7, 0.3), Vector3(-0.85, 1.55, 1.34)).material_override = Toon.unshaded(Color(1.0, 0.8, 0.42))
 		_collider(isl, sh[0] + Vector3(0, 3.5, 0), _box_shape(Vector3(2.6, 2.0, 2.6)))
 	# A salvage crane with a net of loot hanging off it.
 	var crane := Vector3(5.5, 1.85, 4.5)
@@ -5301,7 +5327,7 @@ func _arm_race() -> void:
 		tm.rings = 32
 		var mi := MeshInstance3D.new()
 		mi.mesh = tm
-		var mat := Toon.mat_unique(Color(0.95, 0.8, 0.3), true, 0.05)
+		var mat := Toon.mat_unique(Color(0.95, 0.8, 0.3))
 		mi.material_override = mat
 		mi.rotation_degrees = Vector3(90, 0, 0)
 		mi.position.y = 3.9
@@ -5813,7 +5839,7 @@ func objective_is_stone() -> bool:
 
 
 func wind_alarm() -> bool:
-	## True while the sailing lesson is telling you the wind is in your face; the compass can flash its no-go wedge.
+	## True while the sailing lesson is telling you the wind is in your face; the compass flashes its no-go wedge.
 	return lesson != null and lesson.tack == 1
 
 

@@ -89,7 +89,7 @@ func _known(n: String) -> bool:
 func _draw() -> void:
 	_legend.clear()
 	draw_rect(Rect2(-position, get_parent_control().size), Color(0.03, 0.03, 0.05, 0.55))
-	draw_texture_rect(Kit.PARCHMENT, Rect2(Vector2.ZERO, PAGE), false)
+	draw_texture_rect(Kit.parchment, Rect2(Vector2.ZERO, PAGE), false)
 	_draw_grid()
 	for isl in main.islands:
 		_draw_isle(isl)

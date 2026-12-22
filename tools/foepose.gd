@@ -27,7 +27,7 @@ func _ready():
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(60, 30)
 	fl.mesh = pm
-	fl.material_override = preload("res://scripts/toon.gd").mat(Color(0.42, 0.58, 0.3), false)
+	fl.material_override = preload("res://scripts/toon.gd").mat(Color(0.42, 0.58, 0.3))
 	add_child(fl)
 	var list: PackedStringArray = args[1].split(",")
 	var cols := 7

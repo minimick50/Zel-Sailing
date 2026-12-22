@@ -32,7 +32,7 @@ func _ready():
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(12, 12)
 	floor_.mesh = pm
-	floor_.material_override = preload("res://scripts/toon.gd").mat(Color(0.42, 0.58, 0.3), false)
+	floor_.material_override = preload("res://scripts/toon.gd").mat(Color(0.42, 0.58, 0.3))
 	add_child(floor_)
 	var list := who.split(",")
 	var rigs: Array = []

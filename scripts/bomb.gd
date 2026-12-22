@@ -26,14 +26,14 @@ func _ready() -> void:
 	sh.radius = 0.35
 	cs.shape = sh
 	add_child(cs)
-	mat = Toon.mat_unique(Color(0.16, 0.18, 0.3), true, 0.035)
+	mat = Toon.mat_unique(Color(0.16, 0.18, 0.3))
 	var body := MeshInstance3D.new()
 	body.mesh = Toon.sphere(0.4, 16, 8)
 	body.material_override = mat
 	add_child(body)
 	Toon.add(self, Toon.cyl(0.12, 0.14, 0.14, 10), Color(0.6, 0.62, 0.7), Vector3(0, 0.42, 0))
-	Toon.add(self, Toon.cyl(0.025, 0.025, 0.25, 4), Color(0.85, 0.75, 0.55), Vector3(0.05, 0.58, 0), Vector3(0, 0, -20), Vector3.ONE, false)
-	spark = Toon.add(self, Toon.sphere(0.09, 8, 4), Color(1.0, 0.8, 0.3), Vector3(0.1, 0.72, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(self, Toon.cyl(0.025, 0.025, 0.25, 4), Color(0.85, 0.75, 0.55), Vector3(0.05, 0.58, 0), Vector3(0, 0, -20))
+	spark = Toon.add(self, Toon.sphere(0.09, 8, 4), Color(1.0, 0.8, 0.3), Vector3(0.1, 0.72, 0))
 	spark.material_override = Toon.unshaded(Color(1.0, 0.85, 0.4))
 
 

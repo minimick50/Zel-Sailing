@@ -35,7 +35,7 @@ func _ready() -> void:
 	Toon.add(visual, Toon.sphere(0.28, 10, 5), Color(0.75, 0.6, 0.25), Vector3(0, 0.75, -3.6))
 	for side in [-1.0, 1.0]:
 		for k in 3:
-			Toon.add(visual, Toon.box(Vector3(0.06, 0.22, 0.3)), Color(0.12, 0.1, 0.1), Vector3(1.12 * side, 0.6, -1.4 + k * 1.2), Vector3.ZERO, Vector3.ONE, false)
+			Toon.add(visual, Toon.box(Vector3(0.06, 0.22, 0.3)), Color(0.12, 0.1, 0.1), Vector3(1.12 * side, 0.6, -1.4 + k * 1.2))
 	tag = Label3D.new()
 	tag.text = ship_name
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED

@@ -20,7 +20,7 @@ func _ready() -> void:
 	lid.position = Vector3(0, 0.02, 0.55 * 1.25)
 	add_child(lid)
 	level._piece(lid, "clam_lid", Vector3.ZERO, 0.0, 1.25)
-	pearl = Toon.add(self, Toon.sphere(0.22, 16, 8), Color(1.0, 0.96, 0.92), Vector3(0, 0.12, -0.05), Vector3.ZERO, Vector3.ONE, false)
+	pearl = Toon.add(self, Toon.sphere(0.22, 16, 8), Color(1.0, 0.96, 0.92), Vector3(0, 0.12, -0.05))
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(1.0, 0.95, 0.94)
 	m.emission_enabled = true

@@ -71,8 +71,8 @@ func _ready() -> void:
 	else:
 		Toon.add(body, Toon.model("crate_frame"), Color(0.62, 0.46, 0.30), Vector3(0, 0.15, 0), Vector3(8, 0, 12), Vector3.ONE * 1.05)
 		Toon.add(body, Toon.model("barrel_body"), Color(0.5, 0.35, 0.22), Vector3(1.15, 0.05, 0.35), Vector3(80, 20, 0), Vector3.ONE * 0.8)
-		Toon.add(body, Toon.model("barrel_hoops"), Color(0.3, 0.28, 0.28), Vector3(1.15, 0.05, 0.35), Vector3(80, 20, 0), Vector3.ONE * 0.8, false)
-		Toon.add(body, Toon.cyl(0.03, 0.03, 1.5, 5), Color(0.4, 0.28, 0.18), Vector3(0, 1.3, 0), Vector3(6, 0, -8), Vector3.ONE, false)
+		Toon.add(body, Toon.model("barrel_hoops"), Color(0.3, 0.28, 0.28), Vector3(1.15, 0.05, 0.35), Vector3(80, 20, 0), Vector3.ONE * 0.8)
+		Toon.add(body, Toon.cyl(0.03, 0.03, 1.5, 5), Color(0.4, 0.28, 0.18), Vector3(0, 1.3, 0), Vector3(6, 0, -8))
 		Toon.flag(body, Vector2(0.7, 0.45), Color(0.93, 0.72, 0.25), Vector3(0.1, 1.85, 0.0))
 
 

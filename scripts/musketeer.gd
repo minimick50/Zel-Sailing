@@ -59,7 +59,7 @@ func _ready() -> void:
 	visual.add_child(stars)
 	for i in 3:
 		var a := i * TAU / 3.0
-		Toon.add(stars, Toon.sphere(0.1, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.35, 0, sin(a) * 0.35), Vector3.ZERO, Vector3.ONE, false)
+		Toon.add(stars, Toon.sphere(0.1, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.35, 0, sin(a) * 0.35))
 	timer = randf_range(1.0, 2.5)
 
 

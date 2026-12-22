@@ -37,7 +37,7 @@ func _ready():
 			var mi := MeshInstance3D.new()
 			mi.mesh = m
 			var plain: bool = not (m.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
-			mi.material_override = Toon.mat_unique(Color(0.72, 0.58, 0.42), false) if plain else Toon.mat_pal(cols)
+			mi.material_override = Toon.mat_unique(Color(0.72, 0.58, 0.42)) if plain else Toon.mat_pal(cols)
 			var box := m.get_aabb()
 			var s := 1.0 / maxf(box.size.length(), 0.001) * 1.25
 			var holder := Node3D.new()

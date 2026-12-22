@@ -144,6 +144,9 @@ func _gulls() -> void:
 		gulls.append({"n": b, "rig": g, "r": 7.0 + 2.6 * i, "h": 10.0 + 2.2 * i, "a": i * 1.7})
 
 
+var match_t := 0.0
+
+
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
@@ -155,12 +158,16 @@ func _process(delta: float) -> void:
 		return
 	mat.set_shader_parameter("spin", pool.spin)
 	mat.set_shader_parameter("t", main.time)
-	for k in WATER:
-		var v = main.ocean_mat.get_shader_parameter(k)
-		if v != null:
-			mat.set_shader_parameter(k, v)
-	for p in fx:
-		p.emitting = away < p.visibility_range_end
+	match_t -= delta
+	if match_t <= 0.0:
+		# The sea changes colour slowly, so there is no need to ask every frame.
+		match_t = 0.1
+		for k in WATER:
+			var v = main.ocean_mat.get_shader_parameter(k)
+			if v != null:
+				mat.set_shader_parameter(k, v)
+		for p in fx:
+			p.emitting = away < p.visibility_range_end
 	if away < 270.0:
 		_drag_wreck(delta)
 	if away < 420.0:

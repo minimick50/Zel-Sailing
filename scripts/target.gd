@@ -23,7 +23,7 @@ func _ready() -> void:
 	Toon.add(holder, ring, Color(0.95, 0.85, 0.4), Vector3.ZERO, Vector3(90, 0, 0))
 	eye = MeshInstance3D.new()
 	eye.mesh = Toon.sphere(0.5, 12, 6)
-	mat = Toon.mat_unique(Color(0.85, 0.25, 0.25), true, 0.04)
+	mat = Toon.mat_unique(Color(0.85, 0.25, 0.25))
 	eye.material_override = mat
 	eye.scale = Vector3(1, 1, 0.5)
 	holder.add_child(eye)

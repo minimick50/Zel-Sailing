@@ -49,7 +49,7 @@ func haul() -> void:
 	main.add_child(chest)
 	chest.global_position = global_position + Vector3.DOWN * 2.0
 	Toon.add(chest, Toon.box(Vector3(1.0, 0.6, 0.7)), Color(0.5, 0.32, 0.18))
-	Toon.add(chest, Toon.box(Vector3(1.04, 0.1, 0.74)), Color(0.95, 0.78, 0.3), Vector3(0, 0.2, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(chest, Toon.box(Vector3(1.04, 0.1, 0.74)), Color(0.95, 0.78, 0.3), Vector3(0, 0.2, 0))
 	main.play_sfx("splash")
 	var tw := create_tween()
 	tw.tween_property(chest, "global_position:y", global_position.y + 1.5, 1.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

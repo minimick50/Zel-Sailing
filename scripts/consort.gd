@@ -28,7 +28,7 @@ func _ready() -> void:
 	visual.add_child(sail)
 	var cloth := Toon.add(sail, Toon.sail_mesh(), Color(0.93, 0.90, 0.80), Vector3.ZERO, Vector3.ZERO, Vector3(3.1, 2.8, 2.2))
 	cloth.material_override = Toon.mat_cloth(Color(0.93, 0.90, 0.80), Color(0.16, 0.44, 0.48), Color(0, 0, 0, 0), 6.0, 0)
-	Toon.add(sail, Toon.cyl(0.06, 0.06, 3.3, 6), Color(0.35, 0.25, 0.15), Vector3(0, 1.4, -0.02), Vector3(0, 0, 90), Vector3.ONE, false)
+	Toon.add(sail, Toon.cyl(0.06, 0.06, 3.3, 6), Color(0.35, 0.25, 0.15), Vector3(0, 1.4, -0.02), Vector3(0, 0, 90))
 	Toon.flag(visual, Vector2(1.3, 0.6), Color(0.16, 0.44, 0.48), Vector3(0, 6.2, -0.25), -90.0, Color(0, 0, 0, 0), -1, Color(0, 0, 0), 0.4, 0.3)
 	for side in [-1.0, 1.0]:
 		Toon.add(visual, Toon.cyl(0.14, 0.18, 0.9, 8), Color(0.2, 0.2, 0.24), Vector3(1.2 * side, 1.0, -0.6), Vector3(0, 0, 90))

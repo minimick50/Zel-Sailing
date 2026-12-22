@@ -12,7 +12,7 @@ var color := Color(0.36, 0.68, 0.26)
 
 func _ready() -> void:
 	add_to_group("hittable")
-	var mi := Toon.add(self, TUFT_MESH, color, Vector3(0, 0.22, 0), Vector3.ZERO, Vector3.ONE, false)
+	var mi := Toon.add(self, TUFT_MESH, color, Vector3(0, 0.22, 0))
 	mi.material_override = Toon.mat_double_sway([color, color.lightened(0.08), color.lerp(Color(0.55, 0.72, 0.28), 0.45)][absi(hash(position)) % 3], 0.3, -0.22)
 	mi.scale = Vector3.ONE * (0.85 + (absi(hash(position)) % 7) * 0.06)
 	mi.visibility_range_end = 90.0

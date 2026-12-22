@@ -55,7 +55,7 @@ func _ready() -> void:
 		sm.material_override = smat
 		yard.add_child(sm)
 		mats.append(smat)
-		Toon.add(yard, Toon.cyl(0.07, 0.07, q[2] + 0.5, 7), Color(0.34, 0.23, 0.14), Vector3(0, h * 0.235, -0.05), Vector3(0, 0, 90), Vector3.ONE, false)
+		Toon.add(yard, Toon.cyl(0.07, 0.07, q[2] + 0.5, 7), Color(0.34, 0.23, 0.14), Vector3(0, h * 0.235, -0.05), Vector3(0, 0, 90))
 		if sail == null:
 			sail = yard
 	Toon.flag(visual, Vector2(1.8, 0.95), Color(0.12, 0.1, 0.13), Vector3(0, DECK + 9.3, -3.1), -90.0, Color(0.95, 0.9, 0.8), 1, Color(0.12, 0.1, 0.13), 0.0, 0.3)
@@ -437,7 +437,7 @@ class Keg extends StaticBody3D:
 		var b: MeshInstance3D = preload("res://scripts/toon.gd").add(self, preload("res://scripts/toon.gd").model("barrel_body"), Color(0.50, 0.16, 0.13), Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.82, 0.96, 0.82))
 		glow = preload("res://scripts/toon.gd").mat_unique(Color(0.50, 0.16, 0.13))
 		b.material_override = glow
-		preload("res://scripts/toon.gd").add(self, preload("res://scripts/toon.gd").model("barrel_hoops"), Color(0.25, 0.24, 0.26), Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.82, 0.96, 0.82), false)
+		preload("res://scripts/toon.gd").add(self, preload("res://scripts/toon.gd").model("barrel_hoops"), Color(0.25, 0.24, 0.26), Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.82, 0.96, 0.82))
 
 	func hit(_dir: Vector3, _dmg: int) -> void:
 		if fuse < 0.0 and not gone:
@@ -481,8 +481,8 @@ class Halyard extends Node3D:
 		add_to_group("hittable")
 		set_meta("hit_offset", 0.2)
 		var T = preload("res://scripts/toon.gd")
-		rope = T.add(self, T.cyl(0.035, 0.035, 5.0, 6), Color(0.90, 0.78, 0.52), Vector3(0, 1.7, 0), Vector3.ZERO, Vector3.ONE, false)
-		T.add(self, T.torus(0.10, 0.20, 12, 5), Color(0.90, 0.78, 0.52), Vector3(0, -0.2, 0), Vector3(90, 0, 0), Vector3.ONE, false)
+		rope = T.add(self, T.cyl(0.035, 0.035, 5.0, 6), Color(0.90, 0.78, 0.52), Vector3(0, 1.7, 0))
+		T.add(self, T.torus(0.10, 0.20, 12, 5), Color(0.90, 0.78, 0.52), Vector3(0, -0.2, 0), Vector3(90, 0, 0))
 
 	func hit(_dir: Vector3, _dmg: int) -> void:
 		if used:

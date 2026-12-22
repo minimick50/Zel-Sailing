@@ -45,7 +45,7 @@ func build() -> void:
 	var body: StaticBody3D = main._island(CENTER, 16.0, false, "Brawler's Ring")
 	# Trampled dirt floor inside a rope ring.
 	var sand := Color(0.66, 0.54, 0.4)
-	Toon.add(body, Toon.cyl(R, R + 0.1, 0.1, 48), sand, Vector3(0, 1.88, 0), Vector3.ZERO, Vector3.ONE, false).material_override = Toon.mat_surface(sand, 2)
+	Toon.add(body, Toon.cyl(R, R + 0.1, 0.1, 48), sand, Vector3(0, 1.88, 0)).material_override = Toon.mat_surface(sand, 2)
 	for c in main.get_children():
 		if c.get_script() == TuftScript and Vector2(c.position.x - CENTER.x, c.position.z - CENTER.z).length() < R + 0.3:
 			c.queue_free()
@@ -55,20 +55,20 @@ func build() -> void:
 	var ring := TorusMesh.new()
 	ring.inner_radius = R - 0.25
 	ring.outer_radius = R + 0.1
-	Toon.add(body, ring, Color(0.62, 0.52, 0.36), Vector3(0, 1.92, 0), Vector3.ZERO, Vector3(1, 0.3, 1), false)
+	Toon.add(body, ring, Color(0.62, 0.52, 0.36), Vector3(0, 1.92, 0), Vector3.ZERO, Vector3(1, 0.3, 1))
 	for k in 8:
 		var a := k * TAU / 8.0 + PI / 8.0
 		var pp := Vector3(cos(a) * (R + 1.6), 1.85, sin(a) * (R + 1.6))
 		Toon.add(body, Toon.cyl(0.3, 0.38, 3.2, 7), Color(0.34, 0.25, 0.18), pp + Vector3(0, 1.6, 0), Vector3(0, k * 25, 0))
 		Toon.add(body, Toon.cyl(0.5, 0.3, 0.35, 8), Color(0.2, 0.2, 0.22), pp + Vector3(0, 3.3, 0))
-		var ember := Toon.add(body, Toon.sphere(0.32, 8, 4), Color(1.0, 0.55, 0.2), pp + Vector3(0, 3.5, 0), Vector3.ZERO, Vector3(1, 0.6, 1), false)
+		var ember := Toon.add(body, Toon.sphere(0.32, 8, 4), Color(1.0, 0.55, 0.2), pp + Vector3(0, 3.5, 0), Vector3.ZERO, Vector3(1, 0.6, 1))
 		ember.material_override = Toon.unshaded(Color(1.0, 0.6, 0.25))
 		for rh in [1.0, 2.0]:
 			var a2 := a + TAU / 8.0
 			var pq := Vector3(cos(a2) * (R + 1.6), 1.85, sin(a2) * (R + 1.6))
 			var mid := (pp + pq) * 0.5 + Vector3(0, rh - 0.15, 0)
 			var span := pq - pp
-			var rope := Toon.add(body, Toon.cyl(0.04, 0.04, span.length(), 5), Color(0.7, 0.6, 0.42), mid, Vector3.ZERO, Vector3.ONE, false)
+			var rope := Toon.add(body, Toon.cyl(0.04, 0.04, span.length(), 5), Color(0.7, 0.6, 0.42), mid)
 			rope.basis = Basis.looking_at(span.normalized(), Vector3.UP) * Basis(Vector3.RIGHT, PI / 2.0)
 		main._collider(body, pp + Vector3(0, 1.6, 0), main._cyl_shape(0.5, 3.2))
 		var flag := Node3D.new()

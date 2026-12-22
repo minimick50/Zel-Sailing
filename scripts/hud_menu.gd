@@ -145,7 +145,7 @@ func _draw() -> void:
 # ---------------------------------------------------------------- the sheet
 
 func _draw_sheet() -> void:
-	sheet.draw_texture_rect(Kit.PARCHMENT, Rect2(Vector2.ZERO, PAGE), false)
+	sheet.draw_texture_rect(Kit.parchment, Rect2(Vector2.ZERO, PAGE), false)
 	match page:
 		"log":
 			_draw_log()

@@ -44,7 +44,7 @@ func _ready() -> void:
 	marker = Node3D.new()
 	for i in 4:
 		var m := Toon.add(marker, Toon.box(Vector3(0.12, 0.45, 0.12)), Color(1.0, 0.85, 0.2),
-			Vector3(cos(i * PI / 2.0), sin(i * PI / 2.0), 0) * 0.95, Vector3(0, 0, rad_to_deg(i * PI / 2.0) + 90.0), Vector3.ONE, false)
+			Vector3(cos(i * PI / 2.0), sin(i * PI / 2.0), 0) * 0.95, Vector3(0, 0, rad_to_deg(i * PI / 2.0) + 90.0))
 		m.material_override = Toon.unshaded(Color(1.0, 0.85, 0.2))
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.visible = false

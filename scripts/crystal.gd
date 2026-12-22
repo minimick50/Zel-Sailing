@@ -27,7 +27,7 @@ func _ready() -> void:
 	Toon.add(self, Toon.cyl(0.6, 0.75, 0.5, 8), Color(0.8, 0.78, 0.7), Vector3(0, 0.25, 0))
 	gem = MeshInstance3D.new()
 	gem.mesh = Toon.sphere(0.5, 6, 3)
-	mat = Toon.mat_unique(Color(0.45, 0.5, 0.6), true, 0.04)
+	mat = Toon.mat_unique(Color(0.45, 0.5, 0.6))
 	gem.material_override = mat
 	gem.position.y = 1.4
 	gem.scale = Vector3(0.8, 1.5, 0.8)

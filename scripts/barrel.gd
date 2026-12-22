@@ -11,6 +11,9 @@ var floating := false
 
 func _ready() -> void:
 	add_to_group("hittable")
+	if floating:
+		add_to_group("bobbing")
+	set_process(floating)
 	collision_layer = 0 if floating else 1
 	collision_mask = 0
 	var cs := CollisionShape3D.new()
@@ -22,16 +25,15 @@ func _ready() -> void:
 	add_child(cs)
 	rotation.y = randf() * TAU
 	Toon.add(self, Toon.model("barrel_body"), Color(0.68, 0.45, 0.25), Vector3(0, 0.55, 0), Vector3.ZERO, Vector3(0.9, 1.1, 0.9))
-	Toon.add(self, Toon.model("barrel_hoops"), Color(0.35, 0.3, 0.3), Vector3(0, 0.55, 0), Vector3.ZERO, Vector3(0.9, 1.1, 0.9), false)
+	Toon.add(self, Toon.model("barrel_hoops"), Color(0.35, 0.3, 0.3), Vector3(0, 0.55, 0), Vector3.ZERO, Vector3(0.9, 1.1, 0.9))
 
 
 func _process(_delta: float) -> void:
-	if floating:
-		var x := global_position.x
-		var z := global_position.z
-		global_position.y = main.wave_height(x, z) - 0.45
-		rotation.z = sin(main.time * 1.3 + x) * 0.15
-		rotation.x = cos(main.time * 1.1 + z) * 0.15
+	var x := global_position.x
+	var z := global_position.z
+	global_position.y = main.wave_height(x, z) - 0.45
+	rotation.z = sin(main.time * 1.3 + x) * 0.15
+	rotation.x = cos(main.time * 1.1 + z) * 0.15
 
 
 func hit(_dir: Vector3, _dmg: int) -> void:

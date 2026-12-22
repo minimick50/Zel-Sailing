@@ -20,7 +20,7 @@ func _ready() -> void:
 
 func refresh(delta: float) -> void:
 	_gust += delta
-	var stuck: bool = main.player.in_boat and main.boat.sail_level > 0 and main.boat.sail_efficiency() <= 0.5
+	var stuck: bool = main.wind_alarm() or main.player.in_boat and main.boat.sail_level > 0 and main.boat.sail_efficiency() <= 0.5
 	_red = move_toward(_red, 1.0 if stuck else 0.0, delta * 3.0)
 	queue_redraw()
 

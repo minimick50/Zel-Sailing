@@ -25,6 +25,19 @@ const BOONS := {
 }
 const MARKS := {5: "150 doubloons", 10: "a Vigor Charm", 15: "a new sail", 20: "500 doubloons"}
 
+# Every five floors the Stair is somebody else's: its stone, its fire, what is lying
+# about, and what stands along the walls (see _furnish).
+const BANDS := [
+	{"name": "The Cellars", "stone": {}, "fire": Color(1.0, 0.62, 0.20), "tint": Color(1, 1, 1),
+		"clutter": [["dg_crates", Vector3(1.5, 1.6, 1.3)], ["dg_rubble", Vector3(1.0, 0.5, 1.0)], ["dg_keg", Vector3(0.9, 1.0, 0.9)], ["dg_sacks", Vector3(1.2, 0.7, 1.0)]]},
+	{"name": "The Flooded Cellars", "stone": {0: Color(0.48, 0.57, 0.54), 1: Color(0.26, 0.35, 0.38), 2: Color(0.22, 0.46, 0.34), 3: Color(0.42, 0.34, 0.25), 8: Color(0.46, 0.66, 0.54)}, "fire": Color(0.80, 1.0, 0.70), "tint": Color(0.82, 1.08, 1.02),
+		"clutter": [["coral_tube", Vector3(1.1, 1.1, 1.1)], ["dg_coral_b", Vector3(1.2, 0.9, 0.8)], ["dg_keg", Vector3(0.9, 1.0, 0.9)], ["dg_rubble", Vector3(1.0, 0.5, 1.0)]]},
+	{"name": "The Smithy", "stone": {0: Color(0.50, 0.43, 0.41), 1: Color(0.28, 0.25, 0.28), 2: Color(0.30, 0.24, 0.20), 8: Color(0.86, 0.48, 0.26)}, "fire": Color(1.0, 0.54, 0.26), "tint": Color(1.16, 0.92, 0.86),
+		"clutter": [["dg_anvil", Vector3(0.9, 1.0, 0.7)], ["dg_crates", Vector3(1.5, 1.6, 1.3)], ["dg_coil", Vector3(1.3, 0.5, 1.1)], ["dg_sacks", Vector3(1.2, 0.7, 1.0)]]},
+	{"name": "The Bottom of Things", "stone": {0: Color(0.50, 0.50, 0.62), 1: Color(0.26, 0.26, 0.38), 2: Color(0.30, 0.34, 0.56), 8: Color(0.66, 0.72, 0.86)}, "fire": Color(0.74, 0.82, 1.0), "tint": Color(0.94, 0.94, 1.16),
+		"clutter": [["dg_crystal_a", Vector3(1.0, 1.5, 1.0)], ["dg_crystal_b", Vector3(1.1, 0.8, 1.1)], ["gravestone", Vector3(0.8, 1.2, 0.35)], ["dg_rubble", Vector3(1.0, 0.5, 1.0)]]},
+]
+
 var main: Node
 var body: StaticBody3D
 var kit: Node3D
@@ -42,6 +55,7 @@ var shutter: Node3D
 var shut_body: StaticBody3D
 var vents: Array = []
 var torches: Array = []
+var sets: Array = []
 var rng := RandomNumberGenerator.new()
 var warm := 0.0
 
@@ -79,7 +93,77 @@ func _ready() -> void:
 	shut_body.add_child(cs)
 	main.add_interactable(to_global(Vector3(0, 0.8, -13.2)), 3.2, "E  Look at the ledge", _ledge, func(): return inside and phase == "clear")
 	main.add_interactable(to_global(Vector3(0, 0.8, 8.6)), 2.2, "E  Climb out", _climb, func(): return inside and phase != "fight")
+	_furnish()
 	_build_well()
+
+
+func _furnish() -> void:
+	## What stands along the walls, one lot for each band. Only one lot is out at a time.
+	var r := Rect2(-10.5, -10.5, 21, 21)
+	var west: Transform3D = kit.wall("w", r).frame
+	var east: Transform3D = kit.wall("e", r).frame
+	for b in BANDS:
+		var lot := StaticBody3D.new()
+		add_child(lot)
+		sets.append(lot)
+	# The Cellars: kegs racked up, and somebody's bench.
+	for x in [-1.4, 1.4]:
+		_stand(sets[0], "dg_kegrack", west * Transform3D(Basis(), Vector3(x, 0, -0.75)), {}, Vector3(2.3, 2.3, 0.9))
+	_stand(sets[0], "dg_bench", east * Transform3D(Basis(), Vector3(0, 0, -0.45)), {}, Vector3(2.6, 1.0, 1.0))
+	_stand(sets[0], "dg_pegboard", east * Transform3D(Basis(), Vector3(0, 2.05, -0.12)))
+	# The Flooded Cellars: water over the flags, weed, coral, and two spouts that never stopped.
+	kit.zone = sets[1]
+	kit.pool(r.grow(-0.5), 0.05, "dg_puddle", {"wet": 0.74, "shine": 0.5})
+	for w in [west, east]:
+		_stand(sets[1], "dg_spout", w * Transform3D(Basis().scaled(Vector3.ONE * 1.2), Vector3(0, 3.3, -0.05)))
+		for q in [[-1.7, 1.25, 0.2], [1.5, 1.05, -0.3]]:
+			_stand(sets[1], "dg_coral_a" if q[0] < 0.0 else "dg_coral_b", w * Transform3D(Basis(Vector3.UP, q[2]).scaled(Vector3.ONE * q[1]), Vector3(q[0], 0, -0.55)), {}, Vector3(1.7, 1.0, 0.7))
+		for x in [-7.4, -2.9, 3.1, 7.0]:
+			_stand(sets[1], "dg_weed", w * Transform3D(Basis(), Vector3(x, 1.9 + 0.5 * sin(x), -0.10)))
+	# The Smithy: a forge still lit, an anvil, bellows pipe up the wall.
+	_stand(sets[2], "dg_forge", west * Transform3D(Basis(), Vector3(0, 0, 0.12)), {}, Vector3(2.7, 3.0, 1.3))
+	_stand(sets[2], "dg_anvil", west * Transform3D(Basis(Vector3.UP, 0.4), Vector3(2.4, 0, -1.0)), {}, Vector3(0.9, 1.0, 0.7))
+	_stand(sets[2], "dg_bench", east * Transform3D(Basis(), Vector3(0, 0, -0.45)), {}, Vector3(2.6, 1.0, 1.0))
+	_stand(sets[2], "dg_pegboard", east * Transform3D(Basis(), Vector3(0, 2.05, -0.12)))
+	for k in 3:
+		_stand(sets[2], "dg_pipe", west * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0, 4.3 + k * 2.0, -0.2)))
+	kit.zone = sets[2]
+	kit.lamp(west * Vector3(0, 1.35, -0.9), Color(1.0, 0.42, 0.14), 2.4, 7.0, null, 0.10)
+	# The Bottom of Things: crystal grown out of the walls, and stones with other people's names on.
+	var lit := {5: Color(0.62, 0.72, 1.0, 2.2), 1: Color(0.24, 0.24, 0.42)}
+	for w in [west, east]:
+		_stand(sets[3], "dg_crystal_a", w * Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3.ONE * 1.7), Vector3(0.5, -0.1, -0.5)), lit, Vector3(1.4, 1.5, 1.2))
+		_stand(sets[3], "dg_crystal_b", w * Transform3D(Basis(Vector3.UP, 2.0).scaled(Vector3.ONE * 1.3), Vector3(-1.3, 0, -0.6)), lit, Vector3(1.0, 0.8, 1.0))
+		for x in [-2.9, 2.7]:
+			_stand(sets[3], "gravestone", w * Transform3D(Basis(Vector3.UP, 0.15 * x), Vector3(x, 0, -0.7)), {}, Vector3(0.8, 1.2, 0.35))
+		kit.zone = sets[3]
+		kit.lamp(w * Vector3(0.2, 1.4, -1.3), Color(0.56, 0.68, 1.0), 1.7, 7.0)
+	_band(0)
+
+
+func _stand(lot: StaticBody3D, model: String, xf: Transform3D, over := {}, solid := Vector3.ZERO) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model)
+	mi.material_override = kit.mat(over)
+	mi.transform = xf
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lot.add_child(mi)
+	if solid != Vector3.ZERO:
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = solid
+		cs.shape = sh
+		cs.transform = Transform3D(xf.basis.orthonormalized(), xf.origin + Vector3(0, solid.y * 0.5, 0))
+		lot.add_child(cs)
+
+
+func _band(i: int) -> void:
+	for k in sets.size():
+		sets[k].visible = k == i
+		sets[k].process_mode = Node.PROCESS_MODE_INHERIT if k == i else Node.PROCESS_MODE_DISABLED
+	kit.repaint(BANDS[i].stone)
+	kit.burn(BANDS[i].fire)
+	kit.tint = BANDS[i].tint
 
 
 func _build_well() -> void:
@@ -241,7 +325,8 @@ func _next() -> void:
 	main.player.velocity = Vector3.ZERO
 	main.cam_rig.yaw = 0.0
 	main.cam_rig.snap()
-	main.hud.show_card("Floor %d" % floor_n, TWISTS[twist] if twist != "" else str(p.name) + ".", "")
+	var what: String = TWISTS[twist] if twist != "" else str(p.name) + "."
+	main.hud.show_card("Floor %d" % floor_n, "%s. %s" % [band().name, what] if floor_n % 5 == 1 else what, "")
 	_queue = p.list
 
 
@@ -252,6 +337,10 @@ func _grille(down: bool) -> void:
 	shut_body.process_mode = Node.PROCESS_MODE_INHERIT if down else Node.PROCESS_MODE_DISABLED
 	var tw := create_tween()
 	tw.tween_property(shutter, "position:y", 0.0 if down else 4.3, 0.2 if down else 1.0).set_trans(Tween.TRANS_BOUNCE if down else Tween.TRANS_SINE)
+
+
+func band() -> Dictionary:
+	return BANDS[((floor_n - 1) / 5) % BANDS.size()]
 
 
 func _dress() -> void:
@@ -278,7 +367,7 @@ func _dress() -> void:
 		b.rotation.y = rng.randf() * TAU
 		add_child(b)
 		props.append(b)
-		var what: Array = [["dg_crates", Vector3(1.5, 1.6, 1.3)], ["dg_rubble", Vector3(1.0, 0.5, 1.0)], ["dg_keg", Vector3(0.9, 1.0, 0.9)], ["dg_sacks", Vector3(1.2, 0.7, 1.0)]][rng.randi() % 4]
+		var what: Array = band().clutter[rng.randi() % 4]
 		kit.piece_on(b, what[0])
 		var cs := CollisionShape3D.new()
 		var sh := BoxShape3D.new()
@@ -289,7 +378,7 @@ func _dress() -> void:
 	for q in torches:
 		q[0].visible = twist != "dark"
 	kit.dim = 0.35 if twist == "dark" else 1.0
-	kit.tint = [Color(1, 1, 1), Color(0.80, 1.05, 0.95), Color(1.12, 0.86, 0.80), Color(0.86, 0.86, 1.18)][((floor_n - 1) / 5) % 4]
+	_band(((floor_n - 1) / 5) % BANDS.size())
 
 
 func _spawn(kind: String, at: Vector3) -> Node3D:

@@ -18,6 +18,7 @@ var zoom := 0.0
 var zooming := false
 var aiming := false
 var aim := 0.0
+var indoors := false
 
 var spring: SpringArm3D
 var cam: Camera3D
@@ -82,7 +83,8 @@ func _process(delta: float) -> void:
 	aim = move_toward(aim, 1.0 if aiming else 0.0, delta * 6.0)
 	pitch = clampf(pitch, -1.25, maxf(lerpf(-0.04, 0.45, zoom), 0.5 * aim))
 	cam.fov = lerpf(lerpf(65.0, 54.0, aim), 16.0, zoom)
-	cam.far = lerpf(900.0, 2600.0, zoom)
+	# Indoors there is nothing worth drawing past the walls.
+	cam.far = 240.0 if indoors else lerpf(900.0, 2600.0, zoom)
 	var goal := target.global_position + Vector3.UP * (height + 0.15 * aim)
 	global_position = global_position.lerp(goal, clampf(10.0 * delta, 0.0, 1.0))
 	rotation = Vector3(0, yaw, 0)

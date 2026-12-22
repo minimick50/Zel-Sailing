@@ -74,7 +74,7 @@ func spawn(p: Vector3) -> void:
 	for k in 5:
 		Toon.add(raft, Toon.cyl(0.17, 0.19, 2.6, 8), Color(0.50, 0.37, 0.25).darkened(0.05 * (k % 2)), Vector3(-0.72 + k * 0.36, 0.05, 0), Vector3(90, 0, 0))
 	for z in [-0.8, 0.8]:
-		Toon.add(raft, Toon.cyl(0.07, 0.07, 1.9, 6), Color(0.40, 0.28, 0.18), Vector3(0, 0.24, z), Vector3(0, 0, 90), Vector3.ONE, false)
+		Toon.add(raft, Toon.cyl(0.07, 0.07, 1.9, 6), Color(0.40, 0.28, 0.18), Vector3(0, 0.24, z), Vector3(0, 0, 90))
 	Toon.add(raft, Toon.cyl(0.04, 0.05, 2.2, 6), Color(0.40, 0.28, 0.18), Vector3(-0.6, 1.2, 0.9))
 	Toon.flag(raft, Vector2(0.9, 0.55), Color(0.93, 0.50, 0.22), Vector3(-0.6, 2.05, 0.9), 0.0, Color(1, 1, 1), -1, Color(1, 1, 1), 0.0, 0.0)
 	Toon.add(raft, Toon.model("crate_frame"), Color(0.46, 0.34, 0.22), Vector3(0.62, 0.52, 0.75), Vector3(0, 20, 0), Vector3.ONE * 0.62)

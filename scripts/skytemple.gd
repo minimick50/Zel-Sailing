@@ -205,7 +205,7 @@ func _dress_sky() -> void:
 
 
 func _pole(p: Vector3, h: float) -> void:
-	Toon.add(main, Toon.cyl(0.045, 0.075, h + 0.3, 7), Color(0.44, 0.32, 0.22), p + Vector3(0, h * 0.5 - 0.15, 0), Vector3.ZERO, Vector3.ONE, false)
+	Toon.add(main, Toon.cyl(0.045, 0.075, h + 0.3, 7), Color(0.44, 0.32, 0.22), p + Vector3(0, h * 0.5 - 0.15, 0))
 	var cap := _put(main, "sky_rock", p + Vector3(0, 0.14, 0), h, 0.62, STONE.merged({6: STONE[0]}))
 	cap.visibility_range_end = 90.0
 
@@ -242,7 +242,7 @@ func _falls(top: Vector3, r: float) -> void:
 	main.add_child(mi)
 	for k in 3:
 		var rock := _put(main, ["rock_a", "rock_b", "rock_c"][k], top + way * (r * 0.66 - 0.1 * k) + side * (k - 1) * 0.62 + Vector3(0, 0.06, 0), k * 2.0, 0.42, {})
-		rock.material_override = Toon.mat(Color(0.50, 0.48, 0.52), false)
+		rock.material_override = Toon.mat(Color(0.50, 0.48, 0.52))
 	var mist := CPUParticles3D.new()
 	mist.amount = 14
 	mist.lifetime = 3.2

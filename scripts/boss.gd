@@ -100,7 +100,7 @@ func _ready() -> void:
 	puff.add_point(Vector2(1.0, 0.0))
 	dust.scale_amount_curve = puff
 	var dq := Toon.sphere(0.30, 7, 4)
-	dq.material = Toon.mat(Color(0.42, 0.39, 0.47), false)
+	dq.material = Toon.mat(Color(0.42, 0.39, 0.47))
 	dust.mesh = dq
 	main.add_child.call_deferred(dust)
 	shock.visible = false

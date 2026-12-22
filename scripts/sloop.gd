@@ -58,7 +58,7 @@ func _ready() -> void:
 	sm.material_override = smat
 	sail.add_child(sm)
 	mats.append(smat)
-	Toon.add(sail, Toon.cyl(0.06, 0.06, 3.1, 6), Color(0.35, 0.25, 0.15), Vector3(0, 1.35, -0.02), Vector3(0, 0, 90), Vector3.ONE, false)
+	Toon.add(sail, Toon.cyl(0.06, 0.06, 3.1, 6), Color(0.35, 0.25, 0.15), Vector3(0, 1.35, -0.02), Vector3(0, 0, 90))
 	Toon.flag(visual, Vector2(1.15, 0.6), Color(0.12, 0.1, 0.13), Vector3(0, 6.05, -0.25), -90.0, Color(0.95, 0.9, 0.8), 1, Color(0.12, 0.1, 0.13), 0.0, 0.3)
 	for side in [-1.0, 1.0]:
 		for g in [["gun_carriage", 0.74], ["naval_gun", 1.115]]:
@@ -78,7 +78,7 @@ func _ready() -> void:
 func _model(model_name: String, color: Color, pos: Vector3, scl: Vector3) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Toon.model(model_name)
-	var m: ShaderMaterial = Toon.mat_unique(color, false)
+	var m: ShaderMaterial = Toon.mat_unique(color)
 	mi.material_override = m
 	mi.position = pos
 	mi.scale = scl
@@ -89,7 +89,7 @@ func _model(model_name: String, color: Color, pos: Vector3, scl: Vector3) -> voi
 func _part(mesh: Mesh, color: Color, pos: Vector3, rot: Vector3) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	var m: ShaderMaterial = Toon.mat_unique(color, true, 0.035)
+	var m: ShaderMaterial = Toon.mat_unique(color)
 	mi.material_override = m
 	mi.position = pos
 	mi.rotation_degrees = rot

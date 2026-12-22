@@ -23,6 +23,9 @@ uniform bool use_pal = false;
 // A slot with alpha under 0.5 is hidden; alpha above 1 makes it shine.
 uniform vec4 pal[16] : source_color;
 uniform float bake_depth = 1.0;
+// Joined pieces carry their own paint on their points instead of in albedo.
+uniform bool tinted = false;
+varying flat vec3 tint;
 
 #include "res://shaders/occlude.gdshaderinc"
 #include "res://shaders/face.gdshaderinc"
@@ -54,12 +57,15 @@ uniform float sway_floor = 0.0;
 uniform float flutter = 0.0;
 
 void vertex() {
+	tint = COLOR.rgb;
 	if (sway > 0.0) {
 		vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float h = max(VERTEX.y - sway_floor, 0.0);
 		float gust = sin(TIME * 1.7 + base.x * 0.35 + base.z * 0.21) * 0.6 + sin(TIME * 3.1 + base.z * 0.5) * 0.4;
-		VERTEX.x += gust * sway * h;
-		VERTEX.z += gust * sway * h * 0.5;
+		// A batch of trees keeps how far each part bends in its colour's alpha.
+		float bend = tinted ? sway * COLOR.a : sway;
+		VERTEX.x += gust * bend * h;
+		VERTEX.z += gust * bend * h * 0.5;
 	}
 	if (flutter > 0.0) {
 		vec3 fb = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -212,7 +218,7 @@ void fragment() {
 		discard;
 	}
 	float dist = length(world_pos - INV_VIEW_MATRIX[3].xyz);
-	vec3 base = albedo.rgb;
+	vec3 base = tinted ? tint : albedo.rgb;
 	float shine = 0.0;
 	if (use_pal) {
 		vec4 slot = pal[clamp(int(COLOR.r * 15.9375), 0, 15)];
@@ -230,7 +236,7 @@ void fragment() {
 	if (has_face && abs(UV.x) < 1.0) {
 		col = face_paint(col, UV, TIME, lit_up);
 	}
-	ALBEDO = col * mix(vec3(1.0), mix(vec3(0.34, 0.31, 0.46), vec3(1.0), COLOR.g), bake_depth);
+	ALBEDO = tinted ? col : col * mix(vec3(1.0), mix(vec3(0.34, 0.31, 0.46), vec3(1.0), COLOR.g), bake_depth);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = emission_color.rgb * emission_color.a + flash.rgb * flash.a + ALBEDO * (lit_up + shine);

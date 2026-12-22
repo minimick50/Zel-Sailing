@@ -3,6 +3,7 @@ extends StaticBody3D
 ## Two cannonballs bring it down.
 
 const Toon = preload("res://scripts/toon.gd")
+const Join = preload("res://scripts/join.gd")
 const TidebombScript = preload("res://scripts/tidebomb.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const DressScript = preload("res://scripts/dress.gd")
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_part(visual, Toon.model("ft_stone"), stone)
 	_part(visual, Toon.model("ft_parapet"), stone.darkened(0.08))
 	_part(visual, Toon.model("ft_slits"), Color(0.08, 0.07, 0.09))
+	mats = Join.run(visual, [], 100.0, 4000, true)
 	top = Node3D.new()
 	top.position = Vector3(0, 7.3, 0)
 	visual.add_child(top)
@@ -64,7 +66,7 @@ func _ready() -> void:
 func _part(parent: Node3D, mesh: Mesh, color: Color, pos := Vector3.ZERO, rot := Vector3.ZERO) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	var m: ShaderMaterial = Toon.mat_unique(color, true, 0.04)
+	var m: ShaderMaterial = Toon.mat_unique(color)
 	mi.material_override = m
 	mi.position = pos
 	mi.rotation_degrees = rot

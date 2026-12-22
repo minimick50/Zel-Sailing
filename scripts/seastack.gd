@@ -170,7 +170,7 @@ func _spit_chunks(n: int) -> void:
 		var s := randf_range(0.25, 0.6)
 		var mi := MeshInstance3D.new()
 		mi.mesh = Toon.model("rock_" + "abcd"[i % 4])
-		mi.material_override = Toon.mat(PAINT[0].darkened(0.12 * (i % 3)), false)
+		mi.material_override = Toon.mat(PAINT[0].darkened(0.12 * (i % 3)))
 		mi.scale = Vector3.ONE * s
 		main.add_child(mi)
 		mi.global_position = from
