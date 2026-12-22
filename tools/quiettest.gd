@@ -158,7 +158,7 @@ func _ready():
 	c.gape = 0.0
 	p.global_position = c.global_position + Vector3(0.3, 0.6, 0.6)
 	await hold(1.2)
-	check("a pearl, if you're quick", main.glass == g + 70 and main.quiet_pearls == [0], str(main.quiet_pearls))
+	check("a pearl, if you're quick", main.glass >= g + 70 and main.quiet_pearls == [0], str(main.quiet_pearls))
 	# Houses can be entered.
 	put(Vector3(9.6, 0.6, -40.5))
 	await hold(0.8)

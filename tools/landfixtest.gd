@@ -255,8 +255,7 @@ func part_gun() -> void:
 		if "puzzle" in b:
 			b.puzzle = self
 		main.add_child(b)
-		await get_tree().physics_frame
-		await get_tree().physics_frame
+		for i in 5: await get_tree().physics_frame
 		var c: Vector3 = spot + Vector3.UP * float(b.get_meta("hit_offset", 0.6 * b.size))
 		var from := c + Vector3(0, 0, 4)
 		var before := _state(b)
@@ -274,8 +273,7 @@ func part_gun() -> void:
 	bb.main = main
 	bb.position = Vector3(0, 40, 0)
 	main.add_child(bb)
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	for i in 5: await get_tree().physics_frame
 	w._blast(Vector3(0, 40.5, 4), Vector3(0, 0, -1))
 	ok("blunderbuss still can't shoot through a wall", bb.is_in_group("hittable"))
 	wall.queue_free()
