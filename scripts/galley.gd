@@ -133,12 +133,16 @@ func eat_something() -> void:
 	for id in bag:
 		if not kinds.has(id):
 			kinds.append(id)
-	if kinds.size() == 1:
+	var full: bool = eaten != "" and left > 20.0
+	if kinds.size() == 1 and not full:
 		eat(kinds[0])
 		return
 	var rows: Array = kinds.map(func(id): return {"text": dish(id).name, "extra": "x%d" % bag.count(id) if bag.count(id) > 1 else "", "note": dish(id).what, "can": true})
 	rows.append("Not hungry")
-	main.open_dialog("", ["What have you got?"], rows, func(c: int):
+	var asks := "What have you got?"
+	if full:
+		asks = "You're still full of %s, for another %s. Anything on top of that takes its place." % [dish(eaten).name, "minute or so" if left < 90.0 else "%d minutes" % roundi(left / 60.0)]
+	main.open_dialog("", [asks], rows, func(c: int):
 		if c < kinds.size():
 			eat(kinds[c]))
 

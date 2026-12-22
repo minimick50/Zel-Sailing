@@ -5,6 +5,7 @@ extends Node3D
 
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
+const Join = preload("res://scripts/join.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const BrazierScript = preload("res://scripts/brazier.gd")
@@ -66,6 +67,8 @@ func build() -> void:
 	_legs()
 	_tower()
 	_keeper()
+	Join.run(body, [], 100.0, 4000)
+	Join.forget()
 	main.islands.append({"pos": Vector3.ZERO, "r": R, "name": "The Lodger", "tint": PAINT[2]})
 	main.isles_sent = main.islands.size()     # deep water all round it: nothing to paint
 	isle = main.islands.back()
@@ -73,7 +76,10 @@ func build() -> void:
 
 
 func _bit(model: String, pos: Vector3, yaw := 0.0, s := 1.0, over := {}, parent: Node3D = null) -> MeshInstance3D:
-	return Beasts._scenery(parent if parent != null else body, "lodger", PAINT, model, pos, yaw, s, over)
+	var mi := Beasts._scenery(parent if parent != null else body, "lodger", PAINT, model, pos, yaw, s, over)
+	if parent != null:
+		mi.visibility_range_end = 260.0
+	return mi
 
 
 func at(p: Vector3) -> Vector3:
@@ -143,6 +149,7 @@ func _tower() -> void:
 	tw.position = LH
 	tw.rotation_degrees = Vector3(1.6, 0, -2.6)      # the keeper hasn't noticed this either
 	body.add_child(tw)
+	tw.set_meta("fixed", true)
 	var iron := PAINT[11] as Color
 	var blue := Color(0.22, 0.42, 0.60)
 	for q in [["lh_core", Color(0.42, 0.40, 0.38)], ["lh_stone", Color(0.90, 0.87, 0.78)], ["lh_red", blue], ["lh_frame", iron], ["lh_cap", blue], ["lh_ball", PAINT[8]]]:
@@ -152,6 +159,7 @@ func _tower() -> void:
 	door.position = Vector3(0, 0.42, -1.66)
 	door.rotation_degrees = Vector3(-3.8, 180, 0)
 	tw.add_child(door)
+	door.set_meta("fixed", true)
 	for q in [["arch_door", Color(0.62, 0.24, 0.18)], ["arch_straps", iron], ["arch_frame", Color(0.90, 0.87, 0.78)]]:
 		Toon.add(door, Toon.model(q[0]), q[1], Vector3.ZERO, Vector3.ZERO, Vector3(0.72, 0.8, 1.0))
 	var glass := Toon.part(tw, "lh_glass", Color(0.8, 0.9, 0.95), Vector3.ZERO, -1, false)
