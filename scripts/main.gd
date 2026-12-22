@@ -63,6 +63,7 @@ const BombScript = preload("res://scripts/bomb.gd")
 const CrackRockScript = preload("res://scripts/crackrock.gd")
 const ArenaScript = preload("res://scripts/arena.gd")
 const SkyTempleScript = preload("res://scripts/skytemple.gd")
+const StormIsleScript = preload("res://scripts/stormisle.gd")
 const CargoScript = preload("res://scripts/cargo.gd")
 const CachesScript = preload("res://scripts/caches.gd")
 const SquallScript = preload("res://scripts/squall.gd")
@@ -5287,7 +5288,7 @@ func _spawn_storm_isle() -> void:
 	if storm_spawned:
 		return
 	storm_spawned = true
-	var body := _island(STORM_CENTER, 17.0, false, "Storm Isle")
+	var body := _island(STORM_CENTER, 17.0, false, "Storm Isle", StormIsleScript.LOOK)
 	for a in 10:
 		var ang := a * TAU / 10.0
 		_rock(body, Vector3(cos(ang) * 11.5, 1.85, sin(ang) * 11.5), rng.randf_range(1.0, 1.8))
@@ -5305,23 +5306,13 @@ func _spawn_storm_isle() -> void:
 		b.damage = 2
 		b.position = STORM_CENTER + Vector3(0, 4, 0)
 		add_child.call_deferred(b)
-		var dark := Toon.mat_unique(Color(0.35, 0.37, 0.45), false)
-		dark.set_shader_parameter("shade_tint", Color(0.5, 0.5, 0.6))
-		for i in 7:
-			var c := Node3D.new()
-			c.position = STORM_CENTER + Vector3(rng.randf_range(-30, 30), rng.randf_range(30, 40), rng.randf_range(-30, 30))
-			add_child(c)
-			for j in 5:
-				var mi := MeshInstance3D.new()
-				mi.mesh = Toon.sphere(1.0, 12, 6)
-				mi.material_override = dark
-				var sc := rng.randf_range(6, 11)
-				mi.scale = Vector3(sc * 1.4, sc * 0.6, sc)
-				mi.position = Vector3(rng.randf_range(-12, 12), rng.randf_range(-2, 2), rng.randf_range(-8, 8))
-				c.add_child(mi)
-			storm_clouds.append(c)
 	else:
 		_chest(STORM_CENTER + Vector3(0, 1.85, 0), "storm", "glass", 200)
+	var scene := StormIsleScript.new()
+	scene.main = self
+	scene.stormy = not boss_defeated
+	scene.position = STORM_CENTER
+	add_child(scene)
 
 
 func on_boss_defeated() -> void:

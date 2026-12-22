@@ -4,7 +4,7 @@ extends Node3D
 ## where it will land.
 
 const Toon = preload("res://scripts/toon.gd")
-const Bolt = preload("res://scripts/bolt.gd")
+const Bolt = preload("res://scripts/skybolt.gd")
 const SEA_NOISE = preload("res://shaders/sea_noise.png")
 
 var main: Node
