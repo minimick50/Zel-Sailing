@@ -45,7 +45,8 @@ Download the zip for your system from the
 | Patch a hull hole (in boat, hold) | H | Left stick click |
 | Switch cannon shot (in boat) | B | D-pad right |
 | Sea chart | M / Tab | Back |
-| Pause menu | Esc | |
+| Sing with your crew (in boat), then tap on each HAUL | Space | A |
+| Pause menu | Esc | Start |
 | Fullscreen | F11 | |
 | Show / hide controls | F1 | |
 
@@ -62,6 +63,10 @@ Download the zip for your system from the
 - On clear nights **stars fall into the sea**. Sail to the shafts of light and scoop them up. Fitch at Driftmarket carves them into figureheads, each with its own knack.
 - Zuzu sells the **Starburst**, a hand mortar that fires fireworks. Bo the otter will play you at dice. He's lost his hat before.
 - A wreck with its lamps lit sits in the far north-east. That's **Old Shipback**. Hook the iron plates off its hull with the harpoon, then use the cannon. Beat it for a **broadside**: Q fires both sides at once.
+- You can hire a **crew**. Two hands sail with you and the rest wait on Home Isle, where you can swap them. Mags is at Driftmarket. Others turn up once you've rescued castaways, won the Brawler's Ring, cleared Wreckers' Reach or boarded a ship. Each is good at one job, and has a story if you sail together long enough.
+- After you've sunk three sloops, bigger **Redsail cutters** appear. Batter one below half health, come alongside and press E to **board** it. Win the deck and choose: strip her, keep her, scuttle her or let them go. Three prizes earn you a consort ship. Anyone you let go may help you later.
+- On a boarding, hit a powder keg and stand back, or cut the halyard to drop a sail on the enemy.
+- Beating the Squall King isn't the end. The **Redsail Tide** sends squadrons at the isles: cut them off at sea, or beat the garrison and haul down their flag. Five signal flags bring out the Red Meridian and Admiral Crake. Don't swing at her guard. Wait for her thrust, block or sidestep it, then strike.
 - Red flares at sea mean someone's adrift on a raft. Slow down beside them to haul them aboard, then take them to the isle they ask for. Save three for a new sail.
 - Once you've won the Brawler's Ring, Marlo offers the **Gauntlet**: seven harder waves for a big purse and the Wolf Hood.
 - The wind shifts every minute or two. Watch the pennant on the compass. Sailing with the wind on your side (a beam reach) is fastest; you can't sail straight into it, so zig-zag.
@@ -105,7 +110,7 @@ Download the zip for your system from the
 - Gale Cave on Stone Isle is a small dungeon: find the Small Key, open the locked door and beat the Bogtoad Mother.
 - A sealed hatch on Ruin Isle leads down into the Tidewell Vault, the second dungeon. Bomb the seal to get in. Inside: bomb cracked walls, hit the eye across the pit to raise the bridge, find the Vault Key, and beat the Ironshell (shield its charge or let it ram a pillar, then strike). The prize is the Big Bomb Bag (20 bombs).
 - Sky Feathers hide in high places. Bring them to Old Wren on Breezy Isle. Collect all 12 for the Feather Cape (hold Jump in the air to glide).
-- Whirlpools drag your boat toward their centre. Call the wind with R and sail straight out.
+- Whirlpools drag your boat toward their centre. Get full sail up with the wind on your beam and sail out.
 - Four cracked sea stacks stand out at sea. Swords bounce off, but two cannon shots break them open for floating treasure.
 - **Professor Quill** on Ruin Isle pays 150 doubloons once you've set foot on every named isle (12 of them). Check *Isles charted* in the pause menu.
 - Cannon fire and musket balls hole your hull instead of hurting you. Water pours in and slows the boat; fill up completely and you founder and get towed home, dropping some doubloons. Hold H to nail a plank over each hole. Out of planks? Holding H bails water with a bucket instead, which buys time but won't keep up with many holes. Your boat only takes on water while you're aboard. Planks come from Pell, Tamsin, sunken sloops, floating barrels, waterspouts and the Phantom Ship. Tamsin will also hire out Ollie, a deckhand who rides with you and patches holes on his own (about one every 6 seconds, using your planks) and bails when the planks run out.

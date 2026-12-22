@@ -23,7 +23,7 @@ const MEET := {
 			"\"Mags Underhill. Bosun, thirty-nine years. I'd still be one, only my last ship and I had a disagreement about a reef, and the reef won.\"",
 			"\"Trouble is, the landlord's holding my sea chest against a tab. Sixty doubloons. Settle it and I'll have your sails up before you've finished asking.\""],
 		"options": ["Settle her tab  (60 doubloons)", "Maybe later"], "cost": 60, "yes": "\"Ha! Right then. First rule: nobody touches my marlinspike. Second rule: we sing.\""},
-	"pike": {"isle": "Home Isle", "at": Vector3(17.4, 0.75, 1.1), "yaw": 1.6, "act": "wave", "need": "castaways",
+	"pike": {"isle": "Home Isle", "at": Vector3(17.4, 0.75, -0.3), "yaw": 1.6, "act": "wave", "need": "castaways",
 		"pages": ["\"You're the one. With the raft. Rafts. People off rafts. They told me at the dock.\"",
 			"\"Pike. Dunmore Pike. I'm a lookout, which is awkward, because I don't care for heights. But I care for not-seeing-things a good deal less.\"",
 			"\"I could sit in your crow's nest and shout. I'm very good at shouting. I've been told it's mostly what I do.\""],

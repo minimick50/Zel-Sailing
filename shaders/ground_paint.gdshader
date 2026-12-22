@@ -1,6 +1,6 @@
 shader_type spatial;
 // Paint and scorch marks that darken whatever they lie on, so they sit in its light and shade.
-render_mode unshaded, blend_mul, depth_draw_never, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, shadows_disabled, fog_disabled;
 
 // 0 the Maw's duelling ring, 1 the burnt ground of Storm Isle.
 uniform int kind = 0;
@@ -62,7 +62,8 @@ void fragment() {
 		if (ring < 0.02) {
 			discard;
 		}
-		col = mix(vec3(1.0), paint, ring * 0.92);
+		ALBEDO = paint * 0.62;
+		ALPHA = ring * 0.80;
 	} else {
 		float edge = 1.0 - smoothstep(0.80, 1.0, r + (vnoise(wpos.xz * 0.9) - 0.5) * 0.16);
 		float ash = vnoise(wpos.xz * 0.34 + 4.0) * 0.6 + vnoise(wpos.xz * 1.1) * 0.4;
@@ -76,7 +77,7 @@ void fragment() {
 		col *= mix(vec3(1.0), vec3(0.34, 0.32, 0.42), (1.0 - smoothstep(width, width + 0.02 + aa, c)) * (1.0 - smoothstep(0.10, 0.4, aa)));
 		float pebble = step(0.93, hash(floor(wpos.xz * 4.2))) * (1.0 - smoothstep(0.16, 0.24, length(fract(wpos.xz * 4.2) - 0.5)));
 		col *= 1.0 - pebble * 0.28;
-		col = mix(vec3(1.0), col, edge);
+		ALBEDO = vec3(0.045, 0.040, 0.075);
+		ALPHA = clamp(1.0 - dot(col, vec3(0.30, 0.45, 0.25)), 0.0, 1.0) * edge;
 	}
-	ALBEDO = col;
 }

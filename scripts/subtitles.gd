@@ -17,8 +17,8 @@ func _ready() -> void:
 	label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	label.offset_left = -330
 	label.offset_right = 330
-	label.offset_top = -226
-	label.offset_bottom = -160
+	label.offset_top = -276
+	label.offset_bottom = -210
 	label.add_theme_font_override("normal_font", BODY)
 	label.add_theme_font_size_override("normal_font_size", 21)
 	label.add_theme_color_override("default_color", Color(0.98, 0.95, 0.86))
