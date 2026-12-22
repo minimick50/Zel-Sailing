@@ -70,6 +70,7 @@ const CaptainShipScript = preload("res://scripts/captain_ship.gd")
 const RimeholdScript = preload("res://scripts/rimehold.gd")
 const LanternmireScript = preload("res://scripts/lanternmire.gd")
 const DriftmarketScript = preload("res://scripts/driftmarket.gd")
+const IsleLore = preload("res://scripts/isle_lore.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const DeepScript = preload("res://scripts/deep.gd")
 const HarpoonScript = preload("res://scripts/harpoon.gd")
@@ -201,6 +202,7 @@ const SAIL_DYES := {
 }
 var has_conch := false
 var visited: Array = []
+var rumours: Array = []
 var visit_tick := 0.0
 var quill_paid := false
 const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire", "Driftmarket"]
@@ -344,7 +346,7 @@ var swift_sail := false
 var boss_defeated := false
 var storm_spawned := false
 var has_save := false
-var settings := {"sens": 1.0, "Music": 0.8, "SFX": 0.8, "invert_y": 0.0}
+var settings := {"sens": 1.0, "Music": 0.8, "SFX": 0.8, "invert_y": 0.0, "gfx": 1.0}
 var storm_clouds: Array[Node3D] = []
 var lightning_timer := 4.0
 var autosave_timer := 30.0
@@ -2606,7 +2608,7 @@ func _read_wanted() -> void:
 	if wanted_active != "":
 		var w := wanted_info(wanted_active)
 		open_dialog("Wanted Posters", ["You're hunting %s of %s. Her waters: %s. %s" % [w.captain, w.ship, w.where, w.note],
-			"It's marked on your sea chart with a black cross."], ["Keep hunting", "Tear the poster down"], func(i: int):
+			"It's marked on your sea chart with a black skull."], ["Keep hunting", "Tear the poster down"], func(i: int):
 				if i == 1:
 					wanted_active = ""
 					if is_instance_valid(wanted_ship):
@@ -4218,7 +4220,8 @@ func _talk_captain() -> void:
 		play_sfx("pearl")
 		save_game()
 		open_dialog("Captain Brine", ["A Lodestone! You're the real thing, sailor. Here, take my old TIDE CONCH.",
-			"Blow it from your boat (press T) and the tide will carry you to any island you've already set foot on. Saves a lot of sailing!"],
+			"Blow it from your boat (press T) and the tide will carry you to any island you've already set foot on. Saves a lot of sailing!",
+			"And if it's sights you want: due west, past Stone Isle, there's a drowned forest called Lanternmire. I'll mark it on your chart."],
 			[], func(_c): hud.show_message("You got the Tide Conch!\nPress T in your boat to travel to islands you've visited.", 4.0))
 		return
 	var pages: Array
@@ -4233,6 +4236,8 @@ func _talk_captain() -> void:
 		pages = ["You've got %d of the lodestones already! Follow the beams of light to find the rest." % pearls,
 			"Press M to look at your sea chart. The lodestones are marked in teal.",
 			"Mind the wind: watch the pennant on the masthead. With the wind on your beam she flies!"]
+		if pearls >= 2 and not visited.has("Rimehold") and not rumours.has("Rimehold"):
+			pages.append("One more thing. Far north, past where the storms sit, the sea freezes over. Folk call it Rimehold. I'll mark it on your chart. Take a coat.")
 	else:
 		pages = ["Ahoy there, young sailor! The winds have gone wild since the Lodestones were scattered.",
 			"Three lodestones lie on the isles out there. See the beams of light in the sky? That's where they are.",
@@ -4291,6 +4296,32 @@ func _update_visited(delta: float) -> void:
 		d.y = 0.0
 		if d.length() < isl.r * 1.2 and pp.y < 20.0:
 			visited.append(isl.name)
+			if isl.name != "Home Isle":
+				var seen := CHART_ISLES.filter(func(n): return visited.has(n)).size()
+				hud.show_card(isl.name, IsleLore.LINES.get(isl.name, ""), "Isles charted  %d / %d" % [seen, CHART_ISLES.size()] if CHART_ISLES.has(isl.name) else "")
+	# What you sail past goes on the chart too.
+	for sv in get_tree().get_nodes_in_group("salvage"):
+		var id := "wreck:" + str(sv.salvage_id)
+		if not rumours.has(id) and pp.distance_to(sv.global_position) < 60.0:
+			rumours.append(id)
+			hud.toast("Something glints under the water. Marked on your chart.", "c_wreck")
+	if not tide_slain and not rumours.has(IsleLore.COIL) and pp.distance_to(TidecoilScript.LAIR) < TidecoilScript.LAIR_R + 30.0:
+		rumours.append(IsleLore.COIL)
+
+
+func hear(text: String) -> void:
+	## Any place somebody names goes on the chart as a pencilled outline.
+	var marked: Array = []
+	for n in IsleLore.named_in(text):
+		if IsleLore.KNOWN.has(n) or visited.has(n) or rumours.has(n) or (n == IsleLore.COIL and tide_slain):
+			continue
+		rumours.append(n)
+		if n == "Storm Isle" and not storm_spawned:
+			continue
+		marked.append(n)
+		hud.mark_fresh(n)
+	if not marked.is_empty():
+		hud.toast("Marked on your chart: %s" % ", ".join(marked))
 
 
 func _conch_spot(isl: Dictionary) -> Vector3:
@@ -4371,10 +4402,13 @@ func _talk_wren() -> void:
 			open_dialog("Old Wren", ["How's the Feather Cape? Remember: hold JUMP in the air to glide.",
 				"The great wind on Windspire Islet, south-west, will carry you to the Sky Temple. Glide from isle to isle!"])
 		return
-	open_dialog("Old Wren", ["Hello, dearie. I'm Old Wren, and I collect Sky Feathers.",
+	var talk := ["Hello, dearie. I'm Old Wren, and I collect Sky Feathers.",
 		"There are %d of them about, always somewhere high. You've found %d so far." % [FEATHER_SPOTS.size(), n],
 		"Some are too high to reach. A thrown boomerang might snatch them down! I'll mark them on your sea chart.",
-		"Every 4 you bring earns a gift. All 12... well, that's a surprise!"])
+		"Every 4 you bring earns a gift. All 12... well, that's a surprise!"]
+	if not visited.has("Driftmarket") and not rumours.has("Driftmarket"):
+		talk.append("And if you're ever far to the south-west, look for Driftmarket. A whole town on the water! My sister swears by the pies. I'll mark it on your chart.")
+	open_dialog("Old Wren", talk)
 
 
 func _captain_tip() -> String:
@@ -4618,7 +4652,7 @@ func race_hud_text() -> String:
 	return ""
 
 
-func _talk_shop() -> void:
+func _talk_shop(row := -1) -> void:
 	var options: Array = []
 	var actions: Array = []
 	if shop_hearts < 2:
@@ -4652,6 +4686,10 @@ func _talk_shop() -> void:
 	actions.append("dyes")
 	options.append("Hats...")
 	actions.append("hats")
+	var errands := fish_log.size() < FishingScript.ORDER.size() or not bottle_reward
+	if errands:
+		options.append("Any jobs going?")
+		actions.append("jobs")
 	options.append("Just looking, thanks")
 	actions.append("none")
 	if bottles.size() >= BOTTLES_TOTAL and not bottle_reward:
@@ -4675,16 +4713,19 @@ func _talk_shop() -> void:
 			"You're a true angler. Here, 120 doubloons for that log. Worth every piece!"],
 			[], func(_c): hud.show_message("Got 120 doubloons for the fish log!", 3.0))
 		return
-	var intro := "Welcome, welcome! Pell's Goods, finest on the isles. You have %d doubloons." % glass
-	if fish_log.size() < FishingScript.ORDER.size():
-		intro += "\n(Fish off the end of the dock! Show me all %d kinds and I'll pay well. Moonfish only bite at night.)" % FishingScript.ORDER.size()
-	if not bottle_reward:
-		letters_known = true
-		intro += "\n(Psst, I've lost 5 letters in bottles out at sea. You've found %d. Bring me all 5 for a reward!)" % bottles.size()
+	var intro := "Welcome, welcome! Pell's Goods, finest on the isles. What'll it be?"
+	if row >= 0:
+		intro = "Sold! Anything else?"
+	elif row == -2:
+		intro = "Anything else?"
+	var again := func(at: int): _talk_shop.call_deferred(at)
 	open_dialog("Pell the Trader", [intro],
 		options, func(choice):
 			var act: String = actions[choice]
-			if act == "heart":
+			var paid := glass
+			if act == "jobs":
+				_talk_jobs()
+			elif act == "heart":
 				_buy(60, func():
 					heart_upgrades += 1
 					shop_hearts += 1
@@ -4706,9 +4747,9 @@ func _talk_shop() -> void:
 			elif act == "blunderbuss":
 				_buy(240, _gun_bought.bind("Blunderbuss"))
 			elif act == "dyes":
-				_dye_menu.call_deferred()
+				_dye_menu.call_deferred(0)
 			elif act == "hats":
-				_hat_menu.call_deferred()
+				_hat_menu.call_deferred(0)
 			elif act == "tonic":
 				_buy(50, _tonic_bought)
 			elif act == "chain":
@@ -4722,7 +4763,21 @@ func _talk_shop() -> void:
 			elif act == "bombs":
 				_buy(20, func():
 					bombs = bomb_cap()
-					hud.show_message("Bombs refilled!", 2.0)))
+					hud.show_message("Bombs refilled!", 2.0))
+			if glass < paid:
+				again.call(choice))
+	if row != -1:
+		hud.dialog_choice = clampi(row, 0, options.size() - 1)
+
+
+func _talk_jobs() -> void:
+	var pages: Array = []
+	if fish_log.size() < FishingScript.ORDER.size():
+		pages.append("Fish off the end of the dock! There are %d kinds, and you've shown me %d. Bring me the lot and I'll pay well. Moonfish only bite at night." % [FishingScript.ORDER.size(), fish_log.size()])
+	if not bottle_reward:
+		letters_known = true
+		pages.append("And, psst: my sister's letters, %d of them, went overboard in bottles. You've found %d. Bring me all of them and I'll make it worth your while. I'll mark them on your chart." % [BOTTLES_TOTAL, bottles.size()])
+	open_dialog("Pell the Trader", pages, [], func(_c): _talk_shop.call_deferred(-2))
 
 
 func hat_unlocked(n: String) -> bool:
@@ -4739,7 +4794,9 @@ func apply_hat() -> void:
 	player.set_hat(hat)
 
 
-func _hat_menu() -> void:
+func _hat_menu(row := -1) -> void:
+	## row: which line to start on. Opened from Pell's list it is 0 or more, and
+	## backing out returns there.
 	var options: Array = []
 	var actions: Array = []
 	for n in ["Straw Hat", "Sailor Cap", "Ember Circlet", "Tricorn", "Horned Helm", "Wolf Hood", "Bo's Bowler", "Gale Crown"]:
@@ -4755,12 +4812,15 @@ func _hat_menu() -> void:
 	options.append("Never mind")
 	actions.append(["none", ""])
 	var lines := ["Hats! Every sailor needs one. Own it once, wear it any time."]
-	if not flagship_beaten or not golden:
+	if row > 0:
+		lines = ["Suits you! Another?"]
+	elif not flagship_beaten or not golden:
 		lines.append("Rumour has it the Redsail captain wears a fine tricorn... and a crown waits for whoever finishes every last task on the isles.")
-	open_dialog("Pell the Trader", lines, options, _hat_pick.bind(actions))
+	open_dialog("Pell the Trader", lines, options, _hat_pick.bind(actions, row >= 0))
+	hud.dialog_choice = clampi(row, 0, options.size() - 1)
 
 
-func _hat_pick(choice: int, actions: Array) -> void:
+func _hat_pick(choice: int, actions: Array, in_shop := false) -> void:
 	if choice < 0 or choice >= actions.size():
 		return
 	var act: Array = actions[choice]
@@ -4770,7 +4830,14 @@ func _hat_pick(choice: int, actions: Array) -> void:
 		play_sfx("chime")
 		save_game()
 	elif act[0] == "buy":
+		if glass < HAT_PRICES[act[1]]:
+			in_shop = false
 		_buy(HAT_PRICES[act[1]], _hat_bought.bind(act[1]))
+	if in_shop:
+		if act[0] == "none":
+			_talk_shop.call_deferred(-2)
+		else:
+			_hat_menu.call_deferred(maxi(choice, 1))
 
 
 func _gun_bought(gun: String) -> void:
@@ -4808,7 +4875,7 @@ func apply_sail() -> void:
 		boat.set_sail(SAIL_DYES[sail_dye][0], SAIL_DYES[sail_dye][1])
 
 
-func _dye_menu() -> void:
+func _dye_menu(row := -1) -> void:
 	var options: Array = []
 	var actions: Array = []
 	var names: Array = SAIL_DYES.keys()
@@ -4833,9 +4900,10 @@ func _dye_menu() -> void:
 			actions.append(["buy", n])
 	options.append("Never mind")
 	actions.append(["none", ""])
-	open_dialog("Pell the Trader", ["Sail dyes! Brighten up that boat of yours. Once you own a colour, you can switch back to it for free."],
+	open_dialog("Pell the Trader", ["Sail dyes! Brighten up that boat of yours. Once you own a colour, you can switch back to it for free." if row <= 0 else "She'll look a picture. Another?"],
 		options, func(choice):
 			var act: Array = actions[choice]
+			var broke: bool = act[0] == "buy" and glass < DYE_PRICE
 			if act[0] == "use":
 				sail_dye = act[1]
 				apply_sail()
@@ -4847,12 +4915,19 @@ func _dye_menu() -> void:
 					sail_dyes.append(act[1])
 					sail_dye = act[1]
 					apply_sail()
-					hud.show_message("%s dye bought! Your sail has a fresh new look." % act[1], 3.0)))
+					hud.show_message("%s dye bought! Your sail has a fresh new look." % act[1], 3.0))
+			if row >= 0 and act[0] == "none":
+				_talk_shop.call_deferred(-2)
+			elif row >= 0 and not broke:
+				_dye_menu.call_deferred(maxi(choice, 1)))
+	hud.dialog_choice = clampi(row, 0, options.size() - 1)
 
 
 func _buy(cost: int, give: Callable, seller := "Pell the Trader") -> void:
 	if glass < cost:
-		open_dialog(seller, ["Ah... you'll need %d more doubloons for that one." % (cost - glass)])
+		open_dialog(seller, ["Ah... you'll need %d more doubloons for that one." % (cost - glass)], [], func(_c):
+			if seller == "Pell the Trader":
+				_talk_shop.call_deferred(-2))
 		return
 	glass -= cost
 	give.call()
@@ -5012,52 +5087,67 @@ func _check_completion() -> void:
 
 
 func progress_text() -> String:
+	## The log as plain lines, leaving out whatever you have not met yet.
+	var out := PackedStringArray()
+	for r in progress_rows():
+		if r[3]:
+			out.append("%s  %s" % [r[1], r[2]])
+	return "\n".join(out)
+
+
+func progress_rows() -> Array:
+	## [group, name, how it stands, met]. The log only shows a row once you have
+	## met the thing: been there, own it, begun it, or heard somebody name it.
 	var chests := 0
 	for id in opened_chests:
 		if str(id) != "storm":
 			chests += 1
 	var mins := int(playtime / 60.0)
-	var lines := [
-		"Completion  %d%%" % int(floor(completion() * 100.0)),
-		"Lodestones  %d / %d" % [pearls, PEARLS_TOTAL],
-		"Treasure chests  %d / %d" % [chests, CHEST_TOTAL],
-		"Cracked boulders  %d / %d" % [rocks_broken.size(), ROCK_SPOTS.size()],
-		"Brawler's Ring  %s" % ("gauntlet champion" if gauntlet_won else ("champion" if arena_won else "--")),
-		"Sky Temple  %s" % ("cleared" if sky_cleared else "--"),
-		"Tide Conch  %s" % ("found" if has_conch else "--"),
-		"Isles charted  %d / %d" % [CHART_ISLES.filter(func(n): return visited.has(n)).size(), CHART_ISLES.size()],
-		"Bomb Bag  %s" % ("%d bombs" % bombs if has_bombs else "--"),
-		"Gale Boomerang  %s" % ("found" if has_boomerang else "--"),
-		"Emberwick vault  %s" % ("open" if ember_solved else "--"),
-		"Grapple Hook  %s" % ("found" if has_grapple else "--"),
-		"Phantom Ship  %s" % ("sunk" if phantom_sunk else "--"),
-		"Tidecoil  %s" % ("slain" if tide_slain else "--"),
-		"Redsail Fort  %s" % ("freed" if fort_freed else ("%d / 3 towers" % fort_towers.size())),
-		"Wreckers' Reach  %s" % ("cleared" if reach_cleared else "--"),
-		"Rimehold  %s" % ("the Jarl is beaten" if jarl_beaten else "%d / 3 stones freed" % rime_seals.size()),
-		"Lanternmire  %s" % ("Old Gulper is beaten" if gulper_beaten else "%d / 4 lanterns lit" % mire_lamps.size()),
-		"Driftmarket  %s" % ("%d / 4 figureheads, %d / 3 big fish" % [figures.size(), game_best.size()] if has_harpoon else "--"),
-		"Old Shipback  %s" % ("sunk" if shipback_beaten else "--"),
-		"Castaways rescued  %d%s" % [castaways_saved, "" if castaways_saved >= 3 else "  / 3"],
-		"Wanted captains sunk  %d / %d" % [wanted_done.size(), WANTED.size()],
-		"Cargo voyages  %d%s" % [voyages_done, "  (trusted hauler)" if voyages_done >= VOYAGE_GOAL else "  / %d" % VOYAGE_GOAL],
-		"Cannon Gallery  %s" % (("best %d" % gallery_best) if gallery_best > 0 else "--"),
-		"Tidewell Vault  %s" % ("cleared" if vault_cleared else ("open" if vault_open else "--")),
-		"Rigger's Hold  %s" % ("cleared" if hold_cleared else ("open" if has_grapple else "--")),
-		"Pirate sloops sunk  %d%s" % [sloops_sunk, "  (bounty paid)" if bounty_claimed else "  (bounty %d)" % BOUNTY_GOAL],
-		"Merchants rescued  %d" % merchant_rescues,
-		"Captain Redmane  %s" % ("beaten" if flagship_beaten else ("at large" if bounty_claimed else "--")),
-		"Gale Cave  %s" % ("cleared" if cave_cleared else "--"),
-		"Moonlit wares  %d / 3" % [(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0)],
-		"Sky Feathers  %d / %d" % [feathers.size(), FEATHER_SPOTS.size()],
-		"Sunken treasure  %d / 6" % salvaged.size(),
-		"Cracked sea stacks  %d / %d" % [stacks_broken.size(), STACK_SPOTS.size()],
-		"Letters in bottles  %d / %d" % [bottles.size(), BOTTLES_TOTAL],
-		"Fish log  %d / %d" % [fish_log.size(), FishingScript.ORDER.size()],
-		"Ring Race best  %s" % ("%.1f s" % race_best if race_best > 0.0 else "--"),
-		"Time played  %dh %02dm" % [mins / 60, mins % 60],
+	var wares := (1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0)
+	var been := func(n: String) -> bool: return visited.has(n) or rumours.has(n)
+	return [
+		["", "Completion", "%d%%" % int(floor(completion() * 100.0)), true],
+		["", "Lodestones", "%d / %d" % [pearls, PEARLS_TOTAL], true],
+		["", "Isles charted", "%d / %d" % [CHART_ISLES.filter(func(n): return visited.has(n)).size(), CHART_ISLES.size()], true],
+		["", "Treasure chests", "%d / %d" % [chests, CHEST_TOTAL], true],
+		["Voyage", "Tide Conch", "found", has_conch],
+		["Voyage", "Bomb Bag", "%d bombs" % bombs, has_bombs],
+		["Voyage", "Gale Boomerang", "found", has_boomerang],
+		["Voyage", "Grapple Hook", "found", has_grapple],
+		["Voyage", "Gale Cave", "cleared" if cave_cleared else "not cleared", cave_cleared or cave_door_open or has_small_key],
+		["Voyage", "Emberwick vault", "open" if ember_solved else "shut", ember_solved or visited.has("Emberwick Isle")],
+		["Voyage", "Tidewell Vault", "cleared" if vault_cleared else "open", vault_cleared or vault_open],
+		["Voyage", "Rigger's Hold", "cleared" if hold_cleared else "open", has_grapple],
+		["Voyage", "Redsail Fort", "freed" if fort_freed else "%d / 3 towers" % fort_towers.size(), fort_freed or fort_towers.size() > 0 or been.call("Redsail Fort")],
+		["Voyage", "Wreckers' Reach", "cleared" if reach_cleared else "held by wreckers", reach_cleared or visited.has("Wreckers' Reach")],
+		["Voyage", "Rune stones", "%d / 3 freed" % rime_seals.size(), rime_seals.size() > 0 or visited.has("Rimehold")],
+		["Voyage", "Great lanterns", "%d / 4 lit" % mire_lamps.size(), mire_lamps.size() > 0 or visited.has("Lanternmire")],
+		["Voyage", "Sky Temple", "cleared" if sky_cleared else "not reached", sky_cleared or (has_glider and been.call("Windspire Islet"))],
+		["Voyage", "Cargo voyages", "%d  (trusted)" % voyages_done if voyages_done >= VOYAGE_GOAL else "%d / %d" % [voyages_done, VOYAGE_GOAL], voyages_done > 0],
+		["Voyage", "Castaways rescued", "%d" % castaways_saved if castaways_saved >= 3 else "%d / 3" % castaways_saved, castaways_saved > 0],
+		["Voyage", "Merchants rescued", "%d" % merchant_rescues, merchant_rescues > 0],
+		["Foes", "Brawler's Ring", "gauntlet champion" if gauntlet_won else ("champion" if arena_won else "not won"), arena_won or visited.has("Brawler's Ring")],
+		["Foes", "Pirate sloops sunk", "%d%s" % [sloops_sunk, "" if bounty_claimed else " / %d" % BOUNTY_GOAL], sloops_sunk > 0],
+		["Foes", "Wanted captains sunk", "%d / %d" % [wanted_done.size(), WANTED.size()], wanted_done.size() > 0 or wanted_active != ""],
+		["Foes", "Captain Redmane", "beaten" if flagship_beaten else "at large", flagship_beaten or bounty_claimed],
+		["Foes", "Phantom Ship", "sunk", phantom_sunk],
+		["Foes", "Tidecoil", "slain", tide_slain],
+		["Foes", "The Rime Jarl", "beaten", jarl_beaten],
+		["Foes", "Old Gulper", "beaten", gulper_beaten],
+		["Foes", "Old Shipback", "sunk", shipback_beaten],
+		["Collections", "Sky Feathers", "%d / %d" % [feathers.size(), FEATHER_SPOTS.size()], feathers_known or feathers.size() > 0],
+		["Collections", "Letters in bottles", "%d / %d" % [bottles.size(), BOTTLES_TOTAL], letters_known or bottles.size() > 0],
+		["Collections", "Fish log", "%d / %d" % [fish_log.size(), FishingScript.ORDER.size()], fish_log.size() > 0],
+		["Collections", "Big fish", "%d / 3" % game_best.size(), has_harpoon],
+		["Collections", "Figureheads", "%d / 4" % figures.size(), figures.size() > 0],
+		["Collections", "Moonlit wares", "%d / 3" % wares, wares > 0],
+		["Collections", "Sunken treasure", "%d / 6" % salvaged.size(), salvaged.size() > 0],
+		["Collections", "Cracked boulders", "%d / %d" % [rocks_broken.size(), ROCK_SPOTS.size()], rocks_broken.size() > 0],
+		["Collections", "Cracked sea stacks", "%d / %d" % [stacks_broken.size(), STACK_SPOTS.size()], stacks_broken.size() > 0],
+		["Collections", "Cannon Gallery best", "%d" % gallery_best, gallery_best > 0],
+		["Collections", "Ring Race best", "%.1f s" % race_best, race_best > 0.0],
+		["", "Time played", "%dh %02dm" % [mins / 60, mins % 60], true],
 	]
-	return "\n".join(lines)
 
 
 func set_fullscreen(on: bool) -> void:
@@ -5065,21 +5155,52 @@ func set_fullscreen(on: bool) -> void:
 
 
 func set_setting(key: String, v: float) -> void:
+	if key == "low_gfx":
+		key = "gfx"
+		v = 0.0 if v > 0.5 else 1.0
 	settings[key] = v
 	if key == "sens":
 		cam_rig.sensitivity = v
 	elif key == "invert_y":
 		cam_rig.invert_y = v > 0.5
-	elif key == "low_gfx":
-		var low := v > 0.5
-		sun.shadow_enabled = not low
-		get_viewport().msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_4X
-		get_viewport().scaling_3d_scale = 0.75 if low else 1.0
-		env.glow_enabled = not low
+	elif key == "gfx":
+		_apply_gfx(int(v))
 	else:
 		var idx := AudioServer.get_bus_index(key)
 		if idx >= 0:
 			AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(v, 0.001)))
+
+
+func _apply_gfx(level: int) -> void:
+	## 0 low, 1 medium, 2 high. Words and maps stay sharp at every level: only
+	## the 3D picture is drawn smaller and stretched.
+	sun.shadow_enabled = level > 0
+	sun.directional_shadow_max_distance = 80.0 if level > 1 else 50.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level > 1 else DirectionalLight3D.SHADOW_ORTHOGONAL
+	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][level]
+	env.glow_enabled = level > 0
+	if not get_window().size_changed.is_connected(_fit_gfx):
+		get_window().size_changed.connect(_fit_gfx)
+	_fit_gfx()
+
+
+func _fit_gfx() -> void:
+	var level := int(settings.get("gfx", 1.0))
+	var tall := float(maxi(get_window().size.y, 1))
+	get_viewport().scaling_3d_scale = minf(0.75, 720.0 / tall) if level == 0 else clampf((1440.0 if level > 1 else 900.0) / tall, 0.5, 1.0)
+
+
+func save_settings() -> void:
+	## From the title screen: keep a voyage already on disk, change only its settings.
+	if not has_save or not FileAccess.file_exists(SAVE_PATH):
+		return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	data["settings"] = settings
+	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(data))
 
 
 func save_game() -> void:
@@ -5091,7 +5212,7 @@ func save_game() -> void:
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
 		"salvaged": salvaged, "playtime": playtime, "credits_shown": credits_shown,
 		"race_best": race_best, "race_won": race_won,
-		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "has_harpoon": has_harpoon, "game_catch": game_catch, "game_best": game_best, "game_sold": game_sold, "angler_paid": angler_paid, "star_iron": star_iron, "stars_total": stars_total, "figures": figures, "figure": figure, "shipback_beaten": shipback_beaten, "has_broadside": has_broadside, "dice_wins": dice_wins, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
+		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "has_harpoon": has_harpoon, "game_catch": game_catch, "game_best": game_best, "game_sold": game_sold, "angler_paid": angler_paid, "star_iron": star_iron, "stars_total": stars_total, "figures": figures, "figure": figure, "shipback_beaten": shipback_beaten, "has_broadside": has_broadside, "dice_wins": dice_wins, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "rumours": rumours, "sword_level": sword_level,
 		"boss_defeated": boss_defeated, "settings": settings,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -5215,6 +5336,7 @@ func _load_game() -> void:
 	has_conch = bool(data.get("has_conch", false))
 	quill_paid = bool(data.get("quill_paid", false))
 	visited = data.get("visited", [])
+	rumours = data.get("rumours", [])
 	sword_level = int(data.get("sword_level", 0))
 	swift_sail = bool(data.get("swift_sail", false))
 	boss_defeated = bool(data.get("boss_defeated", false))
@@ -5222,6 +5344,11 @@ func _load_game() -> void:
 	var st: Dictionary = data.get("settings", {})
 	for k in st:
 		settings[k] = float(st[k])
+	if settings.has("low_gfx"):
+		# Saves from before there were three levels.
+		if settings.low_gfx > 0.5 and not st.has("gfx"):
+			settings["gfx"] = 0.0
+		settings.erase("low_gfx")
 
 
 func save_and_quit() -> void:

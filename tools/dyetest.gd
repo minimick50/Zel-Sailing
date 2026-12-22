@@ -31,6 +31,13 @@ func _process(d):
 		m.hud.dialog_input(true, 0)
 	if t > 1.8 and not has_meta("c"):
 		set_meta("c", 1)
+		# The dye list opens again after a sale; back out of it and the shop.
+		for k in 12:
+			if m.state != "dialog": break
+			m.hud.dialog_choice = maxi(m.hud.dialog_options.size() - 1, 0)
+			m.hud.dialog_input(true, 0)
+			await get_tree().process_frame
+		print("shop left, state=", m.state)
 		print("glass=%d dyes=%s current=%s" % [m.glass, m.sail_dyes, m.sail_dye])
 		m.player.global_position = Vector3(27, 2, 2.6)
 		m._board_boat()
