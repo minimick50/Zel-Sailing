@@ -52,6 +52,84 @@ def cutlass(name="cutlass", length=1.0, slot_grip=LEATHER):
     m.bake(reach=0.15).save()
 
 
+def scabbard():
+    """Shares the cutlass origin, so a sheathed sword sits exactly inside it."""
+    m = Model("scabbard")
+    poly = curve([(-0.050, 0.020), (-0.30, 0.026), (-0.52, 0.052), (-0.70, 0.094), (-0.875, 0.168)]) + curve([(-0.875, 0.168), (-0.80, 0.072), (-0.66, 0.0), (-0.46, -0.040), (-0.24, -0.040), (-0.050, -0.024)])[1:-1]
+    flat_ = outline(poly, "x")
+    body = F(lambda p: np.hypot(np.maximum(flat_(p) + 0.004, 0), np.maximum(np.abs(p[:, 0]) - 0.006, 0)) + np.minimum(np.maximum(flat_(p) + 0.004, np.abs(p[:, 0]) - 0.006), 0) - 0.0165)
+    body = both(body, F(lambda p: p[:, 2] + 0.052), k=0.003)
+    m.add(body, LEATHER, vox=0.0068, tris=700, tone=lambda p: 0.82 + 0 * p[:, 0])
+    m.add(both(body.grow(0.0055), F(lambda p: np.abs(p[:, 2] + 0.085) - 0.034), k=0.003), BRASS, vox=0.0058, tris=260)
+    m.add(both(body.grow(0.0055), F(lambda p: np.abs(p[:, 2] + 0.40) - 0.022), k=0.003), BRASS, vox=0.0058, tris=260)
+    m.add(both(body.grow(0.0055), F(lambda p: p[:, 2] + 0.735 - p[:, 1] * 0.5), k=0.003), BRASS, vox=0.0058, tris=360)
+    m.add(tor((0, 0.052, -0.085), 0.016, 0.0055, "x") | tor((0, 0.066, -0.40), 0.016, 0.0055, "x"), BRASS, vox=0.0045, tris=360)
+    m.bake(reach=0.1).save()
+
+
+FEATHER, FEATHER2, SHAFT = 15, 13, 14
+
+
+def feather(m, base, yaw, length, width, y0=0.0, droop=0.08, tip=0.72, rows=11, roll=0.0):
+    """One flat feather lying along +z, swung toward +x by yaw degrees."""
+    a = math.radians(yaw)
+    d, s_ = np.array([math.sin(a), 0, math.cos(a)]), np.array([math.cos(a), 0, -math.sin(a)])
+    t = np.linspace(0, 1, rows)
+    w = width * np.where(t < 0.12, 0.25 + t * 4.2, 1.0) * np.sqrt(np.clip(1 - ((t - 0.62) / 0.38).clip(0) ** 2.4, 0, 1))
+    w = np.minimum(w, width * (0.72 + 0.4 * t))
+    P, N = [], []
+    up = np.array([0, 1.0, 0])
+    for side in (1, -1):
+        for c in (-1, -0.45, 0, 0.45, 1):
+            ridge = 0.010 if c == 0 else 0.004 * (1 - abs(c))
+            y = y0 - droop * t * t + side * ridge - 0.018 * abs(c) ** 1.5 * width / 0.1 + roll * c * width
+            P.append(np.array(base) + d * (t * length)[:, None] + s_ * (w * c * (1 if c < 0 else 1.15))[:, None] + up * y[:, None])
+            n = up * side + s_ * c * 0.35 + d * 0.25 * t[:, None] * side
+            N.append(np.broadcast_to(n, (rows, 3)) / np.linalg.norm(np.broadcast_to(n, (rows, 3)), axis=1)[:, None])
+    P, N = np.vstack(P), np.vstack(N)
+    parts = {FEATHER: [], FEATHER2: []}
+    for side in (0, 1):
+        for c in range(4):
+            for r in range(rows - 1):
+                i, j = (side * 5 + c) * rows + r, (side * 5 + c + 1) * rows + r
+                quad = [(i, j, j + 1), (i, j + 1, i + 1)]
+                if side == 0:
+                    quad = [q[::-1] for q in quad]
+                parts[FEATHER2 if t[r] >= tip else FEATHER] += quad
+    for slot, T in parts.items():
+        if not T:
+            continue
+        T = np.array(T)
+        used = np.unique(T)
+        inv = np.full(len(P), -1)
+        inv[used] = np.arange(len(used))
+        fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        bad = (fn * N[T].mean(1)).sum(1) < 0
+        T[bad] = T[bad][:, ::-1]
+        depth = (np.tile(np.repeat(t, 1), 10))[used]
+        m.raw(P[used], N[used], inv[T], slot, tone=lambda q, z=depth: 0.84 + 0.2 * z)
+    q0, q1 = np.array(base) + up * (y0 + 0.010), np.array(base) + d * length * 0.86 + up * (y0 - droop * 0.74 + 0.010)
+    m.add(cap(tuple(q0), tuple(q1), 0.0062, 0.0022), SHAFT, vox=0.006, tris=40)
+
+
+def glide_wing():
+    """The right wing of the feather cape: +x runs out along the arm, +z trails behind."""
+    m = Model("glide_wing")
+    for k in range(7):
+        t = k / 6
+        feather(m, (0.52 + 0.56 * t, -0.01 - 0.004 * k, 0.02), 8 + 58 * t ** 1.15, 0.72 + 0.30 * math.sin(t * 2.5), 0.082, 0.0, 0.10 + 0.05 * t, 0.74)
+    for k in range(6):
+        feather(m, (0.06 + 0.088 * k, 0.004, 0.02), -4 + 2.2 * k, 0.56 + 0.028 * k, 0.078, 0.0, 0.10, 0.80)
+    for k in range(10):
+        t = k / 9
+        feather(m, (0.06 + 1.0 * t, 0.026, 0.0), -3 + 42 * t ** 1.4, 0.34 + 0.08 * math.sin(t * 3.0), 0.070, 0.0, 0.05, 2.0, 8)
+    for k in range(11):
+        t = k / 10
+        feather(m, (0.04 + 1.04 * t, 0.046, -0.02), -2 + 34 * t ** 1.4, 0.19 + 0.03 * math.sin(t * 3.0), 0.060, 0.0, 0.03, 0.55, 7)
+    m.add(lock([(0.0, 0.030, 0.0), (0.4, 0.045, -0.02), (0.8, 0.045, -0.015), (1.10, 0.030, 0.02)], [0.030, 0.034, 0.030, 0.018], n=16), LEATHER, vox=0.009, tris=360)
+    m.bake(rays=32, reach=0.12, strength=0.7).save()
+
+
 def lock_works(m, x, y, z, s=1.0):
     """Flint hammer, steel and pan on the side plate."""
     m.add(ext((x + 0.002, y, z), curve([(-0.055 * s, 0.004), (-0.03 * s, 0.020 * s), (0.02 * s, 0.016 * s), (0.062 * s, 0.0), (0.02 * s, -0.016 * s), (-0.03 * s, -0.016 * s), (-0.055 * s, 0.004)], 20)[:-1], 0.006, 0.003, "x"), BRASS, vox=0.0045, tris=240)
@@ -181,13 +259,13 @@ def buckler():
     # Faces -y (away from the forearm), strapped at the origin.
     m = Model("buckler")
     dome = ell((0, 0.52, 0), 0.60)
-    disc = both(dome.shell(0.022), cyl((0, 0, 0), 0.292, 0.3))
+    disc = both(dome.shell(0.022), cyl((0, 0, 0), 0.284, 0.3))
     planks = disc.plus(lambda p: 0.0035 * np.exp(-(((p[:, 0] + 0.29) % 0.098 - 0.049) / 0.0045) ** 2))
     m.add(planks, CLOTH, vox=0.0085, tris=1200)
     ring2 = both(dome.grow(0.005).shell(0.03), F(lambda p: np.abs(np.hypot(p[:, 0], p[:, 2]) - 0.170) - 0.012), k=0.004) & below(0.2)
     m.add(ring2, CLOTH2, vox=0.0075, tris=640)
     rim_y = 0.52 - math.sqrt(0.60 ** 2 - 0.292 ** 2)
-    m.add(tor((0, rim_y + 0.006, 0), 0.292, 0.0175), BRASS, vox=0.0085, tris=900)
+    m.add(tor((0, rim_y + 0.010, 0), 0.290, 0.0225), BRASS, vox=0.0085, tris=900)
     boss = U(ell((0, -0.074, 0), (0.078, 0.052, 0.078)), cyl((0, -0.074, 0), 0.094, 0.010, 0.006), ell((0, -0.125, 0), 0.018), k=0.012)
     m.add(boss, BRASS, vox=0.0075, tris=520)
     riv = []
@@ -341,7 +419,7 @@ def gale_crown():
     m.bake(reach=0.12).save()
 
 
-GEAR = (cutlass, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
+GEAR = (cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

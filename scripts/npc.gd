@@ -2,6 +2,8 @@ extends StaticBody3D
 ## A friendly islander you can talk to. Turns to face the player.
 
 const Toon = preload("res://scripts/toon.gd")
+const People = preload("res://scripts/people.gd")
+const SCULPTED := {"captain": "brine", "shopkeeper": "pell", "wren": "wren"}
 
 var main: Node
 var style := "captain"   # "captain", "shopkeeper", "wren" or "brawler"
@@ -9,6 +11,8 @@ var head_y := 1.55
 var visual: Node3D
 var head: Node3D
 var t := 0.0
+var rig: Node3D
+var chat := 0.0
 
 
 func _ready() -> void:
@@ -23,6 +27,12 @@ func _ready() -> void:
 	add_child(cs)
 	visual = Node3D.new()
 	add_child(visual)
+	if SCULPTED.has(style):
+		rig = People.make(visual, SCULPTED[style])
+		rig.set_process(false)
+		t = randf() * 10.0
+		_pose(0.0, 0.0)
+		return
 	var skin := Color(0.98, 0.78, 0.62)
 	if style == "captain":
 		var coat := Color(0.2, 0.3, 0.6)
@@ -199,6 +209,53 @@ func _process(delta: float) -> void:
 	var p: Node3D = main.player
 	var d := p.global_position - global_position
 	d.y = 0.0
+	var want := visual.rotation.y
 	if d.length() < 8.0:
-		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-d.x, -d.z), clampf(5.0 * delta, 0.0, 1.0))
-	head.position.y += (sin(t * 2.0) * 0.02 - (head.position.y - head_y)) * 0.5
+		want = atan2(-d.x, -d.z)
+		visual.rotation.y = lerp_angle(visual.rotation.y, want, clampf((3.0 if rig else 5.0) * delta, 0.0, 1.0))
+	if rig == null:
+		head.position.y += (sin(t * 2.0) * 0.02 - (head.position.y - head_y)) * 0.5
+		return
+	if d.length() > 60.0 or not is_visible_in_tree():
+		return
+	var talking: bool = main.state == "dialog" and d.length() < 3.6
+	chat = move_toward(chat, 1.0 if talking else 0.0, delta * 4.0)
+	rig.mat.set_shader_parameter("talk", chat)
+	_pose(chat, clampf(wrapf(want - visual.rotation.y, -PI, PI), -0.9, 0.9))
+
+
+func _turn(joint_name: String, e: Vector3) -> void:
+	rig.joint(joint_name).rotation = e
+
+
+func _pose(c: float, glance: float) -> void:
+	## Breathing, a glance toward whoever is near, and a gesture while talking.
+	var breath := sin(t * 1.7)
+	var wave := sin(t * 5.2) * c
+	_turn("chest", Vector3(-0.015 * breath, glance * 0.2, 0.02 * sin(t * 0.8)))
+	_turn("head", Vector3(0.03 * breath + 0.05 * wave, glance * 0.7 + 0.12 * sin(t * 0.43) * (1.0 - c), 0.04 * sin(t * 0.61)))
+	rig.joint("tail").rotation.x = -0.04 + 0.03 * sin(t * 1.3)
+	match style:
+		"captain":
+			_turn("arm_l", Vector3(0.05, 0, -0.16 - 0.01 * breath))
+			_turn("fore_l", Vector3(0.35, 0, 0))
+			_turn("arm_r", Vector3(0.10 + 0.55 * c + 0.12 * wave, 0, 0.16 + 0.15 * c))
+			_turn("fore_r", Vector3(0.35 + 0.9 * c + 0.2 * wave, 0, 0))
+			_turn("beard", Vector3(0.02 * breath + 0.09 * sin(t * 13.0) * c, 0, 0))
+		"shopkeeper":
+			_turn("arm_l", Vector3(0.12 + 0.3 * c, 0, -0.16))
+			_turn("fore_l", Vector3(0.45 + 0.7 * c - 0.15 * wave, 0, 0))
+			_turn("arm_r", Vector3(0.12 + 0.4 * c, 0, 0.18 + 0.1 * c))
+			_turn("fore_r", Vector3(0.45 + 0.9 * c + 0.25 * wave, 0, 0))
+			_turn("braid", Vector3(0.02 * breath, 0, 0.03 * sin(t * 1.1)))
+			_turn("knot", Vector3(-0.1 + 0.08 * sin(t * 2.3), 0, 0.05 * sin(t * 1.9)))
+		"wren":
+			_turn("arm_l", Vector3(0.25 + 0.35 * c, 0, -0.18))
+			_turn("fore_l", Vector3(0.6 + 0.6 * c + 0.25 * wave, 0, 0))
+			var r: Array = rig.reach("r", Vector3(0.36, 0.86, -0.22) - Vector3(0, 0.66, 0), Vector3(1.0, -1.0, 0.3))
+			rig.joint("arm_r").quaternion = r[0]
+			rig.joint("fore_r").quaternion = r[1]
+			var hop := maxf(sin(t * 7.0), 0.0) * (1.0 if fmod(t, 5.0) < 0.9 else 0.0)
+			rig.joint("bird").position.y = 1.226 + hop * 0.05
+			_turn("bird", Vector3(0, 0.6 * signf(sin(t * 1.1)) * smoothstep(0.2, 0.5, absf(sin(t * 1.1))), 0))
+	rig.pose()

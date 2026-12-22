@@ -3257,13 +3257,9 @@ func _board_boat() -> void:
 	player.velocity = Vector3.ZERO
 	boat.occupied = true
 	player.reparent(boat.visual, false)
-	player.position = Vector3(0, 0.62 + 0.28, 2.35)
+	player.position = Vector3(0, 0.62 + 0.28, 2.02)
 	player.rotation = Vector3.ZERO
-	player.visual.rotation = Vector3.ZERO
-	player.visual.visible = true
-	player.leg_l.rotation.x = 0.0
-	player.leg_r.rotation.x = 0.0
-	player.arm_r.rotation = Vector3(1.0, 0, 0.2)
+	player.take_helm()
 	cam_rig.target = boat
 	cam_rig.distance = 17.0
 	cam_rig.height = 3.2

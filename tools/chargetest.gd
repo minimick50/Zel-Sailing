@@ -22,7 +22,7 @@ func _process(d):
 		Input.action_press("attack")
 	if t > 2.6 and not has_meta("c"):
 		set_meta("c", 1)
-		print("charge=%.2f glowing=%s" % [p.charge, p.blade.material_override == p.glow_mat])
+		print("charge=%.2f glowing=%s" % [p.charge, p.sword_mat.get_shader_parameter("pal")[15].a > 1.0])
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/claude-0/s/611976034616/scratchpad/shots/charge.png")
 		Input.action_release("attack")
@@ -33,5 +33,5 @@ func _process(d):
 	if t > 3.2:
 		var hp := []
 		for f in foes: hp.append(f.health if is_instance_valid(f) else -1)
-		print("foe hp after charged spin (start 3): ", hp, " glowing=", p.blade.material_override == p.glow_mat)
+		print("foe hp after charged spin (start 3): ", hp, " glowing=", p.sword_mat.get_shader_parameter("pal")[15].a > 1.0)
 		get_tree().quit()

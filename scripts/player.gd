@@ -2,6 +2,9 @@ extends CharacterBody3D
 ## The hero: walks, jumps, rolls, swims and swings a sword.
 
 const Toon = preload("res://scripts/toon.gd")
+const People = preload("res://scripts/people.gd")
+const Gear = preload("res://scripts/gear.gd")
+const SLASH = preload("res://shaders/slash.gdshader")
 
 const WALK_SPEED := 7.5
 const SWIM_SPEED := 4.5
@@ -31,7 +34,6 @@ var attack_timer := 0.0
 var attack_len := 0.3
 var combo := 0
 var combo_window := 0.0
-var anim_t := 0.0
 var input_lock := 0.0
 var gliding := false
 var grappling := false
@@ -41,34 +43,57 @@ var counter_to := Vector3.ZERO
 var counter_side := Vector3.ZERO
 var counter_foe: Node3D = null
 const COUNTER_TIME := 0.32
-var cape: Node3D
 var blocking := false
-var shield_arm: Node3D
-var shield_back: Node3D
 var block_flash := 0.0
-var blade: MeshInstance3D
-var sword_node: Node3D
-var gun_root: Node3D
-var guns := {}
 var aiming := false
 var recoil_t := 0.0
 var sword_level := 0
 var charge := 0.0
 const CHARGE_TIME := 0.75
-var blade_mat: Material
-var glow_mat: Material
 
 var visual: Node3D
 var body_root: Node3D
-var leg_l: Node3D
-var leg_r: Node3D
-var arm_l: Node3D
-var arm_r: Node3D
-var scarf: Node3D
+var rig: Node3D
+var j := {}
+var wings: Array = []
+var shield_arm: Node3D
+var shield_back: Node3D
+var sword_node: Node3D
+var sword_mat: ShaderMaterial
+var sheath: Node3D
+var sheathed: Node3D
+var gun_root: Node3D
+var guns := {}
 var trail: MeshInstance3D
-var trail_mat: StandardMaterial3D
+var trail_mat: ShaderMaterial
 var trail_time := 0.0
+var trail_len := 0.16
 var dust: CPUParticles3D
+
+# Posing: the legs and the upper body each blend from their last pose into a new one.
+const LOWER := ["hips", "leg_l", "leg_r", "shin_l", "shin_r"]
+const UPPER := ["chest", "head", "arm_l", "arm_r", "fore_l", "fore_r", "hand_l", "hand_r"]
+var low_mode := ""
+var low_mix := 1.0
+var up_mode := ""
+var up_mix := 1.0
+var pose_from := {}
+var goal := {}
+var stride := 0.0
+var idle_t := 0.0
+var armed := 0.0
+var land_t := 0.0
+var fall_speed := 0.0
+var was_grounded := true
+var last_yaw := 0.0
+var turn_rate := 0.0
+var tail_a := Vector2.ZERO
+var tail_v := Vector2.ZERO
+var knot_a := Vector2.ZERO
+var knot_v := Vector2.ZERO
+var stern := 0.0
+var helm := 0.0
+var hurt_t := 0.0
 
 
 func _ready() -> void:
@@ -88,227 +113,151 @@ func _ready() -> void:
 
 
 func _build_trail() -> void:
-	# A crescent "swoosh" shown briefly when slashing.
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	var seg := 18
-	for i in seg:
-		var a0 := lerpf(-1.4, 1.4, float(i) / seg)
-		var a1 := lerpf(-1.4, 1.4, float(i + 1) / seg)
-		var w0 := sin(PI * float(i) / seg)
-		var w1 := sin(PI * float(i + 1) / seg)
-		var r_in0 := 1.6 - 0.6 * w0
-		var r_in1 := 1.6 - 0.6 * w1
-		var p0 := Vector3(sin(a0), 0, -cos(a0))
-		var p1 := Vector3(sin(a1), 0, -cos(a1))
-		im.surface_add_vertex(p0 * r_in0)
-		im.surface_add_vertex(p0 * 1.7)
-		im.surface_add_vertex(p1 * 1.7)
-		im.surface_add_vertex(p0 * r_in0)
-		im.surface_add_vertex(p1 * 1.7)
-		im.surface_add_vertex(p1 * r_in1)
-	im.surface_end()
+	# The arc a blade leaves behind; shaders/slash.gdshader sweeps light along it.
 	trail = MeshInstance3D.new()
-	trail.mesh = im
-	trail_mat = StandardMaterial3D.new()
-	trail_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	trail_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	trail_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	trail_mat.albedo_color = Color(1, 1, 1, 0)
+	trail_mat = ShaderMaterial.new()
+	trail_mat.shader = SLASH
 	trail.material_override = trail_mat
 	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	trail.position.y = 1.0
 	trail.visible = false
-	visual.add_child(trail)
+	add_child(trail)
+
+
+static func _arc_mesh(from: float, to: float, inner: float, outer: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 40
+	for i in seg:
+		for q in [[i, 0], [i, 1], [i + 1, 1], [i, 0], [i + 1, 1], [i + 1, 0]]:
+			var u := float(q[0]) / seg
+			var a := lerpf(from, to, u)
+			var r := outer if q[1] == 1 else inner
+			st.set_uv(Vector2(u, q[1]))
+			st.add_vertex(Vector3(sin(a) * r, 0.0, -cos(a) * r))
+	return st.commit()
+
+
+func _swoosh(kind: int, big: float) -> void:
+	## kind 1 cuts right to left, 2 left to right, 3 all the way round.
+	var span := [1.9, -1.7] if kind == 1 else [-1.9, 1.7]
+	if kind == 3:
+		span = [1.2, 1.2 - TAU * 1.08]
+	trail.mesh = _arc_mesh(span[0], span[1], 0.75, 2.05)
+	trail.scale = Vector3(big, 1.0, big)
+	trail.position = Vector3(0, 1.05, 0)
+	trail.rotation = Vector3(0, atan2(-facing.x, -facing.z), 0)
+	if kind != 3:
+		trail.rotation.z = 0.32 if kind == 1 else -0.32
+	trail_len = 0.32 if kind != 3 else 0.55
+	trail_time = trail_len
+	trail.visible = true
+	trail_mat.set_shader_parameter("tail", 1.15 if kind != 3 else 0.7)
+	var tint := Color(0.78, 0.92, 1.0)
+	if big > 1.4:
+		tint = Color(1.0, 0.86, 0.45)
+	elif sword_level >= 1:
+		tint = Color(0.35, 0.85, 1.0)
+	trail_mat.set_shader_parameter("tint", tint)
 
 
 func _build_dust() -> void:
+	# Little puffs kicked up by running feet.
 	dust = CPUParticles3D.new()
-	dust.amount = 16
-	dust.lifetime = 0.5
+	dust.amount = 14
+	dust.lifetime = 0.55
+	dust.lifetime_randomness = 0.3
 	dust.local_coords = false
 	var m := SphereMesh.new()
-	m.radius = 0.12
-	m.height = 0.24
-	m.radial_segments = 6
-	m.rings = 3
-	m.material = Toon.unshaded(Color(0.95, 0.95, 0.9, 0.8), true)
+	m.radius = 0.13
+	m.height = 0.26
+	m.radial_segments = 14
+	m.rings = 7
+	m.material = Toon.mat(Color(0.90, 0.88, 0.78), false)
 	dust.mesh = m
-	dust.direction = Vector3.UP
-	dust.spread = 60.0
-	dust.gravity = Vector3(0, 1.0, 0)
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	dust.emission_sphere_radius = 0.16
+	dust.direction = Vector3(0, 1, 0)
+	dust.spread = 70.0
+	dust.gravity = Vector3(0, 0.9, 0)
+	dust.damping_min = 1.5
+	dust.damping_max = 2.5
 	dust.initial_velocity_min = 0.5
-	dust.initial_velocity_max = 1.5
+	dust.initial_velocity_max = 1.4
+	dust.scale_amount_min = 0.45
+	dust.scale_amount_max = 1.1
 	var c := Curve.new()
-	c.add_point(Vector2(0, 1))
+	c.add_point(Vector2(0, 0.35))
+	c.add_point(Vector2(0.22, 1))
 	c.add_point(Vector2(1, 0))
 	dust.scale_amount_curve = c
 	dust.emitting = false
-	dust.position.y = 0.1
+	dust.position.y = 0.08
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(dust)
 
 
 func _build_model() -> void:
-	var skin := Color(0.92, 0.72, 0.56)
-	var coat := Color(0.15, 0.26, 0.29)
-	var shirt := Color(0.9, 0.86, 0.76)
-	var pants := Color(0.24, 0.2, 0.18)
-	var boots := Color(0.22, 0.14, 0.09)
-	var hair := Color(0.18, 0.12, 0.08)
-	var band := Color(0.66, 0.17, 0.14)
-	var brass := Color(0.85, 0.66, 0.33)
-	var leather := Color(0.4, 0.26, 0.15)
-
 	visual = Node3D.new()
 	add_child(visual)
 	body_root = Node3D.new()
 	visual.add_child(body_root)
-	cape = Node3D.new()
-	cape.position = Vector3(0, 1.25, 0.2)
-	cape.visible = false
-	body_root.add_child(cape)
-	for side in [-1.0, 1.0]:
-		for k in 3:
-			var fw := Toon.add(cape, Toon.sphere(0.3, 10, 5), Color(0.9, 0.88, 0.82) if k < 2 else Color(0.66, 0.17, 0.14),
-				Vector3(side * (0.35 + k * 0.38), 0.12 - k * 0.06, 0.05 + k * 0.06), Vector3(0, 0, side * (70 - k * 8)), Vector3(0.45, 1.3, 0.08))
-
-	for side in [-1.0, 1.0]:
-		var leg := Node3D.new()
-		leg.position = Vector3(0.15 * side, 0.7, 0)
-		body_root.add_child(leg)
-		Toon.add(leg, Toon.capsule(0.11, 0.62), pants, Vector3(0, -0.22, 0))
-		Toon.add(leg, Toon.model("boot"), boots, Vector3(0, -0.59, 0))
-		Toon.add(leg, Toon.cyl(0.135, 0.14, 0.08, 12), boots.lightened(0.15), Vector3(0, -0.2, 0))
-		if side < 0.0:
-			leg_l = leg
-		else:
-			leg_r = leg
-
-	# Torso: shirt under a long sea coat.
-	Toon.add(body_root, Toon.cyl(0.22, 0.27, 0.62, 12), shirt, Vector3(0, 1.08, -0.02))
-	Toon.add(body_root, Toon.model("hero_coat"), coat, Vector3(0, 0.9, 0.02))
-	for side in [-1.0, 1.0]:
-		Toon.add(body_root, Toon.box(Vector3(0.06, 0.5, 0.04)), coat.lightened(0.14), Vector3(0.085 * side, 1.1, -0.225), Vector3(0, 0, -5.0 * side), Vector3.ONE, false)
-		for k in 3:
-			Toon.add(body_root, Toon.sphere(0.025, 6, 3), brass, Vector3(0.13 * side, 1.25 - k * 0.14, -0.245), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(body_root, Toon.cyl(0.29, 0.29, 0.1, 14), leather, Vector3(0, 0.86, 0), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(body_root, Toon.box(Vector3(0.14, 0.12, 0.04)), brass, Vector3(0, 0.86, -0.29), Vector3.ZERO, Vector3.ONE, false)
-	# Holster with the flintlock on the left hip.
-	Toon.add(body_root, Toon.box(Vector3(0.1, 0.26, 0.18)), leather.darkened(0.2), Vector3(-0.3, 0.74, -0.02), Vector3(0, 0, 10))
-	Toon.add(body_root, Toon.box(Vector3(0.06, 0.1, 0.22)), Color(0.35, 0.22, 0.13), Vector3(-0.31, 0.9, 0.0), Vector3(0, 0, 10), Vector3.ONE, false)
-	# Coat tails that swing behind (they use the old scarf animation).
-	scarf = Node3D.new()
-	scarf.position = Vector3(0, 0.84, 0.2)
-	body_root.add_child(scarf)
-	for side in [-1.0, 1.0]:
-		Toon.add(scarf, Toon.box(Vector3(0.22, 0.05, 0.5)), coat, Vector3(0.12 * side, 0, 0.22), Vector3(0, 0, 0))
-
-	for side in [-1.0, 1.0]:
-		var arm := Node3D.new()
-		arm.position = Vector3(0.33 * side, 1.32, 0)
-		body_root.add_child(arm)
-		Toon.add(arm, Toon.capsule(0.09, 0.52), coat, Vector3(0, -0.2, 0))
-		Toon.add(arm, Toon.cyl(0.1, 0.11, 0.1, 10), coat.lightened(0.15), Vector3(0, -0.42, 0), Vector3.ZERO, Vector3.ONE, false)
-		Toon.add(arm, Toon.sphere(0.085, 10, 5), skin, Vector3(0, -0.5, 0))
-		if side < 0.0:
-			arm_l = arm
-		else:
-			arm_r = arm
-	shield_arm = _make_shield()
-	shield_arm.position = Vector3(0.06, -0.5, 0)
-	shield_arm.visible = false
-	arm_l.add_child(shield_arm)
-	shield_back = _make_shield()
-	shield_back.position = Vector3(0.0, 1.12, 0.3)
-	shield_back.rotation.x = PI / 2.0
-	shield_back.scale = Vector3.ONE * 0.85
-	body_root.add_child(shield_back)
-	# Cutlass in the right hand: curved blade, brass basket guard.
-	var sword := Node3D.new()
-	sword.position = Vector3(0, -0.5, 0)
-	sword.rotation.x = -PI / 2.0
-	arm_r.add_child(sword)
-	sword_node = sword
+	rig = People.make(body_root, "hero")
+	rig.set_process(false)
+	j = rig.joints
+	head_node = j["head"]
+	sword_node = Node3D.new()
+	sword_node.rotation.x = -0.75
+	j["hand_r"].add_child(sword_node)
+	sword_mat = Gear.make(sword_node, "cutlass").material_override
+	# Scabbard on the left hip, with a sword in it when the hand is empty.
+	sheath = Node3D.new()
+	sheath.position = Vector3(-0.285, 0.105, -0.055)
+	sheath.rotation_degrees = Vector3(-138, 6, 0)
+	j["hips"].add_child(sheath)
+	Gear.make(sheath, "scabbard")
+	sheathed = Gear.make(sheath, "cutlass")
+	(sheathed as MeshInstance3D).material_override = sword_mat
 	gun_root = Node3D.new()
-	gun_root.position = Vector3(0, -0.5, 0)
-	gun_root.rotation.x = -PI / 2.0
 	gun_root.visible = false
-	arm_r.add_child(gun_root)
+	j["hand_r"].add_child(gun_root)
 	_build_guns()
-	Toon.add(sword, Toon.cyl(0.035, 0.035, 0.2, 6), leather.darkened(0.3), Vector3(0, 0, 0.04), Vector3(90, 0, 0))
-	Toon.add(sword, Toon.torus(0.1, 0.14, 12, 4), brass, Vector3(0.0, 0.0, -0.06), Vector3(0, 90, 0), Vector3(1, 1, 0.9), false)
-	Toon.add(sword, Toon.box(Vector3(0.2, 0.05, 0.05)), brass, Vector3(0, 0, -0.08))
-	blade = Toon.add(sword, Toon.box(Vector3(0.075, 0.025, 0.62)), Color(0.82, 0.84, 0.86), Vector3(0, 0, -0.4))
-	var tip := Toon.add(sword, Toon.box(Vector3(0.07, 0.025, 0.4)), Color(0.82, 0.84, 0.86), Vector3(0.05, 0, -0.85), Vector3(0, -14, 0))
-	tip.material_override = blade.material_override
-	blade_mat = blade.material_override
-	glow_mat = Toon.mat(Color(0.85, 0.93, 1.0), false, 0.03, Color(0.6, 0.85, 1.0, 0.9))
-
-	# Head: a weathered young sailor in a red bandana.
-	var head := Node3D.new()
-	head.position = Vector3(0, 1.72, 0)
-	body_root.add_child(head)
-	head_node = head
-	Toon.add(body_root, Toon.cyl(0.08, 0.1, 0.14, 8), skin, Vector3(0, 1.48, 0))
-	Toon.add(head, Toon.sphere(0.27, 18, 10), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.92, 1.05, 0.98))
-	Toon.add(head, Toon.sphere(0.285, 18, 10), hair, Vector3(0, 0.07, 0.04), Vector3(-15, 0, 0), Vector3(0.97, 1.0, 0.97))
-	Toon.add(head, Toon.sphere(0.12, 10, 5), hair, Vector3(0, -0.02, 0.27), Vector3.ZERO, Vector3(0.8, 1.0, 0.8))
-	Toon.add(head, Toon.cyl(0.05, 0.03, 0.32, 6), hair, Vector3(0, -0.2, 0.32), Vector3(20, 0, 0))
-	Toon.add(head, Toon.sphere(0.29, 18, 10), band, Vector3(0, 0.1, 0.02), Vector3(-12, 0, 0), Vector3(0.97, 0.6, 0.97))
-	Toon.add(head, Toon.sphere(0.06, 8, 4), band, Vector3(0.12, 0.1, 0.28), Vector3.ZERO, Vector3(1, 0.7, 0.7), false)
-	Toon.add(head, Toon.box(Vector3(0.06, 0.24, 0.03)), band, Vector3(0.15, -0.02, 0.3), Vector3(20, 0, -20), Vector3.ONE, false)
-	for side in [-1.0, 1.0]:
-		Toon.add(head, Toon.sphere(0.042, 10, 5), Toon.EYE, Vector3(0.1 * side, 0.0, -0.25), Vector3.ZERO, Vector3(0.95, 1.25, 0.6), false)
-		Toon.add(head, Toon.box(Vector3(0.09, 0.022, 0.02)), hair, Vector3(0.1 * side, 0.085, -0.255), Vector3(0, 0, 10 * side), Vector3.ONE, false)
-		Toon.add(head, Toon.sphere(0.045, 8, 4), Color(0.94, 0.62, 0.55), Vector3(0.15 * side, -0.07, -0.21), Vector3.ZERO, Vector3(1.0, 0.6, 0.4), false)
-	Toon.add(head, Toon.cyl(0.0, 0.04, 0.09, 6), skin.darkened(0.08), Vector3(0, -0.04, -0.27), Vector3(-90, 0, 0), Vector3.ONE, false)
-	Toon.add(head, Toon.box(Vector3(0.07, 0.012, 0.02)), Color(0.45, 0.25, 0.2), Vector3(0, -0.13, -0.24), Vector3.ZERO, Vector3.ONE, false)
+	shield_arm = Gear.make(j["hand_l"], "buckler")
+	shield_arm.position = Vector3(0.0, -0.03, 0.0)
+	shield_arm.visible = false
+	shield_back = Gear.make(j["chest"], "buckler")
+	shield_back.position = Vector3(0.0, 0.19, 0.225)
+	shield_back.rotation.x = -PI / 2.0
+	shield_back.scale = Vector3.ONE * 0.86
+	# The feather cape spreads from both arms while gliding.
+	for side in [1.0, -1.0]:
+		var w := Node3D.new()
+		w.visible = false
+		body_root.add_child(w)
+		var wing := Gear.make(w, "glide_wing")
+		wing.scale.x = side
+		wings.append(w)
 
 
 func _build_guns() -> void:
-	var wood := Color(0.42, 0.25, 0.14)
-	var steel := Color(0.42, 0.43, 0.46)
-	var brass := Color(0.85, 0.66, 0.33)
-	var g := Node3D.new()
-	Toon.add(g, Toon.box(Vector3(0.07, 0.2, 0.1)), wood, Vector3(0, -0.06, 0.06), Vector3(-25, 0, 0), Vector3.ONE, false)
-	Toon.add(g, Toon.cyl(0.035, 0.04, 0.5, 8), steel, Vector3(0, 0.04, -0.2), Vector3(90, 0, 0), Vector3.ONE, false)
-	Toon.add(g, Toon.box(Vector3(0.06, 0.06, 0.3)), wood, Vector3(0, 0.0, -0.08), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(g, Toon.cyl(0.045, 0.045, 0.04, 8), brass, Vector3(0, 0.04, -0.44), Vector3(90, 0, 0), Vector3.ONE, false)
-	Toon.add(g, Toon.box(Vector3(0.02, 0.07, 0.04)), steel.darkened(0.3), Vector3(0, 0.1, 0.04), Vector3(-30, 0, 0), Vector3.ONE, false)
-	g.set_meta("muzzle", 0.46)
-	guns["Flintlock"] = g
-	var c := Node3D.new()
-	Toon.add(c, Toon.box(Vector3(0.07, 0.09, 0.75)), wood, Vector3(0, 0, -0.18), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(c, Toon.box(Vector3(0.78, 0.04, 0.05)), wood.darkened(0.25), Vector3(0, 0.03, -0.5), Vector3(0, 0, 0), Vector3.ONE, false)
-	for side in [-1.0, 1.0]:
-		Toon.add(c, Toon.box(Vector3(0.012, 0.012, 0.42)), Color(0.85, 0.82, 0.72), Vector3(0.19 * side, 0.06, -0.32), Vector3(0, -24 * side, 0), Vector3.ONE, false)
-	Toon.add(c, Toon.cyl(0.015, 0.015, 0.5, 4), Color(0.45, 0.32, 0.2), Vector3(0, 0.07, -0.33), Vector3(90, 0, 0), Vector3.ONE, false)
-	Toon.add(c, Toon.box(Vector3(0.04, 0.04, 0.1)), brass, Vector3(0, -0.06, -0.05), Vector3.ZERO, Vector3.ONE, false)
-	c.set_meta("muzzle", 0.6)
-	c.set_meta("two_hand", true)
-	guns["Crossbow"] = c
-	var b := Node3D.new()
-	Toon.add(b, Toon.box(Vector3(0.07, 0.12, 0.42)), wood, Vector3(0, -0.03, 0.08), Vector3(-8, 0, 0), Vector3.ONE, false)
-	Toon.add(b, Toon.cyl(0.05, 0.045, 0.45, 10), brass, Vector3(0, 0.05, -0.32), Vector3(90, 0, 0), Vector3.ONE, false)
-	Toon.add(b, Toon.cyl(0.11, 0.05, 0.14, 12), brass, Vector3(0, 0.05, -0.6), Vector3(90, 0, 0), Vector3.ONE, false)
-	Toon.add(b, Toon.torus(0.07, 0.11, 12, 4), brass.darkened(0.2), Vector3(0, 0.05, -0.67), Vector3(90, 0, 0), Vector3.ONE, false)
-	b.set_meta("muzzle", 0.7)
-	b.set_meta("two_hand", true)
-	guns["Blunderbuss"] = b
-	var x := Node3D.new()
-	Toon.add(x, Toon.box(Vector3(0.08, 0.2, 0.11)), wood.darkened(0.2), Vector3(0, -0.07, 0.07), Vector3(-20, 0, 0), Vector3.ONE, false)
-	Toon.add(x, Toon.cyl(0.07, 0.08, 0.36, 10), brass, Vector3(0, 0.05, -0.12), Vector3(90, 0, 0), Vector3.ONE, false)
-	for k in 3:
-		var coil := Toon.add(x, Toon.torus(0.08, 0.11, 12, 4), Color(0.4, 0.85, 1.0), Vector3(0, 0.05, -0.02 - k * 0.1), Vector3(90, 0, 0), Vector3.ONE, false)
-		coil.material_override = Toon.unshaded(Color(0.45, 0.88, 1.0))
-	Toon.add(x, Toon.cyl(0.03, 0.05, 0.22, 8), steel, Vector3(0, 0.05, -0.4), Vector3(90, 0, 0), Vector3.ONE, false)
-	var orb := Toon.add(x, Toon.sphere(0.06, 10, 5), Color(0.7, 0.95, 1.0), Vector3(0, 0.16, 0.0), Vector3.ZERO, Vector3.ONE, false)
-	orb.material_override = Toon.unshaded(Color(0.75, 0.97, 1.0))
-	x.set_meta("muzzle", 0.52)
-	guns["Gale Blaster"] = x
-	for n in guns:
-		guns[n].visible = false
-		gun_root.add_child(guns[n])
+	# Muzzle and fore-end grip, in the gun's own space (barrel along -z).
+	var specs := {
+		"Flintlock": ["flintlock", Vector3(0, 0.088, -0.47), null],
+		"Crossbow": ["crossbow", Vector3(0, 0.083, -0.50), Vector3(0, 0.030, -0.235)],
+		"Blunderbuss": ["blunderbuss", Vector3(0, 0.092, -0.60), Vector3(0, 0.040, -0.260)],
+		"Gale Blaster": ["gale_blaster", Vector3(0, 0.098, -0.42), Vector3(-0.035, -0.060, 0.030)],
+	}
+	for n in specs:
+		var g := Node3D.new()
+		g.visible = false
+		gun_root.add_child(g)
+		Gear.make(g, specs[n][0])
+		g.set_meta("muzzle", specs[n][1])
+		if specs[n][2] != null:
+			g.set_meta("fore", specs[n][2])
+		guns[n] = g
+	var fan := Gear.make(guns["Gale Blaster"], "gale_fan")
+	fan.position = Vector3(0, 0.098, 0.048)
+	guns["Gale Blaster"].set_meta("fan", fan)
 
 
 func show_gun(gun_name: String) -> void:
@@ -317,78 +266,53 @@ func show_gun(gun_name: String) -> void:
 
 
 func muzzle_position() -> Vector3:
-	var cur: String = main.weapons.current
-	var m: float = guns[cur].get_meta("muzzle", 0.5) if guns.has(cur) else 0.5
 	if not aiming:
 		return global_position + Vector3.UP * 1.3 + facing * 0.8
-	return gun_root.global_transform * Vector3(0, 0.04, -m)
+	var cur: String = main.weapons.current
+	var m: Vector3 = guns[cur].get_meta("muzzle") if guns.has(cur) else Vector3(0, 0.09, -0.5)
+	return gun_root.global_transform * m
 
 
 func recoil() -> void:
 	recoil_t = 0.18
 
 
-func _make_shield() -> Node3D:
-	## A small steel buckler with a brass rim.
-	var sh := Node3D.new()
-	Toon.add(sh, Toon.cyl(0.3, 0.3, 0.06, 18), Color(0.55, 0.57, 0.6))
-	Toon.add(sh, Toon.torus(0.27, 0.33, 18, 4), Color(0.8, 0.62, 0.3), Vector3(0, -0.02, 0), Vector3.ZERO, Vector3(1, 0.6, 1), false)
-	Toon.add(sh, Toon.sphere(0.09, 10, 5), Color(0.8, 0.62, 0.3), Vector3(0, -0.04, 0), Vector3.ZERO, Vector3(1, 0.6, 1), false)
-	return sh
+const HAT_MODELS := {"Straw Hat": "hat_straw", "Sailor Cap": "hat_sailor", "Tricorn": "hat_tricorn",
+	"Ember Circlet": "hat_ember", "Gale Crown": "hat_gale"}
 
 
 func set_hat(hat_name: String) -> void:
 	if hat_node != null:
 		hat_node.queue_free()
 		hat_node = null
-	if hat_name == "" or head_node == null:
+	if head_node == null:
 		return
-	hat_node = Node3D.new()
-	hat_node.position = Vector3(0, 0.18, 0.03)
-	hat_node.scale = Vector3.ONE * 0.74
-	hat_node.rotation_degrees = Vector3(-12, 0, 0)
-	head_node.add_child(hat_node)
-	var gold := Color(0.98, 0.78, 0.25)
-	match hat_name:
-		"Straw Hat":
-			var straw := Color(0.93, 0.8, 0.45)
-			Toon.add(hat_node, Toon.cyl(0.78, 0.78, 0.04, 24), straw, Vector3(0, 0.02, 0))
-			Toon.add(hat_node, Toon.cyl(0.33, 0.38, 0.26, 20), straw, Vector3(0, 0.15, 0))
-			Toon.add(hat_node, Toon.cyl(0.385, 0.385, 0.08, 20), Color(0.85, 0.2, 0.2), Vector3(0, 0.07, 0), Vector3.ZERO, Vector3.ONE, false)
-		"Sailor Cap":
-			Toon.add(hat_node, Toon.cyl(0.4, 0.42, 0.22, 20), Color(0.97, 0.97, 0.95), Vector3(0, 0.1, 0))
-			Toon.add(hat_node, Toon.cyl(0.43, 0.43, 0.08, 20), Color(0.15, 0.3, 0.6), Vector3(0, 0.02, 0), Vector3.ZERO, Vector3.ONE, false)
-			Toon.add(hat_node, Toon.box(Vector3(0.36, 0.04, 0.22)), Color(0.12, 0.12, 0.18), Vector3(0, 0.0, -0.46), Vector3(8, 0, 0), Vector3.ONE, false)
-			Toon.add(hat_node, Toon.sphere(0.06, 8, 4), gold, Vector3(0, 0.1, -0.41), Vector3.ZERO, Vector3(1, 1, 0.5), false)
-		"Tricorn":
-			var black := Color(0.1, 0.08, 0.1)
-			Toon.add(hat_node, Toon.cyl(0.66, 0.66, 0.08, 3), black, Vector3(0, 0.03, 0), Vector3(0, 60, 0))
-			Toon.add(hat_node, Toon.cyl(0.67, 0.67, 0.04, 3), gold, Vector3(0, 0.08, 0), Vector3(0, 60, 0), Vector3.ONE, false)
-			Toon.add(hat_node, Toon.cyl(0.3, 0.38, 0.32, 16), black, Vector3(0, 0.2, 0))
-			Toon.add(hat_node, Toon.box(Vector3(0.07, 0.36, 0.07)), Color(0.95, 0.95, 0.95), Vector3(0.26, 0.38, 0.12), Vector3(0, 0, -30), Vector3.ONE, false)
-		"Ember Circlet":
-			Toon.add(hat_node, Toon.torus(0.32, 0.4), Color(0.3, 0.22, 0.2), Vector3(0, 0.04, 0))
-			for i in 5:
-				var a := i * TAU / 5.0
-				var fl := Toon.add(hat_node, Toon.cyl(0.0, 0.07, 0.22, 6), Color(1.0, 0.5, 0.12), Vector3(cos(a) * 0.36, 0.16, sin(a) * 0.36), Vector3.ZERO, Vector3.ONE, false)
-				fl.material_override = Toon.unshaded(Color(1.0, 0.55 + 0.08 * (i % 2), 0.15))
-		"Gale Crown":
-			Toon.add(hat_node, Toon.cyl(0.38, 0.38, 0.18, 20), gold, Vector3(0, 0.08, 0))
-			for i in 6:
-				var a := i * TAU / 6.0
-				Toon.add(hat_node, Toon.cyl(0.0, 0.08, 0.2, 6), gold, Vector3(cos(a) * 0.33, 0.27, sin(a) * 0.33), Vector3.ZERO, Vector3.ONE, false)
-			var gem := Toon.add(hat_node, Toon.sphere(0.07, 10, 5), Color(0.4, 0.85, 1.0), Vector3(0, 0.08, -0.38), Vector3.ZERO, Vector3(1, 1, 0.6), false)
-			gem.material_override = Toon.unshaded(Color(0.5, 0.9, 1.0))
+	var on := HAT_MODELS.has(hat_name)
+	if on:
+		hat_node = Gear.make(head_node, HAT_MODELS[hat_name])
+		if hat_name in ["Ember Circlet", "Gale Crown"]:
+			# Crowns sit over the hair rather than hiding it.
+			hat_node.scale = Vector3.ONE * 1.12
+			hat_node.position = Vector3(0, -0.034, -0.002)
+	# Under a hat the wind-blown crest gives way to a shorter cut.
+	var look: Array = People.LOOKS["hero"]["colors"].duplicate()
+	look[12].a = 0.0 if on else 1.0
+	look[14].a = 1.0 if on else 0.0
+	People.paint(rig.mat, look)
 
 
 func set_blade(level: int) -> void:
 	sword_level = level
-	if level >= 1:
-		blade.material_override = Toon.mat(Color(0.55, 0.9, 1.0), true, 0.03, Color(0.4, 0.85, 1.0, 0.55))
-		blade_mat = blade.material_override
-		blade.scale = Vector3(1.25, 1.0, 1.15)
-		var a := trail_mat.albedo_color.a
-		trail_mat.albedo_color = Color(0.55, 0.9, 1.0, a)
+	_paint_blade(false)
+
+
+func _paint_blade(glowing: bool) -> void:
+	var over := {}
+	if glowing:
+		over = {11: Color(0.75, 0.95, 1.0, 2.3), 15: Color(1.0, 1.0, 1.0, 2.6)}
+	elif sword_level >= 1:
+		over = {11: Color(0.32, 0.66, 0.80, 1.25), 15: Color(0.70, 0.97, 1.0, 2.2), 7: Color(0.12, 0.22, 0.32), 9: Color(0.2, 0.7, 0.85)}
+	People.paint(sword_mat, Gear.colors("cutlass", over))
 
 
 func blocks(from_dir: Vector3) -> bool:
@@ -401,6 +325,7 @@ func blocks(from_dir: Vector3) -> bool:
 func _physics_process(delta: float) -> void:
 	invuln = maxf(invuln - delta, 0.0)
 	if in_boat:
+		_animate_helm(delta)
 		return
 	if grappling:
 		_animate(delta, 0.0)
@@ -477,7 +402,6 @@ func _physics_process(delta: float) -> void:
 		var gtarget := dir * WALK_SPEED * 1.35
 		velocity.x = move_toward(velocity.x, gtarget.x, ACCEL * 0.6 * delta)
 		velocity.z = move_toward(velocity.z, gtarget.z, ACCEL * 0.6 * delta)
-	cape.visible = gliding
 
 	input_lock = maxf(input_lock - delta, 0.0)
 	if controls_enabled and input_lock <= 0.0:
@@ -498,14 +422,14 @@ func _physics_process(delta: float) -> void:
 			var was := charge
 			charge += delta
 			if was < CHARGE_TIME and charge >= CHARGE_TIME:
-				blade.material_override = glow_mat
+				_paint_blade(true)
 				main.play_sfx("tick")
 				main.spawn_burst(global_position + Vector3.UP * 1.0 + facing * 0.6, Color(0.7, 0.95, 1.0), 10, 0.08)
 		if Input.is_action_just_released("attack") or not Input.is_action_pressed("attack") or swimming or roll_timer > 0.0:
 			if charge >= CHARGE_TIME and Input.is_action_just_released("attack") and not swimming and roll_timer <= 0.0:
 				_attack(true)
-			if charge > 0.0:
-				blade.material_override = blade_mat
+			if charge >= CHARGE_TIME:
+				_paint_blade(false)
 			charge = 0.0
 
 	velocity.x += knock.x
@@ -574,94 +498,460 @@ func _attack(charged := false) -> void:
 			f.reflect(facing if spin else facing.lerp(cam_dir, 0.3).normalized())
 			hit_any = true
 	main.play_swing(hit_any)
-	trail_time = 0.16 if not spin else 0.4
-	trail.visible = true
-	trail.scale = Vector3(1.6, 1, 1.6) if spin else Vector3.ONE
-	if charged:
-		trail.scale = Vector3(2.3, 1, 2.3)
-		trail_time = 0.5
-	trail.rotation = Vector3(0, 0, 0.35 if combo == 1 else -0.35)
+	_swoosh(combo, 1.0 if not spin else (2.0 if charged else 1.38))
+
+
+# ------------------------------------------------------------------ animation
+
+func _set_goal(joint_name: String, e: Vector3) -> void:
+	goal[joint_name] = Quaternion.from_euler(e)
+
+
+func _blend(names: Array, mix: float) -> void:
+	var k := smoothstep(0.0, 1.0, mix)
+	for n in names:
+		var to: Quaternion = goal[n]
+		j[n].quaternion = to if k >= 1.0 else (pose_from[n] as Quaternion).slerp(to, k)
+
+
+func _enter(names: Array) -> void:
+	for n in names:
+		pose_from[n] = j[n].quaternion
+
+
+func _foot_low(thigh: float, shin: float) -> float:
+	## How far a bent leg's sole hangs above the ground when the hips stay put.
+	var f := thigh + shin
+	return 0.74 - 0.33 * cos(thigh) - 0.41 * cos(f) - (0.15 * sin(-f) if f < 0.0 else 0.06 * sin(f))
+
+
+func _enemy_near() -> bool:
+	if main == null or main.state != "play":
+		return false
+	if main.lock_target != null:
+		return true
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e is Node3D and e.global_position.distance_squared_to(global_position) < 110.0:
+			return true
+	return false
 
 
 func _animate(delta: float, hspeed: float) -> void:
+	idle_t += delta
+	hurt_t = maxf(hurt_t - delta, 0.0)
+	recoil_t = maxf(recoil_t - delta, 0.0)
 	if trail_time > 0.0:
 		trail_time -= delta
-		trail_mat.albedo_color.a = clampf(trail_time * 5.0, 0.0, 0.7)
-		if combo == 3:
-			trail.rotation.y += delta * 25.0
+		var done := 1.0 - clampf(trail_time / trail_len, 0.0, 1.0)
+		var q := clampf(done / 0.72, 0.0, 1.0)
+		trail_mat.set_shader_parameter("prog", (1.0 - pow(1.0 - q, 3.0)) * 1.04)
+		trail_mat.set_shader_parameter("fade", clampf((1.0 - done) * 2.6, 0.0, 1.0))
 		if trail_time <= 0.0:
 			trail.visible = false
-	dust.emitting = is_on_floor() and hspeed > 5.5 and not swimming
-	anim_t += delta * (4.0 + hspeed * 1.3)
-	visual.rotation.y = atan2(-facing.x, -facing.z)
+	var grounded := is_on_floor()
+	dust.emitting = grounded and hspeed > 5.5 and not swimming
 	var walk := clampf(hspeed / WALK_SPEED, 0.0, 1.0)
-	var swing := sin(anim_t) * 0.8 * walk
+	stride += delta * (3.2 + hspeed * 1.32) if walk > 0.03 else 0.0
+	if walk <= 0.03:
+		stride = lerp_angle(stride, 0.0, clampf(8.0 * delta, 0.0, 1.0))
+	if grounded and not was_grounded:
+		land_t = clampf(-fall_speed / 14.0, 0.0, 1.0)
+	was_grounded = grounded
+	fall_speed = velocity.y
+	land_t = move_toward(land_t, 0.0, delta * 4.5)
+	if attack_timer > 0.0 or blocking or charge > 0.1 or (Engine.get_physics_frames() % 15 == 0 and _enemy_near()):
+		armed = 3.0
+	armed = maxf(armed - delta, 0.0)
+	if swimming or gliding:
+		armed = 0.0
 
+	var yaw := atan2(-facing.x, -facing.z)
+	turn_rate = lerpf(turn_rate, clampf(wrapf(yaw - last_yaw, -PI, PI) / maxf(delta, 0.001), -8.0, 8.0), clampf(10.0 * delta, 0.0, 1.0))
+	last_yaw = yaw
+	visual.rotation.y = yaw
+
+	# Which way the feet travel compared with where the body faces.
+	var go := Vector3(velocity.x, 0, velocity.z)
+	go = go.normalized() if go.length() > 0.3 else facing
+	var fwd := go.dot(facing)
+	var side := go.dot(facing.cross(Vector3.UP))
+
+	# Body: lean, crouch and tumble.
+	var lean := -0.13 * walk * fwd
+	var roll_lean := clampf(-turn_rate * 0.035 * walk, -0.18, 0.18)
+	var lift := 0.0
+	var mode := "ground"
+	var s := sin(stride)
+	var c := cos(stride)
 	if swimming:
-		leg_l.rotation.x = sin(anim_t * 1.5) * 0.5
-		leg_r.rotation.x = -sin(anim_t * 1.5) * 0.5
-		arm_l.rotation = Vector3(2.4 + sin(anim_t) * 0.6, 0, 0)
-		arm_r.rotation = Vector3(2.4 - sin(anim_t) * 0.6, 0, 0)
-		body_root.rotation.x = -0.5
-		body_root.position.z = 0.0
-		body_root.position.y = 0.2
-	else:
-		body_root.rotation.x = 0.0
-		body_root.position.z = 0.0
-		body_root.position.y = absf(sin(anim_t)) * 0.08 * walk
-		if not is_on_floor():
-			leg_l.rotation.x = -0.6
-			leg_r.rotation.x = 0.3
+		mode = "swim"
+		var kick := idle_t * (6.5 + walk * 3.0)
+		_set_goal("hips", Vector3.ZERO)
+		_set_goal("leg_l", Vector3(sin(kick) * 0.42, 0, -0.10))
+		_set_goal("leg_r", Vector3(-sin(kick) * 0.42, 0, 0.10))
+		_set_goal("shin_l", Vector3(-0.35 - maxf(cos(kick), 0.0) * 0.5, 0, 0))
+		_set_goal("shin_r", Vector3(-0.35 - maxf(-cos(kick), 0.0) * 0.5, 0, 0))
+		lean = lerpf(-0.18, -1.02, walk)
+	elif roll_timer > 0.0:
+		mode = "roll"
+		_set_goal("hips", Vector3.ZERO)
+		for n in ["_l", "_r"]:
+			_set_goal("leg" + n, Vector3(2.0, 0, 0))
+			_set_goal("shin" + n, Vector3(-2.2, 0, 0))
+	elif gliding:
+		mode = "glide"
+		_set_goal("hips", Vector3(-0.1, 0, 0))
+		_set_goal("leg_l", Vector3(-0.12 + sin(idle_t * 2.0) * 0.05, 0, -0.06))
+		_set_goal("leg_r", Vector3(-0.26 - sin(idle_t * 2.0) * 0.05, 0, 0.06))
+		_set_goal("shin_l", Vector3(-0.35, 0, 0))
+		_set_goal("shin_r", Vector3(-0.55, 0, 0))
+		lean = lerpf(-0.45, -0.85, walk)
+	elif not grounded:
+		mode = "rise" if velocity.y > 0.0 else "fall"
+		_set_goal("hips", Vector3.ZERO)
+		if mode == "rise":
+			_set_goal("leg_l", Vector3(1.05, 0, -0.05))
+			_set_goal("shin_l", Vector3(-1.45, 0, 0))
+			_set_goal("leg_r", Vector3(-0.30, 0, 0.05))
+			_set_goal("shin_r", Vector3(-0.55, 0, 0))
 		else:
-			leg_l.rotation.x = swing
-			leg_r.rotation.x = -swing
-		arm_l.rotation = Vector3(-swing * 0.8, 0, -0.15)
-		if blocking:
-			var kick := block_flash * 1.2
-			arm_l.rotation = Vector3(1.3 - kick, -0.2, -0.25)
-			arm_r.rotation = Vector3(0.6, 0, 0.3)
-		# Right arm: sword held out, or slashing.
-		if attack_timer > 0.0:
-			var p := 1.0 - attack_timer / attack_len
-			var e := 1.0 - pow(1.0 - p, 3.0)
-			match combo:
-				1:
-					arm_r.rotation = Vector3(1.45, lerpf(-1.6, 1.4, e), 0)
-				2:
-					arm_r.rotation = Vector3(1.45, lerpf(1.4, -1.6, e), 0)
-				_:
-					arm_r.rotation = Vector3(1.5, -1.5, 0)
-					visual.rotation.y += e * TAU
-		elif not blocking:
-			arm_r.rotation = Vector3(0.35 + swing * 0.5, 0, 0.15)
-		if gliding:
-			arm_l.rotation = Vector3(0.2, 0, -1.35 + sin(anim_t * 0.6) * 0.08)
-			arm_r.rotation = Vector3(0.2, 0, 1.35 - sin(anim_t * 0.6) * 0.08)
-			leg_l.rotation.x = 0.25
-			leg_r.rotation.x = 0.35
-			body_root.rotation.x = -0.25
-			cape.rotation.z = sin(anim_t * 0.6) * 0.06
+			_set_goal("leg_l", Vector3(0.62, 0, -0.14))
+			_set_goal("shin_l", Vector3(-0.75, 0, 0))
+			_set_goal("leg_r", Vector3(-0.10, 0, 0.14))
+			_set_goal("shin_r", Vector3(-0.62, 0, 0))
+		lean = -0.08 if mode == "rise" else 0.04
+	else:
+		var a_l := 0.06 * walk
+		var a_r := 0.06 * walk
+		var k_l := -0.05
+		var k_r := -0.05
+		if blocking or aiming or (armed > 0.0 and walk < 0.05) or attack_timer > 0.0:
+			# A fighting stance: left foot forward, knees soft.
+			mode = "stance"
+			var calm := 1.0 - walk
+			var deep := 1.0 if attack_timer > 0.0 and combo < 3 else 0.55
+			a_l += (0.50 * deep) * calm
+			k_l += (-0.55 * deep) * calm
+			a_r += (-0.42 * deep) * calm
+			k_r += (-0.30 * deep) * calm
+		if walk > 0.03:
+			var amp := lerpf(0.42, 0.86, walk) * minf(walk * 3.0, 1.0)
+			a_l += s * amp
+			a_r -= s * amp
+			k_l -= walk * (0.20 + 1.25 * maxf(c, 0.0))
+			k_r -= walk * (0.20 + 1.25 * maxf(-c, 0.0))
+		a_l += land_t * 0.55
+		a_r += land_t * 0.35
+		k_l -= land_t * 1.1
+		k_r -= land_t * 0.95
+		var out := 0.05 + 0.03 * (1.0 - walk)
+		_set_goal("hips", Vector3(0, 0.14 * s * walk + (0.35 if mode == "stance" else 0.0) * (1.0 - walk), 0))
+		_set_goal("leg_l", Vector3(a_l * absf(fwd) * (1.0 if fwd >= -0.2 else -1.0) if walk > 0.03 else a_l, 0, -out + side * s * 0.4 * walk))
+		_set_goal("leg_r", Vector3(a_r * absf(fwd) * (1.0 if fwd >= -0.2 else -1.0) if walk > 0.03 else a_r, 0, out - side * s * 0.4 * walk))
+		_set_goal("shin_l", Vector3(k_l, 0, 0))
+		_set_goal("shin_r", Vector3(k_r, 0, 0))
+		lift = 0.06 * walk * absf(c)
+	if mode != low_mode:
+		low_mode = mode
+		low_mix = 0.0
+		_enter(LOWER)
+	low_mix = minf(low_mix + delta / 0.13, 1.0)
+	_blend(LOWER, low_mix)
 
+	var soft := clampf(14.0 * delta, 0.0, 1.0)
 	if roll_timer > 0.0:
-		var b := Basis(Vector3.RIGHT, -(1.0 - roll_timer / ROLL_TIME) * TAU)
-		body_root.transform = Transform3D(b, Vector3(0, 0.75, 0) + b * Vector3(0, -0.75, 0))
-	scarf.rotation.x = 1.35 + sin(anim_t * 2.0) * 0.06 - walk * 0.55
-	scarf.rotation.y = sin(anim_t * 1.3) * 0.08
+		var spin := 1.0 - roll_timer / ROLL_TIME
+		var b := Basis(Vector3.RIGHT, -smoothstep(0.0, 1.0, spin) * TAU)
+		body_root.transform = Transform3D(b, Vector3(0, 0.62, 0) + b * Vector3(0, -0.92, 0))
+	else:
+		var y := 0.0
+		if grounded and not swimming:
+			y = lift - minf(_foot_low(j["leg_l"].rotation.x, j["shin_l"].rotation.x), _foot_low(j["leg_r"].rotation.x, j["shin_r"].rotation.x))
+		var up_vec := body_root.rotation
+		if absf(up_vec.x) > 1.3:
+			up_vec = Vector3.ZERO
+		up_vec = up_vec.lerp(Vector3(lean, 0, roll_lean), soft)
+		body_root.rotation = up_vec
+		# Swimming and gliding pivot round the chest so the head keeps its place.
+		var pivot := 1.15 if swimming or gliding else 0.0
+		var off := Vector3(0, pivot, 0) - Basis.from_euler(up_vec) * Vector3(0, pivot, 0)
+		body_root.position = body_root.position.lerp(off + Vector3(0, y + (0.05 + sin(idle_t * 2.6) * 0.04 if swimming else 0.0), 0), 1.0 if grounded and low_mix >= 1.0 else soft)
+
+	_animate_upper(delta, walk, s, c)
+	_swing_cloth(delta, walk)
 
 	shield_arm.visible = blocking
 	shield_back.visible = not blocking and not gliding
-	recoil_t = maxf(recoil_t - delta, 0.0)
-	sword_node.visible = not aiming
+	var in_hand := (armed > 0.0 or attack_timer > 0.0) and not aiming and not swimming and not gliding
+	sword_node.visible = in_hand
+	sheathed.visible = not in_hand
 	gun_root.visible = aiming
-	if aiming:
-		var pitch: float = cam_rig.pitch if cam_rig else 0.0
-		var kick := recoil_t * 2.2
-		arm_r.rotation = Vector3(PI * 0.5 + pitch * 0.9 + 0.12 + kick, 0, 0.08)
-		var cur: String = main.weapons.current
-		if guns.has(cur) and guns[cur].get_meta("two_hand", false):
-			arm_l.rotation = Vector3(PI * 0.5 + pitch * 0.9 + kick, 0, -0.55)
+	for w in wings:
+		w.visible = gliding
 	# Blink while invulnerable after getting hit.
 	visual.visible = (invuln <= 0.0 or fmod(invuln, 0.16) > 0.08) and not (cam_rig and cam_rig.zoom > 0.2)
+	rig.mat.set_shader_parameter("flash", Color(1.0, 0.35, 0.25, clampf(hurt_t * 2.0, 0.0, 0.7)))
+	stern = move_toward(stern, 1.0 if in_hand or aiming else 0.0, delta * 4.0)
+	rig.mat.set_shader_parameter("brow_shape", Vector4(0.094 - 0.012 * stern, 0.42 * stern, 0.0125, 0.058))
+	rig.mat.set_shader_parameter("lid", Vector2(0.1 + 0.06 * stern, 0.32 * stern))
+	rig.mat.set_shader_parameter("squint", 1.0 if hurt_t > 0.12 else 0.0)
+	if is_visible_in_tree():
+		rig.pose()
+
+
+func _animate_upper(delta: float, walk: float, s: float, _c: float) -> void:
+	var breath := sin(idle_t * 1.7)
+	var mode := "free"
+	_set_goal("chest", Vector3(-0.02 * breath * (1.0 - walk), -0.22 * s * walk, 0))
+	_set_goal("head", Vector3(0.05 * walk, 0.16 * s * walk, 0))
+	_set_goal("arm_l", Vector3(-0.88 * s * walk + 0.02 * breath, 0, -0.16 - 0.05 * walk))
+	_set_goal("fore_l", Vector3(0.22 + 0.92 * walk, 0, 0))
+	_set_goal("hand_l", Vector3.ZERO)
+	_set_goal("arm_r", Vector3(0.88 * s * walk + 0.02 * breath, 0, 0.16 + 0.05 * walk))
+	_set_goal("fore_r", Vector3(0.22 + 0.92 * walk, 0, 0))
+	_set_goal("hand_r", Vector3.ZERO)
+	if roll_timer > 0.0:
+		mode = "roll"
+		_set_goal("chest", Vector3(-0.7, 0, 0))
+		_set_goal("head", Vector3(-0.6, 0, 0))
+		for n in ["_l", "_r"]:
+			_set_goal("arm" + n, Vector3(1.3, 0, 0.2 if n == "_l" else -0.2))
+			_set_goal("fore" + n, Vector3(1.2, 0, 0))
+	elif swimming:
+		mode = "swim"
+		var st := idle_t * (2.4 + 2.2 * walk)
+		var pull := sin(st)
+		_set_goal("chest", Vector3(0.08, 0, 0.06 * pull))
+		_set_goal("head", Vector3(lerpf(0.1, 0.75, walk), 0, 0))
+		var up := lerpf(1.0, 2.3, walk)
+		_set_goal("arm_l", Vector3(up + pull * 0.45, 0, -0.45 - 0.35 * cos(st)))
+		_set_goal("arm_r", Vector3(up + pull * 0.45, 0, 0.45 + 0.35 * cos(st)))
+		_set_goal("fore_l", Vector3(0.5 - 0.35 * pull, 0, 0))
+		_set_goal("fore_r", Vector3(0.5 - 0.35 * pull, 0, 0))
+	elif gliding:
+		mode = "glide"
+		var flap := sin(idle_t * 1.5) * 0.07
+		_set_goal("chest", Vector3(0.12, 0, 0))
+		_set_goal("head", Vector3(0.55, 0, 0))
+		_set_goal("arm_l", Vector3(0.05, 0, -1.50 + flap))
+		_set_goal("arm_r", Vector3(0.05, 0, 1.50 - flap))
+		_set_goal("fore_l", Vector3(0.06, 0, 0))
+		_set_goal("fore_r", Vector3(0.06, 0, 0))
+	elif attack_timer > 0.0:
+		mode = "slash%d" % combo
+		var p := 1.0 - attack_timer / attack_len
+		var e := 1.0 - pow(1.0 - p, 3.0)
+		_set_goal("fore_r", Vector3(0.16, 0, 0))
+		_set_goal("hand_r", Vector3(-0.72, 0, 0))
+		_set_goal("arm_l", Vector3(-0.5, 0, -0.55))
+		_set_goal("fore_l", Vector3(0.9, 0, 0))
+		match combo:
+			1:
+				_set_goal("chest", Vector3(-0.08, lerpf(-0.75, 0.55, e), 0))
+				_set_goal("head", Vector3(0, lerpf(0.5, -0.45, e), 0))
+				_set_goal("arm_r", Vector3(1.45, lerpf(-1.15, 1.0, e), 0))
+			2:
+				_set_goal("chest", Vector3(-0.08, lerpf(0.6, -0.7, e), 0))
+				_set_goal("head", Vector3(0, lerpf(-0.45, 0.45, e), 0))
+				_set_goal("arm_r", Vector3(1.45, lerpf(1.0, -1.35, e), 0))
+			_:
+				_set_goal("chest", Vector3(-0.05, -0.35, 0))
+				_set_goal("arm_r", Vector3(1.5, -1.3, 0))
+				_set_goal("arm_l", Vector3(0.2, 0, -1.2))
+				visual.rotation.y += e * TAU
+	elif blocking:
+		mode = "block"
+		var kick := block_flash * 1.6
+		_set_goal("chest", Vector3(-0.04 + kick * 0.2, -0.28, 0))
+		_set_goal("head", Vector3(0.0, 0.24, 0))
+		_set_goal("arm_r", Vector3(-0.15, 0, 0.42))
+		_set_goal("fore_r", Vector3(1.25, 0, 0))
+		_set_goal("hand_r", Vector3(-0.35, 0, 0))
+	elif aiming:
+		mode = "aim"
+	elif countering > 0.0 or grappling:
+		mode = "leap"
+		_set_goal("chest", Vector3(-0.2, 0, 0))
+		_set_goal("arm_r", Vector3(2.3, 0, 0.3) if grappling else Vector3(1.4, -0.9, 0))
+		_set_goal("fore_r", Vector3(0.15, 0, 0))
+		_set_goal("arm_l", Vector3(-0.3, 0, -0.7))
+	elif not is_on_floor():
+		mode = "air_up" if velocity.y > 0.0 else "air_down"
+		var flail := sin(idle_t * 9.0) * 0.12 * clampf(-velocity.y / 12.0, 0.0, 1.0)
+		var open := 0.75 if velocity.y > 0.0 else 1.25
+		_set_goal("arm_l", Vector3(0.45, 0, -open + flail))
+		_set_goal("arm_r", Vector3(0.45 if armed <= 0.0 else 0.1, 0, open + flail))
+		_set_goal("fore_l", Vector3(0.5, 0, 0))
+		_set_goal("fore_r", Vector3(0.5, 0, 0))
+	elif armed > 0.0:
+		mode = "armed"
+		_set_goal("chest", Vector3(-0.03 - 0.02 * breath * (1.0 - walk), -0.18 * s * walk - 0.20 * (1.0 - walk), 0))
+		_set_goal("head", Vector3(0, 0.12 * s * walk + 0.16 * (1.0 - walk), 0))
+		_set_goal("arm_r", Vector3(0.10 + s * 0.35 * walk + 0.03 * breath, 0, 0.34))
+		_set_goal("fore_r", Vector3(0.85 + 0.15 * walk, 0, 0))
+		_set_goal("hand_r", Vector3(-0.10, 0, 0))
+		_set_goal("arm_l", Vector3(0.28 * (1.0 - walk) - 0.75 * s * walk, 0, -0.34))
+		_set_goal("fore_l", Vector3(0.95, 0, 0))
+	else:
+		# At ease: look about now and then.
+		var look := sin(idle_t * 0.37) * sin(idle_t * 0.23 + 1.0)
+		_set_goal("head", Vector3(0.05 * walk + 0.03 * breath, 0.16 * s * walk + 0.55 * smoothstep(0.35, 0.8, absf(look)) * signf(look) * (1.0 - walk), 0))
+	if hurt_t > 0.1:
+		mode = "hurt"
+		_set_goal("chest", Vector3(0.35, 0, 0))
+		_set_goal("head", Vector3(-0.35, 0.2, 0))
+		_set_goal("arm_l", Vector3(0.9, 0, -0.9))
+		_set_goal("arm_r", Vector3(0.7, 0, 0.9))
+	if mode != up_mode:
+		up_mode = mode
+		up_mix = 0.0
+		_enter(UPPER)
+	var fast: bool = mode.begins_with("slash") or mode == "block" or mode == "hurt"
+	up_mix = minf(up_mix + delta / (0.055 if fast else 0.12), 1.0)
+	_blend(["chest", "head"], up_mix)
+	if mode == "block":
+		var hold: Array = rig.reach("l", Vector3(-0.055, 0.17, -0.44 + block_flash * 0.35), Vector3(1.0, -0.5, 0.1))
+		goal["arm_l"] = hold[0]
+		goal["fore_l"] = hold[1]
+	elif mode == "aim":
+		_aim_goals()
+	_blend(["arm_l", "arm_r", "fore_l", "fore_r"], up_mix)
+	if mode == "block":
+		# Keep the buckler square to whatever is coming.
+		var face_dir := Basis(Vector3.UP, visual.rotation.y) * Basis(Vector3.RIGHT, PI * 0.5 + block_flash)
+		goal["hand_l"] = (j["fore_l"].global_basis.orthonormalized().transposed() * face_dir).get_rotation_quaternion()
+	elif mode == "aim":
+		var g := _aim_basis()
+		goal["hand_r"] = (j["fore_r"].global_basis.orthonormalized().transposed() * g * Basis(Vector3.RIGHT, PI * 0.5)).get_rotation_quaternion()
+		if guns[main.weapons.current].has_meta("fore"):
+			goal["hand_l"] = (j["fore_l"].global_basis.orthonormalized().transposed() * g * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, -0.7)).get_rotation_quaternion()
+	_blend(["hand_l", "hand_r"], up_mix)
+	if mode == "aim":
+		gun_root.global_basis = _aim_basis()
+		var fan = guns[main.weapons.current].get_meta("fan", null)
+		if fan != null:
+			fan.rotation.z += delta * (4.0 + recoil_t * 160.0)
+	if gliding:
+		for i in 2:
+			var n: String = ["r", "l"][i]
+			var out_dir: Vector3 = (j["hand_" + n].global_position - j["arm_" + n].global_position).normalized()
+			var back := (Vector3.UP * 0.10 - facing).normalized()
+			var x_dir := out_dir if i == 0 else -out_dir
+			back = (back - x_dir * back.dot(x_dir)).normalized()
+			wings[i].global_transform = Transform3D(Basis(x_dir, back.cross(x_dir), back), j["arm_" + n].global_position + Vector3.UP * 0.05)
+
+
+func _aim_basis() -> Basis:
+	var pitch: float = cam_rig.pitch if cam_rig else 0.0
+	return Basis(Vector3.UP, visual.rotation.y) * Basis(Vector3.RIGHT, pitch + recoil_t * 2.0)
+
+
+func _aim_goals() -> void:
+	## Right hand on the grip along the line of sight; left hand on the fore-end.
+	var g := _aim_basis()
+	var two: bool = guns[main.weapons.current].has_meta("fore")
+	var eye := body_root.global_transform * Vector3(0.10, 1.30, 0.0)
+	_set_goal("chest", Vector3(0, -0.42 if two else 0.12, 0))
+	_set_goal("head", Vector3(clampf(cam_rig.pitch if cam_rig else 0.0, -0.6, 0.5) * 0.7, 0.42 if two else -0.10, 0.0))
+	var grip := eye + g * (Vector3(0.06, -0.03, -0.30 + recoil_t * 0.5) if two else Vector3(0.10, 0.02, -0.46 + recoil_t * 0.6))
+	var r: Array = rig.reach("r", rig.to_parent("arm_r", grip), Vector3(1.0, -0.8, 0.2))
+	goal["arm_r"] = r[0]
+	goal["fore_r"] = r[1]
+	if two:
+		var fore: Vector3 = guns[main.weapons.current].get_meta("fore")
+		var l: Array = rig.reach("l", rig.to_parent("arm_l", grip + g * (fore + Vector3(-0.02, -0.035, 0.0))), Vector3(0.7, -1.0, 0.0))
+		goal["arm_l"] = l[0]
+		goal["fore_l"] = l[1]
+	else:
+		_set_goal("arm_l", Vector3(-0.25, 0, -0.35))
+		_set_goal("fore_l", Vector3(1.25, 0, 0))
+
+
+func _swing_cloth(delta: float, walk: float) -> void:
+	## Coat tails and bandana lag behind the body on light springs.
+	var gust := sin(idle_t * 3.1) * 0.05 + sin(idle_t * 7.7) * 0.025
+	var rise := clampf(-velocity.y * 0.055, -0.3, 1.0) if not is_on_floor() and not swimming else 0.0
+	var tail_to := Vector2(-0.10 - 0.62 * walk - maxf(rise, 0.0) * 0.9 + gust * (0.4 + walk), clampf(turn_rate * 0.07, -0.45, 0.45))
+	var knot_to := Vector2(-0.12 - 0.95 * walk - maxf(rise, 0.0) * 1.3 + gust * (0.8 + 2.0 * walk), clampf(turn_rate * 0.12, -0.8, 0.8) + gust)
+	var dt := minf(delta, 0.03)
+	tail_v += ((tail_to - tail_a) * 95.0 - tail_v * 9.0) * dt
+	tail_a += tail_v * dt
+	knot_v += ((knot_to - knot_a) * 70.0 - knot_v * 6.0) * dt
+	knot_a += knot_v * dt
+	j["tail"].rotation = Vector3(tail_a.x + 0.05 * sin(stride * 2.0) * walk, 0, tail_a.y)
+	j["knot"].rotation = Vector3(knot_a.x, 0, knot_a.y)
+
+
+func take_helm() -> void:
+	## Step up to the wheel (called when boarding the boat).
+	visual.rotation = Vector3.ZERO
+	visual.visible = true
+	facing = Vector3(0, 0, -1)
+	body_root.transform = Transform3D.IDENTITY
+	for n in ["blocking", "aiming", "gliding", "swimming"]:
+		set(n, false)
+	attack_timer = 0.0
+	roll_timer = 0.0
+	recoil_t = 0.0
+	armed = 0.0
+	trail.visible = false
+	dust.emitting = false
+	low_mode = "helm"
+	up_mode = "helm"
+	low_mix = 1.0
+	up_mix = 1.0
+	shield_arm.visible = false
+	shield_back.visible = true
+	sword_node.visible = false
+	sheathed.visible = true
+	gun_root.visible = false
+	for w in wings:
+		w.visible = false
+	_animate_helm(0.0)
+
+
+func _animate_helm(delta: float) -> void:
+	idle_t += delta
+	var boat: Node3D = main.boat
+	if boat == null or boat.wheel == null:
+		return
+	helm = lerpf(helm, boat.rudder, clampf(6.0 * delta, 0.0, 1.0))
+	var pace := clampf(absf(boat.speed) / 14.0, 0.0, 1.0)
+	var breath := sin(idle_t * 1.7)
+	# Braced on both feet, leaning into the turn against the roll of the deck.
+	var tilt: float = clampf(boat.visual.rotation.z, -0.35, 0.35)
+	body_root.rotation = Vector3(-0.05 - 0.05 * pace, 0, -tilt * 0.6 - helm * 0.05)
+	_set_goal("hips", Vector3(0, 0.25, 0))
+	_set_goal("leg_l", Vector3(0.30, 0, -0.16 + tilt * 0.4))
+	_set_goal("leg_r", Vector3(-0.20, 0, 0.16 + tilt * 0.4))
+	_set_goal("shin_l", Vector3(-0.38, 0, 0))
+	_set_goal("shin_r", Vector3(-0.24, 0, 0))
+	_blend(LOWER, 1.0)
+	body_root.position = Vector3(0, -minf(_foot_low(0.30, -0.38), _foot_low(-0.20, -0.24)), 0)
+	_set_goal("chest", Vector3(-0.06 - 0.02 * breath, -0.25 - helm * 0.12, 0))
+	_set_goal("head", Vector3(0.08, 0.05 - helm * 0.42 + sin(idle_t * 0.41) * 0.12, 0))
+	_blend(["chest", "head"], 1.0)
+	var hub: Vector3 = boat.wheel.global_position
+	var b: Basis = boat.visual.global_basis.orthonormalized()
+	for n in ["l", "r"]:
+		var a := (0.92 if n == "r" else -0.92) + helm * 0.55
+		var at := hub + b * Vector3(sin(a) * 0.44, cos(a) * 0.44, 0.035)
+		var r: Array = rig.reach(n, rig.to_parent("arm_" + n, at), Vector3(0.8, -1.0, 0.2))
+		goal["arm_" + n] = r[0]
+		goal["fore_" + n] = r[1]
+	_set_goal("hand_l", Vector3(-0.35, 0, 0))
+	_set_goal("hand_r", Vector3(-0.35, 0, 0))
+	_blend(["arm_l", "arm_r", "fore_l", "fore_r", "hand_l", "hand_r"], 1.0)
+	var gust := sin(idle_t * 5.3) * 0.10 + sin(idle_t * 8.9 + 1.0) * 0.06
+	j["tail"].rotation = Vector3(-0.12 - 0.35 * pace + gust * (0.3 + pace), 0, gust * 0.3 - tilt)
+	j["knot"].rotation = Vector3(-0.25 - 0.95 * pace + gust * (0.6 + 1.4 * pace), sin(idle_t * 3.7) * 0.15, sin(idle_t * 4.3) * 0.12)
+	stern = move_toward(stern, 0.0, delta * 4.0)
+	rig.mat.set_shader_parameter("brow_shape", Vector4(0.094, 0.0, 0.0125, 0.058))
+	rig.mat.set_shader_parameter("lid", Vector2(0.1, 0.0))
+	rig.mat.set_shader_parameter("flash", Color(0, 0, 0, 0))
+	rig.mat.set_shader_parameter("squint", 0.0)
+	if is_visible_in_tree():
+		rig.pose()
 
 
 func take_damage(amount: int, from_dir: Vector3, unblockable := false) -> bool:
@@ -677,6 +967,7 @@ func take_damage(amount: int, from_dir: Vector3, unblockable := false) -> bool:
 		return true
 	health = maxi(health - amount, 0)
 	invuln = 1.2
+	hurt_t = 0.45
 	knock = from_dir.normalized() * 9.0
 	velocity.y = 5.0
 	main.on_player_hurt()
@@ -766,9 +1057,7 @@ func _update_counter(delta: float) -> void:
 	if countering <= 0.0:
 		global_position = counter_to
 		combo = 3
-		trail_time = 0.4
-		trail.visible = true
-		trail.scale = Vector3(1.6, 1, 1.6)
+		_swoosh(3, 1.38)
 		if is_instance_valid(e) and not e.get("dead"):
 			var d: Vector3 = e.global_position - global_position
 			d.y = 0.0

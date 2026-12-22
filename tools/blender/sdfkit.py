@@ -81,6 +81,17 @@ def turn(v, deg):
     return np.array(v, float) @ rot_m(deg).T
 
 
+def clumps(fs, amount=0.1, seed=3, base=1.0, extra=None):
+    """Brightness that differs a little from one lock (or plank, or shingle) to the next."""
+    r = np.random.default_rng(seed).permutation(len(fs)) / max(len(fs) - 1, 1)
+
+    def fn(p):
+        near = np.argmin(np.stack([f(p) for f in fs]), 0)
+        t = base + (r[near] - 0.5) * 2 * amount
+        return t + extra(p) if extra is not None else t
+    return fn
+
+
 def smin(a, b, k):
     h = np.clip(0.5 + 0.5 * (b - a) / k, 0.0, 1.0)
     return b + (a - b) * h - k * h * (1.0 - h)
@@ -425,26 +436,45 @@ def net(f, lo, hi, vox, relax=3):
         raise ValueError("empty field")
     idx = np.full(n - 1, -1, np.int64)
     idx[tuple(cells.T)] = np.arange(len(cells))
-    acc = np.zeros((len(cells), 3))
-    cnt = np.zeros(len(cells))
-    I, J, K = cells.T
+    # Dual contouring: every crossed grid edge votes with its point and slope, so
+    # hard edges and corners land exactly where two surfaces meet.
+    m_ = len(cells)
+    acc, cnt = np.zeros((m_, 3)), np.zeros(m_)
+    AA, Ab = np.zeros((m_, 3, 3)), np.zeros((m_, 3))
     for a in range(3):
         o = [i for i in range(3) if i != a]
+        sl0, sl1 = [slice(None)] * 3, [slice(None)] * 3
+        sl0[a], sl1[a] = slice(0, -1), slice(1, None)
+        e = np.argwhere(s[tuple(sl0)] != s[tuple(sl1)])
+        if len(e) == 0:
+            continue
+        v0 = V[tuple(e.T)]
+        e1 = e.copy()
+        e1[:, a] += 1
+        v1 = V[tuple(e1.T)]
+        q = e.astype(float)
+        q[:, a] += v0 / (v0 - v1)
+        g = grad(f, lo + q * vox, vox * 0.12)
+        g /= np.maximum(np.linalg.norm(g, axis=1), 1e-9)[:, None]
+        gg = g[:, :, None] * g[:, None, :]
+        gq = (g * q).sum(1)[:, None] * g
         for u in (0, 1):
             for v in (0, 1):
-                off = [0, 0, 0]
-                off[o[0]], off[o[1]] = u, v
-                e = off[:]
-                e[a] = 1
-                v0 = V[I + off[0], J + off[1], K + off[2]]
-                v1 = V[I + e[0], J + e[1], K + e[2]]
-                m = (v0 < 0) != (v1 < 0)
-                t = np.where(m, v0 / np.where(m, v0 - v1, 1.0), 0.0)
-                q = np.zeros((len(cells), 3))
-                q[:, o[0]], q[:, o[1]], q[:, a] = u, v, t
-                acc += q * m[:, None]
-                cnt += m
-    P = lo + (cells + acc / cnt[:, None]) * vox
+                k = e.copy()
+                k[:, o[0]] -= u
+                k[:, o[1]] -= v
+                ok = np.all((k >= 0) & (k < n - 1), axis=1)
+                w = idx[tuple(k[ok].T)]
+                np.add.at(acc, w, q[ok])
+                np.add.at(cnt, w, 1)
+                np.add.at(AA, w, gg[ok])
+                np.add.at(Ab, w, gq[ok])
+    mid = acc / cnt[:, None]
+    ev, evec = np.linalg.eigh(AA / cnt[:, None, None])
+    hard = ev[:, 1] > 0.055
+    y = np.linalg.solve(AA + np.eye(3) * 0.08, (Ab - np.einsum("nij,nj->ni", AA, mid))[:, :, None])[:, :, 0]
+    x = np.clip(mid + y, cells - 0.15, cells + 1.15)
+    P = lo + np.where(hard[:, None], x, mid) * vox
     quads = []
     for a in range(3):
         b, c_ = (a + 1) % 3, (a + 2) % 3
@@ -471,7 +501,8 @@ def net(f, lo, hi, vox, relax=3):
         q[~inside] = q[~inside][:, ::-1]
         quads.append(q[(q >= 0).all(1)])
     Q = np.vstack(quads)
-    P = snap(f, P, vox, 2)
+    soft = ~hard[:, None]
+    P = np.where(soft, snap(f, P, vox, 2), P)
     if relax:
         e = np.vstack((Q[:, [0, 1]], Q[:, [1, 2]], Q[:, [2, 3]], Q[:, [3, 0]]))
         for _ in range(relax):
@@ -483,8 +514,7 @@ def net(f, lo, hi, vox, relax=3):
             g = grad(f, P)
             g /= np.maximum(np.linalg.norm(g, axis=1), 1e-9)[:, None]
             d = (avg - P) * 0.5
-            P = P + d - (d * g).sum(1)[:, None] * g
-            P = snap(f, P, vox, 1)
+            P = np.where(soft, snap(f, P + d - (d * g).sum(1)[:, None] * g, vox, 1), P)
     return P, Q
 
 
@@ -593,6 +623,42 @@ class Model:
         P, T = thin(P, Q, tris)
         P = snap(f, P, vox, 2)
         P, N, T = shade(f, P, T, crease)
+        self._put(P, N, T, pal, bone, tone, face, group, mirror)
+        return self
+
+    def ribbon(self, pts, widths, face, pal, bone=None, thick=0.012, n=14, tone=None, group="body", mirror=False):
+        """A clean strip of cloth: broad side looks along `face` (one or per point)."""
+        C = spline(pts, n)
+        W = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(widths)), widths)
+        face = np.array(face, float)
+        D = spline(face, n) if face.ndim == 2 else np.repeat(face[None], n, 0)
+        tan = np.gradient(C, axis=0)
+        tan /= np.linalg.norm(tan, axis=1)[:, None]
+        D = D - (D * tan).sum(1)[:, None] * tan
+        D /= np.linalg.norm(D, axis=1)[:, None]
+        S = np.cross(tan, D)
+        P, N, T = [], [], []
+        for flip in (1, -1):
+            k = len(P) * n
+            for x in (-1, 0, 1):
+                h = np.full(n, thick * 0.5 if x == 0 else 0.0)
+                h[0] = h[-1] = 0
+                P.append(C + S * (W * x)[:, None] + D * (h * flip)[:, None])
+                nn = D * flip + S * (0.35 * x)
+                N.append(nn / np.linalg.norm(nn, axis=1)[:, None])
+            for c in range(2):
+                for i in range(n - 1):
+                    a, b = k + c * n + i, k + (c + 1) * n + i
+                    q = [(a, b, b + 1), (a, b + 1, a + 1)]
+                    T += [t if flip > 0 else t[::-1] for t in q]
+        P, N, T = np.vstack(P), np.vstack(N), np.array(T)
+        fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        if (fn * N[T].mean(1)).sum() < 0:
+            T = T[:, ::-1]
+        self._put(P, N, T, pal, bone, tone, None, group, mirror)
+        return self
+
+    def _put(self, P, N, T, pal, bone, tone, face, group, mirror):
         self.raw(P, N, T, pal, bone, tone, face, group)
         if mirror:
             S = np.array([-1.0, 1, 1])
@@ -602,7 +668,6 @@ class Model:
             elif bone is not None:
                 swap = lambda q, b=bone: {_swap(j): w for j, w in b(q * S).items()}
             self.raw(P * S, N * S, T[:, ::-1], pal, swap, (lambda q, t=tone: t(q * S)) if tone else None, face, group)
-        return self
 
     def raw(self, P, N, T, pal, bone=None, tone=None, face=None, group="body"):
         self.pieces.append(dict(P=P, N=N, T=T, pal=pal, bone=bone, tone=tone, face=face, group=group))

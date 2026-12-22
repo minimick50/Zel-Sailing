@@ -20,10 +20,9 @@ uniform vec2 emblem_at = vec2(0.5, 0.4);
 // Sculpted models keep a palette slot in COLOR.r, baked soft shadow in COLOR.g
 // and brightness in COLOR.b (0.5 is as painted). Plain meshes read as white.
 uniform bool use_pal = false;
+// A slot with alpha under 0.5 is hidden; alpha above 1 makes it shine.
 uniform vec4 pal[16] : source_color;
 uniform float bake_depth = 1.0;
-// One palette slot can shine: slot number, strength.
-uniform vec2 pal_glow = vec2(-1.0, 0.0);
 
 #include "res://shaders/occlude.gdshaderinc"
 #include "res://shaders/face.gdshaderinc"
@@ -206,14 +205,15 @@ void fragment() {
 	}
 	float dist = length(world_pos - INV_VIEW_MATRIX[3].xyz);
 	vec3 base = albedo.rgb;
+	float shine = 0.0;
 	if (use_pal) {
 		vec4 slot = pal[clamp(int(COLOR.r * 15.9375), 0, 15)];
 		if (slot.a < 0.5) {
 			discard;
 		}
 		base = slot.rgb * COLOR.b * 2.0;
+		shine = max(slot.a - 1.0, 0.0);
 	}
-	float shine = use_pal && abs(COLOR.r * 15.9375 - pal_glow.x - 0.5) < 0.45 ? pal_glow.y : 0.0;
 	vec3 col = painted(base, world_pos, world_nrm, dist);
 	if (surface == 5) {
 		col = cloth(albedo.rgb, UV);

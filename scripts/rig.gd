@@ -55,6 +55,39 @@ func has_joint(joint_name: String) -> bool:
 	return joints.has(joint_name)
 
 
+func reach(side: String, target: Vector3, pole := Vector3(0.7, -1.0, 0.25)) -> Array:
+	## Two-bone reach: how to turn the arm and forearm so the hand joint lands on
+	## `target`, given in the space of the arm's parent (the chest). `pole` is where
+	## the elbow likes to point (written for the right arm). Returns [arm, forearm].
+	var arm: Node3D = joints["arm_" + side]
+	var u: Vector3 = joints["fore_" + side].position
+	var v: Vector3 = joints["hand_" + side].position
+	if side == "l":
+		pole.x = -pole.x
+	var a := u.length()
+	var b := v.length()
+	var d := target - arm.position
+	var dist := clampf(d.length(), absf(a - b) + 0.01, (a + b) * 0.998)
+	var dir := d.normalized()
+	var along := clampf((a * a + dist * dist - b * b) / (2.0 * a * dist), -1.0, 1.0)
+	var out := (pole - dir * pole.dot(dir)).normalized()
+	var elbow := dir * a * along + out * a * sqrt(1.0 - along * along)
+	var hinge := out.cross(dir).normalized()
+	var upper := _frame(hinge, elbow.normalized()) * _frame(Vector3.RIGHT, u.normalized()).transposed()
+	var lower := _frame(hinge, (dir * dist - elbow).normalized()) * _frame(Vector3.RIGHT, v.normalized()).transposed()
+	return [upper.get_rotation_quaternion(), (upper.transposed() * lower).get_rotation_quaternion()]
+
+
+static func _frame(hinge: Vector3, along: Vector3) -> Basis:
+	var h := (hinge - along * hinge.dot(along)).normalized()
+	return Basis(h, along, h.cross(along))
+
+
+func to_parent(joint_name: String, world: Vector3) -> Vector3:
+	## A world position in the space a joint moves in.
+	return (joints[joint_name].get_parent() as Node3D).global_transform.affine_inverse() * world
+
+
 func pose() -> void:
 	for i in _nodes.size():
 		var n := _nodes[i]
