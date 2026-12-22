@@ -135,7 +135,7 @@ func _unlock_r() -> void:
 	tw.tween_callback(rdoor.queue_free)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if not main.in_cave:
 		abandon_fight()
 		return

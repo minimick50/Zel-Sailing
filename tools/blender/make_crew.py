@@ -118,7 +118,7 @@ def pike():
     m.add(U(*[lock([(s * 0.036, cy + 0.112, -0.258), (s * 0.096, cy + 0.104, -0.266), (s * 0.166, cy + 0.066, -0.222)], [0.012, 0.018, 0.004], 0.8, (0, 0, -1), 10) for s in (-1, 1)]), HAIR, "head", 0.0072, 340)
     beanie = both(dome.grow(0.040), above(cy + 0.095, (0, -0.35)), k=0.02).plus(lambda p: -0.006 * np.cos(np.arctan2(p[:, 0], p[:, 2] - 0.025) * 22))
     m.add(U(beanie, ell((0.0, cy + 0.32, 0.07), (0.12, 0.09, 0.12)), k=0.08), TOP, "head", 0.0112, 1200, tone=tone(0.88, 1.08, cy + 0.1, cy + 0.35))
-    m.add(both(both(dome.grow(0.054), band(cy + 0.085, cy + 0.150, (0, -0.35)), k=0.008), dome.grow(0.02).plus(lambda p: -9 + 0 * p[:, 0]) if False else F(lambda p: -1 + 0 * p[:, 0])).plus(lambda p: -0.006 * np.cos(np.arctan2(p[:, 0], p[:, 2] - 0.025) * 30)) - dome.grow(0.01), TOP, "head", 0.0100, 760, tone=flat(0.80))
+    m.add(both(both(dome.grow(0.054), band(cy + 0.085, cy + 0.150, (0, -0.35)), k=0.008), F(lambda p: -1 + 0 * p[:, 0])).plus(lambda p: -0.006 * np.cos(np.arctan2(p[:, 0], p[:, 2] - 0.025) * 30)) - dome.grow(0.01), TOP, "head", 0.0100, 760, tone=flat(0.80))
     m.add(ell((0.02, cy + 0.405, 0.09), 0.058).plus(lambda p: -0.012 * np.sin(p[:, 0] * 95) * np.sin(p[:, 1] * 95) * np.sin(p[:, 2] * 95)), WHITE, "knot", 0.0085, 420)
     m.bake().save()
 

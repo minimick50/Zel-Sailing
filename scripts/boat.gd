@@ -420,10 +420,6 @@ func sail_efficiency() -> float:
 	return lerpf(1.0, 0.82, smoothstep(0.3, 1.0, c))
 
 
-func wind_alignment() -> float:
-	return sail_efficiency()
-
-
 func set_sail_level(n: int) -> void:
 	var up := n > sail_level
 	n = clampi(n, 0, SAIL_LEVELS.size() - 1)

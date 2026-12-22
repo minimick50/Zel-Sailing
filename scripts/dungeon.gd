@@ -224,7 +224,7 @@ func _build_boss_room() -> void:
 	fight = "idle"
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if not main.in_cave:
 		abandon_fight()
 	elif fight == "idle" and not main.cave_cleared and main.state == "play":

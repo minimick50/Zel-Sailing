@@ -132,7 +132,6 @@ var foam_mats: Array = []
 var wind_fx: CPUParticles3D
 var clouds: Array[Node3D] = []
 var birds: Array = []
-var signs: Array = []
 var sfx := {}
 var sfx_players: Array[AudioStreamPlayer] = []
 var sfx_index := 0
@@ -1838,7 +1837,7 @@ func _build_islands() -> void:
 	_npc("captain", Vector3(11.2, 1.85, -2.2), "Captain Brine", _talk_captain)
 	_npc("shopkeeper", Vector3(8.2, 1.85, -2.2), "Pell the Trader", _talk_shop)
 	_build_hammock(home, Vector3(8.5, 1.85, 6.5))
-	_build_nyx(home)
+	_build_nyx()
 	_build_bounty_board(home, Vector3(-10.5, 1.85, -7.5))
 	_wanted_board(home, Vector3(-7.4, 1.85, -8.4))
 	_trade_board(home, Vector3(7.0, 1.85, 2.6), "Home Isle")
@@ -2654,7 +2653,7 @@ func _maybe_spawn_flagship() -> void:
 		_flagship_spoils(flagship)
 
 
-func on_flagship_won(ship: Node3D, pos: Vector3) -> void:
+func on_flagship_won(ship: Node3D) -> void:
 	flagship_beaten = true
 	glass += 250
 	play_sfx("pearl")
@@ -3260,7 +3259,7 @@ func _rest() -> void:
 			save_game())
 
 
-func _build_nyx(home: StaticBody3D) -> void:
+func _build_nyx() -> void:
 	var pos := Vector3(-13.2, 0.7, 2.5)
 	nyx = NpcScript.new()
 	nyx.main = self
@@ -5940,15 +5939,6 @@ func _check_completion() -> void:
 	hud.flash(Color(1.0, 0.9, 0.5, 0.7), 1.2)
 	open_dialog("The Gale Isles", ["100% complete! Every lodestone, chest, feather, fish and secret of the Gale Isles is yours.",
 		"The winds themselves salute you. Your sail now shines GOLD, and the Gale Crown is yours to wear. Thank you for playing!"])
-
-
-func progress_text() -> String:
-	## The log as plain lines, leaving out whatever you have not met yet.
-	var out := PackedStringArray()
-	for r in progress_rows():
-		if r[3]:
-			out.append("%s  %s" % [r[1], r[2]])
-	return "\n".join(out)
 
 
 func progress_rows() -> Array:

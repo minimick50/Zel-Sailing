@@ -39,5 +39,5 @@ func _process(d):
 		print("second talk glass +%d" % (m.glass - g2))
 		var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
 		print("saved quill_paid=", s.quill_paid)
-		print(m.progress_text())
+		print("\n".join(m.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])))
 		get_tree().quit()

@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "models")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sculpts")
 
 
 # ------------------------------------------------------------------ fields

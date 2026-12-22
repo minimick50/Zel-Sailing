@@ -110,7 +110,7 @@ func _process(d):
 				Input.action_release("spyglass")
 				var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
 				print("saved towers=%s freed=%s" % [s.fort_towers, s.fort_freed])
-				print(Array(m.progress_text().split("\n")).filter(func(l): return l.begins_with("Redsail") or l.begins_with("Isles")))
+				print(Array("\n".join(m.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])).split("\n")).filter(func(l): return l.begins_with("Redsail") or l.begins_with("Isles")))
 				step = 7; t = 0
 		7:
 			if t > 1.0:

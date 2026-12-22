@@ -54,7 +54,7 @@ func _ready():
 	print("sunk: done=", main.wanted_done, " active='", main.wanted_active, "' glass ", g0, "->", main.glass, " chain=", main.chain_shot, " fire=", main.fire_shot, " bar='", main.hud.boss_name, "'")
 	main.wanted_done = ["maddox", "vey"]
 	main.on_wanted_sunk("rook", Vector3.ZERO)
-	print("all done dye=", main.sail_dye, " log=", main.progress_text().contains("Wanted captains sunk  3 / 3"))
+	print("all done dye=", main.sail_dye, " log=", "\n".join(main.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])).contains("Wanted captains sunk  3 / 3"))
 	main.save_game()
 	var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
 	print("saved wanted_done=", data.get("wanted_done"))

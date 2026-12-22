@@ -14,10 +14,8 @@ const ChartScript = preload("res://scripts/hud_chart.gd")
 const MenuScript = preload("res://scripts/hud_menu.gd")
 const StageScript = preload("res://scripts/title_stage.gd")
 const LOGO = preload("res://art/hud/logo.png")
-const INK := Color(0.06, 0.06, 0.07)
 const BRASS := Color(0.84, 0.67, 0.36)
 const PARCH := Color(0.96, 0.92, 0.82)
-const BLOOD := Color(0.76, 0.15, 0.13)
 const GOOD := Color(0.62, 0.90, 0.52)
 const BODY_FONT = preload("res://fonts/AlegreyaSans-Bold.ttf")
 const TITLE_FONT = preload("res://fonts/PirataOne-Regular.ttf")
@@ -1237,7 +1235,3 @@ func _draw_line_gauge() -> void:
 	Kit.bar(ci, Rect2(c + Vector2(-w * 0.5, 21), Vector2(w * done, 6)), Color(0.94, 0.72, 0.34))
 	Kit.text(ci, c + Vector2(-w * 0.5, -14), say, 18, Color(1.0, 0.55, 0.40) if h.running else PARCH)
 	Kit.key_text(ci, c + Vector2(w * 0.5 - Kit.key_width(k), -33), k)
-
-
-func vp_center() -> Vector2:
-	return draw_layer.size * 0.5

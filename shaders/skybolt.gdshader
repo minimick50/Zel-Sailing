@@ -4,7 +4,6 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 // UV2.x its width; UV.x runs across it and UV.y from the cloud to the ground.
 uniform float grow = 1.0;
 uniform float bright = 1.0;
-uniform float seed = 0.0;
 
 void vertex() {
 	vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

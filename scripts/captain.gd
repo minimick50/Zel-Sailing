@@ -280,7 +280,7 @@ func _die() -> void:
 	tw.tween_property(visual, "rotation:x", -1.4, 0.35)
 	tw.parallel().tween_property(visual, "scale", Vector3(1.2, 0.3, 1.2), 0.4)
 	tw.tween_callback(queue_free)
-	ship.on_captain_defeated(global_position)
+	ship.on_captain_defeated()
 
 
 func _turn(from: Vector3, to: Vector3, w: float) -> Vector3:

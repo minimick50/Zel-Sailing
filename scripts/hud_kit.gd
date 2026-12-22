@@ -11,12 +11,10 @@ const PLAIN = preload("res://fonts/AlegreyaSans-Medium.ttf")
 const CAPS = preload("res://fonts/AlegreyaSansSC-ExtraBold.ttf")
 const TITLE = preload("res://fonts/PirataOne-Regular.ttf")
 
-const INK := Color(0.06, 0.05, 0.05)
 const BRASS := Color(0.86, 0.69, 0.38)
 const GOLD := Color(1.0, 0.86, 0.52)
 const PARCH := Color(0.96, 0.92, 0.82)
 const DIM := Color(0.72, 0.67, 0.58)
-const BLOOD := Color(0.80, 0.18, 0.14)
 const SEPIA := Color(0.29, 0.18, 0.10)
 const FADED := Color(0.29, 0.18, 0.10, 0.62)
 

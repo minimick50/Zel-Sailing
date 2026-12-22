@@ -67,7 +67,7 @@ func _ready():
 	main.voyages_done = 4
 	main.cargo.start(main.cargo.offers("Home Isle")[0])
 	main.on_cargo_delivered(10, true, 100, "x", "y")
-	print("trader dye=", main.sail_dye, " log has cargo=", main.progress_text().contains("Cargo voyages"))
+	print("trader dye=", main.sail_dye, " log has cargo=", "\n".join(main.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])).contains("Cargo voyages"))
 	main.cargo.cancel()
 	main.cargo.start(main.cargo.offers("Home Isle")[0])
 	main.save_game()

@@ -466,7 +466,7 @@ func _rib_mesh(half: float, rise: float) -> ArrayMesh:
 	return st.commit()
 
 
-func _alcove(w: Wall, x: float, what: String, m: ShaderMaterial = null) -> void:
+func _alcove(w: Wall, x: float, what: String) -> void:
 	on_wall(w, "dg_niche_v", x, 0)
 	match what:
 		"kegs":
@@ -480,7 +480,7 @@ func _alcove(w: Wall, x: float, what: String, m: ShaderMaterial = null) -> void:
 			on_wall(w, "dg_coral_b", x + 0.55, 0, 0.30, Vector3.ONE)
 
 
-func _pilasters(w: Dictionary, r: Rect2, ribs: Array, skip := []) -> void:
+func _pilasters(w: Dictionary, ribs: Array, skip := []) -> void:
 	for z in ribs:
 		for side in ["w", "e"]:
 			if [side, z] in skip:
@@ -499,7 +499,7 @@ func _vault_entry(r: Rect2) -> void:
 	_vault_wall(w.e, null, wet, 6.0)
 	_vault_wall(w.n, null, wet, 9.6, 3.3)
 	_vault_wall(w.s, null, wet, 9.6, 3.3)
-	_pilasters(w, r, ribs)
+	_pilasters(w, ribs)
 	_steps_up(w.s, null, "dg_ash_b", Color(0.72, 0.96, 1.0))
 	_alcove(w.w, 4.67, "kegs")
 	_alcove(w.w, 0.0, "sacks")
@@ -524,7 +524,7 @@ func _vault_guard(r: Rect2) -> void:
 	_vault_wall(w.e, null, wet, 6.0)
 	_vault_wall(w.n, null, wet, 9.8, 3.5)
 	_vault_wall(w.s, null, wet, 9.8, 3.5)
-	_pilasters(w, r, ribs)
+	_pilasters(w, ribs)
 	_alcove(w.w, 0.0, "kegs")
 	_alcove(w.w, 5.33, "coral")
 	_alcove(w.e, 0.0, "sacks")
@@ -565,7 +565,7 @@ func _vault_pit(r: Rect2) -> void:
 		_vault_wall(w[side], rippled, rippled_wet, 6.0)
 	for side in ["n", "s"]:
 		_vault_wall(w[side], rippled, rippled_wet, 10.0, 3.7)
-	_pilasters(w, r, ribs, [["w", -51.2]])
+	_pilasters(w, ribs, [["w", -51.2]])
 	floor_tiles(Rect2(-9.6, -40.3, 19.2, 7.9), ["dg_slab_a", "dg_slab_b"], Vector2(2, 2), rippled)
 	floor_tiles(Rect2(-9.6, -55.6, 19.2, 7.9), ["dg_slab_a", "dg_slab_b"], Vector2(2, 2), rippled)
 	# The pit: its sides, a painted kerb so the drop reads, and the sea at the bottom.
@@ -666,7 +666,7 @@ func _vault_drowned(r: Rect2) -> void:
 	_vault_wall(w.e, null, wet, 6.0)
 	_vault_wall(w.n, null, wet, 9.2, 3.0)
 	_vault_wall(w.s, null, wet, 9.2, 3.0)
-	_pilasters(w, r, ribs, [["e", -50.0], ["e", -54.0]])
+	_pilasters(w, ribs, [["e", -50.0], ["e", -54.0]])
 	_alcove(w.n, 1.6, "coral")
 	_alcove(w.s, 1.2, "sacks")
 	at("dg_coral_a", Vector3(-26.6, 0, -47.4), 0.7, Vector3.ONE * 1.4)
@@ -690,7 +690,7 @@ func _vault_den(r: Rect2) -> void:
 	_vault_wall(w.e, null, wet, 6.0)
 	_vault_wall(w.n, null, wet, 10.0, 3.7)
 	_vault_wall(w.s, null, wet, 10.0, 3.7)
-	_pilasters(w, r, ribs)
+	_pilasters(w, ribs)
 	_alcove(w.w, 3.0, "kegs")
 	_alcove(w.w, -3.0, "coral")
 	_alcove(w.e, 3.0, "sacks")

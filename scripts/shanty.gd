@@ -3,7 +3,6 @@ extends Node3D
 ## up. Land your own HAUL on the beat and the boat feels it.
 
 const BEAT := 0.56
-const BARS := 20
 # Bar numbers where everybody shouts HAUL on the first beat.
 const HAULS := [2, 5, 6, 8, 12, 15, 16, 18]
 const WORDS := {

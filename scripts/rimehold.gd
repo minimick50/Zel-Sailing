@@ -21,7 +21,6 @@ const GOLD_PAY := 250
 var main: Node
 var isl: StaticBody3D
 var door: Node3D
-var door_body: StaticBody3D
 var barrow_at := Vector3.ZERO
 var arena := Vector3.ZERO
 var jarl: Node3D

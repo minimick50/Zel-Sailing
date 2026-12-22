@@ -59,7 +59,6 @@ func _build(top: Vector3, width: float) -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	mat = ShaderMaterial.new()
 	mat.shader = SHADER
-	mat.set_shader_parameter("seed", randf() * 10.0)
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	mi.material_override = mat

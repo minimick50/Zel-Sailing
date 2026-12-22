@@ -177,7 +177,7 @@ def _house(name, w, d, h, rise, seed, hole):
     m = Model(name)
     g = np.random.default_rng(seed)
     lo, hi = (-w - 0.5, -0.1, -d - 0.5), (w + 0.5, h + rise + 0.8, d + 0.5)
-    gable = ext((0, h, 0), [(-d - 0.02, 0), (d + 0.02, 0), (0, rise)], w, 0.0, "x") if False else F(lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - w, h - 0.05 - p[:, 1]), (p[:, 1] - h) + np.abs(p[:, 2]) * rise / d - rise))
+    gable = F(lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - w, h - 0.05 - p[:, 1]), (p[:, 1] - h) + np.abs(p[:, 2]) * rise / d - rise))
     outer = U(both(box((0, h * 0.5, 0), (w, h * 0.5 + 0.02, d)), above(-0.05)), gable)
     inner = U(box((0, h * 0.5 - 0.05, 0), (w - 0.30, h * 0.5 + 0.30, d - 0.30)), F(lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - w + 0.30, h - 0.4 - p[:, 1]), (p[:, 1] - h) + np.abs(p[:, 2]) * rise / d - rise + 0.42)))
     door = U(box((0, 1.05, -d), (0.72, 1.10, 0.8)), cyl((0, 2.10, -d), 0.72, 0.8, 0.0, "z"))
@@ -276,7 +276,7 @@ def moray():
     def w(p):
         t = np.clip((2.0 - p[:, 2]) / 0.38, 0, 5)
         return {"s%d" % k: np.clip(1 - np.abs(t - k), 0, 1) for k in range(6)}
-    body = loft([(0, 0, 0)], 0) if False else lock([(0, 0, 2.05), (0, 0, 1.4), (0, 0.0, 0.7), (0, 0.01, 0.2), (0, 0.02, -0.15), (0, 0.0, -0.46), (0, -0.02, -0.66)], [0.19, 0.205, 0.20, 0.205, 0.225, 0.165, 0.080], n=40)
+    body = lock([(0, 0, 2.05), (0, 0, 1.4), (0, 0.0, 0.7), (0, 0.01, 0.2), (0, 0.02, -0.15), (0, 0.0, -0.46), (0, -0.02, -0.66)], [0.19, 0.205, 0.20, 0.205, 0.225, 0.165, 0.080], n=40)
     tall = body.warp(lambda p: p * np.array((1.12, 0.88, 1.0)))
     mouth = F(lambda p: np.maximum(np.abs(p[:, 1] + 0.055 + 0.10 * (p[:, 2] + 0.15)) - 0.012 - 0.05 * sm(-0.2, -0.6, p[:, 2]), p[:, 2] + 0.16))
     up = both(cut(tall, mouth), F(lambda p: np.where(p[:, 2] < -0.12, -(p[:, 1] + 0.055), -1.0)))

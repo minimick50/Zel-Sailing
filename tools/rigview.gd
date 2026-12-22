@@ -52,7 +52,7 @@ func _ready():
 			r.joint("shin_r").rotation.x = -0.9
 			r.joint("leg_l").rotation.x = 0.8
 			r.joint("shin_l").rotation.x = -0.4
-			if r.has_joint("tail"):
+			if r.joints.has("tail"):
 				r.joint("tail").rotation.x = -0.4
 		else:
 			r.joint("arm_r").rotation.z = 0.15

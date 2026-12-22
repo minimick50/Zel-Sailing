@@ -29,7 +29,6 @@ var sail: Node3D
 var t := 0.0
 var announced := false
 var guard: Node3D = null
-var guard_angle := 0.0
 var tide_ship := false
 var hail_text := "A Redsail sloop! Its cannons are aimed your way.\nSink it with your cannon (click)!"
 

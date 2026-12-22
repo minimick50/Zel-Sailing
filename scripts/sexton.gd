@@ -4,7 +4,6 @@ extends CharacterBody3D
 ## close and it can't bear it: it rears up, and the soft part shows.
 
 const Beasts = preload("res://scripts/beasts.gd")
-const DressScript = preload("res://scripts/dress.gd")
 const FX = preload("res://scripts/fx.gd")
 const Toon = preload("res://scripts/toon.gd")
 
@@ -35,7 +34,6 @@ var tower: Node3D
 var mark: MeshInstance3D
 var rings: Array = []
 var tolls := 0
-var steeple_mats: Array = []
 
 
 func _ready() -> void:

@@ -47,7 +47,6 @@ var ui: CanvasLayer
 var dial: Control
 var tune: AudioStreamPlayer
 var muffle: AudioEffectLowPassFilter
-var swayers: Array = []
 var bubbles: CPUParticles3D
 var clock := 0.0
 var bed: Node3D

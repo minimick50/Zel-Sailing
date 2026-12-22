@@ -9,7 +9,6 @@ var kind := "glass"   # "glass", "heart", "pearl"
 var value := 1
 var collected := false
 var model: Node3D
-var base_y := 0.0
 var t := 0.0
 var magnet := true
 var carried := false
@@ -116,7 +115,6 @@ func _ready() -> void:
 			light.light_energy = 0.6
 			add_child(light)
 			_build_beacon()
-	base_y = position.y
 	t = randf() * TAU
 	body_entered.connect(_on_body_entered)
 
@@ -192,7 +190,6 @@ func _update_beacon() -> void:
 func pop_from(start: Vector3) -> void:
 	# Used for enemy drops: hop out of the defeated foe.
 	position = start
-	base_y = start.y - 0.3
 	var target := start + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
 	var tw := create_tween()
 	tw.tween_property(self, "position:x", target.x, 0.5)

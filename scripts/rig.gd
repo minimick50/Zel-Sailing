@@ -4,6 +4,7 @@ extends Node3D
 ## coat tails flex smoothly while the rest of the code just turns nodes.
 
 const Toon = preload("res://scripts/toon.gd")
+const Msh = preload("res://scripts/msh.gd")
 
 var skel: Skeleton3D
 var mesh: MeshInstance3D
@@ -11,23 +12,26 @@ var mat: ShaderMaterial
 var joints := {}
 var _nodes: Array[Node3D] = []
 
-static var _scenes := {}
+static var _skins := {}
 
 
 static func make(parent: Node3D, model_name: String, colors: Array, face := {}) -> Node3D:
-	if not _scenes.has(model_name):
-		_scenes[model_name] = load("res://models/%s.glb" % model_name)
 	var r := new()
-	var inst: Node = _scenes[model_name].instantiate()
-	r.add_child(inst)
-	var stack: Array = [inst]
-	while not stack.is_empty():
-		var n: Node = stack.pop_back()
-		if n is Skeleton3D:
-			r.skel = n
-		elif n is MeshInstance3D:
-			r.mesh = n
-		stack.append_array(n.get_children())
+	r.skel = Skeleton3D.new()
+	r.add_child(r.skel)
+	for b in Msh.bones(model_name):
+		var k: int = r.skel.add_bone(b[0])
+		if b[1] >= 0:
+			r.skel.set_bone_parent(k, int(b[1]))
+		r.skel.set_bone_rest(k, Transform3D(Basis(), Vector3(b[2][0], b[2][1], b[2][2])))
+	r.skel.reset_bone_poses()
+	r.mesh = MeshInstance3D.new()
+	r.mesh.mesh = Msh.mesh(model_name)
+	if not _skins.has(model_name):
+		_skins[model_name] = r.skel.create_skin_from_rest_transforms()
+	r.mesh.skin = _skins[model_name]
+	r.skel.add_child(r.mesh)
+	r.mesh.skeleton = NodePath("..")
 	r.mat = Toon.mat_pal(colors, face)
 	r.mesh.material_override = r.mat
 	r.mesh.extra_cull_margin = 0.7
@@ -49,10 +53,6 @@ static func make(parent: Node3D, model_name: String, colors: Array, face := {}) 
 
 func joint(joint_name: String) -> Node3D:
 	return joints[joint_name]
-
-
-func has_joint(joint_name: String) -> bool:
-	return joints.has(joint_name)
 
 
 func reach(side: String, target: Vector3, pole := Vector3(0.7, -1.0, 0.25)) -> Array:

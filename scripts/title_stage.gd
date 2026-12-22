@@ -103,7 +103,7 @@ func _physics_process(delta: float) -> void:
 		p[0] -= step
 
 
-func _pose_boat(delta: float) -> void:
+func _pose_boat(_delta: float) -> void:
 	var b: Node3D = main.boat
 	var p := b.global_position
 	var f: Vector3 = b.forward()

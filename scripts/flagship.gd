@@ -370,10 +370,10 @@ func _reset_duel() -> void:
 	phase = "board"
 
 
-func on_captain_defeated(pos: Vector3) -> void:
+func on_captain_defeated() -> void:
 	phase = "won"
 	_clear_crew()
-	main.on_flagship_won(self, pos)
+	main.on_flagship_won(self)
 
 
 func return_to_boat() -> void:

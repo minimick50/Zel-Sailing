@@ -31,7 +31,7 @@ func _process(d):
 		main.save_game()
 	if t > 2.2 and not has_meta("c"):
 		set_meta("c", 1)
-		print("golden after: ", main.golden, " dialog=", main.hud.dialog_open, " log first line: ", main.progress_text().split("\n")[0])
+		print("golden after: ", main.golden, " dialog=", main.hud.dialog_open, " log first line: ", "\n".join(main.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])).split("\n")[0])
 		main._board_boat()
 		main.cam_rig.yaw = PI * 0.6
 		await get_tree().create_timer(0.6).timeout

@@ -136,7 +136,7 @@ func _fire(tgt: Node3D) -> void:
 	main.spawn_burst(from, Color(0.5, 1.0, 0.7), 12, 0.2)
 
 
-func hit(dir: Vector3, dmg: int) -> void:
+func hit(_dir: Vector3, dmg: int) -> void:
 	if dead or hurt > 0.2 or rise < 0.8:
 		return
 	if not main.player.in_boat:

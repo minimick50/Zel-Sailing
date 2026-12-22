@@ -3,7 +3,6 @@ extends "res://scripts/sloop.gd"
 ## to a standstill, grapple alongside, take her deck, and decide what becomes of her.
 
 const AllyScript = preload("res://scripts/ally.gd")
-const ShotScript = preload("res://scripts/shot.gd")
 
 const DECK := 2.05
 const HULL_HP := 24
@@ -22,7 +21,6 @@ var board_side := 1.0
 var halyard: Node3D
 var tag: Label3D
 var smoke: CPUParticles3D
-var mate_down := false
 var fast := 0.0
 
 
@@ -122,7 +120,7 @@ func can_board() -> bool:
 	return Vector2(d.x, d.z).length() < 15.0 and absf(main.boat.speed) < 9.0
 
 
-func hit(dir: Vector3, dmg: int) -> void:
+func hit(_dir: Vector3, dmg: int) -> void:
 	if dead or hurt > 0.2 or phase in ["fight", "struck", "done"]:
 		return
 	if dmg < 3:
@@ -214,7 +212,6 @@ func board() -> void:
 			c.visible = false
 	phase = "fight"
 	wave = 0
-	mate_down = false
 	main.play_sfx("roar")
 	main.hud.show_message("BOARDERS AWAY!", 1.8)
 	_toys()

@@ -148,5 +148,5 @@ func _process(d):
 		12:
 			if t > 0.5:
 				print("after exit in_cave=", m.in_cave, " pos=", p.global_position)
-				print(m.progress_text())
+				print("\n".join(m.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])))
 				get_tree().quit()

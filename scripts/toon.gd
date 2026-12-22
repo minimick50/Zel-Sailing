@@ -1,6 +1,7 @@
 extends RefCounted
 ## Helpers for building cel-shaded meshes out of primitives.
 
+const Msh = preload("res://scripts/msh.gd")
 const TOON_SHADER = preload("res://shaders/toon.gdshader")
 const DOUBLE_SHADER = preload("res://shaders/toon_double.gdshader")
 const OUTLINE_SHADER = preload("res://shaders/outline.gdshader")
@@ -68,12 +69,6 @@ static func add(parent: Node, m: Mesh, color: Color, pos := Vector3.ZERO, rot :=
 	if m is SphereMesh and (m as SphereMesh).radius <= 0.08 and color.is_equal_approx(EYE):
 		_dress_eye(mi, (m as SphereMesh).radius)
 	return mi
-
-
-static func maybe_eye(mi: MeshInstance3D, color: Color) -> void:
-	## For part-builders that don't go through add(): dress dark bead eyes.
-	if mi.mesh is SphereMesh and (mi.mesh as SphereMesh).radius <= 0.08 and color.is_equal_approx(EYE):
-		_dress_eye(mi, (mi.mesh as SphereMesh).radius)
 
 
 static func _dress_eye(eye: MeshInstance3D, r: float) -> void:
@@ -259,28 +254,9 @@ static func soft(color: Color) -> StandardMaterial3D:
 	return m
 
 
-static var _models := {}
-
-
 static func model(model_name: String) -> Mesh:
-	## A mesh made in Blender (see tools/blender/make_models.py), loaded once.
-	if _models.has(model_name):
-		return _models[model_name]
-	var scene: PackedScene = load("res://models/%s.glb" % model_name)
-	var mesh: Mesh = null
-	if scene:
-		var inst := scene.instantiate()
-		var stack: Array = [inst]
-		while not stack.is_empty() and mesh == null:
-			var n: Node = stack.pop_back()
-			if n is MeshInstance3D:
-				mesh = (n as MeshInstance3D).mesh
-			stack.append_array(n.get_children())
-		inst.free()
-	if mesh == null:
-		mesh = sphere(0.5)
-	_models[model_name] = mesh
-	return mesh
+	## A sculpted mesh (see tools/blender), loaded once.
+	return Msh.mesh(model_name)
 
 
 static func ship_parts(parent: Node3D, beam: float, height: float, length: float, center: Vector3, hull_col: Color, rail_col: Color, deck_col: Color) -> Array:
@@ -312,6 +288,9 @@ static func sphere(r: float, segments := 16, rings := 8) -> SphereMesh:
 	s.radial_segments = segments
 	s.rings = rings
 	return s
+
+
+static var _models := {}
 
 
 static func body(top_r: float, bottom_r: float, h: float, segments := 18) -> ArrayMesh:

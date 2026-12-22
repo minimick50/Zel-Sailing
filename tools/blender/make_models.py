@@ -7,7 +7,7 @@ import bmesh
 import math
 import os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "models")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sculpts")
 
 
 def reset():

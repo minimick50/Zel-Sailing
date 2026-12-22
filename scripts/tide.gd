@@ -142,10 +142,6 @@ func begin() -> void:
 	timer = 60.0
 
 
-func active_target() -> String:
-	return str(squad.get("target", ""))
-
-
 func spot() -> Vector3:
 	## Where the squadron is on its way over.
 	var to: Vector3 = _isle(squad.target).pos

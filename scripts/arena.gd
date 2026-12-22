@@ -123,7 +123,6 @@ func start() -> void:
 func _spawn_wave() -> void:
 	wave += 1
 	foes.clear()
-	var n := 0
 	for group in waves()[wave - 1]:
 		for i in group[1]:
 			var a := randf() * TAU
@@ -157,7 +156,6 @@ func _spawn_wave() -> void:
 					foe = main.spawn_mossguard(pos, CENTER, R)
 			foes.append(foe)
 			main.spawn_burst(pos, Color(1.0, 0.9, 0.6), 14, 0.18)
-			n += 1
 	main.play_sfx("tick")
 	main.hud.show_message("Wave %d / %d!" % [wave, waves().size()] if wave < waves().size() else "FINAL WAVE!", 2.0)
 
