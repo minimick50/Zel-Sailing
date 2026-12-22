@@ -1,48 +1,80 @@
 extends CanvasLayer
 ## On-screen display: health, doubloons, lodestones, wind and sail, messages.
+## Slow-changing pieces are painted on `plate`, which is only redrawn when one
+## of the numbers on it moves. `draw_layer` holds whatever comes and goes. The
+## compass, the sea chart and the pause menu are controls of their own.
 
+const Kit = preload("res://scripts/hud_kit.gd")
+const Keys = preload("res://scripts/key_names.gd")
+const Controls = preload("res://scripts/controls_list.gd")
+const Lore = preload("res://scripts/isle_lore.gd")
+const Notes = preload("res://scripts/shop_notes.gd")
+const CompassScript = preload("res://scripts/hud_compass.gd")
+const ChartScript = preload("res://scripts/hud_chart.gd")
+const MenuScript = preload("res://scripts/hud_menu.gd")
+const StageScript = preload("res://scripts/title_stage.gd")
+const LOGO = preload("res://art/hud/logo.png")
 const INK := Color(0.06, 0.06, 0.07)
-const WOOD := Color(0.12, 0.09, 0.07)
 const BRASS := Color(0.84, 0.67, 0.36)
 const PARCH := Color(0.96, 0.92, 0.82)
 const BLOOD := Color(0.76, 0.15, 0.13)
+const GOOD := Color(0.62, 0.90, 0.52)
 const BODY_FONT = preload("res://fonts/AlegreyaSans-Bold.ttf")
 const TITLE_FONT = preload("res://fonts/PirataOne-Regular.ttf")
+const LIST_ROWS := 11
 
 var main: Node
 var root: Control
+var plate: Control
 var draw_layer: Control
-var glass_label: Label
+var compass: Control
+var chart: Control
+var menu: Control
+var stage: Node
 var prompt_label: Label
 var banner: Label
-var title_box: VBoxContainer
-var controls_label: Label
+var title_box: Control
+var controls_label: Control
 var fade: ColorRect
 var banner_time := 0.0
 var glass_shown := 0.0
-var objective_label: Label
+var coin_bump := 0.0
 
 var dialog_panel: PanelContainer
-var dialog_name: Label
 var dialog_text: Label
-var dialog_choices: Label
+var dialog_list: Control
+var dialog_speaker := ""
 var dialog_pages: Array = []
 var dialog_page := 0
 var dialog_options: Array = []
+var dialog_rows: Array = []
 var dialog_choice := 0
 var dialog_callback: Callable
 var dialog_chars := 0.0
 var dialog_open := false
 var choices_up := false
 var choices_at := 0
+var _heard := ""
 
-var pause_panel: PanelContainer
-var progress_label2: Label
-var hint_label: Label
-var progress_label: Label
 var map_open := false
 var boss_name := ""
 var boss_frac := 0.0
+var _plate_state: Array = []
+var _goal: Variant = null
+var _objective := ""
+var _objective_age := 9.0
+var _prompt_age := 0.0
+var _prompt_bits: Array = []
+var _toasts: Array = []
+var _cards: Array = []
+var _card: Dictionary = {}
+var _lesson := ""
+var _lesson_time := 0.0
+var _learned := {}
+var _listing := false
+var _tick := 0.0
+var _wind_seen := INF
+var _slow_time := 0.0
 
 
 func _ready() -> void:
@@ -52,55 +84,50 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var th := Theme.new()
 	th.default_font = BODY_FONT
-	th.set_color("font_color", "Button", PARCH)
-	th.set_color("font_hover_color", "Button", Color(1.0, 0.9, 0.65))
-	th.set_color("font_focus_color", "Button", Color(1.0, 0.9, 0.65))
-	th.set_color("font_color", "CheckButton", PARCH)
-	th.set_color("font_hover_color", "CheckButton", Color(1.0, 0.9, 0.65))
-	th.set_color("font_focus_color", "CheckButton", Color(1.0, 0.9, 0.65))
-	for st in ["normal", "hover", "focus", "pressed"]:
-		th.set_stylebox(st, "Button", _button_style([Color(0.16, 0.12, 0.09, 0.9), Color(0.26, 0.19, 0.12, 0.95), Color(0.3, 0.22, 0.13, 0.95), Color(0.1, 0.07, 0.05, 0.95)][["normal", "hover", "focus", "pressed"].find(st)]))
 	root.theme = th
 	add_child(root)
 
-	draw_layer = Control.new()
-	draw_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	draw_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	draw_layer.draw.connect(_draw_hud)
-	root.add_child(draw_layer)
+	plate = _layer(_draw_plate)
+	draw_layer = _layer(_draw_hud)
 
-	glass_label = _label(28, HORIZONTAL_ALIGNMENT_LEFT)
-	glass_label.position = Vector2(62, 62)
-	root.add_child(glass_label)
+	compass = CompassScript.new()
+	compass.main = main
+	compass.hud = self
+	compass.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	compass.offset_left = -238
+	compass.offset_top = -238
+	compass.offset_right = 2
+	compass.offset_bottom = 2
+	root.add_child(compass)
 
-	prompt_label = _label(24, HORIZONTAL_ALIGNMENT_CENTER)
-	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	prompt_label.offset_left = -400
-	prompt_label.offset_right = 400
-	prompt_label.offset_top = -90
-	prompt_label.offset_bottom = -50
+	prompt_label = Label.new()
+	prompt_label.visible = false
 	root.add_child(prompt_label)
 
-	banner = _label(26, HORIZONTAL_ALIGNMENT_CENTER)
+	banner = _label(24, HORIZONTAL_ALIGNMENT_CENTER)
 	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	banner.offset_left = -520
-	banner.offset_right = 520
-	banner.offset_top = 104
+	banner.offset_left = -450
+	banner.offset_right = 450
+	banner.offset_top = 108
 	banner.offset_bottom = 330
-	banner.label_settings.font_color = PARCH
 	banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	banner.modulate.a = 0.0
 	root.add_child(banner)
 
-	controls_label = _label(17, HORIZONTAL_ALIGNMENT_LEFT)
+	controls_label = Control.new()
 	controls_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	controls_label.offset_left = 20
-	controls_label.offset_top = -225
-	controls_label.offset_right = 520
-	controls_label.offset_bottom = -16
-	controls_label.text = "WASD move   Mouse look   Space jump\nLeft click / J  sword (3-hit combo, hold to charge a spin)\nShift  roll   F  shield (hold)   C  lock on   E  talk / interact / board boat\nRight click / V  aim gun, then click to fire   1-6  switch guns\nQ  boomerang   G  bomb   Z  spyglass   X  grapple\nIn the boat: W/S raise / lower sail, A/D wheel, R anchor, Click swivel gun, B shot type, X harpoon, Q broadside, T conch, H patch hole\nM  sea chart\nEsc  pause menu      F1  show / hide this list"
-	controls_label.visible = false
+	controls_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	controls_label.draw.connect(_draw_controls)
 	root.add_child(controls_label)
+
+	chart = ChartScript.new()
+	chart.main = main
+	chart.set_anchors_preset(Control.PRESET_CENTER)
+	chart.offset_left = -430
+	chart.offset_right = 430
+	chart.offset_top = -325
+	chart.offset_bottom = 325
+	root.add_child(chart)
 
 	fade = ColorRect.new()
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -108,72 +135,152 @@ func _ready() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(fade)
 
-	title_box = VBoxContainer.new()
+	_build_title()
+	_build_dialog()
+	menu = MenuScript.new()
+	menu.main = main
+	menu.hud = self
+	menu.process_mode = Node.PROCESS_MODE_ALWAYS
+	root.add_child(menu)
+
+
+func _layer(painter: Callable) -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(painter)
+	root.add_child(c)
+	return c
+
+
+func _label(size: int, align: HorizontalAlignment) -> Label:
+	## A label for text that sits on something dark: no outline, so the whole
+	## line is drawn in one go.
+	var l := Label.new()
+	var ls := LabelSettings.new()
+	ls.font = BODY_FONT
+	ls.font_size = size
+	ls.font_color = PARCH
+	l.label_settings = ls
+	l.horizontal_alignment = align
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+# ---------------------------------------------------------------- title
+
+func _build_title() -> void:
+	stage = StageScript.new()
+	stage.main = main
+	add_child(stage)
+	title_box = Control.new()
 	title_box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	title_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(title_box)
-	var t := _label(120, HORIZONTAL_ALIGNMENT_CENTER)
-	t.text = "Gale Isles"
-	t.label_settings.font = TITLE_FONT
-	t.label_settings.outline_size = 0
-	t.label_settings.shadow_size = 14
-	t.label_settings.shadow_offset = Vector2(4, 6)
-	t.label_settings.shadow_color = Color(0, 0, 0, 0.55)
-	t.label_settings.font_color = Color(0.98, 0.9, 0.7)
-	title_box.add_child(t)
-	var sub := _label(26, HORIZONTAL_ALIGNMENT_CENTER)
-	sub.text = "Raise the sail. Mind the wind. Keep your powder dry."
-	sub.label_settings.font_color = BRASS
-	title_box.add_child(sub)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 60)
-	title_box.add_child(gap)
-	var press := _label(24, HORIZONTAL_ALIGNMENT_CENTER)
-	press.text = ""
-	press.name = "Press"
-	title_box.add_child(press)
-	var menu := VBoxContainer.new()
-	menu.name = "Menu"
-	menu.alignment = BoxContainer.ALIGNMENT_CENTER
-	menu.add_theme_constant_override("separation", 10)
-	title_box.add_child(menu)
+	var shade := TextureRect.new()
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	g.colors = PackedColorArray([Color(0.05, 0.05, 0.12, 0.62), Color(0.05, 0.05, 0.12, 0.26), Color(0.05, 0.05, 0.12, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 256
+	gt.height = 4
+	shade.texture = gt
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.anchor_right = 0.56
+	shade.anchor_bottom = 1.0
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_box.add_child(shade)
+	var logo := TextureRect.new()
+	logo.texture = LOGO
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	logo.position = Vector2(52, 34)
+	logo.size = Vector2(608, 218.5)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_box.add_child(logo)
+	var words := Control.new()
+	words.set_anchors_preset(Control.PRESET_FULL_RECT)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var version := str(ProjectSettings.get_setting("application/config/version", ""))
+	words.draw.connect(func():
+		Kit.text(words, Vector2(84, 276), "Raise the sail. Mind the wind. Keep your powder dry.", 23, PARCH, HORIZONTAL_ALIGNMENT_LEFT, -1, BODY_FONT, 5)
+		if version != "":
+			Kit.text(words, Vector2(84, words.size.y - 26), "Version " + version, 15, Color(PARCH, 0.65), HORIZONTAL_ALIGNMENT_LEFT, -1, BODY_FONT, 3))
+	title_box.add_child(words)
+	var list := VBoxContainer.new()
+	list.name = "Menu"
+	list.position = Vector2(50, 330)
+	list.custom_minimum_size = Vector2(380, 0)
+	list.add_theme_constant_override("separation", 3)
+	title_box.add_child(list)
 
-	objective_label = _label(18, HORIZONTAL_ALIGNMENT_CENTER)
-	objective_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	objective_label.offset_left = -400
-	objective_label.offset_right = 400
-	objective_label.offset_top = 14
-	objective_label.offset_bottom = 40
-	objective_label.label_settings.font_color = Color(1.0, 0.95, 0.7)
-	root.add_child(objective_label)
 
-	_build_dialog()
-	_build_pause()
+func menu_button(words: String, size := 30) -> Button:
+	## A plain word on the scene, with a brass pointer beside it when chosen.
+	var b := Button.new()
+	b.text = words
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_constant_override("outline_size", 7)
+	b.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.03, 0.9))
+	for k in ["font_color", "font_disabled_color"]:
+		b.add_theme_color_override(k, PARCH)
+	for k in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, Kit.GOLD)
+	var none := StyleBoxEmpty.new()
+	none.content_margin_left = 36
+	none.content_margin_right = 12
+	none.content_margin_top = 3
+	none.content_margin_bottom = 3
+	for st in ["normal", "hover", "focus", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, none)
+	b.mouse_entered.connect(b.grab_focus)
+	b.focus_entered.connect(func():
+		if b.has_meta("shown"):
+			main.play_sfx("tick")
+		b.set_meta("shown", true))
+	b.draw.connect(func():
+		if b.has_focus():
+			Kit.icon(b, "marker", Vector2(18, b.size.y * 0.5 + 1), 1.15))
+	return b
 
 
 func build_title_menu(has_save: bool) -> void:
-	var menu := title_box.get_node("Menu") as VBoxContainer
+	var list := title_box.get_node("Menu") as VBoxContainer
 	var entries: Array = []
 	if has_save:
 		entries.append(["Continue Voyage  (%d%%)" % int(floor(main.completion() * 100.0)), func(): main.start_game()])
 		entries.append(["New Game", _confirm_new_game])
 	else:
 		entries.append(["Set Sail", func(): main.start_game()])
+	entries.append(["Settings", func(): _open_title_page("settings")])
+	entries.append(["Controls", func(): _open_title_page("controls")])
 	entries.append(["Quit", func(): get_tree().quit()])
 	var first: Button = null
 	for e in entries:
-		var b := Button.new()
-		b.text = e[0]
-		b.custom_minimum_size = Vector2(300, 52)
-		b.add_theme_font_size_override("font_size", 26)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var b := menu_button(e[0])
 		b.pressed.connect(e[1])
-		b.mouse_entered.connect(b.grab_focus)
-		menu.add_child(b)
+		list.add_child(b)
 		if first == null:
 			first = b
 	first.grab_focus.call_deferred()
+
+
+func _open_title_page(which: String) -> void:
+	title_box.visible = false
+	menu.open(true, which)
+
+
+func close_title_page() -> void:
+	var was: String = menu.page
+	menu.close()
+	title_box.visible = true
+	for b in title_box.get_node("Menu").get_children():
+		if b.text.to_lower() == was:
+			b.grab_focus()
+	main.save_settings()
 
 
 var new_game_armed := false
@@ -196,165 +303,78 @@ func _confirm_new_game() -> void:
 			b.text = "New Game")
 
 
-func _button_style(bg: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = BRASS.darkened(0.15)
-	sb.set_border_width_all(2)
-	sb.border_width_left = 5
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
-	return sb
+func hide_title() -> void:
+	var staged: bool = stage.on
+	stage.leave()
+	if staged:
+		flash(Color(0.03, 0.04, 0.08, 1.0), 1.1)
+	menu.close()
+	var tw := create_tween()
+	tw.tween_property(title_box, "modulate:a", 0.0, 0.25 if staged else 0.6)
+	tw.tween_callback(func(): title_box.visible = false)
+	for b in title_box.get_node("Menu").get_children():
+		b.disabled = true
+		b.focus_mode = Control.FOCUS_NONE
+	if main.has_save and main.visited.size() > 1:
+		_learned = {"walk": true, "fight": true, "sail": true}
+	else:
+		_teach("walk", 30.0)
 
 
-func _panel_style(bg: Color) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = BRASS.darkened(0.1)
-	sb.set_border_width_all(2)
-	sb.border_width_top = 4
-	sb.set_corner_radius_all(4)
-	sb.shadow_color = Color(0, 0, 0, 0.45)
-	sb.shadow_size = 10
-	sb.content_margin_left = 28
-	sb.content_margin_right = 28
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 18
-	return sb
-
+# ---------------------------------------------------------------- dialog
 
 func _build_dialog() -> void:
 	dialog_panel = PanelContainer.new()
-	dialog_panel.add_theme_stylebox_override("panel", _panel_style(Color(WOOD.r, WOOD.g, WOOD.b, 0.94)))
+	var pad := StyleBoxEmpty.new()
+	pad.content_margin_left = 34
+	pad.content_margin_right = 34
+	pad.content_margin_top = 30
+	pad.content_margin_bottom = 22
+	dialog_panel.add_theme_stylebox_override("panel", pad)
 	dialog_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	dialog_panel.offset_left = -440
 	dialog_panel.offset_right = 440
-	dialog_panel.offset_top = -150
-	dialog_panel.offset_bottom = -30
+	dialog_panel.offset_top = -152
+	dialog_panel.offset_bottom = -26
 	dialog_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	dialog_panel.visible = false
 	dialog_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialog_panel.draw.connect(_draw_dialog)
 	root.add_child(dialog_panel)
 	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 8)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dialog_panel.add_child(vb)
-	dialog_name = _label(32, HORIZONTAL_ALIGNMENT_LEFT)
-	dialog_name.label_settings.font = TITLE_FONT
-	dialog_name.label_settings.font_color = BRASS
-	vb.add_child(dialog_name)
 	dialog_text = _label(23, HORIZONTAL_ALIGNMENT_LEFT)
 	dialog_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialog_text.custom_minimum_size = Vector2(820, 0)
-	dialog_text.label_settings.outline_size = 0
-	dialog_text.label_settings.shadow_size = 0
-	dialog_text.label_settings.font_color = PARCH
+	dialog_text.custom_minimum_size = Vector2(812, 58)
 	vb.add_child(dialog_text)
-	dialog_choices = _label(22, HORIZONTAL_ALIGNMENT_LEFT)
-	dialog_choices.label_settings.outline_size = 0
-	dialog_choices.label_settings.shadow_size = 0
-	dialog_choices.label_settings.font_color = Color(0.95, 0.78, 0.45)
-	vb.add_child(dialog_choices)
+	dialog_list = Control.new()
+	dialog_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dialog_list.draw.connect(_draw_choices)
+	vb.add_child(dialog_list)
 
 
-func _build_pause() -> void:
-	pause_panel = PanelContainer.new()
-	pause_panel.process_mode = Node.PROCESS_MODE_ALWAYS
-	pause_panel.add_theme_stylebox_override("panel", _panel_style(Color(WOOD.r, WOOD.g, WOOD.b, 0.96)))
-	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
-	pause_panel.offset_left = -520
-	pause_panel.offset_right = 520
-	pause_panel.offset_top = -330
-	pause_panel.offset_bottom = 330
-	pause_panel.visible = false
-	root.add_child(pause_panel)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 30)
-	pause_panel.add_child(hb)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	hb.add_child(vb)
-	var title := _label(48, HORIZONTAL_ALIGNMENT_CENTER)
-	title.text = "Paused"
-	title.label_settings.font = TITLE_FONT
-	title.label_settings.font_color = BRASS
-	vb.add_child(title)
-	var resume := Button.new()
-	resume.text = "Resume"
-	resume.pressed.connect(func(): main.set_paused(false))
-	vb.add_child(resume)
-	for opt in [["Mouse sensitivity", "sens", 0.2, 3.0, 1.0], ["Music volume", "Music", 0.0, 1.0, 0.8], ["Sound volume", "SFX", 0.0, 1.0, 0.8]]:
-		var l := _label(18, HORIZONTAL_ALIGNMENT_LEFT)
-		l.text = opt[0]
-		vb.add_child(l)
-		var sl := HSlider.new()
-		sl.min_value = opt[2]
-		sl.max_value = opt[3]
-		sl.step = 0.01
-		sl.value = opt[4]
-		sl.custom_minimum_size = Vector2(340, 24)
-		var key: String = opt[1]
-		sl.value_changed.connect(func(v): main.set_setting(key, v))
-		vb.add_child(sl)
-	var inv := CheckButton.new()
-	inv.text = "Invert camera Y"
-	inv.add_theme_font_size_override("font_size", 18)
-	inv.button_pressed = main.settings.get("invert_y", 0.0) > 0.5
-	inv.toggled.connect(func(on): main.set_setting("invert_y", 1.0 if on else 0.0))
-	vb.add_child(inv)
-	var lg := CheckButton.new()
-	lg.text = "Low graphics (faster)"
-	lg.add_theme_font_size_override("font_size", 18)
-	lg.button_pressed = main.settings.get("low_gfx", 0.0) > 0.5
-	lg.toggled.connect(func(on): main.set_setting("low_gfx", 1.0 if on else 0.0))
-	vb.add_child(lg)
-	var fs := CheckButton.new()
-	fs.text = "Fullscreen (F11)"
-	fs.add_theme_font_size_override("font_size", 18)
-	fs.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	fs.toggled.connect(func(on): main.set_fullscreen(on))
-	vb.add_child(fs)
-	var quit := Button.new()
-	quit.text = "Save & Quit"
-	quit.pressed.connect(func(): main.save_and_quit())
-	vb.add_child(quit)
-	for b in [resume, quit]:
-		b.custom_minimum_size = Vector2(0, 44)
-		b.add_theme_font_size_override("font_size", 22)
-	var side := VBoxContainer.new()
-	side.add_theme_constant_override("separation", 10)
-	hb.add_child(side)
-	var ptitle := _label(38, HORIZONTAL_ALIGNMENT_LEFT)
-	ptitle.text = "Captain's Log"
-	ptitle.label_settings.font = TITLE_FONT
-	ptitle.label_settings.font_color = BRASS
-	side.add_child(ptitle)
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 26)
-	side.add_child(cols)
-	progress_label = _label(16, HORIZONTAL_ALIGNMENT_LEFT)
-	cols.add_child(progress_label)
-	progress_label2 = _label(16, HORIZONTAL_ALIGNMENT_LEFT)
-	cols.add_child(progress_label2)
-	for pl in [progress_label, progress_label2]:
-		pl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-		pl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var htitle := _label(28, HORIZONTAL_ALIGNMENT_LEFT)
-	htitle.text = "Where to next?"
-	htitle.label_settings.font = TITLE_FONT
-	htitle.label_settings.font_color = BRASS
-	side.add_child(htitle)
-	hint_label = _label(15, HORIZONTAL_ALIGNMENT_LEFT)
-	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint_label.custom_minimum_size = Vector2(560, 0)
-	hint_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.7))
-	side.add_child(hint_label)
+func _input(event: InputEvent) -> void:
+	if Keys.note(event):
+		_plate_state.clear()
+		controls_label.queue_redraw()
+		menu.sheet.queue_redraw()
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if menu.visible and menu.from_title:
+		close_title_page()
+		get_viewport().set_input_as_handled()
+	elif dialog_open and not get_tree().paused and _choosing():
+		# Backing out of a list is the same as picking its last line.
+		dialog_choice = dialog_options.size() - 1
+		dialog_input(true, 0)
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F1 and main.state != "title":
-		controls_label.modulate.a = 0.0 if controls_label.modulate.a > 0.5 else 1.0
+		_toggle_controls()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F11:
 		main.set_fullscreen(DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -367,31 +387,77 @@ func _unhandled_input(event: InputEvent) -> void:
 func open_dialog(speaker: String, pages: Array, options: Array = [], callback := Callable()) -> void:
 	dialog_pages = pages
 	dialog_page = 0
-	dialog_options = options
+	dialog_rows = []
+	dialog_options = []
+	for o in options:
+		var row := _read_option(o, speaker)
+		dialog_rows.append(row)
+		dialog_options.append(row.full)
 	dialog_choice = 0
 	dialog_callback = callback
 	dialog_chars = 0.0
+	dialog_speaker = speaker
 	choices_up = false
-	dialog_name.text = speaker
 	dialog_open = true
 	dialog_panel.visible = true
 	_refresh_dialog()
 
 
+var _price_words: RegEx
+
+
+func _read_option(o: Variant, speaker: String) -> Dictionary:
+	## Splits "Jib Sail  (120 doubloons): turns much sharper" into a name, a
+	## price and a note. An option can also be a dictionary with those in it.
+	var row := {"text": "", "full": "", "price": 0, "extra": "", "note": "", "can": true}
+	if o is Dictionary:
+		row.merge(o, true)
+		if row.full == "":
+			row.full = row.text + ("  (%d doubloons)" % row.price if row.price > 0 else "")
+	else:
+		row.full = str(o)
+		row.text = row.full
+		if _price_words == null:
+			_price_words = RegEx.new()
+			_price_words.compile("^(.*?) +\\((?:([^()]*?), )?(\\d+) doubloons(?:, (?:you have )?([^()]*))?\\)(?:: (.*))?$")
+		var m := _price_words.search(row.full)
+		if m:
+			row.text = m.get_string(1)
+			row.price = int(m.get_string(3))
+			row.extra = m.get_string(2) if m.get_string(2) != "" else m.get_string(4)
+			if m.get_string(5) != "":
+				row.note = m.get_string(5).capitalize().substr(0, 1) + m.get_string(5).substr(1) + "."
+	if row.note == "":
+		row.note = Notes.note(row.text)
+	if row.price > 0:
+		row.can = row.can and (main.glass >= row.price or speaker == "Wanted Posters")
+	return row
+
+
+func _choosing() -> bool:
+	return dialog_page == dialog_pages.size() - 1 and dialog_rows.size() > 0 and dialog_chars >= dialog_text.text.length()
+
+
 func _refresh_dialog() -> void:
-	dialog_text.text = dialog_pages[dialog_page]
+	var raw: String = dialog_pages[dialog_page]
+	dialog_text.text = Keys.line(raw, main.player.in_boat)
 	dialog_text.visible_characters = int(dialog_chars)
-	var last := dialog_page == dialog_pages.size() - 1
-	var lines := []
-	if last and dialog_options.size() > 0 and dialog_chars >= dialog_text.text.length():
+	if raw != _heard and main.has_method("hear"):
+		_heard = raw
+		main.hear(raw)
+	var tall := 0.0
+	if _choosing():
 		if not choices_up:
 			choices_up = true
 			choices_at = Time.get_ticks_msec()
-		for i in dialog_options.size():
-			lines.append(("›  " if i == dialog_choice else "    ") + str(dialog_options[i]))
-	elif dialog_chars >= dialog_text.text.length():
-		lines.append("                                                                                     ...")
-	dialog_choices.text = "\n".join(lines)
+		tall = mini(dialog_rows.size(), LIST_ROWS) * 31.0 + (30.0 if dialog_rows.any(func(r): return r.note != "") else 0.0)
+	if dialog_list.custom_minimum_size.y != tall:
+		dialog_list.custom_minimum_size.y = tall
+		dialog_panel.offset_left = -440
+		dialog_panel.offset_right = 440
+		dialog_panel.offset_top = -152
+	dialog_list.queue_redraw()
+	dialog_panel.queue_redraw()
 
 
 func dialog_input(advance: bool, move: int) -> void:
@@ -410,6 +476,7 @@ func dialog_input(advance: bool, move: int) -> void:
 		else:
 			dialog_open = false
 			dialog_panel.visible = false
+			_heard = ""
 			var choice := dialog_choice if dialog_options.size() > 0 else -1
 			if dialog_callback.is_valid():
 				dialog_callback.call(choice)
@@ -417,60 +484,165 @@ func dialog_input(advance: bool, move: int) -> void:
 	_refresh_dialog()
 
 
-func show_pause(on: bool) -> void:
-	pause_panel.visible = on
-	if on:
-		var lines: PackedStringArray = main.progress_text().split("\n")
-		var half := int(ceil(lines.size() / 2.0))
-		progress_label.text = "\n".join(lines.slice(0, half))
-		progress_label2.text = "\n".join(lines.slice(half))
-		var hints: Array = main.pause_hints()
-		hint_label.text = "\n\n".join(hints) if not hints.is_empty() else "You've done it all, sailor! Sail wherever the wind takes you."
+func _draw_dialog() -> void:
+	var p := dialog_panel
+	Kit.panel(p, "plaque", Rect2(Vector2.ZERO, p.size))
+	var prices := dialog_rows.any(func(r): return r.price > 0) and dialog_speaker != "Wanted Posters"
+	if dialog_speaker != "":
+		var w := maxf(Kit.width(dialog_speaker, 32, TITLE_FONT) + 48.0, 120.0)
+		Kit.panel(p, "plaque", Rect2(26, -26, w, 50))
+		Kit.text(p, Vector2(26, 9), dialog_speaker, 32, Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, w, TITLE_FONT)
+	if prices:
+		var s := str(main.glass)
+		var w2 := Kit.width(s, 22) + 62.0
+		Kit.panel(p, "plaque", Rect2(p.size.x - 26 - w2, -22, w2, 44))
+		Kit.icon(p, "coin", Vector2(p.size.x - w2 - 2, 0), 0.82)
+		Kit.text(p, Vector2(p.size.x - w2 + 16, 8), s, 22, PARCH)
+	if dialog_chars >= dialog_text.text.length() and not _choosing():
+		var bob := 2.0 * sin(Time.get_ticks_msec() * 0.006)
+		Kit.icon(p, "marker", Vector2(p.size.x - 34, p.size.y - 26 + bob), 1.0, Color.WHITE, PI * 0.5)
 
+
+func _draw_choices() -> void:
+	if not _choosing():
+		return
+	var c := dialog_list
+	var n := dialog_rows.size()
+	var shown := mini(n, LIST_ROWS)
+	var top := clampi(dialog_choice - LIST_ROWS / 2, 0, n - shown)
+	for i in shown:
+		var r: Dictionary = dialog_rows[top + i]
+		var y := i * 31.0
+		var on := top + i == dialog_choice
+		if on:
+			Kit.panel(c, "row", Rect2(0, y, c.size.x, 30))
+			Kit.icon(c, "marker", Vector2(17, y + 15), 0.92)
+		var col: Color = (Kit.GOLD if on else PARCH) if r.can else Color(0.62, 0.57, 0.50)
+		Kit.text(c, Vector2(36, y + 22), r.text, 22, col)
+		if r.extra != "":
+			Kit.text(c, Vector2(36 + Kit.width(r.text, 22) + 16, y + 21), r.extra, 17, Kit.DIM)
+		if r.price > 0:
+			Kit.icon(c, "coin", Vector2(c.size.x - 20, y + 15), 0.62, Color.WHITE if r.can else Color(0.7, 0.62, 0.6))
+			Kit.text(c, Vector2(c.size.x - 140, y + 22), str(r.price), 22, col if r.can else Color(0.95, 0.42, 0.34), HORIZONTAL_ALIGNMENT_RIGHT, 104)
+	if top > 0:
+		Kit.icon(c, "marker", Vector2(c.size.x * 0.5, 0), 0.7, Color.WHITE, -PI * 0.5)
+	if top + shown < n:
+		Kit.icon(c, "marker", Vector2(c.size.x * 0.5, shown * 31.0), 0.7, Color.WHITE, PI * 0.5)
+	var note: String = dialog_rows[dialog_choice].note
+	if note != "":
+		Kit.text(c, Vector2(36, shown * 31.0 + 24), note, 19, Color(0.86, 0.80, 0.68), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+
+
+# ---------------------------------------------------------------- pause and controls
+
+func show_pause(on: bool) -> void:
+	if on:
+		menu.open(false)
+	else:
+		menu.close()
+
+
+func _toggle_controls() -> void:
+	controls_label.modulate.a = 1.0
+	_lesson_time = 0.0
+	_listing = not _listing
+	controls_label.queue_redraw()
+
+
+func _teach(what: String, secs: float) -> void:
+	## Shows a few controls the first time they matter.
+	if _learned.has(what):
+		return
+	_learned[what] = true
+	_lesson = what
+	_lesson_time = secs
+
+
+func _lesson_rows() -> Array:
+	var aboard: bool = main.player.in_boat
+	if _listing:
+		return Controls.rows(main, aboard)
+	match _lesson:
+		"walk":
+			return [[["WASD"], "Move"], [["Mouse"], "Look"], [["Space"], "Jump"], [["E"], "Talk, read, board"]]
+		"fight":
+			return [[["Click"], "Sword"], [["Shift"], "Roll"], [["F"], "Shield (hold)"], [["C"], "Lock on"]]
+		"sail":
+			return [[["W", "S"], "Raise, lower the sail"], [["A", "D"], "Turn the wheel"], [["R"], "Anchor"], [["M"], "Sea chart"]]
+	return []
+
+
+func _draw_controls() -> void:
+	var rows := _lesson_rows()
+	if rows.is_empty():
+		return
+	var aboard: bool = main.player.in_boat
+	var cols := 2 if rows.size() > 6 else 1
+	var per := int(ceil(rows.size() / float(cols)))
+	var col_w := 262.0
+	var h := per * 32.0 + 50.0
+	var w := cols * col_w + 24.0
+	var top := Vector2(20, -20 - h)
+	var a := minf(1.0, _lesson_time * 1.5) if not _listing else 1.0
+	var tint := Color(1, 1, 1, a)
+	var c := controls_label
+	Kit.panel(c, "card", Rect2(top, Vector2(w, h)), tint)
+	var at := func(i: int) -> Vector2: return top + Vector2(14 + (i / per) * col_w, 12 + (i % per) * 32.0)
+	for i in rows.size():
+		var p: Vector2 = at.call(i)
+		for k in Controls.caps(rows[i][0], aboard):
+			p.x += Kit.key(c, p, k, tint, Keys.pad) + 4.0
+	for i in rows.size():
+		var p: Vector2 = at.call(i)
+		var x0 := p.x
+		for k in Controls.caps(rows[i][0], aboard):
+			Kit.key_text(c, p, k, a)
+			p.x += Kit.key_width(k) + 4.0
+		Kit.text(c, Vector2(maxf(p.x + 5.0, x0 + 80.0), p.y + 19.5), rows[i][1], 18, Color(PARCH, a))
+	var foot := "F1 hides this" if _listing else "F1 lists every control"
+	if Keys.pad:
+		foot = "The pause menu lists every control"
+	if _lesson == "sail" and not _listing:
+		foot = "Side-on to the wind is fastest."
+	Kit.text(c, top + Vector2(14, h - 13), foot, 15, Color(Kit.DIM, a))
+
+
+# ---------------------------------------------------------------- messages
 
 func set_boss(boss_title: String, frac: float) -> void:
 	boss_name = boss_title
 	boss_frac = frac
 
 
-func _label(size: int, align: HorizontalAlignment) -> Label:
-	var l := Label.new()
-	var ls := LabelSettings.new()
-	ls.font = BODY_FONT
-	ls.font_size = size
-	ls.font_color = PARCH
-	ls.outline_size = 3
-	ls.outline_color = Color(0.05, 0.04, 0.03, 0.85)
-	ls.shadow_size = 5
-	ls.shadow_color = Color(0, 0, 0, 0.45)
-	ls.shadow_offset = Vector2(1, 3)
-	l.label_settings = ls
-	l.horizontal_alignment = align
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-func hide_title() -> void:
-	var tw := create_tween()
-	tw.tween_property(title_box, "modulate:a", 0.0, 0.6)
-	tw.tween_callback(func(): title_box.visible = false)
-	for b in title_box.get_node("Menu").get_children():
-		b.disabled = true
-	controls_label.visible = true
-	controls_label.modulate.a = 1.0
-	var tw2 := create_tween()
-	tw2.tween_interval(25.0)
-	tw2.tween_property(controls_label, "modulate:a", 0.0, 2.0)
-	tw2.tween_callback(func(): show_message("Press F1 any time to see the controls again.", 3.0))
-
-
 func show_message(text: String, duration := 3.5) -> void:
-	banner.text = text
+	if Lore.arrival(text):
+		return
+	banner.text = Keys.line(text, main.player.in_boat)
 	banner_time = duration
 
 
 func set_prompt(text: String) -> void:
+	if text == prompt_label.text:
+		return
 	prompt_label.text = text
+	_prompt_bits = Keys.split_prompt(text)
+	_prompt_age = 0.0
+
+
+func toast(text: String, piece := "quest", secs := 5.0) -> void:
+	## A quiet line at the side, for things worth knowing but not worth stopping for.
+	_toasts.append({"text": text, "icon": piece, "t": secs, "in": 0.0})
+	if _toasts.size() > 4:
+		_toasts.pop_front()
+
+
+func show_card(title: String, line: String, count := "") -> void:
+	## The big name of a place, the first time you set foot on it.
+	_cards.append({"title": title, "line": line, "count": count, "t": 0.0})
+
+
+func mark_fresh(isle: String) -> void:
+	chart.fresh[isle] = 9.0
 
 
 func flash(color: Color, time := 0.5) -> void:
@@ -499,416 +671,547 @@ func choice_ready(pressed: bool) -> bool:
 	return ok
 
 
+func goal_point() -> Variant:
+	return _goal
+
+
+func _find_goal() -> Variant:
+	if main.in_cave or main.state == "title":
+		return null
+	if main.has_method("objective_target"):
+		var g: Variant = main.call("objective_target")
+		if g is Vector3 and g.is_finite():
+			return g
+		if g is Node3D and is_instance_valid(g) and g.is_inside_tree():
+			return g.global_position
+		return null
+	if main.race_state != "" and main.race_index < main.race_rings.size():
+		return main.race_rings[main.race_index].global_position
+	if main.cargo and main.cargo.active():
+		return main.cargo.target_pos()
+	if main.castaways and main.castaways.active():
+		return main.castaways.target_pos()
+	if main.boss_defeated or main.raid_state == "on":
+		return null
+	if main.pearls >= main.PEARLS_TOTAL:
+		return main.STORM_CENTER
+	var from: Vector3 = main.player.global_position
+	var best: Variant = null
+	for p in get_tree().get_nodes_in_group("pearls"):
+		if best == null or from.distance_to(p.global_position) < from.distance_to(best):
+			best = p.global_position
+	return best
+
+
+# ---------------------------------------------------------------- every frame
+
 func _process(delta: float) -> void:
+	var playing: bool = main.state != "title"
+	dialog_open = dialog_open and dialog_panel.visible
+	var shut: bool = map_open or get_tree().paused or not playing
 	banner_time -= delta
 	banner.modulate.a = clampf(banner_time * 2.0, 0.0, 1.0) if banner_time < 0.5 else minf(banner.modulate.a + delta * 4.0, 1.0)
-	glass_shown = move_toward(glass_shown, main.glass, maxf(30.0 * delta, absf(main.glass - glass_shown) * 4.0 * delta))
-	glass_label.text = str(int(round(glass_shown)))
-	glass_label.visible = main.state != "title"
-	controls_label.visible = not dialog_open and not get_tree().paused and main.state != "title" and controls_label.modulate.a > 0.0 and not map_open
-	objective_label.text = main.objective_text() if main.state != "title" and not map_open else ""
-	if map_open or get_tree().paused:
+	if shut:
 		banner.modulate.a = 0.0
-	if dialog_open and dialog_chars < dialog_text.text.length():
-		dialog_chars += delta * 55.0
-		_refresh_dialog()
+	if main.glass > glass_shown + 0.5 and playing:
+		coin_bump = 1.0
+	coin_bump = move_toward(coin_bump, 0.0, delta * 3.0)
+	glass_shown = move_toward(glass_shown, main.glass, maxf(30.0 * delta, absf(main.glass - glass_shown) * 4.0 * delta))
+	if dialog_open:
+		if dialog_chars < dialog_text.text.length():
+			dialog_chars += delta * 55.0
+			_refresh_dialog()
+		elif dialog_text.visible_characters < dialog_text.text.length():
+			_refresh_dialog()
+		else:
+			dialog_panel.queue_redraw()
+	_goal = _find_goal() if playing else null
+	chart.refresh(delta, map_open and playing)
+	plate.visible = not shut
+	draw_layer.visible = not shut
+	compass.visible = not shut and not dialog_open
+	if compass.visible:
+		compass.refresh(delta)
+	if playing and not get_tree().paused:
+		_watch(delta)
+	controls_label.visible = not shut and not dialog_open and controls_label.modulate.a > 0.0 and (_listing or _lesson_time > 0.0)
+	if controls_label.visible and _lesson_time > 0.0 and _lesson_time < 1.0:
+		controls_label.queue_redraw()
+	_refresh_plate()
 	draw_layer.queue_redraw()
 
 
-func _heart_poly(center: Vector2, s: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in 32:
-		var a := TAU * i / 32.0
-		var x := 16.0 * pow(sin(a), 3)
-		var y := 13.0 * cos(a) - 5.0 * cos(2 * a) - 2.0 * cos(3 * a) - cos(4 * a)
-		pts.append(center + Vector2(x, -y) * s)
-	return pts
+func _watch(delta: float) -> void:
+	## Notices things worth a word: a new objective, a turning wind, a first fight.
+	var obj: String = main.objective_text()
+	_objective_age += delta
+	if obj != _objective:
+		# Clocks and counts tick inside the same line; only a new line is news.
+		if obj.substr(0, 12) != _objective.substr(0, 12):
+			_objective_age = 0.0
+		_objective = obj
+	_prompt_age += delta
+	if not dialog_open:
+		_lesson_time = maxf(_lesson_time - delta, 0.0)
+	for t in _toasts:
+		t.t -= delta
+		t["in"] = minf(t["in"] + delta * 4.0, 1.0)
+	while not _toasts.is_empty() and _toasts[0].t <= 0.0:
+		_toasts.pop_front()
+	if _card.is_empty() and not _cards.is_empty() and not dialog_open and banner_time < 0.6:
+		_card = _cards.pop_front()
+		main.play_sfx("chime")
+	if not _card.is_empty() and not dialog_open:
+		_card.t += delta
+		if _card.t > 5.0:
+			_card = {}
+	var aboard: bool = main.player.in_boat
+	if main.wind_target != _wind_seen:
+		if _wind_seen != INF and aboard and absf(main.wind_target - _wind_seen) > 0.3:
+			var to := Vector3(sin(main.wind_target), 0, cos(main.wind_target))
+			toast("The wind is shifting. It will blow from the %s." % ChartScript.compass_word(-to), "drop" if main.rain > 0.3 else "sail_on", 6.0)
+			main.play_sfx("wind")
+		_wind_seen = main.wind_target
+	_tick -= delta
+	if _tick > 0.0:
+		return
+	_tick = 0.5
+	if aboard:
+		_teach("sail", 26.0)
+	elif not _learned.has("fight") and _lesson_time <= 0.0:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e.global_position.distance_to(main.player.global_position) < 11.0:
+				_teach("fight", 16.0)
+				break
+		if main.player.global_position.distance_to(Vector3(-5.0, 1.9, 5.0)) < 3.5:
+			_teach("fight", 16.0)
+	controls_label.queue_redraw()
+	# Offer an easier picture once if this machine is clearly struggling.
+	if get_parent() != null and main.get_parent() == get_tree().root and not main.settings.has("gfx_offered") and float(main.settings.get("gfx", 1.0)) > 0.5:
+		_slow_time = _slow_time + 0.5 if Engine.get_frames_per_second() < 40 else maxf(_slow_time - 1.0, 0.0)
+		if _slow_time > 20.0:
+			main.settings["gfx_offered"] = 1.0
+			toast("Running slowly? Turn Graphics down a step in Settings.", "sail_off", 9.0)
 
 
-func _draw_map() -> void:
-	var vp := draw_layer.size
-	var size := minf(vp.y - 120.0, 600.0)
-	var origin := Vector2((vp.x - size) * 0.5, (vp.y - size) * 0.5 + 24.0)
-	var world := 640.0
-	var to_map := func(p: Vector3) -> Vector2:
-		return origin + Vector2((p.x / world + 0.5) * size, (p.z / world + 0.5 + 0.11) * size)
-	var font: Font = BODY_FONT
-	draw_layer.draw_rect(Rect2(origin - Vector2(10, 10), Vector2(size + 20, size + 20)), Color(0.35, 0.22, 0.12))
-	draw_layer.draw_rect(Rect2(origin, Vector2(size, size)), Color(0.93, 0.85, 0.65))
-	for i in 9:
-		var f := i / 8.0
-		draw_layer.draw_line(origin + Vector2(f * size, 0), origin + Vector2(f * size, size), Color(0.75, 0.65, 0.45, 0.5), 1.0)
-		draw_layer.draw_line(origin + Vector2(0, f * size), origin + Vector2(size, f * size), Color(0.75, 0.65, 0.45, 0.5), 1.0)
-	var sc := size / world
-	for isl in main.islands:
-		var c: Vector2 = to_map.call(isl.pos)
-		draw_layer.draw_circle(c, isl.r * sc * 1.15 + 2.0, Color(0.55, 0.42, 0.25))
-		draw_layer.draw_circle(c, isl.r * sc * 1.15, Color(0.97, 0.9, 0.65).lerp(isl.get("shore", Color(0.97, 0.9, 0.65)), 0.7))
-		draw_layer.draw_circle(c, isl.r * sc * 0.75, Color(0.93, 0.96, 1.0) if isl.name in ["Rimehold", "Wolf Skerry", "The Calving"] else (Color(0.42, 0.44, 0.62) if isl.name == "Lanternmire" else Color(0.72, 0.52, 0.34) if isl.name == "Driftmarket" else isl.get("tint", Color(0.5, 0.72, 0.35)).lightened(0.12)))
-		if isl.name != "":
-			var under: float = isl.r * sc + 18.0 if not isl.name in ["Wolf Skerry", "The Calving"] else -isl.r * sc - 8.0
-			draw_layer.draw_string(font, c + Vector2(-60, under), isl.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(0.3, 0.2, 0.1))
-	for p in get_tree().get_nodes_in_group("pearls"):
-		var c: Vector2 = to_map.call(p.global_position)
-		var pulse := 6.0 + sin(Time.get_ticks_msec() * 0.006) * 2.0
-		draw_layer.draw_circle(c, pulse + 2.0, Color(0.1, 0.3, 0.28))
-		draw_layer.draw_circle(c, pulse, Color(0.45, 1.0, 0.85))
-	for sv in get_tree().get_nodes_in_group("salvage"):
-		var c: Vector2 = to_map.call(sv.global_position)
-		draw_layer.draw_string(BODY_FONT, c + Vector2(-5, 6), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.7, 0.45, 0.1))
-	for wp in get_tree().get_nodes_in_group("whirlpools"):
-		var c: Vector2 = to_map.call(wp.global_position)
-		var rr: float = wp.radius * sc
-		var rot := Time.get_ticks_msec() * 0.003
-		for k in 3:
-			draw_layer.draw_arc(c, rr * (0.35 + k * 0.3), rot + k * 1.3, rot + k * 1.3 + PI * 1.2, 12, Color(0.2, 0.35, 0.65), 2.0)
-	if is_instance_valid(main.phantom) and not main.phantom.dead:
-		var c: Vector2 = to_map.call(main.phantom.global_position)
-		var pr := 7.0 + sin(Time.get_ticks_msec() * 0.008) * 2.0
-		draw_layer.draw_circle(c, pr + 2.0, Color(0.05, 0.2, 0.15))
-		draw_layer.draw_circle(c, pr, Color(0.4, 1.0, 0.7))
-		draw_layer.draw_string(font, c + Vector2(-60, 22), "Phantom Ship", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.1, 0.35, 0.25))
-	for ft in (get_tree().get_nodes_in_group("feathers") if main.feathers_known else []):
-		if absf(ft.global_position.x) > 400.0:
-			continue
-		var c: Vector2 = to_map.call(ft.global_position)
-		draw_layer.draw_circle(c, 4.5, Color(0.25, 0.4, 0.6))
-		draw_layer.draw_circle(c, 3.0, Color(0.95, 0.97, 1.0))
-	for bt in (get_tree().get_nodes_in_group("bottles") if main.letters_known else []):
-		var c: Vector2 = to_map.call(bt.global_position)
-		draw_layer.draw_circle(c, 5.0, Color(0.2, 0.45, 0.25))
-		draw_layer.draw_circle(c, 3.5, Color(0.55, 0.9, 0.6))
-	if main.treasure_chart:
-		for ch in main.get_tree().get_nodes_in_group("chests"):
-			if ch.opened or not ch.is_inside_tree():
-				continue
-			var cp: Vector3 = ch.global_position
-			if absf(cp.x) > 400.0 or absf(cp.z) > 400.0 or cp.y > 100.0:
-				continue
-			var m: Vector2 = to_map.call(cp)
-			draw_layer.draw_line(m + Vector2(-6, -6), m + Vector2(6, 6), Color(0.1, 0.08, 0.15), 5.0)
-			draw_layer.draw_line(m + Vector2(-6, 6), m + Vector2(6, -6), Color(0.1, 0.08, 0.15), 5.0)
-			draw_layer.draw_line(m + Vector2(-5, -5), m + Vector2(5, 5), Color(0.9, 0.2, 0.2), 3.0)
-			draw_layer.draw_line(m + Vector2(-5, 5), m + Vector2(5, -5), Color(0.9, 0.2, 0.2), 3.0)
-	if is_instance_valid(main.flagship) and not main.flagship_beaten:
-		var fc: Vector2 = to_map.call(main.flagship.global_position)
-		draw_layer.draw_colored_polygon(PackedVector2Array([fc + Vector2(-9, -2), fc + Vector2(9, -2), fc + Vector2(6, 4), fc + Vector2(-6, 4)]), Color(0.35, 0.18, 0.1))
-		draw_layer.draw_colored_polygon(PackedVector2Array([fc + Vector2(-1, -3), fc + Vector2(-1, -13), fc + Vector2(7, -5)]), Color(0.85, 0.15, 0.15))
-		draw_layer.draw_string(font, fc + Vector2(-100, 20), "Crimson Maw", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.6, 0.12, 0.12))
-	if main.wanted_active != "":
-		var wi: Dictionary = main.wanted_info(main.wanted_active)
-		if not wi.is_empty():
-			var wc: Vector2 = to_map.call(wi.lair)
-			draw_layer.draw_line(wc + Vector2(-8, -8), wc + Vector2(8, 8), Color(0.08, 0.06, 0.06), 6.0)
-			draw_layer.draw_line(wc + Vector2(-8, 8), wc + Vector2(8, -8), Color(0.08, 0.06, 0.06), 6.0)
-			draw_layer.draw_string(font, wc + Vector2(-80, 24), str(wi.ship), HORIZONTAL_ALIGNMENT_CENTER, 160, 14, Color(0.12, 0.08, 0.08))
-	if is_instance_valid(main.squall):
-		var sqc: Vector2 = to_map.call(main.squall.global_position)
-		var sqr: float = main.squall.radius * sc
-		for k in 5:
-			var ang := k * TAU / 5.0 + Time.get_ticks_msec() * 0.0004
-			draw_layer.draw_circle(sqc + Vector2(cos(ang), sin(ang)) * sqr * 0.45, sqr * 0.5, Color(0.25, 0.27, 0.32, 0.35))
-		draw_layer.draw_string(font, sqc + Vector2(-60, 5), "Squall", HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(0.15, 0.16, 0.22))
-	if main.caches and main.caches.active():
-		var xc: Vector2 = to_map.call(main.caches.dig_pos())
-		draw_layer.draw_line(xc + Vector2(-6, -6), xc + Vector2(6, 6), Color(0.3, 0.1, 0.05), 5.0)
-		draw_layer.draw_line(xc + Vector2(-6, 6), xc + Vector2(6, -6), Color(0.3, 0.1, 0.05), 5.0)
-		draw_layer.draw_line(xc + Vector2(-5, -5), xc + Vector2(5, 5), Color(0.95, 0.35, 0.2), 3.0)
-		draw_layer.draw_line(xc + Vector2(-5, 5), xc + Vector2(5, -5), Color(0.95, 0.35, 0.2), 3.0)
-		draw_layer.draw_string(font, xc + Vector2(-60, -12), "Cache", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.5, 0.18, 0.08))
-	for fs in get_tree().get_nodes_in_group("fallen_stars"):
-		var fsc: Vector2 = to_map.call(fs.global_position)
-		draw_layer.draw_circle(fsc, 6.0 + sin(Time.get_ticks_msec() * 0.01) * 1.5, Color(0.80, 0.55, 0.10))
-		draw_layer.draw_circle(fsc, 3.5, Color(1.0, 0.95, 0.65))
-	if main.castaways and main.castaways.active():
-		var pc: Vector2 = to_map.call(main.castaways.target_pos())
-		draw_layer.draw_arc(pc, 12.0 + sin(Time.get_ticks_msec() * 0.007) * 2.0, 0.0, TAU, 24, Color(0.93, 0.42, 0.16), 4.0)
-	if main.castaways and is_instance_valid(main.castaways.raft):
-		var rc: Vector2 = to_map.call(main.castaways.raft.global_position)
-		draw_layer.draw_circle(rc, 6.0, Color(0.85, 0.25, 0.12))
-		draw_layer.draw_string(font, rc + Vector2(-60, -10), "Adrift", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.6, 0.15, 0.08))
-	if main.cargo and main.cargo.active():
-		var gc: Vector2 = to_map.call(main.cargo.target_pos())
-		var gp := 8.0 + sin(Time.get_ticks_msec() * 0.007) * 2.0
-		draw_layer.draw_arc(gc, gp + 2.0, 0.0, TAU, 24, Color(0.35, 0.22, 0.05), 4.0)
-		draw_layer.draw_arc(gc, gp, 0.0, TAU, 24, Color(1.0, 0.78, 0.3), 3.0)
-		draw_layer.draw_string(font, gc + Vector2(-60, -14), "Deliver", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.55, 0.32, 0.05))
-	var cw: Vector2 = to_map.call(main.TidecoilScript.LAIR)
-	draw_layer.draw_arc(cw, main.TidecoilScript.LAIR_R * sc, 0.0, TAU, 32, Color(0.3, 0.3, 0.38), 2.0)
-	draw_layer.draw_string(font, cw + Vector2(-60, 4), "Coilwater", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.25, 0.25, 0.35))
-	if not main.tide_slain:
-		draw_layer.draw_string(font, cw + Vector2(-60, -12), "~ serpent ~", HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(0.6, 0.15, 0.15))
-	if main.storm_clouds.size() > 0:
-		var c: Vector2 = to_map.call(main.STORM_CENTER)
-		draw_layer.draw_string(font, c + Vector2(-60, -26), "! DANGER !", HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(0.7, 0.1, 0.1))
-	var p: Node3D = main.boat if main.player.in_boat else main.player
-	var pc: Vector2 = to_map.call(p.global_position)
-	var f3: Vector3 = main.boat.forward() if main.player.in_boat else main.player.facing
-	var fd := Vector2(f3.x, f3.z).normalized()
-	var side := Vector2(-fd.y, fd.x)
-	draw_layer.draw_colored_polygon(PackedVector2Array([pc + fd * 12, pc - fd * 7 + side * 7, pc - fd * 7 - side * 7]), Color(0.85, 0.15, 0.15))
-	var bc: Vector2 = to_map.call(main.boat.global_position)
-	if not main.player.in_boat:
-		draw_layer.draw_circle(bc, 4.0, Color(0.45, 0.28, 0.15))
-	draw_layer.draw_string_outline(font, origin + Vector2(0, -22), "SEA CHART", HORIZONTAL_ALIGNMENT_CENTER, size, 28, 8, INK)
-	draw_layer.draw_string(font, origin + Vector2(0, -22), "SEA CHART", HORIZONTAL_ALIGNMENT_CENTER, size, 28, Color.WHITE)
-	draw_layer.draw_string(font, origin + Vector2(12, 24), "N ^", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.6, 0.15, 0.15))
-	draw_layer.draw_string(font, origin + Vector2(0, size - 12), ("Gold ring: cargo drop   " if main.cargo and main.cargo.active() else "") + "Teal: Lodestones   Green: letters   x: sunken treasure   Red: you" + ("   Red X: chests" if main.treasure_chart else "") + "   (M closes)", HORIZONTAL_ALIGNMENT_CENTER, size, 15, Color(0.3, 0.2, 0.1))
+# ---------------------------------------------------------------- the plate
+
+func _refresh_plate() -> void:
+	if not plate.visible:
+		return
+	var p = main.player
+	var b = main.boat
+	var w = main.weapons
+	var low: bool = p.health <= 2
+	var now := [plate.size, p.health, p.max_health, int(Time.get_ticks_msec() * 0.012) if low else 0, int(round(glass_shown)), int(coin_bump * 12.0),
+		main.bombs if main.has_bombs else -1, main.bottles.size() if not main.bottle_reward else -1, main.pearls, main.state, p.in_boat, dialog_open, Keys.pad,
+		main.tonics, main.has_conch, main.fort_freed, main.has_boomerang, main.has_grapple, main.has_harpoon, main.has_broadside]
+	for it in _items():
+		now.append(it[2])
+	if p.in_boat:
+		now.append_array([b.sail_level, b.anchored, int(b.sail_efficiency() * 40.0), int(round(absf(b.speed) * 1.2)), int(b.water * 60.0), b.holes.size(), main.planks, main.ammo, main.ammo_count(main.ammo)])
+		if b.water > 0.6 or not b.holes.is_empty():
+			now.append(int(Time.get_ticks_msec() * 0.006))
+	else:
+		now.append_array([w.current, w.owned.size(), w.upgraded.size(), int(w.reload_frac() * 40.0), p.aiming])
+	if now != _plate_state:
+		_plate_state = now
+		plate.queue_redraw()
 
 
-func _draw_hud() -> void:
+func _draw_plate() -> void:
 	if main.state == "title":
 		return
-	var z: float = main.cam_rig.zoom
-	if z > 0.01:
-		var vp := draw_layer.size
-		var r := minf(vp.x, vp.y) * lerpf(0.9, 0.46, z)
-		var w := vp.length()
-		draw_layer.draw_arc(vp * 0.5, r + w * 0.5, 0.0, TAU, 96, Color(0.02, 0.02, 0.04, z), w)
-		draw_layer.draw_arc(vp * 0.5, r, 0.0, TAU, 96, Color(0.55, 0.4, 0.2, z), 10.0)
-		draw_layer.draw_line(vp * 0.5 - Vector2(14, 0), vp * 0.5 + Vector2(14, 0), Color(1, 1, 1, 0.5 * z), 2.0)
-		draw_layer.draw_line(vp * 0.5 - Vector2(0, 14), vp * 0.5 + Vector2(0, 14), Color(1, 1, 1, 0.5 * z), 2.0)
-	if map_open:
-		_draw_map()
-	_draw_backdrop(banner, 26, banner.modulate.a)
-	_draw_backdrop(prompt_label, 24, 1.0)
-	_draw_backdrop(objective_label, 18, 0.85)
+	var c := plate
+	var vp := c.size
 	var p = main.player
-	var stack_y := _draw_health(p)
-	_draw_coin(Vector2(40, stack_y + 22), 13.0)
-	glass_label.position = Vector2(62, stack_y + 4)
-	var iy := stack_y + 64.0
-	if main.bottles.size() > 0 and not main.bottle_reward:
-		var bp := Vector2(40, iy)
-		draw_layer.draw_rect(Rect2(bp - Vector2(7, 13), Vector2(14, 26)), INK)
-		draw_layer.draw_rect(Rect2(bp - Vector2(5, 11), Vector2(10, 22)), Color(0.45, 0.7, 0.55))
-		draw_layer.draw_rect(Rect2(bp - Vector2(3, 17), Vector2(6, 6)), Color(0.6, 0.42, 0.25))
-		_hud_text(bp + Vector2(22, 8), "%d / %d" % [main.bottles.size(), main.BOTTLES_TOTAL], 20, PARCH)
-		iy += 40.0
+	var y := _draw_health(p)
+	# What is in your pockets, in one row.
+	var pockets: Array = [["coin", str(int(round(glass_shown))), PARCH]]
 	if main.has_bombs:
-		var bc := Vector2(40, iy)
-		draw_layer.draw_circle(bc, 13, INK)
-		draw_layer.draw_circle(bc, 10.5, Color(0.2, 0.2, 0.22))
-		draw_layer.draw_circle(bc + Vector2(-3.5, -3.5), 3.0, Color(1, 1, 1, 0.35))
-		draw_layer.draw_line(bc + Vector2(6, -9), bc + Vector2(10, -16), Color(0.75, 0.65, 0.45), 3.0)
-		draw_layer.draw_circle(bc + Vector2(11, -17), 3.0, Color(1.0, 0.7, 0.25))
-		_hud_text(bc + Vector2(22, 8), str(main.bombs), 20, PARCH if main.bombs > 0 else Color(1.0, 0.5, 0.45))
-	if main.state == "play" and not map_open:
-		_draw_item_bar()
-		_draw_line_gauge()
-		if not p.in_boat:
-			_draw_weapon(p)
-	var lt: Node3D = main.lock_target
-	if lt != null and is_instance_valid(lt):
-		var cam := get_viewport().get_camera_3d()
-		var sz: float = lt.size if "size" in lt else 1.0
-		var wp: Vector3 = lt.global_position + Vector3.UP * (float(lt.get_meta("hit_offset", 0.6 * sz)) + 0.9 * sz + 0.6)
-		if cam and not cam.is_position_behind(wp):
-			var sp := cam.unproject_position(wp)
-			var spin := Time.get_ticks_msec() * 0.003
-			var pulse := 1.0 + sin(Time.get_ticks_msec() * 0.01) * 0.12
-			for k in 3:
-				var a := spin + k * TAU / 3.0
-				var dirv := Vector2(cos(a), sin(a))
-				var side := Vector2(-dirv.y, dirv.x)
-				var tip := sp + dirv * 16.0 * pulse
-				var base := sp + dirv * 32.0 * pulse
-				var tri := PackedVector2Array([tip, base + side * 9.0, base - side * 9.0])
-				var tri_o := PackedVector2Array([tip - dirv * 3.0, base + side * 13.0 + dirv * 2.0, base - side * 13.0 + dirv * 2.0])
-				draw_layer.draw_colored_polygon(tri_o, Color(0.1, 0.08, 0.15))
-				draw_layer.draw_colored_polygon(tri, Color(1.0, 0.8, 0.25))
-	var vp := draw_layer.size
-	# Lodestones collected: brass sockets with a glowing rune stone.
+		pockets.append(["bomb", str(main.bombs), PARCH if main.bombs > 0 else Color(1.0, 0.5, 0.45)])
+	if main.bottles.size() > 0 and not main.bottle_reward:
+		pockets.append(["letter", "%d / %d" % [main.bottles.size(), main.BOTTLES_TOTAL], PARCH])
+	var x := 38.0
+	for q in pockets:
+		Kit.icon(c, q[0], Vector2(x, y + 17), 1.0 + (0.16 * coin_bump if q[0] == "coin" else 0.0))
+		x += 24.0 + Kit.width(q[1], 25) + 34.0
+	x = 38.0
+	for q in pockets:
+		Kit.text(c, Vector2(x + 22, y + 25), q[1], 25, q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, BODY_FONT, 6)
+		x += 24.0 + Kit.width(q[1], 25) + 34.0
 	for i in main.PEARLS_TOTAL:
-		var c := Vector2(vp.x - 40 - (main.PEARLS_TOTAL - 1 - i) * 40, 38)
-		draw_layer.draw_circle(c, 15, INK)
-		draw_layer.draw_arc(c, 13, 0, TAU, 24, BRASS.darkened(0.2), 3.0)
-		if i < main.pearls:
-			var stone := PackedVector2Array([c + Vector2(-6, -9), c + Vector2(5, -10), c + Vector2(9, -1), c + Vector2(6, 9), c + Vector2(-5, 9), c + Vector2(-9, 1)])
-			draw_layer.draw_colored_polygon(stone, Color(0.22, 0.24, 0.28))
-			draw_layer.draw_line(c + Vector2(-7, -3), c + Vector2(8, -4), Color(0.45, 1.0, 0.85), 2.0)
-			draw_layer.draw_line(c + Vector2(-6, 4), c + Vector2(7, 3), Color(0.45, 1.0, 0.85), 2.0)
-	_hud_text(Vector2(vp.x - 200, 74), "LODESTONES", 15, BRASS, HORIZONTAL_ALIGNMENT_RIGHT, 180)
-	_draw_compass(Vector2(vp.x - 92, vp.y - 92), p)
-
-	if boss_name != "":
-		var bw := 560.0
-		var pos := Vector2((vp.x - bw) * 0.5, vp.y - 120)
-		draw_layer.draw_rect(Rect2(pos - Vector2(5, 5), Vector2(bw + 10, 26)), INK)
-		draw_layer.draw_rect(Rect2(pos - Vector2(3, 3), Vector2(bw + 6, 22)), BRASS.darkened(0.3), false, 2.0)
-		draw_layer.draw_rect(Rect2(pos, Vector2(bw, 16)), Color(0.2, 0.09, 0.08))
-		draw_layer.draw_rect(Rect2(pos, Vector2(bw * boss_frac, 16)), BLOOD)
-		draw_layer.draw_rect(Rect2(pos, Vector2(bw * boss_frac, 4)), BLOOD.lightened(0.3))
-		draw_layer.draw_string_outline(TITLE_FONT, pos + Vector2(0, -12), boss_name, HORIZONTAL_ALIGNMENT_CENTER, bw, 30, 5, INK)
-		draw_layer.draw_string(TITLE_FONT, pos + Vector2(0, -12), boss_name, HORIZONTAL_ALIGNMENT_CENTER, bw, 30, PARCH)
-
-
-func _hud_text(pos: Vector2, text: String, size: int, col: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	draw_layer.draw_string_outline(BODY_FONT, pos, text, align, width, size, 4, Color(0.04, 0.03, 0.02, 0.85 * col.a))
-	draw_layer.draw_string(BODY_FONT, pos, text, align, width, size, col)
-
-
-func _draw_backdrop(l: Label, size: int, alpha: float) -> void:
-	## A dark ink strip with brass edges behind a line of text.
-	if alpha <= 0.01 or l.text.strip_edges() == "" or not l.visible:
+		Kit.icon(c, "stone_on" if i < main.pearls else "stone_off", Vector2(vp.x - 42 - (main.PEARLS_TOTAL - 1 - i) * 43, 40))
+	Kit.text(c, Vector2(vp.x - 200, 76), "Lodestones", 16, PARCH, HORIZONTAL_ALIGNMENT_RIGHT, 180, Kit.CAPS, 5)
+	if main.state != "play":
 		return
-	var w := l.size.x
-	var ts: Vector2 = BODY_FONT.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, w, size)
-	var cx := l.global_position.x + w * 0.5
-	var top: float = l.global_position.y + (l.size.y - ts.y) * 0.5 if l == prompt_label else l.global_position.y
-	var rect := Rect2(Vector2(cx - ts.x * 0.5 - 26, top - 6), Vector2(ts.x + 52, ts.y + 12))
-	draw_layer.draw_rect(rect, Color(0.05, 0.045, 0.04, 0.72 * alpha))
-	draw_layer.draw_line(rect.position, rect.position + Vector2(rect.size.x, 0), Color(BRASS.r, BRASS.g, BRASS.b, 0.8 * alpha), 2.0)
-	draw_layer.draw_line(rect.position + Vector2(0, rect.size.y), rect.end, Color(BRASS.r, BRASS.g, BRASS.b, 0.8 * alpha), 2.0)
+	_draw_item_bar(p)
+	if p.in_boat:
+		_draw_helm_board()
+	else:
+		_draw_gun_card(p)
 
 
 func _draw_health(p) -> float:
-	## A segmented health bar in a brass frame. Each segment is 2 health.
+	## A segmented health bar in a brass case. Each segment is 2 health.
 	var segs := int(ceil(p.max_health / 2.0))
-	var seg_w := 30.0
-	var gap := 4.0
+	var seg_w := 31.0
+	var gap := 3.0
 	var per_row := 10
 	var rows := int(ceil(segs / float(per_row)))
-	var origin := Vector2(24, 22)
+	var origin := Vector2(28, 25)
 	var low: bool = p.health <= 2
 	var pulse := absf(sin(Time.get_ticks_msec() * 0.008)) if low else 0.0
 	for r in rows:
 		var n := mini(per_row, segs - r * per_row)
-		var y := origin.y + r * 24.0
-		var w := n * (seg_w + gap) - gap
-		draw_layer.draw_rect(Rect2(Vector2(origin.x - 5, y - 5), Vector2(w + 10, 26)), INK)
-		draw_layer.draw_rect(Rect2(Vector2(origin.x - 3, y - 3), Vector2(w + 6, 22)), BRASS.darkened(0.35), false, 2.0)
-		for k in n:
-			var i := r * per_row + k
-			var x := origin.x + k * (seg_w + gap)
-			var rect := Rect2(Vector2(x, y), Vector2(seg_w, 16))
-			draw_layer.draw_rect(rect, Color(0.2, 0.09, 0.08))
-			var hp: int = p.health - i * 2
-			if hp > 0:
-				var fw := seg_w if hp >= 2 else seg_w * 0.5
-				var col := BLOOD.lerp(Color(1.0, 0.45, 0.35), pulse * 0.6)
-				draw_layer.draw_rect(Rect2(rect.position, Vector2(fw, 16)), col)
-				draw_layer.draw_rect(Rect2(rect.position, Vector2(fw, 4)), col.lightened(0.3))
-				draw_layer.draw_rect(Rect2(rect.position + Vector2(0, 12), Vector2(fw, 4)), col.darkened(0.3))
-	return origin.y + rows * 24.0 + 10.0
+		Kit.panel(plate, "frame", Rect2(origin.x - 8, origin.y + r * 31.0 - 8, n * (seg_w + gap) - gap + 16, 32))
+	for i in segs:
+		var at := origin + Vector2((i % per_row) * (seg_w + gap), (i / per_row) * 31.0)
+		var hp: int = p.health - i * 2
+		Kit.rect(plate, Rect2(at, Vector2(seg_w, 16)), Color(0.24, 0.10, 0.09))
+		if hp > 0:
+			Kit.bar(plate, Rect2(at, Vector2(seg_w if hp >= 2 else seg_w * 0.5, 16)), Color(0.92, 0.24, 0.19).lerp(Color(1.0, 0.62, 0.50), pulse * 0.7))
+	return origin.y + rows * 31.0
 
 
-func _draw_coin(c: Vector2, r: float) -> void:
-	draw_layer.draw_circle(c, r + 2.5, INK)
-	draw_layer.draw_circle(c, r, Color(0.86, 0.66, 0.24))
-	draw_layer.draw_arc(c, r * 0.72, 0, TAU, 20, Color(0.62, 0.44, 0.14), 2.0)
-	draw_layer.draw_line(c + Vector2(-r * 0.3, -r * 0.35), c + Vector2(-r * 0.3, r * 0.35), Color(0.62, 0.44, 0.14), 2.5)
-	draw_layer.draw_arc(c + Vector2(-r * 0.3, 0), r * 0.35, -PI * 0.5, PI * 0.5, 10, Color(0.62, 0.44, 0.14), 2.5)
-	draw_layer.draw_arc(c + Vector2(-r * 0.25, -r * 0.25), r * 0.55, PI, PI * 1.5, 8, Color(1, 0.95, 0.75, 0.7), 2.0)
+func _draw_helm_board() -> void:
+	## Sail, speed, hull and shot, beside the compass.
+	var b = main.boat
+	var c := plate
+	var o := Vector2(c.size.x - 446, c.size.y - 206)
+	var eff: float = b.sail_efficiency()
+	var say := "Headwind: turn"
+	var col := Color(1.0, 0.48, 0.38)
+	if b.anchored:
+		say = "Anchored"
+		col = PARCH
+	elif b.sail_level == 0:
+		say = "Sail down"
+		col = PARCH
+	elif eff > 0.9:
+		say = "Full wind"
+		col = GOOD
+	elif eff > 0.5:
+		say = "Good wind"
+		col = PARCH
+	var under: bool = b.sail_level > 0 and not b.anchored
+	var alarm: bool = b.water > 0.6 or not b.holes.is_empty()
+	var blink := alarm and int(Time.get_ticks_msec() * 0.006) % 2 == 0
+	var inner := o + Vector2(20, 0)
+	var shot: Dictionary = {"round": "shot_round", "chain": "shot_chain", "fire": "shot_fire"}
+	Kit.panel(c, "plaque", Rect2(o, Vector2(200, 186)))
+	Kit.panel(c, "frame", Rect2(inner + Vector2(-1, 44), Vector2(162, 16)))
+	Kit.panel(c, "frame", Rect2(inner + Vector2(29, 102), Vector2(132, 19)))
+	var hint := Keys.one("R") if b.anchored else (Keys.one("W") if b.sail_level == 0 else "")
+	if hint != "":
+		Kit.key(c, inner + Vector2(161 - Kit.key_width(hint), 14), hint, Color.WHITE, Keys.pad)
+	var ammo_key: bool = main.chain_shot > 0 or main.fire_shot > 0 or main.ammo != "round"
+	var bk := Keys.one("B", true)
+	if ammo_key:
+		Kit.key(c, inner + Vector2(161 - Kit.key_width(bk), 147), bk, Color.WHITE, Keys.pad)
+	if under:
+		Kit.bar(c, Rect2(inner + Vector2(5, 49), Vector2(150.0 * eff, 6)), Color(0.40, 0.80, 0.36) if eff > 0.9 else (Color(0.90, 0.72, 0.34) if eff > 0.5 else Color(0.92, 0.28, 0.20)))
+	Kit.bar(c, Rect2(inner + Vector2(35, 107), Vector2(120.0 * b.water, 9)), Color(0.36, 0.78, 0.98) if not (b.water > 0.6 and blink) else Color(1.0, 0.30, 0.22))
+	for k in 2:
+		Kit.icon(c, "sail_on" if b.sail_level > k else "sail_off", inner + Vector2(13 + k * 32, 80), 0.84)
+	Kit.icon(c, "drop", inner + Vector2(12, 111), 0.72)
+	Kit.icon(c, "hole", inner + Vector2(13, 136), 0.70, Color(1.5, 1.0, 0.9) if blink and not b.holes.is_empty() else Color.WHITE)
+	Kit.icon(c, "plank", inner + Vector2(88, 136), 0.74)
+	Kit.icon(c, shot[main.ammo], inner + Vector2(13, 161), 0.72)
+	Kit.text(c, inner + Vector2(0, 34), say, 20 if hint == "" or say.length() < 10 else 18, col)
+	Kit.text(c, inner + Vector2(60, 88), "%d kn" % int(round(absf(b.speed) * 1.2)), 25, PARCH, HORIZONTAL_ALIGNMENT_RIGHT, 101)
+	Kit.text(c, inner + Vector2(33, 142), "%d hole%s" % [b.holes.size(), "" if b.holes.size() == 1 else "s"], 16, Color(1.0, 0.55, 0.45) if b.holes.size() > 0 else Kit.DIM)
+	Kit.text(c, inner + Vector2(107, 142), "%d left" % main.planks, 16, PARCH if main.planks > 0 else Color(1.0, 0.55, 0.45))
+	Kit.text(c, inner + Vector2(33, 167), str(main.ammo_label()).capitalize(), 16, PARCH if main.ammo == "round" else (Color(1.0, 0.68, 0.36) if main.ammo == "fire" else Color(0.80, 0.90, 1.0)))
+	if hint != "":
+		Kit.key_text(c, inner + Vector2(161 - Kit.key_width(hint), 14), hint)
+	if ammo_key:
+		Kit.key_text(c, inner + Vector2(161 - Kit.key_width(bk), 147), bk)
 
 
-func _draw_compass(cc: Vector2, p) -> void:
-	var yaw: float = main.cam_rig.yaw
-	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
-	var right := Vector3(cos(yaw), 0, -sin(yaw))
-	var to2 := func(v: Vector3) -> Vector2: return Vector2(v.dot(right), -v.dot(fwd))
-	draw_layer.draw_circle(cc, 64, Color(0, 0, 0, 0.35))
-	draw_layer.draw_circle(cc, 60, INK)
-	draw_layer.draw_arc(cc, 58, 0, TAU, 48, BRASS, 3.0)
-	draw_layer.draw_arc(cc, 50, 0, TAU, 48, BRASS.darkened(0.45), 1.0)
-	for k in 16:
-		var a: Vector2 = to2.call(Vector3(sin(k * TAU / 16.0), 0, -cos(k * TAU / 16.0)))
-		var l := 8.0 if k % 4 == 0 else 4.0
-		draw_layer.draw_line(cc + a * 50, cc + a * (50 - l), BRASS.darkened(0.2), 2.0)
-	var north: Vector2 = to2.call(Vector3(0, 0, -1))
-	_hud_text(cc + north * 38 + Vector2(-20, 7), "N", 18, Color(0.9, 0.35, 0.25), HORIZONTAL_ALIGNMENT_CENTER, 40)
-	# Wind: a streaming pennant blowing the way the wind goes.
-	var wd: Vector2 = (to2.call(main.wind_dir) as Vector2).normalized()
-	var side := Vector2(-wd.y, wd.x)
-	var t := Time.get_ticks_msec() * 0.006
-	var pts := PackedVector2Array()
-	for k in 7:
-		var f := k / 6.0
-		pts.append(cc - wd * 30 + wd * f * 64 + side * sin(t + f * 5.0) * 4.0 * f)
-	draw_layer.draw_polyline(pts, Color(0.92, 0.94, 0.95, 0.9), 5.0)
-	draw_layer.draw_colored_polygon(PackedVector2Array([cc + wd * 40, cc + wd * 26 + side * 9, cc + wd * 26 - side * 9]), Color(0.92, 0.94, 0.95))
-	if p.in_boat:
-		var b = main.boat
-		var bd: Vector2 = (to2.call(b.forward()) as Vector2).normalized()
-		var bs := Vector2(-bd.y, bd.x)
-		draw_layer.draw_colored_polygon(PackedVector2Array([cc + bd * 22, cc - bd * 14 + bs * 7, cc - bd * 9, cc - bd * 14 - bs * 7]), Color(0.86, 0.66, 0.24))
-		# Sail and speed readout, left of the compass.
-		var bx := cc + Vector2(-150, -36)
-		draw_layer.draw_rect(Rect2(bx - Vector2(10, 22), Vector2(78, 100)), Color(INK.r, INK.g, INK.b, 0.75))
-		draw_layer.draw_rect(Rect2(bx - Vector2(10, 22), Vector2(78, 100)), BRASS.darkened(0.35), false, 2.0)
-		_hud_text(bx + Vector2(0, -4), "SAIL", 15, BRASS)
-		for k in 2:
-			var on: bool = b.sail_level > k
-			draw_layer.draw_rect(Rect2(bx + Vector2(k * 30, 4), Vector2(24, 14)), Color(0.9, 0.85, 0.72) if on else Color(0.25, 0.22, 0.2))
-		var eff: float = b.sail_efficiency()
-		var trim := "GOOD WIND" if eff > 0.9 else ("FAIR" if eff > 0.5 else "IN IRONS")
-		if b.anchored:
-			trim = "ANCHORED"
-		_hud_text(bx + Vector2(0, 40), trim, 14, Color(0.9, 0.5, 0.4) if trim == "IN IRONS" or trim == "ANCHORED" else PARCH)
-		_hud_text(bx + Vector2(0, 66), "%d kn" % int(round(absf(b.speed) * 1.2)), 20, PARCH)
-		# Hull: water in the hold, open holes, planks to patch them.
-		var hx := bx + Vector2(0, -112)
-		var alarm: bool = not b.holes.is_empty() and fmod(Time.get_ticks_msec() * 0.003, 1.0) < 0.5
-		draw_layer.draw_rect(Rect2(hx - Vector2(10, 22), Vector2(78, 100)), Color(INK.r, INK.g, INK.b, 0.75))
-		draw_layer.draw_rect(Rect2(hx - Vector2(10, 22), Vector2(78, 100)), BLOOD if alarm else BRASS.darkened(0.35), false, 2.0)
-		_hud_text(hx + Vector2(0, -4), "HULL", 15, BRASS)
-		var bar := Rect2(hx + Vector2(46, -14), Vector2(12, 84))
-		draw_layer.draw_rect(bar, Color(0.2, 0.15, 0.1))
-		var wh: float = bar.size.y * b.water
-		draw_layer.draw_rect(Rect2(bar.position + Vector2(0, bar.size.y - wh), Vector2(bar.size.x, wh)), Color(0.25, 0.6, 0.75) if b.water < 0.7 else BLOOD)
-		draw_layer.draw_rect(bar, BRASS.darkened(0.3), false, 1.5)
-		_hud_text(hx + Vector2(0, 22), "%d" % b.holes.size(), 20, BLOOD.lightened(0.3) if b.holes.size() > 0 else PARCH)
-		_hud_text(hx + Vector2(0, 36), "holes", 12, PARCH)
-		_hud_text(hx + Vector2(0, 60), "%d" % main.planks, 20, PARCH)
-		_hud_text(hx + Vector2(0, 74), "planks", 12, PARCH)
-		var sx := hx + Vector2(0, -60)
-		draw_layer.draw_rect(Rect2(sx - Vector2(10, 22), Vector2(78, 50)), Color(INK.r, INK.g, INK.b, 0.75))
-		var shot_col: Color = PARCH if main.ammo == "round" else (Color(1.0, 0.6, 0.25) if main.ammo == "fire" else Color(0.75, 0.85, 0.95))
-		draw_layer.draw_rect(Rect2(sx - Vector2(10, 22), Vector2(78, 50)), shot_col.darkened(0.3) if main.ammo != "round" else BRASS.darkened(0.35), false, 2.0)
-		_hud_text(sx + Vector2(0, -4), "SHOT  B", 13, BRASS)
-		_hud_text(sx + Vector2(0, 18), main.ammo_label(), 14, shot_col)
-		if map_open:
-			pass
-		elif main.patch_timer >= 0.0:
-			var c2 := vp_center()
-			draw_layer.draw_arc(c2, 30, -PI * 0.5, -PI * 0.5 + TAU * clampf(main.patch_timer / 1.1, 0.0, 1.0), 32, BRASS, 5.0)
-			_hud_text(c2 + Vector2(-80, 56), "Patching...", 18, PARCH, HORIZONTAL_ALIGNMENT_CENTER, 160)
-		elif b.bailing:
-			var c4 := vp_center()
-			_hud_text(c4 + Vector2(-160, 160), "Bailing..." if main.planks == 0 and not b.holes.is_empty() else "Bailing out the water...", 20, PARCH, HORIZONTAL_ALIGNMENT_CENTER, 320)
-		elif not b.holes.is_empty():
-			var c3 := vp_center()
-			_hud_text(c3 + Vector2(-160, 160), "Hold H to patch a hole" if main.planks > 0 else "No planks! Hold H to bail", 20, PARCH if alarm else BRASS, HORIZONTAL_ALIGNMENT_CENTER, 320)
-
-
-func _draw_weapon(p) -> void:
+func _draw_gun_card(p) -> void:
 	var w = main.weapons
 	if not w.has_any():
 		return
-	var vp := draw_layer.size
+	var c := plate
 	var frac: float = w.reload_frac()
-	if p.aiming:
-		var c := vp * 0.5
-		var col := Color(1, 1, 1, 0.9) if frac >= 1.0 else Color(1, 0.75, 0.5, 0.7)
-		var gap: float = 7.0 + (1.0 - frac) * 8.0 + w.flash * 40.0
-		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
-			draw_layer.draw_line(c + d * gap, c + d * (gap + 12.0), Color(0, 0, 0, 0.55), 5.0)
-			draw_layer.draw_line(c + d * gap, c + d * (gap + 12.0), col, 2.5)
-		draw_layer.draw_circle(c, 2.0, col)
-		if frac < 1.0:
-			draw_layer.draw_arc(c, 22.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 24, Color(1.0, 0.8, 0.45, 0.8), 3.0)
-	# Gun card, bottom right, left of the compass.
-	var box := Rect2(Vector2(vp.x - 330, vp.y - 66), Vector2(170, 50))
-	draw_layer.draw_rect(box, Color(INK.r, INK.g, INK.b, 0.78))
-	draw_layer.draw_rect(box, BRASS.darkened(0.3), false, 2.0)
-	_hud_text(box.position + Vector2(12, 22), w.label(w.current).to_upper(), 16, PARCH if frac >= 1.0 else Color(PARCH.r, PARCH.g, PARCH.b, 0.6))
-	draw_layer.draw_rect(Rect2(box.position + Vector2(12, 32), Vector2(146, 6)), Color(0.2, 0.18, 0.15))
-	draw_layer.draw_rect(Rect2(box.position + Vector2(12, 32), Vector2(146 * frac, 6)), BRASS if frac >= 1.0 else Color(0.8, 0.5, 0.3))
-	if w.owned.size() > 1:
-		var n: int = w.ORDER.find(w.current) + 1
-		_hud_text(box.position + Vector2(140, 22), str(n), 14, BRASS)
-	if not p.aiming:
-		_hud_text(box.position + Vector2(0, -8), "Right click: aim", 13, Color(PARCH.r, PARCH.g, PARCH.b, 0.55))
+	var o := Vector2(c.size.x - 446, c.size.y - 82)
+	Kit.panel(c, "plaque", Rect2(o, Vector2(200, 62)))
+	Kit.panel(c, "frame", Rect2(o + Vector2(17, 37), Vector2(166, 15)))
+	var k := str(w.ORDER.find(w.current) + 1)
+	var several: bool = w.owned.size() > 1
+	Kit.bar(c, Rect2(o + Vector2(23, 42), Vector2(154.0 * frac, 5)), Color(0.94, 0.72, 0.34) if frac >= 1.0 else Color(0.90, 0.46, 0.24))
+	Kit.text(c, o + Vector2(20, 29), w.label(w.current), 21, PARCH if frac >= 1.0 else Color(PARCH, 0.65))
+	if several:
+		Kit.text(c, o + Vector2(80, 29), "D-pad" if Keys.pad else k, 17, Kit.BRASS, HORIZONTAL_ALIGNMENT_RIGHT, 100)
+	if not p.aiming and w.owned.size() < 2:
+		var rc := Keys.one("Right click")
+		Kit.text(c, o + Vector2(0, -8), rc + ": aim", 15, Color(PARCH, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 200, BODY_FONT, 4)
+
+
+func _items() -> Array:
+	var p = main.player
+	var items: Array = []
+	if p.in_boat:
+		if main.has_harpoon:
+			items.append(["i_harpoon", "X", not main.harpoon.busy()])
+		if main.has_broadside:
+			items.append(["i_broadside", "Q", main.broadside_cool <= 0.0])
+	else:
+		if main.has_boomerang:
+			items.append(["i_boomerang", "Q", main.boomerang_node == null])
+		if main.has_grapple:
+			items.append(["i_grapple", "X", not main.grapple.busy()])
+	if main.fort_freed:
+		items.append(["i_spyglass", "Z", true])
+	if main.has_conch and p.in_boat:
+		items.append(["i_conch", "T", true])
+	if main.tonics > 0:
+		items.append(["i_tonic", "x%d" % main.tonics, true])
+	return items
+
+
+func _draw_item_bar(p) -> void:
+	## Your gear, up the right-hand side above the compass.
+	var items := _items()
+	var at := Vector2(plate.size.x - 44, plate.size.y - 262)
+	for i in items.size():
+		var q := at - Vector2(0, i * 59.0)
+		Kit.icon(plate, "slot", q)
+		Kit.icon(plate, items[i][0], q, 0.86, Color(1, 1, 1, 1.0 if items[i][2] else 0.35))
+	for i in items.size():
+		var k: String = items[i][1]
+		if k.begins_with("x"):
+			continue
+		k = Keys.one(k, p.in_boat).replace("D-pad ", "D-")
+		Kit.key(plate, at + Vector2(-27.0 - Kit.key_width(k), -14 - i * 59.0), k, Color.WHITE, Keys.pad)
+	for i in items.size():
+		var k: String = items[i][1]
+		if k.begins_with("x"):
+			Kit.text(plate, at + Vector2(-60, 7 - i * 59.0), k.replace("x", "\u00d7"), 19, PARCH, HORIZONTAL_ALIGNMENT_RIGHT, 32, BODY_FONT, 5)
+			continue
+		k = Keys.one(k, p.in_boat).replace("D-pad ", "D-")
+		Kit.key_text(plate, at + Vector2(-27.0 - Kit.key_width(k), -14 - i * 59.0), k)
+
+
+# ---------------------------------------------------------------- things that come and go
+
+func _draw_hud() -> void:
+	if main.state == "title":
+		return
+	var c := draw_layer
+	var vp := c.size
+	var z: float = main.cam_rig.zoom
+	if z > 0.01:
+		var r := minf(vp.x, vp.y) * lerpf(0.9, 0.46, z)
+		var w := vp.length()
+		c.draw_arc(vp * 0.5, r + w * 0.5, 0.0, TAU, 96, Color(0.02, 0.02, 0.04, z), w)
+		c.draw_arc(vp * 0.5, r, 0.0, TAU, 96, Color(0.55, 0.4, 0.2, z), 10.0)
+		c.draw_line(vp * 0.5 - Vector2(14, 0), vp * 0.5 + Vector2(14, 0), Color(1, 1, 1, 0.5 * z), 2.0)
+		c.draw_line(vp * 0.5 - Vector2(0, 14), vp * 0.5 + Vector2(0, 14), Color(1, 1, 1, 0.5 * z), 2.0)
+	_draw_banner()
+	if boss_name != "":
+		_draw_boss()
+	else:
+		_draw_objective()
+	_draw_toasts()
+	if dialog_open:
+		return
+	if not _card.is_empty():
+		_draw_card()
+	if main.state == "play":
+		_draw_line_gauge()
+		if main.player.in_boat:
+			_draw_hull_work()
+		elif main.player.aiming:
+			_draw_crosshair()
+	_draw_prompt()
+	_draw_lock()
+
+
+func _draw_banner() -> void:
+	## The dark strip behind a message.
+	if banner.modulate.a <= 0.01 or banner.text.strip_edges() == "":
+		return
+	var w := banner.size.x
+	var ts: Vector2 = BODY_FONT.get_multiline_string_size(banner.text, HORIZONTAL_ALIGNMENT_CENTER, w, 24)
+	Kit.strip(draw_layer, Rect2(banner.position + Vector2((w - ts.x) * 0.5 - 60, -9), ts + Vector2(120, 18)), Color(1, 1, 1, banner.modulate.a))
+
+
+func _draw_objective() -> void:
+	if _objective == "":
+		return
+	var c := draw_layer
+	var fresh := clampf(1.0 - (_objective_age - 2.0) * 0.5, 0.0, 1.0)
+	var words := _objective
+	var tail := ""
+	if _goal != null:
+		var from: Vector3 = main.boat.global_position if main.player.in_boat else main.player.global_position
+		var d: Vector3 = _goal - from
+		tail = "%d m" % (int(round(Vector2(d.x, d.z).length() / 5.0)) * 5)
+	var w := Kit.width(words, 19)
+	var tw := Kit.width(tail, 17) + 16.0 if tail != "" else 0.0
+	var x := (c.size.x - w - tw - 26.0) * 0.5
+	Kit.strip(c, Rect2(x - 54, 13, w + tw + 26 + 108, 34))
+	Kit.icon(c, "quest", Vector2(x + 9, 30), 0.78 + 0.22 * fresh * absf(sin(_objective_age * 5.0)))
+	Kit.text(c, Vector2(x + 26, 36.5), words, 19, PARCH.lerp(Kit.GOLD, 0.35 + 0.65 * fresh))
+	if tail != "":
+		Kit.text(c, Vector2(x + 26 + w + 16, 36.5), tail, 17, Color(PARCH, 0.75))
+
+
+func _draw_boss() -> void:
+	var c := draw_layer
+	var bw := 560.0
+	var pos := Vector2((c.size.x - bw) * 0.5, 60)
+	Kit.panel(c, "frame", Rect2(pos - Vector2(9, 9), Vector2(bw + 18, 32)))
+	Kit.rect(c, Rect2(pos, Vector2(bw, 14)), Color(0.22, 0.09, 0.08))
+	Kit.bar(c, Rect2(pos, Vector2(bw * clampf(boss_frac, 0.0, 1.0), 14)), Color(0.90, 0.22, 0.17))
+	for k in range(1, 4):
+		Kit.rect(c, Rect2(pos + Vector2(bw * k / 4.0 - 1.0, 0), Vector2(2, 14)), Color(0.05, 0.03, 0.03, 0.7))
+	Kit.text(c, pos + Vector2(0, -17), boss_name, 34, PARCH, HORIZONTAL_ALIGNMENT_CENTER, bw, TITLE_FONT, 9)
+
+
+func _draw_toasts() -> void:
+	var c := draw_layer
+	var y := 128.0
+	for t in _toasts:
+		var k: float = t["in"]
+		var a := minf(k, t.t * 2.0)
+		var x := 24.0 - 40.0 * (1.0 - k) * (1.0 - k)
+		var w := Kit.width(t.text, 18) + 66.0
+		Kit.panel(c, "card", Rect2(x, y, w, 38), Color(1, 1, 1, a))
+		Kit.icon(c, t.icon, Vector2(x + 22, y + 19), 0.8, Color(1, 1, 1, a))
+		Kit.text(c, Vector2(x + 44, y + 25), t.text, 18, Color(PARCH, a))
+		y += 44.0
+
+
+func _draw_card() -> void:
+	var c := draw_layer
+	var t: float = _card.t
+	var a := smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(4.2, 5.0, t))
+	var grow := smoothstep(0.1, 0.9, t)
+	var mid := Vector2(c.size.x * 0.5, 226.0)
+	var w := maxf(Kit.width(_card.title, 84, TITLE_FONT), Kit.width(_card.line, 25))
+	Kit.strip(c, Rect2(mid.x - w * 0.5 - 110, mid.y - 78, w + 220, 186 if _card.count != "" else 160), Color(1, 1, 1, a * 0.72))
+	Kit.text(c, Vector2(0, mid.y), _card.title, 84, Color(Kit.GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x, TITLE_FONT, 14)
+	var src: Rect2 = Kit.Atlas.R["rule"]
+	var rw := 380.0 * grow
+	c.draw_texture_rect_region(Kit.TEX, Rect2(mid.x - rw * 0.5, mid.y + 15, rw, 18), src, Color(1, 1, 1, a))
+	Kit.text(c, Vector2(0, mid.y + 62), _card.line, 25, Color(PARCH, a * smoothstep(0.4, 1.0, t)), HORIZONTAL_ALIGNMENT_CENTER, c.size.x, BODY_FONT, 5)
+	if _card.count != "":
+		Kit.text(c, Vector2(0, mid.y + 90), _card.count, 18, Color(Kit.BRASS, a * smoothstep(0.7, 1.3, t)), HORIZONTAL_ALIGNMENT_CENTER, c.size.x, Kit.CAPS, 4)
+
+
+func _draw_prompt() -> void:
+	if _prompt_bits.is_empty():
+		return
+	var aboard: bool = main.player.in_boat
+	# Under way, the standing list of boat keys bows out until it changes.
+	var a := 1.0
+	if aboard and _prompt_bits.size() > 1 and absf(main.boat.speed) > 3.0:
+		a = clampf(6.0 - _prompt_age, 0.0, 1.0)
+		if a <= 0.0:
+			return
+	var c := draw_layer
+	var bits: Array = []
+	var total := 0.0
+	for b in _prompt_bits:
+		var caps: Array = []
+		for k in b[0]:
+			var n := Keys.one(k, aboard)
+			if not caps.has(n):
+				caps.append(n)
+		var say: String = Keys.line(b[1], aboard)
+		var w := Kit.width(say, 21)
+		for k in caps:
+			w += Kit.key_width(k) + (5.0 if k != caps[-1] else 9.0)
+		bits.append([caps, say, w])
+		total += w
+	total += 30.0 * (bits.size() - 1)
+	var size_y := 42.0
+	var top := c.size.y - 78.0
+	var x := (c.size.x - total) * 0.5
+	if total > 420.0:
+		x = minf(x, c.size.x - 500.0 - total)
+	var hot := prompt_label.text.begins_with("!!")
+	var tint := Color(1, 1, 1, a)
+	if hot:
+		tint = tint.lerp(Color(1.9, 1.4, 0.8, a), 0.5 + 0.5 * sin(_prompt_age * 14.0))
+	Kit.strip(c, Rect2(x - 56, top, total + 112, size_y), tint)
+	var px := x
+	for b in bits:
+		var qx := px
+		for k in b[0]:
+			qx += Kit.key(c, Vector2(qx, top + 7), k, Color(1, 1, 1, a), Keys.pad) + 5.0
+		px += b[2] + 30.0
+	px = x
+	for b in bits:
+		var qx := px
+		for k in b[0]:
+			Kit.key_text(c, Vector2(qx, top + 7), k, a)
+			qx += Kit.key_width(k) + 5.0
+		px += b[2] + 30.0
+	px = x
+	for b in bits:
+		Kit.text(c, Vector2(px + b[2] - Kit.width(b[1], 21), top + 28), b[1], 21, Color(PARCH, a))
+		px += b[2] + 30.0
+
+
+func _draw_lock() -> void:
+	var lt: Node3D = main.lock_target
+	if lt == null or not is_instance_valid(lt):
+		return
+	var cam := get_viewport().get_camera_3d()
+	var sz: float = lt.size if "size" in lt else 1.0
+	var wp: Vector3 = lt.global_position + Vector3.UP * (float(lt.get_meta("hit_offset", 0.6 * sz)) + 0.9 * sz + 0.6)
+	if cam == null or cam.is_position_behind(wp):
+		return
+	var sp := cam.unproject_position(wp)
+	var spin := Time.get_ticks_msec() * 0.003
+	var pulse := 1.0 + sin(Time.get_ticks_msec() * 0.01) * 0.12
+	for k in 3:
+		var a := spin + k * TAU / 3.0
+		Kit.icon(draw_layer, "marker", sp + Vector2(cos(a), sin(a)) * 24.0 * pulse, 0.95, Color.WHITE, a + PI)
+
+
+func _draw_crosshair() -> void:
+	var c := draw_layer
+	var w = main.weapons
+	if not w.has_any():
+		return
+	var frac: float = w.reload_frac()
+	var mid := c.size * 0.5
+	var col := Color(1, 1, 1, 0.9) if frac >= 1.0 else Color(1, 0.75, 0.5, 0.7)
+	var gap: float = 7.0 + (1.0 - frac) * 8.0 + w.flash * 40.0
+	for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		c.draw_line(mid + d * gap, mid + d * (gap + 12.0), Color(0, 0, 0, 0.55), 5.0)
+		c.draw_line(mid + d * gap, mid + d * (gap + 12.0), col, 2.5)
+	c.draw_circle(mid, 2.0, col)
+	if frac < 1.0:
+		c.draw_arc(mid, 22.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 24, Color(1.0, 0.8, 0.45, 0.8), 3.0)
+
+
+func _draw_hull_work() -> void:
+	## Patching and bailing, said just under the boat.
+	var c := draw_layer
+	var b = main.boat
+	var mid := c.size * 0.5
+	if main.patch_timer >= 0.0:
+		c.draw_arc(mid, 30, 0.0, TAU, 40, Color(0, 0, 0, 0.5), 9.0)
+		c.draw_arc(mid, 30, -PI * 0.5, -PI * 0.5 + TAU * clampf(main.patch_timer / 1.1, 0.0, 1.0), 40, BRASS, 5.0)
+		Kit.icon(c, "plank", mid, 1.1)
+		_strip_line("Patching...", mid.y + 66.0, PARCH)
+	elif b.bailing:
+		_strip_line("Bailing..." if main.planks == 0 and not b.holes.is_empty() else "Bailing out the water...", mid.y + 166.0, PARCH)
+	elif not b.holes.is_empty():
+		var blink := fmod(Time.get_ticks_msec() * 0.003, 1.0) < 0.5
+		_strip_line(Keys.line("Hold H to patch a hole" if main.planks > 0 else "No planks! Hold H to bail"), mid.y + 166.0, PARCH if blink else Color(1.0, 0.62, 0.48))
+
+
+func _strip_line(s: String, y: float, col: Color) -> void:
+	var w := Kit.width(s, 21)
+	Kit.strip(draw_layer, Rect2((draw_layer.size.x - w) * 0.5 - 50, y - 24, w + 100, 34))
+	Kit.text(draw_layer, Vector2(0, y), s, 21, col, HORIZONTAL_ALIGNMENT_CENTER, draw_layer.size.x)
 
 
 func _draw_line_gauge() -> void:
@@ -916,98 +1219,20 @@ func _draw_line_gauge() -> void:
 	var h = main.harpoon
 	if h == null or h.mode != "hooked" or h.kind == "reel":
 		return
-	var c := Vector2(draw_layer.size.x * 0.5, draw_layer.size.y - (206.0 if boss_name != "" else 128.0))
-	var w := 260.0
-	var box := Rect2(c - Vector2(w * 0.5 + 12, 34), Vector2(w + 24, 62))
-	draw_layer.draw_rect(box, Color(INK.r, INK.g, INK.b, 0.78))
-	draw_layer.draw_rect(box, BRASS.darkened(0.3), false, 2.0)
+	var ci := draw_layer
+	var c := Vector2(ci.size.x * 0.5, ci.size.y - 132.0)
+	var w := 280.0
+	Kit.panel(ci, "plaque", Rect2(c - Vector2(w * 0.5 + 20, 44), Vector2(w + 40, 84)))
 	var say := "It's running! Ease off!" if h.running else ("Heave!" if h.kind == "tear" else "It's tiring. Reel it in!")
-	_hud_text(c + Vector2(-w * 0.5, -14), say, 17, Color(1.0, 0.55, 0.40) if h.running else PARCH)
-	_hud_text(c + Vector2(w * 0.5 - 64, -14), "Hold X", 15, BRASS)
-	draw_layer.draw_rect(Rect2(c + Vector2(-w * 0.5, -5), Vector2(w, 9)), Color(0.2, 0.18, 0.15))
-	draw_layer.draw_rect(Rect2(c + Vector2(-w * 0.5, -5), Vector2(w * clampf(h.strain, 0.0, 1.0), 9)), Color(0.45, 0.78, 0.45).lerp(Color(0.95, 0.30, 0.22), clampf(h.strain * 1.2, 0.0, 1.0)))
+	var k := Keys.one("X", true)
+	Kit.key(ci, c + Vector2(w * 0.5 - Kit.key_width(k), -33), k, Color.WHITE, Keys.pad)
+	Kit.panel(ci, "frame", Rect2(c + Vector2(-w * 0.5 - 6, -5), Vector2(w + 12, 20)))
+	Kit.bar(ci, Rect2(c + Vector2(-w * 0.5, 1), Vector2(w * clampf(h.strain, 0.0, 1.0), 8)), Color(0.45, 0.82, 0.45).lerp(Color(1.0, 0.30, 0.22), clampf(h.strain * 1.2, 0.0, 1.0)))
 	var done: float = h.tear if h.kind == "tear" else 1.0 - clampf((h.dist - 5.0) / 45.0, 0.0, 1.0)
-	draw_layer.draw_rect(Rect2(c + Vector2(-w * 0.5, 10), Vector2(w, 5)), Color(0.2, 0.18, 0.15))
-	draw_layer.draw_rect(Rect2(c + Vector2(-w * 0.5, 10), Vector2(w * done, 5)), BRASS)
-
-
-func _draw_item_bar() -> void:
-	var p = main.player
-	var items: Array = []
-	if main.has_harpoon and p.in_boat:
-		items.append(["harpoon", "X", not main.harpoon.busy()])
-	if main.has_broadside and p.in_boat:
-		items.append(["broadside", "Q", main.broadside_cool <= 0.0])
-	if main.has_boomerang and not p.in_boat:
-		items.append(["boomerang", "Q", not p.in_boat and main.boomerang_node == null])
-	if main.has_grapple and not p.in_boat:
-		items.append(["grapple", "X", not p.in_boat and not main.grapple.busy()])
-	if main.fort_freed:
-		items.append(["spyglass", "Z", true])
-	if main.has_conch:
-		items.append(["conch", "T", p.in_boat])
-	if main.tonics > 0:
-		items.append(["tonic", "x%d" % main.tonics, true])
-	if items.is_empty():
-		return
-	var vp := draw_layer.size
-	var font: Font = BODY_FONT
-	var x := vp.x - 380.0 - (items.size() - 1) * 62.0
-	var y := vp.y - 70.0
-	if p.in_boat:
-		# Aboard, they stack up beside the hull panel, clear of the prompt.
-		x = vp.x - 288.0
-		y = vp.y - 150.0
-	for it in items:
-		var c := Vector2(x, y)
-		var ready: bool = it[2]
-		var a := 1.0 if ready else 0.4
-		draw_layer.draw_rect(Rect2(c - Vector2(25, 25), Vector2(50, 50)), Color(INK.r, INK.g, INK.b, 0.82))
-		draw_layer.draw_rect(Rect2(c - Vector2(22, 22), Vector2(44, 44)), Color(0.85, 0.78, 0.62, 0.9 * a))
-		draw_layer.draw_rect(Rect2(c - Vector2(25, 25), Vector2(50, 50)), Color(BRASS.r, BRASS.g, BRASS.b, a), false, 2.0)
-		match it[0]:
-			"boomerang":
-				var col := Color(0.25, 0.45, 0.85, a)
-				draw_layer.draw_polyline(PackedVector2Array([c + Vector2(-12, -8), c + Vector2(0, 8), c + Vector2(12, -8)]), Color(0.1, 0.08, 0.15, a), 9.0)
-				draw_layer.draw_polyline(PackedVector2Array([c + Vector2(-12, -8), c + Vector2(0, 8), c + Vector2(12, -8)]), col, 5.5)
-			"grapple":
-				var col := Color(0.45, 0.45, 0.5, a)
-				draw_layer.draw_line(c + Vector2(0, -14), c + Vector2(0, 6), Color(0.45, 0.3, 0.15, a), 3.0)
-				draw_layer.draw_arc(c + Vector2(0, 6), 7.0, 0.0, PI, 10, col, 4.0)
-				draw_layer.draw_line(c + Vector2(-7, 6), c + Vector2(-9, 1), col, 4.0)
-				draw_layer.draw_arc(c + Vector2(0, -14), 3.5, 0.0, TAU, 10, Color(0.95, 0.75, 0.3, a), 2.5)
-			"harpoon":
-				draw_layer.draw_line(c + Vector2(-13, 13), c + Vector2(8, -8), Color(0.45, 0.3, 0.15, a), 3.5)
-				draw_layer.draw_colored_polygon(PackedVector2Array([c + Vector2(15, -15), c + Vector2(1, -9), c + Vector2(6, -6), c + Vector2(9, -1)]), Color(0.42, 0.45, 0.52, a))
-				draw_layer.draw_arc(c + Vector2(-8, 8), 6.0, 0.6, 4.4, 12, Color(0.72, 0.56, 0.34, a), 2.0)
-			"broadside":
-				for k in 2:
-					var o := c + Vector2(-9, -6 + k * 13)
-					draw_layer.draw_rect(Rect2(o, Vector2(15, 7)), Color(0.24, 0.24, 0.29, a))
-					draw_layer.draw_circle(o + Vector2(21, 3.5), 3.2, Color(0.95, 0.55, 0.2, a))
-			"spyglass":
-				var tube := PackedVector2Array([c + Vector2(-13, 7), c + Vector2(9, -9), c + Vector2(12, -4), c + Vector2(-10, 12)])
-				draw_layer.draw_colored_polygon(tube, Color(0.8, 0.6, 0.25, a))
-				draw_layer.draw_polyline(PackedVector2Array([tube[0], tube[1], tube[2], tube[3], tube[0]]), Color(0.1, 0.08, 0.15, a), 2.0)
-				draw_layer.draw_circle(c + Vector2(11, -7), 3.5, Color(0.6, 0.85, 1.0, a))
-			"conch":
-				draw_layer.draw_circle(c + Vector2(2, 2), 11, Color(1.0, 0.7, 0.75, a))
-				draw_layer.draw_arc(c + Vector2(2, 2), 6.5, 0.0, PI * 1.5, 10, Color(0.75, 0.4, 0.45, a), 2.5)
-				draw_layer.draw_colored_polygon(PackedVector2Array([c + Vector2(-6, -6), c + Vector2(-14, -14), c + Vector2(-2, -10)]), Color(1.0, 0.85, 0.85, a))
-			"tonic":
-				draw_layer.draw_circle(c + Vector2(0, 4), 10, Color(0.1, 0.08, 0.15, a))
-				draw_layer.draw_circle(c + Vector2(0, 4), 8, Color(1.0, 0.45, 0.6, a))
-				draw_layer.draw_rect(Rect2(c + Vector2(-4, -12), Vector2(8, 9)), Color(0.75, 0.9, 0.95, a))
-				draw_layer.draw_rect(Rect2(c + Vector2(-5, -15), Vector2(10, 4)), Color(0.55, 0.35, 0.2, a))
-				draw_layer.draw_circle(c + Vector2(-3, 1), 2.5, Color(1, 1, 1, 0.8 * a))
-		var key: String = it[1]
-		var kp := c + Vector2(-6, 42)
-		draw_layer.draw_string_outline(font, kp, key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, INK)
-		draw_layer.draw_string(font, kp, key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, a))
-		if p.in_boat:
-			y -= 80.0
-		else:
-			x += 62.0
+	Kit.rect(ci, Rect2(c + Vector2(-w * 0.5, 21), Vector2(w, 6)), Color(0.10, 0.08, 0.07))
+	Kit.bar(ci, Rect2(c + Vector2(-w * 0.5, 21), Vector2(w * done, 6)), Color(0.94, 0.72, 0.34))
+	Kit.text(ci, c + Vector2(-w * 0.5, -14), say, 18, Color(1.0, 0.55, 0.40) if h.running else PARCH)
+	Kit.key_text(ci, c + Vector2(w * 0.5 - Kit.key_width(k), -33), k)
 
 
 func vp_center() -> Vector2:
