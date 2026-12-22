@@ -334,6 +334,38 @@ func _ready():
 		await hold(0.4)
 		await pic("asks")
 		main.set_paused(false)
+	if "raiders" in which:
+		main._board_boat()
+		main.boat.global_position = Vector3(-150, 0, 240)
+		main.boat.heading = 0.0
+		main.boat.anchored = true
+		var cam := Camera3D.new()
+		cam.fov = 52.0
+		add_child(cam)
+		main.hud.visible = false
+		await hold(0.8)
+		for q in [["fire", 1.0], ["mortar", 1.0], ["mines", 4.6]]:
+			main.boat.clear_damage()
+			var s = main.RaiderScript.new()
+			s.kind = q[0]
+			s.main = main
+			s.position = main.boat.global_position + Vector3(12 if q[0] == "mines" else 34, 0, -30)
+			s.heading = 0.6
+			s.fire_timer = 0.4
+			main.add_child(s)
+			await hold(q[1])
+			var f: Vector3 = Vector3(-sin(s.heading), 0, -cos(s.heading))
+			cam.look_at_from_position(s.global_position + (f.rotated(Vector3.UP, 0.9) if q[0] != "mines" else -f.rotated(Vector3.UP, 0.5)) * (12.0 if q[0] != "mines" else 15.0) + Vector3.UP * 5.0, s.global_position + Vector3.UP * 2.2, Vector3.UP)
+			cam.make_current()
+			await hold(0.12)
+			await pic("raider_" + q[0])
+			if q[0] == "mortar":
+				cam.look_at_from_position(main.boat.global_position + Vector3(-13, 11, 16), main.boat.global_position + Vector3(1, 0, -2), Vector3.UP)
+				await hold(0.5)
+				await pic("raider_shells")
+			s.queue_free()
+			await hold(0.3)
+		main.hud.visible = true
 	if "lodger" in which:
 		var L = main.lodger
 		var cam := Camera3D.new()

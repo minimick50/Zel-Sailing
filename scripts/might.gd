@@ -200,7 +200,7 @@ func danger_of(foe: Node3D) -> int:
 	var kind := _kind(foe)
 	if SHIPS.has(kind):
 		return int(SHIPS[kind]) + raised
-	if kind in ["sloop", "prize", "captain_ship"]:
+	if kind in ["sloop", "raider", "prize", "captain_ship"]:
 		return sea_danger() + raised
 	var home: Variant = foe.get("home")
 	return danger_at(home if home is Vector3 and home != Vector3.ZERO else foe.global_position)
@@ -228,7 +228,7 @@ func bite(how: String, danger: int) -> float:
 
 
 func _counts(foe: Node3D) -> bool:
-	return foe.is_in_group("enemies") or foe.has_meta("danger") or SHIPS.has(_kind(foe)) or _kind(foe) in ["sloop", "prize", "captain_ship"]
+	return foe.is_in_group("enemies") or foe.has_meta("danger") or SHIPS.has(_kind(foe)) or _kind(foe) in ["sloop", "raider", "prize", "captain_ship"]
 
 
 func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:

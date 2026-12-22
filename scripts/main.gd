@@ -103,6 +103,7 @@ const HomesteadScript = preload("res://scripts/homestead.gd")
 const RegattaScript = preload("res://scripts/regatta.gd")
 const PhotoScript = preload("res://scripts/photo.gd")
 const LodgerScript = preload("res://scripts/lodger.gd")
+const RaiderScript = preload("res://scripts/raider.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
@@ -2759,6 +2760,25 @@ func _update_sloops(delta: float) -> void:
 	elif sloops_sunk >= 2 and rng.randf() < 0.4:
 		spawn_merchant_raid()
 	else:
+		_send_raiders()
+
+
+func _send_raiders() -> void:
+	## The better you do, the worse they send.
+	var d: int = might.sea_danger()
+	var could: Array = []
+	if d >= 2:
+		could.append("fire")
+	if d >= 3:
+		could.append_array(["mortar", "mines"])
+	if could.is_empty() or rng.randf() < 0.42:
+		spawn_sloop()
+		if d >= 4 and rng.randf() < 0.45:
+			spawn_sloop("fire")
+		return
+	var kind: String = could[rng.randi() % could.size()]
+	spawn_sloop(kind)
+	if d >= 4 and kind != "mines" and rng.randf() < 0.45:
 		spawn_sloop()
 
 
@@ -2864,11 +2884,13 @@ func on_merchant_rescued(ship: Node3D) -> void:
 	save_game()
 
 
-func spawn_sloop() -> Node3D:
+func spawn_sloop(kind := "") -> Node3D:
 	var p = _open_sea_spot(60.0, 70.0, 1.6, 14.0)
 	if p == null:
 		return null
-	var s: Node3D = SloopScript.new()
+	var s: Node3D = SloopScript.new() if kind == "" else RaiderScript.new()
+	if kind != "":
+		s.kind = kind
 	s.main = self
 	s.position = p
 	s.heading = atan2(p.x - boat.global_position.x, p.z - boat.global_position.z)
@@ -2876,14 +2898,14 @@ func spawn_sloop() -> Node3D:
 	return s
 
 
-func on_sloop_sunk(pos: Vector3) -> void:
+func on_sloop_sunk(pos: Vector3, called := "Sloop") -> void:
 	play_sfx("pearl")
 	for i in 3:
 		spawn_pickup("glass", 5, pos + Vector3(randf_range(-3, 3), 0.5, randf_range(-3, 3)), false, true)
 	spawn_pickup("plank", 2, pos + Vector3(randf_range(-3, 3), 0.5, randf_range(-3, 3)), false, true)
 	sloops_sunk += 1
 	crew.say.call_deferred("sunk", true)
-	hud.show_message("Sloop sunk! Its loot bobs to the surface.", 2.5)
+	hud.show_message("%s sunk! Its loot bobs to the surface." % called, 2.5)
 	save_game()
 
 
@@ -3099,6 +3121,7 @@ func _warning_buoy(at: Vector3, says: String, paint: Color) -> void:
 	var bl := Toon.add(buoy, Toon.sphere(0.3, 10, 5), Color(1.0, 0.85, 0.4), Vector3(0, 3.3, 0))
 	bl.material_override = Toon.unshaded(Color(1.0, 0.85, 0.4))
 	var lbl := Label3D.new()
+	lbl.visibility_range_end = 48.0
 	lbl.text = says
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.font_size = 64

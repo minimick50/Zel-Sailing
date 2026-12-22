@@ -33,6 +33,7 @@ The latest things to go and find. An old save picks all of these up where it lef
 - **The Windsmiths' daybook:** twelve torn pages on twelve isles, and boots that jump twice for finding them all.
 - **Fishing spots** on nine isles, five more **hunts**, nine more **favours**, eleven **meals** to cook and two more **weapons** to swing.
 - **Fights:** the Thunderhawk, Captain Redmane, the Barnacle King and Old Gulper all have new tricks and a harder second half.
+- **At sea:** as the Redsails begin to worry about you they send fireships, mortar boats and minelayers, and later on they come in pairs.
 - **Photo mode** (P), and a **wardrobe** in the cottage you can build on the Plot.
 
 ## Controls

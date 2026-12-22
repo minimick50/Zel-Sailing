@@ -58,6 +58,7 @@ func build() -> void:
 		Toon.add(notice, Toon.cyl(0.07, 0.09, 2.3, 7), Color(0.40, 0.29, 0.20), Vector3(x, 1.0, 0))
 	Toon.add(notice, Toon.box(Vector3(1.9, 1.05, 0.09)), Color(0.92, 0.86, 0.70), Vector3(0, 1.65, 0.05), Vector3(0, 0, -2.5))
 	var says := Label3D.new()
+	says.visibility_range_end = 90.0
 	says.text = "FOR SALE\nONE ISLE"
 	says.font = preload("res://fonts/PirataOne-Regular.ttf")
 	says.font_size = 110

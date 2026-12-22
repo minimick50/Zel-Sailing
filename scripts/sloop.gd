@@ -30,6 +30,8 @@ var t := 0.0
 var announced := false
 var guard: Node3D = null
 var tide_ship := false
+var mate: Node3D               # whoever's at the tiller
+var sight := 55.0              # how near you have to be before it takes an interest
 var hail_text := "A Redsail sloop! Its cannons are aimed your way.\nSink it with your cannon (click)!"
 
 
@@ -67,7 +69,7 @@ func _ready() -> void:
 			mi.rotation.y = -PI * 0.5 * side
 			mats.append(mi.material_override)
 	# A pirate at the tiller.
-	Fighter.crew(visual, "redsail", "tiller", Vector3(0, 1.32, 2.2), 0.0, 0.86, Fighter.raider(randi()))
+	mate = Fighter.crew(visual, "redsail", "tiller", Vector3(0, 1.32, 2.2), 0.0, 0.86, Fighter.raider(randi()))
 
 	status = ShipStatusScript.new()
 	status.ship = self
@@ -112,7 +114,7 @@ func _physics_process(delta: float) -> void:
 		# Run down before it got clear: it turns and fights.
 		leaving = false
 	var guarding := not leaving and not announced and guard != null and is_instance_valid(guard) and dist > 42.0
-	engaged = not leaving and not guarding and dist < 55.0
+	engaged = not leaving and not guarding and dist < sight
 	if engaged and not announced:
 		announced = true
 		main.hud.show_message(hail_text, 3.5)
@@ -134,21 +136,16 @@ func _physics_process(delta: float) -> void:
 			fire_timer = randf_range(3.0, 4.5)
 			_fire(guard)
 	elif engaged:
-		var radial := to_b / maxf(dist, 0.01)
-		var tangent := Vector3(-radial.z, 0, radial.x)
-		dir = (tangent + radial * clampf((dist - 20.0) / 8.0, -1.0, 1.0)).normalized()
-		fire_timer -= delta
-		if fire_timer <= 0.0 and dist < 40.0 and not holding:
-			fire_timer = randf_range(2.4, 3.4)
-			_fire(boat)
+		dir = _engage(to_b, dist, delta, holding)
+		if dead:
+			return
 	else:
 		dir = to_b.normalized()
 	dir = _avoid_islands(dir)
-	heading = lerp_angle(heading, atan2(-dir.x, -dir.z), clampf(delta * 1.5, 0.0, 1.0))
+	heading = lerp_angle(heading, atan2(-dir.x, -dir.z), clampf(delta * _handy(), 0.0, 1.0))
 	rotation.y = heading
 	var fwd := Vector3(-sin(heading), 0, -cos(heading))
-	var speed := 8.0 if engaged else 11.0
-	global_position += fwd * speed * status.speed_mult() * delta
+	global_position += fwd * _pace() * status.speed_mult() * delta
 	global_position.y = main.wave_height(global_position.x, global_position.z) - 0.3
 	visual.rotation.z = sin(t * 1.1) * 0.07
 	visual.rotation.x = sin(t * 0.8) * 0.05
@@ -156,6 +153,29 @@ func _physics_process(delta: float) -> void:
 	var flash := clampf(hurt * 3.0, 0.0, 1.0)
 	for m in mats:
 		m.set_shader_parameter("flash", Color(1, 1, 1, flash))
+
+
+func _pace() -> float:
+	return 8.0 if engaged else 11.0
+
+
+func _handy() -> float:
+	return 1.5
+
+
+func _engage(to_b: Vector3, dist: float, delta: float, holding: bool) -> Vector3:
+	## Round and round you, broadside on.
+	var radial := to_b / maxf(dist, 0.01)
+	var tangent := Vector3(-radial.z, 0, radial.x)
+	fire_timer -= delta
+	if fire_timer <= 0.0 and dist < 40.0 and not holding:
+		fire_timer = randf_range(2.4, 3.4)
+		_fire(main.boat)
+	return (tangent + radial * clampf((dist - 20.0) / 8.0, -1.0, 1.0)).normalized()
+
+
+func called() -> String:
+	return "Sloop"
 
 
 func _avoid_islands(dir: Vector3) -> Vector3:
@@ -210,7 +230,7 @@ func _sink() -> void:
 	remove_from_group("sloops")
 	if guard != null and is_instance_valid(guard):
 		guard.sunk += 1
-	main.on_sloop_sunk(global_position)
+	main.on_sloop_sunk(global_position, called())
 	var tw := create_tween()
 	tw.tween_property(visual, "rotation:z", 0.9, 2.0)
 	tw.parallel().tween_property(visual, "position:y", -7.0, 2.5).set_ease(Tween.EASE_IN)
