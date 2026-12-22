@@ -13,7 +13,7 @@ const FOR := {
 	"musketeer": "See a thin red line? Roll. Then rush in while the musket reloads.",
 	"rimewolf": "Wolves crouch before they leap. Roll sideways, not back.",
 	"sporeling": "Pop Sporelings before they reach you. One hit does it.",
-	"barnacle": "Hook a plate off the Barnacle King, then hit the soft bit while it reels.",
+	"barnacle": "Hook a plate off the Barnacle King, then hit the soft bit while it reels. When both claws go up, get ready to jump.",
 	"jarl": "Step aside when the Jarl brings the axe down, then strike while it's stuck.",
 	"gulper": "Keep back when Old Gulper breathes in. Strike while he's flat on his belly.",
 	"thunderhawk": "Block the Thunderhawk's dive, or its rake along the ground, with your shield. It'll crash, and then it's your turn. Lightning? Keep walking.",

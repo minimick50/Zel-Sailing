@@ -6025,7 +6025,7 @@ func _dye_menu(row := -1) -> void:
 		names.append("Chequers")
 	if stair.best >= 15:
 		names.append("Deepwell")
-	if favours.done.size() >= FavoursScript.LIST.size():
+	if favours.done.size() >= FavoursScript.ENOUGH:
 		names.append("Good Neighbour")
 	for n in names:
 		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or n == "White Ensign" or n == "Good Neighbour" or n == "Chequers" or sail_dyes.has(n):

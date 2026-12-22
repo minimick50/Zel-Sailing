@@ -4,7 +4,7 @@ extends Node
 ## stop. There's a mark over their head when they've something to say about it.
 
 const GalleyScript = preload("res://scripts/galley.gd")
-# who, what they want (food, meal, beat or tally), what they give, what they say when they
+# who, what they want (food, meal, beat, tally, or a fact with a task to describe it), what they give, what they say when they
 # ask and when you've done it. "after" is something on main that has to be true first.
 const LIST := [
 	{"id": "brine_sardines", "who": "Captain Brine", "meal": "sardines", "gives": {"coin": 40, "tonic": 1},
@@ -67,7 +67,35 @@ const LIST := [
 	{"id": "brine_feast", "who": "Captain Brine", "meal": "feast", "gives": {"coin": 200, "iron": 5}, "then": "brine_sardines",
 		"ask": ["It's my birthday. Might be. It's somebody's.", "There's a thing they used to do in the big harbours. GALEFISH FEAST. You'd need a golden one, and they come once in a blue moon. I'm not saying. I'm just saying."],
 		"done": ["You never. You NEVER. A whole one!", "Sit down. No, sit. Nobody eats this on their own. ...Happy birthday, whoever it is."]},
+	{"id": "brine_race", "who": "Captain Brine", "fact": ["race", "harbour", 2], "task": "come first or second in the Harbour Dash", "gives": {"coin": 110}, "then": "brine_sardines",
+		"ask": ["You've met Tibbs? Big flags, small boat. He takes bets. I may have placed one. On you. I may have said you'd WON one before.", "The HARBOUR DASH. First or second. If you come third I'll have to move house, and it's a nice house."],
+		"done": ["HA! I saw it from the barrel! I shouted the whole way round! Did you hear me? I was very encouraging.", "Here's your half. It's a bit more than half. Don't tell the barrel."]},
+	{"id": "pell_pike", "who": "Pell the Trader", "fact": ["fish", "icepike", 1], "task": "catch an Icicle Pike off Rimehold", "gives": {"coin": 160}, "then": "pell_hardtack",
+		"ask": ["He's got claws on the wall and he's sitting on biscuits. Now he wants a LIGHT. Something that hangs down and catches the sun.", "There's a fish up at Rimehold that's mostly icicle. You see where I'm going with this. Just tell me when you've got one, I'll send the boy."],
+		"done": ["It drips on him, he says. It drips, and it's CROSS. He's never been happier.", "That's the lot. He's stopped answering the door. Best customer I ever had."]},
+	{"id": "quill_pages", "who": "Professor Quill", "fact": ["pages", "", 4], "task": "find four pages of the Windsmiths' daybook", "gives": {"coin": 120, "iron": 1}, "then": "quill_spines",
+		"ask": ["Have you seen any paper about? Old paper, torn on one side, terrible handwriting?", "It's a daybook. The Windsmiths kept one. I've had the cover for thirty years and I'd very much like to know what goes in it. Four pages would be a START."],
+		"done": ["Let me see. Let me SEE. \"It is extremely keen.\" What's extremely keen? Oh, this is dreadful, it's wonderful.", "Keep them safe. Keep LOOKING. And take this, I was using it as a bookmark for a book I didn't have."]},
+	{"id": "grett_eel", "who": "Grett the Weighmaster", "fact": ["fish", "glasseel", 1], "task": "catch a Glass Eel off Lenswick", "gives": {"coin": 150, "plank": 3}, "then": "grett_chowder",
+		"ask": ["There's an eel, off Lenswick, you can see straight through. A man put one on my scale once. Scale went down. Nothing on it. I didn't sleep.", "Catch one. Tell me it's REAL. That's all I want."],
+		"done": ["Real. You've had one in your HANDS. So it weighs something, and it's there, and I'm not...", "Right. Good. I'm going to have a sit down. Take some planks. Take the scale. No, leave the scale."]},
+	{"id": "morel_lens", "who": "Morel the Lamplighter", "fact": ["lens", "", 3], "task": "light the three crystals on Lenswick", "gives": {"iron": 4}, "then": "morel_lights",
+		"ask": ["There's a woman's workshop out on Lenswick. Ada, she was called. She made the glass for every lamp I've ever lit.", "She left a beam on when she went. It's been shining at nothing for two hundred years. Would you turn it to where it was going?"],
+		"done": ["All three. I saw it from here. I thought it was the dawn, and then I thought, no. That's hers.", "She'd have offered you tea. She took my good kettle, so I can't."]},
+	{"id": "fitch_plot", "who": "Fitch the Carver", "fact": ["built", "", 3], "task": "put up three things on your Plot", "gives": {"star": 2, "coin": 80}, "after": "plot_owned", "then": "fitch_bones",
+		"ask": ["You've bought an ISLE? With nothing on it? And you didn't come to ME?", "Well, get three things up on it. Anything. I can't put a carving on a view. Then come and tell me, and I'll not charge you for the advice."],
+		"done": ["Three! Standing? All of them? Upright?", "Then you're doing better than I did. Mine's a boat now. It was meant to be a shed. Here, for the doorknobs."]},
+	{"id": "zuzu_fuse", "who": "Zuzu Sparks", "fact": ["hunt", "fusewick", 1], "task": "see to Little Fusewick, off the hunt board", "gives": {"coin": 130, "bomb": 5}, "then": "zuzu_monkeys",
+		"ask": ["You remember my recipe got out the back? I know who carried it. LITTLE FUSEWICK. He's on that board of Ma Clinker's, at the forge.", "He used to work here. He was my best student. He was my ONLY student. He took the fringe off my good curtains for wicks."],
+		"done": ["Did he go off like a rocket or like a squib? ...Rocket. That's my boy.", "I'm not crying, it's sulphur. Take these, he'd only have wasted them."]},
+	{"id": "tess_needle", "who": "Skipper Tess", "fact": ["race", "needle", 1], "task": "come first in the Needle", "gives": {"coin": 140, "iron": 3}, "after": "fort_freed", "then": "tess_pie",
+		"ask": ["Before the fort, I held the record for the NEEDLE. All corners, that one. I held it nine years. Then I was in a cage for eight months and Ferris Quick got it.", "FERRIS. He eats while he steers. Go and beat him for me."],
+		"done": ["First! And what was he eating? ...PIE? He was eating pie at me?", "It's all right. You won. It's all right. Here. I'll have the record off you next year."]},
+	{"id": "wren_fine", "who": "Old Wren", "food": {"fine": 2}, "gives": {"coin": 110, "tonic": 1}, "then": "wren_crabs",
+		"ask": ["The eggs have hatched! They're the ugliest things I've ever loved. And they've VIEWS. They won't touch a sardine.", "Two really good fish, please. From somewhere that isn't a dock. They can tell."],
+		"done": ["Look at them go. No manners at all. That one's going to eat somebody important one day.", "Thank you, dear. Have a tonic. I was going to give it to the birds."]},
 ]
+const ENOUGH := 20             # favours done before everybody clubs together for a sail
 const BEASTS := {"spinejack": "Spinejacks", "pirate": "Redsails", "powdermonkey": "Powder Monkeys", "hushlight": "Hushlights", "burrowmaw": "Burrowmaws", "crab": "crabs", "rimewolf": "rimewolves", "apprentice": "Apprentices"}
 const SULK := 240.0            # seconds before somebody you turned down asks again
 
@@ -107,7 +135,21 @@ func ready(f: Dictionary) -> bool:
 		return f.food.keys().all(func(k): return int(main.galley.larder.get(k, 0)) >= int(f.food[k]))
 	if f.has("meal"):
 		return main.galley.bag.has(f.meal)
+	if f.has("fact"):
+		return _true(f.fact)
 	return so_far(f) >= goal(f)
+
+
+func _true(q: Array) -> bool:
+	## Things that are simply so, or not yet.
+	match q[0]:
+		"race": return int(main.regatta.best.get(q[1], 9)) <= int(q[2])
+		"fish": return main.fish_log.has(q[1])
+		"pages": return main.pages.size() >= int(q[2])
+		"lens": return main.lens_lit.size() >= int(q[2])
+		"built": return main.homestead.built.size() >= int(q[2])
+		"hunt": return main.hunts.done.has(q[1]) or main.hunts.ever.has(q[1])
+	return false
 
 
 func wants(f: Dictionary) -> String:
@@ -116,13 +158,15 @@ func wants(f: Dictionary) -> String:
 		return "bring " + GalleyScript._list(f.food)
 	if f.has("meal"):
 		return "cook %s" % GalleyScript.dish(f.meal).name
+	if f.has("fact"):
+		return f.task
 	if f.has("tally"):
 		return "settle grudges in the ring (%d of %d)" % [clampi(so_far(f), 0, goal(f)), goal(f)]
 	return "beat %s (%d of %d)" % [BEASTS[f.beat[0]], mini(so_far(f), goal(f)), goal(f)]
 
 
 func line(f: Dictionary) -> String:
-	return "%s: %s" % [_short(f.who), "go and tell them it's done" if ready(f) and (f.has("beat") or f.has("tally")) else "take it to them" if ready(f) else wants(f)]
+	return "%s: %s" % [_short(f.who), "go and tell them it's done" if ready(f) and (f.has("beat") or f.has("tally") or f.has("fact")) else "take it to them" if ready(f) else wants(f)]
 
 
 func lines() -> Array:
@@ -252,8 +296,8 @@ func _hand_over(f: Dictionary) -> void:
 	main.renown.count("favours")
 	var pages: Array = f.done.duplicate()
 	pages[-1] += "\n(+ %s)" % ", ".join(got)
-	if done.size() == LIST.size():
-		pages.append("(That's everybody. Word gets about: somebody's left a sail on your boat, sewn out of a bit of everyone's. Ask Pell to put it up.)")
+	if done.size() == ENOUGH:
+		pages.append("(Word's got about. Somebody's left a sail on your boat, sewn out of a bit of everyone's. Ask Pell to put it up.)")
 	main.save_game()
 	main.open_dialog(f.who, pages)
 

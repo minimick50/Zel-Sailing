@@ -56,6 +56,7 @@ const WILD_ODDS := 0.14
 
 var main: Node
 var done: Array = []           # papers handed in since the board was last wiped
+var ever: Array = []           # everyone you've ever brought down, whatever's on the board now
 var total := 0
 var active := ""
 var beast: Node3D
@@ -243,6 +244,8 @@ func _raise(h: Dictionary, at: Vector3) -> void:
 
 func _won(h: Dictionary) -> void:
 	done.append(h.id)
+	if not ever.has(h.id):
+		ever.append(h.id)
 	total += 1
 	active = ""
 	beast = null
@@ -296,10 +299,11 @@ func on_foe_down(e: Node3D) -> void:
 
 
 func pack() -> Dictionary:
-	return {"done": done, "total": total, "active": active}
+	return {"done": done, "ever": ever, "total": total, "active": active}
 
 
 func unpack(d: Dictionary) -> void:
 	done = d.get("done", [])
+	ever = d.get("ever", done.duplicate())
 	total = int(d.get("total", 0))
 	active = str(d.get("active", ""))

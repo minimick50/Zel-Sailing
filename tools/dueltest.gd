@@ -40,6 +40,7 @@ func _ready():
 	var which := OS.get_cmdline_user_args()
 	if which.is_empty() or "hawk" in which: await hawk()
 	if which.is_empty() or "red" in which: await red()
+	if which.is_empty() or "barn" in which: await barn()
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)
 
@@ -312,3 +313,120 @@ func red():
 	r.queue_free()
 	await frames(3)
 	ok("nothing left behind", not is_instance_valid(sight) or sight.is_queued_for_deletion())
+
+func barn():
+	var p = main.player
+	var A = main.arena
+	var c: Vector3 = A.CENTER
+	safe()
+	put(c + Vector3(0, 3.0, 5))
+	await hold(0.6)
+	var ground := Vector3(c.x, p.global_position.y, c.z)
+	var b = load("res://scripts/barnacle.gd").new()
+	b.main = main
+	b.home = ground
+	b.home_radius = 8.5
+	b.health = 28
+	b.max_health = 28
+	b.position = ground + Vector3(0, 0.3, -4)
+	main.add_child(b)
+	await frames(4)
+	# The pound.
+	put(ground + Vector3(0, 0.1, 3))
+	b.begin("pound_wind")
+	bare()
+	var hp: int = p.health
+	await hold(0.5)
+	ok("both claws go up, and you can counter it", b.raise > 0.6 and b.lift > 0.3 and b.counter_window(), "%.1f" % b.raise)
+	await hold(1.3)
+	ok("stand there and the ring gets you", p.health < hp, "%d to %d" % [hp, p.health])
+	b.velocity = Vector3.ZERO
+	b.global_position = ground + Vector3(0, 0.1, -4)
+	put(ground + Vector3(0, 0.1, 3))
+	b.begin("pound_wind")
+	bare()
+	hp = p.health
+	while b.mode == "pound_wind": await frames(1)
+	var hop := false
+	var hooked := false
+	for i in 70:
+		await frames(1)
+		var ring = main.get_children().filter(func(n): return n.get_script() == b.ShockScript)
+		if not hop and not ring.is_empty() and p.global_position.distance_to(b.global_position) - ring[0].r < 3.2:
+			hop = true
+			Input.action_press("jump")
+			await frames(3)
+			Input.action_release("jump")
+		if b.can_grapple() and b.plates > 0: hooked = true
+	ok("jump it and it doesn't", hop and p.health == hp, "%d to %d" % [hp, p.health])
+	ok("and its claws are stuck, so you can hook a plate", hooked)
+	ok("the ring's gone", main.get_children().filter(func(n): return n.get_script() == b.ShockScript).is_empty())
+	# Losing plates.
+	var was: int = get_tree().get_nodes_in_group("enemies").size()
+	b.mode = "recoil"
+	b.timer = 2.0
+	b.on_grappled()
+	ok("one plate off, no fuss", b.plates == 2 and not b.called)
+	b.on_grappled()
+	await hold(0.2)
+	ok("two off, and two of its subjects turn up", b.plates == 1 and get_tree().get_nodes_in_group("enemies").size() == was + 2)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e != b and e.global_position.distance_to(ground) < 14.0: e.queue_free()
+	b.on_grappled()
+	b.timer = 0.0
+	await hold(0.2)
+	# Sideways.
+	b.global_position = ground + Vector3(-5, 0.1, -3)
+	put(ground + Vector3(1, 0.1, -3))
+	b.velocity = Vector3.ZERO
+	b.side_timer = 99.0
+	b.pound_timer = 99.0
+	b.passes = 1
+	b.begin("side_wind")
+	ok("the way's marked", b.path.size() >= 4, "%d" % b.path.size())
+	bare()
+	hp = p.health
+	await hold(0.6)
+	ok("it turns side on", absf(b.facing.dot(b.run_dir)) < 0.45, "%.2f" % b.facing.dot(b.run_dir))
+	await hold(1.4)
+	ok("and runs you down", p.health < hp and b.path.is_empty(), "%d to %d, %s" % [hp, p.health, b.mode])
+	b.global_position = ground + Vector3(-5, 0.1, -3)
+	put(ground + Vector3(1, 0.1, -3))
+	b.velocity = Vector3.ZERO
+	b.passes = 2
+	b.begin("side_wind")
+	brace(Vector3(-1, 0, 0))
+	bare()
+	hp = p.health
+	await hold(1.3)
+	ok("a shield stops it, and leaves it seeing stars", p.health == hp and b.mode == "dazed" and b.passes == 0, b.mode)
+	brace(Vector3.ZERO, false)
+	b.global_position = ground + Vector3(-5, 0.1, -3)
+	b.passes = 1
+	b.begin("side_wind")
+	bare()
+	hp = p.health
+	put(ground + Vector3(1, 0.1, 1.6))
+	await hold(2.0)
+	ok("out of the way and it misses", p.health == hp)
+	# Left to itself.
+	b.side_timer = 1.0
+	b.pound_timer = 3.0
+	var seen := {}
+	var out := false
+	var t := 0.0
+	while t < 40.0 and not (seen.has("scuttle") and seen.has("pound_wind") and seen.has("snap")):
+		await frames(1)
+		t += 1.0 / 60.0
+		safe()
+		b.health = 28
+		seen[b.mode] = true
+		if Vector2(b.global_position.x - ground.x, b.global_position.z - ground.z).length() > 11.5: out = true
+		var off: Vector3 = p.global_position - b.global_position
+		if fmod(t, 10.0) < 5.0 and off.length() > 4.4: put(b.global_position + b.facing * 4.0 + Vector3.UP * 0.2)
+		elif fmod(t, 10.0) >= 5.0 and off.length() < 5.0: put(ground + Vector3(0, 0.2, 5.5 if b.global_position.z < ground.z else -5.5))
+	ok("it does the lot on its own, and stays in the ring", seen.has("scuttle") and seen.has("pound_wind") and seen.has("snap") and not out, "%.0f s %s" % [t, str(seen.keys())])
+	b.hurt = 0.0
+	b.hit(Vector3.FORWARD, 99)
+	await hold(0.9)
+	ok("and goes down flat", not is_instance_valid(b))

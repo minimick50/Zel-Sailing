@@ -326,6 +326,51 @@ func _ready():
 		await hold(0.3)
 		await pic("medals_2")
 		main.set_paused(false)
+	if "asks" in which:
+		for id in ["brine_race", "zuzu_fuse", "fitch_plot", "morel_lens", "tess_needle", "wren_fine", "pell_pike"]: main.favours.take(id)
+		main.galley.larder = {"fine": 3, "egg": 2}
+		main.set_paused(true)
+		main.hud.menu.show_page("errands")
+		await hold(0.4)
+		await pic("asks")
+		main.set_paused(false)
+	if "king" in which:
+		var A = main.arena
+		var c: Vector3 = A.CENTER
+		var p = main.player
+		main.hud.visible = false
+		p.global_position = c + Vector3(0, 3.0, 4.5)
+		await hold(0.6)
+		p.facing = Vector3(0, 0, -1)
+		var g := Vector3(c.x, p.global_position.y, c.z)
+		var b = load("res://scripts/barnacle.gd").new()
+		b.main = main
+		b.home = g
+		b.home_radius = 8.5
+		b.position = g + Vector3(0, 0.1, -2.5)
+		main.add_child(b)
+		await hold(0.2)
+		var cam := Camera3D.new()
+		cam.fov = 60.0
+		add_child(cam)
+		cam.look_at_from_position(g + Vector3(8.0, 4.0, 7.5), g + Vector3(-0.5, 0.8, -1.2), Vector3.UP)
+		cam.make_current()
+		p.invuln = 9.0
+		b.begin("pound_wind")
+		await hold(0.6)
+		await pic("king_up")
+		while b.mode == "pound_wind": await get_tree().process_frame
+		await hold(0.28)
+		await pic("king_ring")
+		await hold(1.0)
+		b.plates = 0
+		for n in b.plate_nodes: n.visible = false
+		b.passes = 1
+		b.begin("side_wind")
+		await hold(0.4)
+		await pic("king_side")
+		b.queue_free()
+		main.hud.visible = true
 	if "photo" in which:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		main.process_mode = Node.PROCESS_MODE_PAUSABLE
