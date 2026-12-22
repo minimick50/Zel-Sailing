@@ -22,7 +22,8 @@ uniform vec2 emblem_at = vec2(0.5, 0.4);
 uniform bool use_pal = false;
 // A slot with alpha under 0.5 is hidden; alpha above 1 makes it shine.
 uniform vec4 pal[16] : source_color;
-uniform float bake_depth = 1.0;
+// Stones laid as one piece keep their own soft shade and brightness in UV2.
+uniform bool laid = false;
 // Joined pieces carry their own paint on their points instead of in albedo.
 uniform bool tinted = false;
 varying flat vec3 tint;
@@ -58,6 +59,9 @@ uniform float flutter = 0.0;
 
 void vertex() {
 	tint = COLOR.rgb;
+	if (laid) {
+		COLOR.gb *= UV2;
+	}
 	if (sway > 0.0) {
 		vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float h = max(VERTEX.y - sway_floor, 0.0);
@@ -236,7 +240,7 @@ void fragment() {
 	if (has_face && abs(UV.x) < 1.0) {
 		col = face_paint(col, UV, TIME, lit_up);
 	}
-	ALBEDO = tinted ? col : col * mix(vec3(1.0), mix(vec3(0.34, 0.31, 0.46), vec3(1.0), COLOR.g), bake_depth);
+	ALBEDO = tinted ? col : col * mix(vec3(0.34, 0.31, 0.46), vec3(1.0), COLOR.g);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = emission_color.rgb * emission_color.a + flash.rgb * flash.a + ALBEDO * (lit_up + shine);

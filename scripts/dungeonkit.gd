@@ -12,6 +12,7 @@ extends Node3D
 const Toon = preload("res://scripts/toon.gd")
 const FX = preload("res://scripts/fx.gd")
 const CHUNK := 9.0
+const SMALL := 1600          # triangles; a batch smaller than this is laid in with its neighbours
 const SIGHT := 40.0          # rooms further from the hero than this are switched off
 const SPRING := 6.0          # where the vault's ceiling starts to curve
 
@@ -92,6 +93,16 @@ static func pal_mat(kind: String, over := {}) -> ShaderMaterial:
 	return _pal_mats[key]
 
 
+static func _laid(m: ShaderMaterial) -> ShaderMaterial:
+	## The same paint for stones laid as one piece (see _lay).
+	var key := m.get_instance_id()
+	if not _pal_mats.has(key):
+		var d: ShaderMaterial = m.duplicate()
+		d.set_shader_parameter("laid", true)
+		_pal_mats[key] = d
+	return _pal_mats[key]
+
+
 static func fx_mat(shader: String, params: Dictionary) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % shader)
@@ -124,12 +135,20 @@ func put(model: String, xf: Transform3D, m: ShaderMaterial = null, tone := 1.0, 
 
 
 func finish() -> void:
+	var lots := {}
 	for key in batches:
 		var b: Dictionary = batches[key]
+		var mesh := Toon.model(key[1])
+		if mesh.surface_get_array_index_len(0) / 3 * b.xf.size() < SMALL:
+			var lot := [key[0], key[2], key[3], key[4], key[5]]
+			if not lots.has(lot):
+				lots[lot] = []
+			lots[lot].append(b.merged({"mesh": mesh}))
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = Toon.model(key[1])
+		mm.mesh = mesh
 		mm.instance_count = b.xf.size()
 		for i in b.xf.size():
 			mm.set_instance_transform(i, b.xf[i])
@@ -139,6 +158,8 @@ func finish() -> void:
 		mi.material_override = b.mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if key[5] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(b.zone as Node3D).add_child(mi)
+	for lot in lots:
+		_lay(lots[lot], lot[4])
 	if OS.has_environment("DG_STATS"):
 		_stats()
 	batches.clear()
@@ -154,6 +175,48 @@ func finish() -> void:
 	hero_lamp.rotation_degrees = Vector3(-90, 0, 0)
 	hero_lamp.visible = false
 	add_child(hero_lamp)
+
+
+func _lay(list: Array, shadow: bool) -> void:
+	## Small stones of one paint on one patch of floor, made into a single piece.
+	## Each keeps its own tone and soft shade in UV2, which the paint multiplies in.
+	var pts := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var col := PackedColorArray()
+	var tone := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for b in list:
+		var a: Array = b.mesh.surface_get_arrays(0)
+		var count: int = a[Mesh.ARRAY_VERTEX].size()
+		for i in b.xf.size():
+			var xf: Transform3D = b.xf[i]
+			var base := pts.size()
+			pts.append_array(xf * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+			nrm.append_array(Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO) * (a[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+			col.append_array(a[Mesh.ARRAY_COLOR])
+			var t := PackedVector2Array()
+			t.resize(count)
+			t.fill(Vector2(b.col[i].g, b.col[i].b))
+			tone.append_array(t)
+			var turned: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var from := idx.size()
+			idx.append_array(turned)
+			for k in range(from, idx.size()):
+				idx[k] += base
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = pts
+	arrays[Mesh.ARRAY_NORMAL] = nrm
+	arrays[Mesh.ARRAY_COLOR] = col
+	arrays[Mesh.ARRAY_TEX_UV2] = tone
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _laid(list[0].mat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(list[0].zone as Node3D).add_child(mi)
 
 
 func _stats() -> void:
@@ -313,8 +376,29 @@ func courses(w: Wall, kinds: Array, unit: Vector2, y0: float, y1: float, top: fl
 				var c := (a + b) * 0.5
 				on_wall(w, kinds[rng.randi() % kinds.size()], c, y + h * 0.5, rng.randf_range(-0.035, 0.05), Vector3((b - a) / unit.x, 1.0, 1.0), m,
 						rng.randf_range(0.86, 1.10), _corner_ao(w, c, y + h * 0.5, top))
+		_pack(w, kinds[0], unit, y, top, m)
 		y += h
 		row += 1
+
+
+func _pack(w: Wall, kind: String, unit: Vector2, y: float, top: float, m: ShaderMaterial) -> void:
+	## Whole blocks stop short of an arch, so small stones fill in round its curve.
+	var h := unit.y / 3.0
+	for hole in w.holes:
+		if not hole[0] in ["door", "niche", "round"]:
+			continue
+		var wide := w.gap(hole, y + 0.04, y + unit.y - 0.04)
+		if wide <= 0.0:
+			continue
+		for k in 3:
+			var y0 := y + k * h
+			var near := maxf(w.gap(hole, y0, y0 + h) - 0.24, 0.0)
+			if wide - near < 0.30:
+				continue
+			for side in [-1.0, 1.0]:
+				var x: float = hole[1] + side * (near + wide) * 0.5
+				var tone := 0.96 + 0.07 * sin(x * 7.3 + y0 * 13.1)
+				on_wall(w, kind, x, y0 + h * 0.5, 0.05, Vector3((wide - near) / unit.x, 0.34, 1.0), m, tone, _corner_ao(w, x, y0, top) * 0.9)
 
 
 func rock(w: Wall, y: float, lean := 0.0) -> void:
@@ -587,7 +671,8 @@ func repaint(over: Dictionary) -> void:
 	var cols := PackedColorArray()
 	for i in 16:
 		cols.append(over.get(i, PALS[style][i]))
-	mat().set_shader_parameter("pal", cols)
+	for m in [mat(), _laid(mat())]:
+		m.set_shader_parameter("pal", cols)
 
 
 func bars(parent: Node3D, yaw := 0.0) -> void:
@@ -670,7 +755,8 @@ func _change_air(on: bool) -> void:
 		kept = {"fog_d": env.fog_density, "bg": env.background_mode, "sun": main.sun.visible}
 		env.fog_density = AIR[style].fog_d
 		env.background_mode = Environment.BG_COLOR
-		env.background_color = (AIR[style].fog as Color).darkened(0.5)
+		# What shows between the stones: shadow, with only a breath of the air's colour.
+		env.background_color = (AIR[style].fog as Color).darkened(0.93)
 		main.sun.visible = false
 	elif not kept.is_empty():
 		env.fog_density = kept.fog_d

@@ -1,6 +1,6 @@
 extends Node
 ## Dev-only: photographs every dungeon room. Args: room names (cave_a ...), or a dungeon name.
-const OUT := "/tmp/claude-0/s/611976034616/scratchpad/wt/_out/dungeons/"
+var OUT := OS.get_environment("OUT") + "/"
 # name: [dungeon, hero position, camera position, look-at]; no camera means the game's own.
 const VIEWS := {
 	"cave_a": ["dungeon", Vector3(0, 0.3, 2.5), 0.0],

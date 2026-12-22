@@ -90,6 +90,7 @@ const ConsortScript = preload("res://scripts/consort.gd")
 const RenownScript = preload("res://scripts/renown.gd")
 const QuietScript = preload("res://scripts/quiet.gd")
 const StairScript = preload("res://scripts/stair.gd")
+const WarmupScript = preload("res://scripts/warmup.gd")
 const DEEP_DYE := [Color(0.13, 0.20, 0.30), Color(0.52, 0.86, 1.0)]
 const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
 const SAVE_PATH := "user://gale_isles_save.json"
@@ -162,6 +163,8 @@ var quiet_pearls: Array = []
 var has_fins := false
 var quiet: Node3D
 var stair: Node3D
+var warmup: Node
+var warming := true
 var stair_best := 0
 var renown: Node
 var vault: Node3D
@@ -644,6 +647,10 @@ func _ready() -> void:
 	stair.main = self
 	stair.best = stair_best
 	add_child(stair)
+	if warming:
+		warmup = WarmupScript.new()
+		warmup.main = self
+		add_child(warmup)
 	quiet = QuietScript.new()
 	quiet.main = self
 	add_child(quiet)
