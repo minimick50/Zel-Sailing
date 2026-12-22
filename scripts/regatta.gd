@@ -75,6 +75,8 @@ var barge_t := 0.0
 var gold: ShaderMaterial
 var pale: ShaderMaterial
 var spun := 0.0
+var glow: OmniLight3D
+var lantern: StandardMaterial3D = Toon.unshaded(Color(1.0, 0.86, 0.52)).duplicate()
 
 
 func build() -> void:
@@ -114,6 +116,17 @@ func build() -> void:
 	Toon.add(barge, Toon.model("gun_carriage"), wood, Vector3(0.9, 1.14, -2.4), Vector3(0, -90, 0), Vector3.ONE * 0.6)
 	Toon.add(barge, Toon.model("naval_gun"), Color(0.86, 0.66, 0.30), Vector3(0.9, 1.58, -2.4), Vector3(0, -90, 0), Vector3.ONE * 0.6)
 	Fighter.crew(barge, "brine", "lookout", Vector3(-0.5, 1.14, -1.4), 1.2, 1.0, {2: red, 1: Color(0.55, 0.32, 0.16), 12: white, 15: Color(0.55, 0.32, 0.16)})
+	for q in [Vector3(0, 7.2, 0.62), Vector3(0, 7.2, -3.2), Vector3(0, 2.75, 1.35)]:
+		Toon.add(barge, Toon.cyl(0.10, 0.13, 0.10, 8), Color(0.86, 0.66, 0.30), q + Vector3(0, 0.2, 0))
+		var bulb := Toon.add(barge, Toon.sphere(0.17, 10, 6), Color.WHITE, q)
+		bulb.material_override = lantern
+		bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow = OmniLight3D.new()
+	glow.light_color = Color(1.0, 0.80, 0.48)
+	glow.omni_range = 13.0
+	glow.light_energy = 0.0
+	glow.position = Vector3(0, 4.4, -0.6)
+	barge.add_child(glow)
 	gold = Toon.mat_unique(Color(1.0, 0.82, 0.30))
 	gold.set_shader_parameter("emission_color", Color(1.0, 0.76, 0.26, 0.75))
 	pale = Toon.mat_unique(Color(0.62, 0.70, 0.80))
@@ -309,6 +322,8 @@ func _physics_process(delta: float) -> void:
 		barge.position.y = main.wave_height(POS.x, POS.z) - 0.35
 		barge.rotation.z = sin(barge_t * 0.9) * 0.03
 		barge.rotation.x = sin(barge_t * 0.7) * 0.02
+		glow.light_energy = 1.5 * main.night
+		lantern.albedo_color = Color(0.62, 0.56, 0.46).lerp(Color(1.0, 0.86, 0.52), main.night)
 		if not seen and main.player.in_boat and barge.global_position.distance_to(main.boat.global_position) < 48.0 and main.state == "play":
 			seen = true
 			main.hud.toast("A boat with a great many flags on. Pull up alongside and say hello.", "quest", 6.0)

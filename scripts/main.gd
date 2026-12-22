@@ -6980,7 +6980,7 @@ func _update_music(delta: float) -> void:
 	music_mire.volume_db = lerpf(music_mire.volume_db, -10.5 if mire_on else -80.0, k)
 	if not mire_on and music_mire.playing and music_mire.volume_db < -60.0:
 		music_mire.stop()
-	var fight_on: bool = not boss_on and not in_cave and state != "title" and sea_fight()
+	var fight_on: bool = not boss_on and not in_cave and state != "title" and (sea_fight() or regatta.state == "race" or lodger.fight != "")
 	if fight_on and not music_fight.playing:
 		music_fight.play()
 	music_fight.volume_db = lerpf(music_fight.volume_db, -9.5 if fight_on else -80.0, k * (1.0 if fight_on else 0.35))

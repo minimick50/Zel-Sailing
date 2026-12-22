@@ -35,6 +35,7 @@ var ends := -1                     # the crystal it falls on now
 var burn_t := 0.0
 var t := 0.0
 var dirty := true
+var night_lights: Array = []
 
 
 func build() -> void:
@@ -108,6 +109,15 @@ func _garden(stone: Dictionary) -> void:
 	for q in [[Vector2(-13.2, 5.4), 1.2, 1.0], [Vector2(5.8, 8.6), -2.3, 1.1], [Vector2(-2.4, -13.4), 0.2, 1.0], [Vector2(13.6, 4.2), -1.4, 0.9]]:
 		_put("lw_telescope", q[0], q[1], q[2], stone)
 		main._collider(body, Vector3(q[0].x, Y + 0.7, q[0].y), main._cyl_shape(0.45, 1.4))
+	# The little sun in the middle of it, and a lamp left on in the tower.
+	for q in [[Vector3(mid.x, Y + 2.42, mid.y), Color(1.0, 0.84, 0.50), 8.0], [Vector3(TOWER.x - 4.0, Y + 2.6, TOWER.y), Color(1.0, 0.78, 0.44), 7.5]]:
+		var l := OmniLight3D.new()
+		l.light_color = q[1]
+		l.omni_range = q[2]
+		l.light_energy = 0.0
+		l.position = q[0]
+		body.add_child(l)
+		night_lights.append(l)
 	_put("lw_shard", Vector2(-9.6, 9.8), -0.78, 1.15, stone)
 	main._collider(body, Vector3(-9.6, Y + 1.0, 9.8), main._box_shape(Vector3(3.2, 2.0, 0.7)), Vector3(0, rad_to_deg(-0.78), 0))
 	for p in [Vector3(-5.2, 1.6, 13.4), Vector3(-13.6, 1.5, -5.4), Vector3(7.6, 1.6, -13.0), Vector3(14.2, 1.5, 8.6), Vector3(-7.4, 1.6, -13.2)]:
@@ -227,6 +237,8 @@ func _process(delta: float) -> void:
 		path = r.pts
 		ends = r.ends
 		_draw_beam()
+	for l in night_lights:
+		l.light_energy = 1.7 * main.night
 	# The sun does it better, but the moon will do.
 	var k: float = 1.0 - 0.45 * main.night
 	for i in beams.size():
