@@ -202,19 +202,30 @@ func _ready():
 		focus = 1.1
 		up = 0.5
 	if "town" in want:
-		for q in [[Vector3(12.5, 1.85, -2.2), 1.2], [Vector3(8.2, 1.85, -2.2), 1.2], [Vector3(98.5, 1.85, -44.5), 0.85]]:
-			follow = false
-			var at: Vector3 = q[0]
-			var away := Vector3(0, 0, 1) if at.x < 50.0 else Vector3(-1, 0, 0.3).normalized()
-			p.global_position = at + away * 2.4 + Vector3(1.6, 0.3, 0)
-			main.state = "dialog"
-			await hold(1.4)
-			var f := at + Vector3(0, q[1], 0)
-			cam.global_position = f + (p.global_position - at).normalized() * 3.6 + Vector3(-0.9, 0.5, 0)
-			cam.look_at(f)
-			await hold(0.1)
-			await snap("town")
+		# Every islander, idle and then talking.
+		main.nyx.visible = true
+		var folk: Array = main.get_children().filter(func(n): return n is StaticBody3D and "style" in n and "chat" in n)
+		follow = false
+		for n in folk:
+			var h := 0.85 if n.style == "wren" else (1.25 if n.style in ["scholar", "brawler"] else 1.15)
+			var away := Vector3(0, 0, 1)
+			main.state = "map"
+			p.visible = false
+			n.visual.rotation.y = PI
+			for talking in [false, true]:
+				main.state = "dialog" if talking else "map"
+				p.global_position = n.global_position + away * 3.0 + Vector3(0, 0.2, 0)
+				p.velocity = Vector3.ZERO
+				for k in 40:
+					p.global_position = n.global_position + away * 3.0 + Vector3(0, 0.2, 0)
+					await get_tree().physics_frame
+				var f: Vector3 = n.global_position + Vector3(0, h, 0)
+				cam.global_position = f + Vector3(-1.3, 0.25, 3.2)
+				cam.look_at(f)
+				await hold(0.05)
+				await snap(n.style)
 		main.state = "play"
+		p.visible = true
 		follow = true
 	if "helm" in want:
 		var b = main.boat
