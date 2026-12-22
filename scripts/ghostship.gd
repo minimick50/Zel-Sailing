@@ -182,7 +182,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 	if not main.player.in_boat:
 		if shrug_t <= 0.0:
 			shrug_t = 6.0
-			main.hud.show_message("It drifts straight through her. The Phantom Ship only fights at sea.", 2.5)
+			main.hud.show_message("Your shots drift straight through her. The Phantom Ship only fights at sea.", 2.5)
 		return
 	health -= dmg
 	hurt = 0.4
