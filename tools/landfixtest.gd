@@ -70,6 +70,10 @@ func foes_in(room: Node3D) -> int:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var off: Vector3 = e.global_position - room.to_global(room.den_at)
 		if absf(off.x) < 13.0 and absf(off.z) < 13.0 and absf(off.y) < 20.0 and not e.is_queued_for_deletion():
+			# A toad from the next room may have followed you in. It doesn't live here.
+			var lives: Variant = e.get("home")
+			if lives is Vector3 and lives != Vector3.ZERO and (lives - room.to_global(room.den_at)).length() > 14.0:
+				continue
 			n += 1
 	return n
 

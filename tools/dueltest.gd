@@ -284,7 +284,9 @@ func red():
 	await frames(2)
 	var bombs: Array = get_tree().get_nodes_in_group("projectiles").filter(func(q): return "fuse" in q)
 	ok("two bombs", bombs.size() == 2)
-	await hold(0.75)
+	for i in 80:
+		await frames(1)
+		if bombs.all(func(q): return is_instance_valid(q) and q.landed): break
 	bombs = bombs.filter(func(q): return is_instance_valid(q))
 	ok("one lands on you, one behind you", bombs.size() == 2 and bombs.all(func(q): return q.landed) and bombs.any(func(q): return q.global_position.distance_to(ground + Vector3(0, 0, 3)) < 1.6), str(bombs.map(func(q): return (q.global_position - ground).round())))
 	await hold(1.2)
