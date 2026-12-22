@@ -10,9 +10,6 @@ extends "res://scripts/dungeon.gd"
 const BarnacleScript = preload("res://scripts/barnacle.gd")
 
 const R_ORIGIN := Vector3(700, 300, 1300)
-const R_FLOOR := Color(0.5, 0.36, 0.24)
-const R_WALL := Color(0.42, 0.3, 0.22)
-const R_TRIM := Color(0.95, 0.75, 0.3)
 const BOSS_HP := 16
 
 var boss: Node3D
@@ -28,6 +25,8 @@ func _ready() -> void:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	add_child(body)
+	kit = Kit.make(self, "hold")
+	kit.build()
 	_room(Vector2(0, 0), Vector2(14, 14), {"n": 4.0})
 	_corridor(Vector2(0, -7), Vector2(0, -12), 4.0)
 	_chasm_hall()
@@ -35,11 +34,6 @@ func _ready() -> void:
 	_room(Vector2(0, -54), Vector2(20, 20), {"s": 4.0, "n": 4.0})
 	_corridor(Vector2(0, -64), Vector2(0, -68), 4.0)
 	_room(Vector2(0, -80), Vector2(24, 24), {"s": 4.0})
-	var cap := MeshInstance3D.new()
-	cap.mesh = Toon.box(Vector3(260, 0.5, 300))
-	cap.material_override = Toon.unshaded(Color(0.08, 0.05, 0.03))
-	cap.position = Vector3(0, H + 2.5, -40)
-	add_child(cap)
 
 	for p in [Vector3(-6.4, 3, 4), Vector3(6.4, 3, 4), Vector3(-8.4, 3, -16), Vector3(8.4, 3, -16),
 			Vector3(-8.4, 3, -37), Vector3(8.4, 3, -37), Vector3(9.4, 3, -48), Vector3(9.4, 3, -60),
@@ -48,8 +42,6 @@ func _ready() -> void:
 	_glyph(Vector3(0, 0.05, 4.5))
 	main.add_interactable(to_global(Vector3(0, 0.5, 4.5)), 2.0, "E  Leave the hold", main.exit_hold)
 	main._sign(body, Vector3(3.5, 0, 5.5), "\"Rigger's Hold\"\nWhere the old rigger kept his ropes and his rings.\nNo stairs past here. Only rings, and the nerve to swing for them.")
-	for k in 3:
-		Toon.add(body, Toon.torus(0.35, 0.55), Color(0.8, 0.68, 0.45), Vector3(-5, 0.12 + k * 0.25, -4), Vector3(90, 0, 0))
 
 	var b := to_global(Vector3(0, 0, -37))
 	main.spawn_crab(b + Vector3(-5, 1, 0), b, 3.0)
@@ -62,29 +54,12 @@ func _ready() -> void:
 	fight = "idle"
 
 
-func _box(size: Vector3, pos: Vector3, color: Color, outline := false) -> void:
-	var c := color
-	if color == FLOOR:
-		c = R_FLOOR
-	elif color == WALL:
-		c = R_WALL
-	elif color == WALL.darkened(0.3):
-		c = R_WALL.darkened(0.35)
-	elif color == TRIM:
-		c = R_TRIM
-	super._box(size, pos, c, outline)
-
-
 func _ring(post_base: Vector3, land: Vector3, face_toward: Vector3) -> void:
-	Toon.add(body, Toon.cyl(0.13, 0.16, 2.6, 6), R_WALL.lightened(0.1), post_base + Vector3(0, 1.3, 0))
+	kit.ring_post(post_base, face_toward)
 	var cs := CollisionShape3D.new()
 	cs.shape = main._cyl_shape(0.18, 2.4)
 	cs.position = post_base + Vector3(0, 1.2, 0)
 	body.add_child(cs)
-	var ring := Toon.add(body, Toon.torus(0.38, 0.58), R_TRIM, post_base + Vector3(0, 3.15, 0), Vector3(90, 0, 0))
-	ring.material_override = Toon.mat(R_TRIM, false)
-	var dir := face_toward - post_base
-	ring.rotation.y = atan2(dir.x, dir.z)
 	main.grapple.add_point(to_global(post_base + Vector3(0, 3.15, 0)), to_global(land))
 
 
@@ -94,35 +69,24 @@ func _chasm_hall() -> void:
 	var x1 := 9.0
 	var z0 := -40.0
 	var z1 := -12.0
-	_box(Vector3(19, 1, 6.5), Vector3(0, -0.5, -15.25), FLOOR)
-	_box(Vector3(19, 1, 6.5), Vector3(0, -0.5, -36.75), FLOOR)
-	_box(Vector3(19, 1, 29), Vector3(0, H + 0.5, -26), WALL.darkened(0.3))
+	_box(Vector3(19, 1, 6.5), Vector3(0, -0.5, -15.25))
+	_box(Vector3(19, 1, 6.5), Vector3(0, -0.5, -36.75))
+	_box(Vector3(19, 1, 29), Vector3(0, H + 0.5, -26))
 	_wall_x(z0, x0, x1, 4.0)
 	_wall_x(z1, x0, x1, 4.0)
 	_wall_z(x0, z0, z1, 0.0)
 	_wall_z(x1, z0, z1, 0.0)
-	_box(Vector3(19, 1, 17), Vector3(0, -14.5, -26), FLOOR.darkened(0.5))
+	_box(Vector3(19, 1, 17), Vector3(0, -14.5, -26))
 	for x in [x0, x1]:
-		_box(Vector3(1, 14, 17), Vector3(x, -7.0, -26), WALL.darkened(0.3))
+		_box(Vector3(1, 14, 17), Vector3(x, -7.0, -26))
 	for z in [-18.3, -33.7]:
-		_box(Vector3(18, 14, 0.6), Vector3(0, -7.5, z), WALL.darkened(0.3))
-	var water := MeshInstance3D.new()
-	water.mesh = Toon.box(Vector3(18, 0.1, 15))
-	water.material_override = Toon.unshaded(Color(0.1, 0.22, 0.32))
-	water.position = Vector3(0, -11.0, -26)
-	add_child(water)
-	for z in [-18.4, -33.6]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = Toon.box(Vector3(18, 0.08, 0.4))
-		mi.material_override = Toon.mat(R_TRIM, false)
-		mi.position = Vector3(0, 0.04, z)
-		body.add_child(mi)
-	# A lone rock column in the middle of the drop, with a ring on top.
+		_box(Vector3(18, 14, 0.6), Vector3(0, -7.5, z))
+	# A drowned mast in the middle of the drop: its fighting top has a ring on it.
 	var pillar := Vector3(-2.5, 0, -26)
-	_box(Vector3(3.2, 15, 3.2), Vector3(pillar.x, -7.5, pillar.z), R_WALL.lightened(0.12), true)
+	_box(Vector3(3.2, 15, 3.2), Vector3(pillar.x, -7.5, pillar.z))
 	_ring(pillar + Vector3(-0.9, 0, -0.9), pillar + Vector3(0.2, 0.25, 0.6), Vector3(0, 0, -14))
 	# The far ring hangs from a beam above the far ledge.
-	_box(Vector3(18, 0.6, 0.6), Vector3(0, 7.0, -37.5), R_WALL.lightened(0.15), true)
+	_box(Vector3(18, 0.6, 0.6), Vector3(0, 7.0, -37.5))
 	_ring(Vector3(2.5, 0, -38.6), Vector3(2.5, 0.25, -36.2), pillar)
 	main._sign(body, Vector3(4.5, 0, -14.5), "No bridge. Just a drop to the black water.\nFace a brass ring and fire your Grapple (X).")
 
@@ -130,9 +94,9 @@ func _chasm_hall() -> void:
 func _ledge_hall() -> void:
 	# Room C: a tall ledge along the west wall holds the key chest.
 	var top := 4.0
-	_box(Vector3(6, top, 12), Vector3(-7, top * 0.5, -54), R_WALL.lightened(0.1), true)
+	_box(Vector3(6, top, 12), Vector3(-7, top * 0.5, -54))
 	for k in 3:
-		_box(Vector3(6.1, 0.15, 0.2), Vector3(-7, 1.2 + k * 1.6, -48.1), R_TRIM)
+		_box(Vector3(6.1, 0.15, 0.2), Vector3(-7, 1.2 + k * 1.6, -48.1))
 	_ring(Vector3(-4.6, top, -51.5), Vector3(-5.7, top + 0.25, -53.2), Vector3(5, 0, -50))
 	main._chest(to_global(Vector3(-8, top, -56)), "hold_key", "hold_key", 0)
 	for p in [Vector3(4, 1, -50), Vector3(4, 1, -58)]:
@@ -154,11 +118,7 @@ func _build_rdoor() -> void:
 	cs.shape = sh
 	cs.position.y = 2.0
 	rdoor.add_child(cs)
-	Toon.add(rdoor, Toon.box(Vector3(4.0, 4.0, 0.4)), R_WALL.darkened(0.2), Vector3(0, 2.0, 0))
-	for y in [0.8, 3.2]:
-		Toon.add(rdoor, Toon.box(Vector3(4.1, 0.25, 0.5)), Color(0.3, 0.3, 0.34), Vector3(0, y, 0))
-	Toon.add(rdoor, Toon.cyl(0.35, 0.35, 0.3, 10), R_TRIM, Vector3(0, 2.0, 0.3), Vector3(90, 0, 0))
-	Toon.add(rdoor, Toon.box(Vector3(0.12, 0.3, 0.1)), Color(0.15, 0.1, 0.05), Vector3(0, 1.95, 0.46))
+	kit.door_leaf(rdoor)
 	var p := to_global(Vector3(0, 0.5, -64.5))
 	main.add_interactable(p, 2.6, "E  Unlock the door", _unlock_r, func(): return is_instance_valid(rdoor) and not rdoor.is_queued_for_deletion() and main.hold_key)
 	main.add_interactable(p, 2.6, "Locked. The rigger's key is somewhere in this hold.", func(): main.play_sfx("tick"), func(): return is_instance_valid(rdoor) and not main.hold_key)
@@ -176,9 +136,6 @@ func _unlock_r() -> void:
 
 
 func _process(delta: float) -> void:
-	var tt := Time.get_ticks_msec() * 0.001
-	for i in flames.size():
-		flames[i].scale = Vector3(1, 1.5 + sin(tt * 11.0 + i * 1.7) * 0.2, 1)
 	if not main.in_cave:
 		abandon_fight()
 		return
@@ -227,8 +184,7 @@ func _start_boss_r() -> void:
 	cs.shape = sh
 	cs.position.y = 2.0
 	shutter.add_child(cs)
-	for k in 6:
-		Toon.add(shutter, Toon.cyl(0.09, 0.09, 4.0, 6), Color(0.3, 0.3, 0.34), Vector3(-1.75 + k * 0.7, 2.0, 0))
+	kit.bars(shutter)
 	var tw := shutter.create_tween()
 	tw.tween_property(shutter, "position:y", 0.0, 0.4)
 	main.play_sfx("boom")
