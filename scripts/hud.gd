@@ -33,6 +33,8 @@ var dialog_choice := 0
 var dialog_callback: Callable
 var dialog_chars := 0.0
 var dialog_open := false
+var choices_up := false
+var choices_at := 0
 
 var pause_panel: PanelContainer
 var progress_label2: Label
@@ -369,6 +371,7 @@ func open_dialog(speaker: String, pages: Array, options: Array = [], callback :=
 	dialog_choice = 0
 	dialog_callback = callback
 	dialog_chars = 0.0
+	choices_up = false
 	dialog_name.text = speaker
 	dialog_open = true
 	dialog_panel.visible = true
@@ -381,6 +384,9 @@ func _refresh_dialog() -> void:
 	var last := dialog_page == dialog_pages.size() - 1
 	var lines := []
 	if last and dialog_options.size() > 0 and dialog_chars >= dialog_text.text.length():
+		if not choices_up:
+			choices_up = true
+			choices_at = Time.get_ticks_msec()
 		for i in dialog_options.size():
 			lines.append(("›  " if i == dialog_choice else "    ") + str(dialog_options[i]))
 	elif dialog_chars >= dialog_text.text.length():
@@ -471,6 +477,26 @@ func flash(color: Color, time := 0.5) -> void:
 	fade.color = color
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 0.0, time)
+
+
+func blackout(delay: float, time: float) -> void:
+	## Fades the picture to black after a moment. flash() with black brings it back.
+	var tw := create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func(): fade.color = Color(0, 0, 0, 0))
+	tw.tween_property(fade, "color:a", 1.0, time)
+
+
+func choice_ready(pressed: bool) -> bool:
+	## False for a moment after a list of choices comes up, so a run of quick
+	## presses can't pick one unread. Pressing too soon starts the wait again.
+	if dialog_options.is_empty() or dialog_page < dialog_pages.size() - 1 or dialog_chars < dialog_text.text.length():
+		return true
+	var now := Time.get_ticks_msec()
+	var ok := now - choices_at >= 300
+	if pressed and not ok:
+		choices_at = now
+	return ok
 
 
 func _process(delta: float) -> void:
@@ -646,6 +672,7 @@ func _draw_hud() -> void:
 		_draw_map()
 	_draw_backdrop(banner, 26, banner.modulate.a)
 	_draw_backdrop(prompt_label, 24, 1.0)
+	_draw_backdrop(objective_label, 18, 0.85)
 	var p = main.player
 	var stack_y := _draw_health(p)
 	_draw_coin(Vector2(40, stack_y + 22), 13.0)

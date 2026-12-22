@@ -74,6 +74,10 @@ const DriftmarketScript = preload("res://scripts/driftmarket.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const DeepScript = preload("res://scripts/deep.gd")
 const HarpoonScript = preload("res://scripts/harpoon.gd")
+const LessonScript = preload("res://scripts/lesson.gd")
+const GunsightScript = preload("res://scripts/gunsight.gd")
+const HitmarksScript = preload("res://scripts/hitmarks.gd")
+const Advice = preload("res://scripts/advice.gd")
 const BigGameScript = preload("res://scripts/biggame.gd")
 const CastawaysScript = preload("res://scripts/castaways.gd")
 const SAVE_PATH := "user://gale_isles_save.json"
@@ -127,6 +131,9 @@ var wind_target := 1.95
 var wind_timer := 90.0
 var wind_strength := 1.0
 var died_timer := -1.0
+var hurt_by := ""
+var last_shore := {}
+var wake_shore := {}
 var rng := RandomNumberGenerator.new()
 
 var interactables: Array = []
@@ -405,6 +412,15 @@ var fireflies: Array = []
 var window_mat: StandardMaterial3D
 var boss_intro_done := false
 var cannon_cooldown := 0.0
+var gun_buf := 0.0
+var gunsight: Node3D
+var hitmarks: Control
+var arc_hint := false
+var lesson: Node
+var sail_lesson := 0
+var brine_heard := -1   # how far his story you've been told; -1 is not at all
+var tips_told: Array = []
+var goal_stone := ""
 var ammo := "round"
 var chain_shot := 0
 var fire_shot := 0
@@ -506,6 +522,12 @@ func _ready() -> void:
 	harpoon = HarpoonScript.new()
 	harpoon.main = self
 	add_child(harpoon)
+	lesson = LessonScript.new()
+	lesson.main = self
+	add_child(lesson)
+	gunsight = GunsightScript.new()
+	gunsight.main = self
+	add_child(gunsight)
 	deep = DeepScript.new()
 	deep.main = self
 	add_child(deep)
@@ -564,6 +586,10 @@ func _ready() -> void:
 	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
 	hud.build_title_menu(has_save)
+	hitmarks = HitmarksScript.new()
+	hitmarks.main = self
+	hud.root.add_child(hitmarks)
+	hud.root.move_child(hitmarks, 0)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	player.max_health = 6 + heart_upgrades * 2
 	player.health = player.max_health
@@ -671,7 +697,8 @@ func start_game() -> void:
 	cam_rig.target = player
 	cam_rig.distance = 9.0
 	cam_rig.height = 1.6
-	cam_rig.yaw = 0.0
+	# A new game opens looking past Captain Brine to the first beam of light.
+	cam_rig.yaw = 0.0 if has_save else -1.0
 	cam_rig.pitch = -0.35
 	player.controls_enabled = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -2024,21 +2051,34 @@ func _fire_cannon() -> void:
 	if kind != "round" and ammo_count(kind) <= 0:
 		ammo = "round"
 		hud.show_message("Out of %s shot! Back to round shot." % kind, 2.0)
-	var yaw: float = cam_rig.yaw
-	var dir := Vector3(-sin(yaw), 0, -cos(yaw))
+	var aim: Dictionary = gunsight.solve()
+	var dir: Vector3 = aim.dir
+	var up: float = aim.up
 	var spreads := [-0.045, 0.045] if tide_slain else [0.0]
 	for sp in spreads:
 		var d := dir.rotated(Vector3.UP, sp)
 		var c := CannonballScript.new()
 		c.main = self
 		c.ammo = kind
-		c.velocity = d * 36.0 + Vector3.UP * 3.5 + boat.velocity
+		c.velocity = d * 36.0 + Vector3.UP * up + boat.velocity
 		add_child(c)
 		c.global_position = boat.cannon.global_position + Vector3.UP * 0.35 + d * 0.9 + Vector3(-d.z, 0, d.x) * sp * 12.0
+	gunsight.fired()
 	boat.recoil()
 	FX.muzzle(self, boat.cannon.global_position + Vector3.UP * 0.35 + dir * 0.9, (dir + Vector3.UP * 0.1).normalized(), Color(1.0, 0.70, 0.30), 1.4, 9)
 	play_sfx("boom")
 	shake_camera(0.15)
+
+
+func _try_cannon() -> void:
+	gun_buf = 0.0
+	if gunsight.out_of_arc():
+		play_sfx("tick")
+		if not arc_hint:
+			arc_hint = true
+			hud.show_message("The gun won't swing that far. Turn the boat!", 2.5)
+		return
+	_fire_cannon()
 
 
 func _fire_broadside() -> void:
@@ -3781,9 +3821,13 @@ func collect(p: Node) -> void:
 			save_game()
 
 
-func on_player_hurt() -> void:
-	hud.flash(Color(1, 0.1, 0.1, 0.35), 0.3)
+func on_player_hurt(from_dir := Vector3.ZERO) -> void:
+	hurt_by = Advice.who_hit(player, from_dir)
+	hud.flash(Color(1, 0.1, 0.1, 0.15), 0.3)
+	hitmarks.hurt(from_dir)
 	play_sfx("hurt")
+	shake_camera(0.35)
+	_hitstop(0.08)
 
 
 func player_died() -> void:
@@ -3801,7 +3845,50 @@ func player_died() -> void:
 		return
 	died_timer = 2.2
 	player.controls_enabled = false
+	set_lock(null)
 	hud.show_message("You were knocked out...", 2.0)
+	hud.blackout(1.2, 0.8)
+
+
+func _shore_to_wake_on() -> Dictionary:
+	## Where to come round after a knock-out: the last beach you stepped off at, if it's anywhere near.
+	if last_shore.is_empty() or player.in_boat or player.global_position.y < -20.0 and not in_cave:
+		return {}
+	var away := Vector2(player.global_position.x - last_shore.isle.x, player.global_position.z - last_shore.isle.z).length()
+	if away > last_shore.r + 90.0 and not in_cave:
+		return {}
+	return last_shore.merged({"dry": in_cave})
+
+
+func _wake_ashore(shore: Dictionary) -> void:
+	## Follows _respawn(), which has already healed the player and moored the boat at home.
+	if shore.is_empty():
+		hud.flash(Color(0, 0, 0, 1), 0.9)
+		return
+	var inland: Vector3 = shore.isle - shore.player
+	inland.y = 0.0
+	player.global_position = shore.player
+	player.facing = inland.normalized() if inland.length() > 0.5 else Vector3.FORWARD
+	player.invuln = 2.5
+	boat.global_position = shore.boat
+	boat.heading = shore.heading
+	boat.speed = 0.0
+	boat.anchored = true
+	cam_rig.yaw = atan2(-player.facing.x, -player.facing.z)
+	cam_rig.pitch = -0.35
+	cam_rig.snap()
+	hud.flash(Color(0, 0, 0, 1), 0.9)
+	hud.show_message("You %s by your boat on %s, %s.\n%s" % ["come round" if shore.dry else "wash up", shore.name, "sore but whole" if shore.dry else "soggy but whole", Advice.about(hurt_by)], 5.5)
+
+
+func _remember_shore(landing: Vector3) -> void:
+	for isl in islands:
+		if isl.name == "" or Vector2(landing.x - isl.pos.x, landing.z - isl.pos.z).length() > isl.r * 1.4:
+			continue
+		last_shore = {}
+		if isl.name != "Home Isle":
+			last_shore = {"name": isl.name, "isle": Vector3(isl.pos.x, 0, isl.pos.z), "player": landing, "boat": boat.global_position, "heading": boat.heading, "r": isl.r}
+		return
 
 
 func _respawn() -> void:
@@ -3820,7 +3907,9 @@ func _respawn() -> void:
 	castaways.lose()
 	player.respawn(HOME_SPAWN)
 	boat.clear_damage()
-	if cargo.active():
+	if wake_shore.is_empty():
+		last_shore = {}
+	if cargo.active() and wake_shore.is_empty():
 		cargo_rolls += 1
 		cargo.cancel()
 	boat.global_position = BOAT_DOCK
@@ -3862,6 +3951,7 @@ func _leave_boat() -> void:
 			break
 	if harpoon.busy():
 		harpoon.let_go()
+	_remember_shore(out)
 	player.reparent(self, false)
 	player.global_position = out
 	player.rotation = Vector3.ZERO
@@ -3874,10 +3964,12 @@ func _leave_boat() -> void:
 	cam_rig.distance = 9.0
 	cam_rig.height = 1.6
 	cam_rig.auto_follow_heading = false
+	gun_buf = 0.0
 
 
 func _update_wind(delta: float) -> void:
-	wind_timer -= delta
+	if not lesson.holds_wind():
+		wind_timer -= delta
 	if wind_timer <= 0.0:
 		wind_timer = rng.randf_range(70.0, 130.0)
 		wind_target = wind_angle + rng.randf_range(0.5, 1.3) * (1.0 if rng.randf() < 0.5 else -1.0)
@@ -3946,6 +4038,7 @@ func _process(delta: float) -> void:
 	if player.in_boat:
 		boat.aim_cannon(cam_rig.yaw)
 	cannon_cooldown = maxf(cannon_cooldown - delta, 0.0)
+	gun_buf = maxf(gun_buf - delta, 0.0)
 	broadside_cool = maxf(broadside_cool - delta, 0.0)
 	for room in [dungeon, vault, hold]:
 		if room.visible != in_cave:
@@ -3976,7 +4069,10 @@ func _process(delta: float) -> void:
 	if died_timer >= 0.0:
 		died_timer -= delta
 		if died_timer < 0.0:
+			wake_shore = _shore_to_wake_on()
 			_respawn()
+			_wake_ashore(wake_shore)
+			wake_shore = {}
 	_update_hull(delta)
 
 	if state == "dialog" and hud.dialog_open:
@@ -3986,6 +4082,8 @@ func _process(delta: float) -> void:
 			mv = 1
 		elif Input.is_action_just_pressed("move_forward"):
 			mv = -1
+		if adv and not hud.choice_ready(true):
+			adv = false
 		if adv or mv != 0:
 			hud.dialog_input(adv, mv)
 	if storm_clouds.size() > 0:
@@ -4023,8 +4121,10 @@ func _update_interaction() -> void:
 	if Engine.get_process_frames() == dialog_closed_frame:
 		return
 	if player.in_boat:
-		prompt = "E  Leave boat      R  %s      Click  Fire swivel gun" % ("Weigh anchor" if boat.anchored else "Drop anchor")
-		if chain_shot > 0 or fire_shot > 0:
+		prompt = lesson.prompt()
+		if Input.is_action_just_pressed("attack"):
+			gun_buf = 0.2
+		if (chain_shot > 0 or fire_shot > 0) and lesson.line == "":
 			prompt += "      B  Shot"
 		if Input.is_action_just_pressed("ammo"):
 			cycle_ammo()
@@ -4035,7 +4135,7 @@ func _update_interaction() -> void:
 			if Input.is_action_just_pressed("boomerang") and broadside_cool <= 0.0:
 				_fire_broadside()
 		if has_conch:
-			prompt += "      T  Tide Conch"
+			prompt += "      T  Tide Conch" if lesson.line == "" else ""
 			if Input.is_action_just_pressed("warp"):
 				if cargo.active():
 					hud.show_message("The conch's tide won't carry a loaded hold. Sail the cargo there yourself!", 2.5)
@@ -4075,8 +4175,8 @@ func _update_interaction() -> void:
 			spot.haul()
 		elif Input.is_action_just_pressed("interact"):
 			_leave_boat()
-		elif Input.is_action_just_pressed("attack") and cannon_cooldown <= 0.0:
-			_fire_cannon()
+		elif gun_buf > 0.0 and cannon_cooldown <= 0.0:
+			_try_cannon()
 		elif Input.is_action_just_pressed("anchor"):
 			boat.toggle_anchor()
 	else:
@@ -4282,6 +4382,7 @@ func add_interactable(pos: Vector3, r: float, prompt: String, action: Callable, 
 func open_dialog(speaker: String, pages: Array, options: Array = [], callback := Callable()) -> void:
 	state = "dialog"
 	player.controls_enabled = false
+	player.clear_buffers()
 	player.velocity.x = 0.0
 	player.velocity.z = 0.0
 	hud.set_prompt("")
@@ -4504,7 +4605,7 @@ func on_chest_opened(c: Node) -> void:
 		has_boomerang = true
 		hud.flash(Color(1, 1, 1, 0.6), 0.8)
 		open_dialog("", ["You got the GALE BOOMERANG!",
-			"Press Q (or right-click) to throw it. It flies toward whatever you're looking at, then comes back.",
+			"Press Q to throw it. It flies toward whatever you're looking at, then comes back.",
 			"It stuns foes, snatches doubloons from afar and can strike targets far out of sword reach!"])
 	elif c.contents == "hold_key":
 		hold_key = true
@@ -4612,29 +4713,47 @@ func _talk_captain() -> void:
 			[], func(_c): hud.show_message("You got the Tide Conch!\nPress T in your boat to travel to islands you've visited.", 4.0))
 		return
 	var pages: Array
+	var chapter := 4 if boss_defeated else mini(pearls, PEARLS_TOTAL)
+	var again := brine_heard >= chapter
+	brine_heard = maxi(brine_heard, chapter)
 	if boss_defeated:
-		pages = ["Ha! The sky's clear as a bell. You did it, sailor!",
-			"The Gale Isles owe you one. Sail wherever the wind takes you!"]
+		pages = ["The Gale Isles owe you one, sailor. Sail wherever the wind takes you!"]
+		if not again:
+			pages.push_front("Ha! The sky's clear as a bell. You did it!")
 	elif pearls >= PEARLS_TOTAL:
-		pages = ["All three lodestones! But that storm to the north... the Squall King has woken.",
-			"Sail NORTH to Storm Isle. When he leaps, JUMP over his shockwave with Space.",
-			"Strike when he lands. Go on, and may the wind be at your back!"]
+		pages = ["Storm Isle's due NORTH. When the Squall King leaps, JUMP over his shockwave with Space, and strike when he lands."]
+		if not again:
+			pages.push_front("All three lodestones! But that storm to the north... the Squall King has woken.")
 	elif pearls > 0:
-		pages = ["You've got %d of the lodestones already! Follow the beams of light to find the rest." % pearls,
-			"Press M to look at your sea chart. The lodestones are marked in teal.",
-			"Mind the wind: watch the pennant on the masthead. With the wind on your beam she flies!"]
+		pages = ["%d down, %d to go. Follow the beams of light, or press M for your sea chart. The lodestones are marked in teal." % [pearls, PEARLS_TOTAL - pearls]]
+		if not again:
+			pages.append("Mind the wind: watch the pennant on the masthead. With the wind on your beam she flies!")
+	elif again:
+		pages = ["Still here? Breezy Isle's the green one to the east, under the beam. %s" % _wind_word(Vector3(105, 0, -50))]
 	else:
-		pages = ["Ahoy there, young sailor! The winds have gone wild since the Lodestones were scattered.",
-			"Three lodestones lie on the isles out there. See the beams of light in the sky? That's where they are.",
-			"My boat's tied up at the end of the dock. Hop in with E, hold W to sail, A and D to steer.",
-			"Raise the sail with W, a notch at a time. Never sail dead into the wind. And mind the Bogtoads!",
-			"Oh, and Pell at the hut sells handy things for doubloons. Smash barrels to find some!"]
-	var best := "" if race_best <= 0.0 else "  (best: %.1fs)" % race_best
-	open_dialog("Captain Brine", pages, ["Try the Ring Race!" + best, "Any tips, Captain?", "Thanks, Captain"], func(choice):
-		if choice == 0:
-			_arm_race()
-		elif choice == 1:
-			open_dialog("Captain Brine", [_captain_tip()]))
+		pages = ["Ahoy there, young sailor! The winds have gone wild since the three Lodestones were scattered over the isles.",
+			"See the beams of light in the sky? That's where they lie. Start with Breezy Isle, just east. %s" % _wind_word(Vector3(105, 0, -50)),
+			"My boat's tied up at the end of the dock. Hop in with E. Tap W to raise the sail, tap it again for full sail. A and D turn the wheel, and R drops the anchor when you want to stop.",
+			"Mind the Bogtoads out there! And if you find doubloons in a barrel or two, Pell at the hut will gladly take them off you."]
+	var options := ["Thanks, Captain", "Any tips, Captain?"]
+	if race_state != "":
+		options.append("Call off the race")
+	elif sail_lesson >= 4 or pearls >= 1 or race_best > 0.0:
+		options.append("Try the Ring Race!" + ("" if race_best <= 0.0 else "  (best: %.1fs)" % race_best))
+	var racing := race_state != ""
+	open_dialog("Captain Brine", pages, options, func(choice):
+		if choice == 1:
+			open_dialog("Captain Brine", [_captain_tip()])
+		elif choice == 2 and racing:
+			_clear_race()
+			hud.show_message("Race called off.", 2.0)
+		elif choice == 2:
+			_arm_race())
+
+
+func _wind_word(to: Vector3) -> String:
+	## What the breeze will do for you on the way there from home.
+	return "The wind's kind today." if to.normalized().dot(wind_dir) > -0.35 else "The wind's against you, mind, so you'll have to zig-zag."
 
 
 func _talk_quill() -> void:
@@ -4769,113 +4888,180 @@ func _talk_wren() -> void:
 
 
 func _captain_tip() -> String:
+	## Works down the list, so asking again always gets something new until it runs out.
 	var tips := captain_tips()
 	if tips.is_empty():
 		return "Tips? You've done it all, sailor! Now you're teaching ME a thing or two."
-	return tips[rng.randi() % tips.size()]
+	var fresh := tips.filter(func(t): return not tips_told.has(_tip_key(t)))
+	if fresh.is_empty():
+		tips_told.clear()
+		fresh = tips
+	tips_told.append(_tip_key(fresh[0]))
+	return fresh[0]
+
+
+func _tip_key(tip: String) -> int:
+	return hash(tip.substr(0, 40))
 
 
 func pause_hints() -> Array:
-	var tips := captain_tips()
-	tips.shuffle()
-	return tips.slice(0, 2)
+	## The next step of the main voyage and one thing on the side. They stay put until you do them.
+	var out: Array = []
+	var main_goal := _main_hint()
+	if main_goal != "":
+		out.append(main_goal)
+	for tip in _sorted_tips():
+		if tip[2]:
+			out.append(tip[1])
+			if out.size() >= 2:
+				break
+	return out
+
+
+func _main_hint() -> String:
+	if boss_defeated:
+		return ""
+	if pearls >= PEARLS_TOTAL:
+		return "The Squall King is awake on Storm Isle, due north. Bring a Revive Tonic from Pell if you can spare the coin."
+	if pearls == 0 and brine_heard < 0:
+		return "Captain Brine is waiting by the dock on Home Isle. He has a boat, and nobody daft enough to sail it. Yet."
+	if pearls >= 1 and not has_conch:
+		return "Show that Lodestone to Captain Brine on Home Isle. He has something for you."
+	match _next_stone():
+		"east":
+			return "There's a Lodestone on Breezy Isle, just east of home. Ride the rising wind to the top of the spire."
+		"west":
+			return "There's a Lodestone on Stone Isle, west of home. A horned Shellback guards it: block its charge with your shield (hold F), then strike."
+		"south":
+			return "There's a Lodestone on Ruin Isle, to the south among the old pillars. Its guardian is big and in no hurry."
+	return ""
 
 
 func captain_tips() -> Array:
+	return _sorted_tips().map(func(t): return t[1])
+
+
+func _tip_stage() -> int:
+	## How far along you are: 1 before the first stone, 2 after it, 4 once you're ready for anything.
+	if pearls >= 2 or sword_level > 0 or weapons.owned.size() >= 3:
+		return 4
+	return 2 if pearls >= 1 else 1
+
+
+func _sorted_tips() -> Array:
+	var all := _all_tips()
+	var out: Array = []
+	for stage in _tip_stage() + 1:
+		for tip in all:
+			if typeof(tip) == TYPE_STRING:
+				if stage == 2:
+					out.append([2, tip, false])
+			elif tip[0] == stage:
+				out.append(tip)
+	return out
+
+
+func _all_tips() -> Array:
+	# Each is [stage, text, goal]. Stages: 0 basics, 1 near home, 2 after the first stone,
+	# 3 after the second, 4 long collections. A goal is something you can finish, so the pause menu may suggest it.
 	var tips: Array = []
 	if has_grapple and not (opened_chests.has("perch_stone") and opened_chests.has("perch_breezy") and opened_chests.has("perch_ruin")):
-		tips.append("Brass rings on stakes have turned up along the shores of Stone, Breezy and Ruin Isle. Look out to sea from them... and bring your Grapple Hook.")
+		tips.append([3, "Brass rings on stakes have turned up along the shores of Stone, Breezy and Ruin Isle. Look out to sea from them... and bring your Grapple Hook.", true])
 	if bounty_claimed and not flagship_beaten:
-		tips.append("The Crimson Maw is anchored east of Redsail Fort. Her guns only fire broadside, so come at her from an angle and keep moving. Then board her and mind Redmane's parries!")
+		tips.append([3, "The Crimson Maw is anchored east of Redsail Fort. Her guns only fire broadside, so come at her from an angle and keep moving. Then board her and mind Redmane's parries!", true])
 	if pearls >= 1 and sloops_sunk == 0:
-		tips.append("Redsail sloops prowl the open sea by day now. Keep moving so their shots fall short, and answer with your cannon. They carry doubloons!")
+		tips.append([2, "Redsail sloops prowl the open sea by day now. Keep moving so their shots fall short, and answer with your cannon. They carry doubloons!", false])
 	if not has_boomerang:
-		tips.append("They say the old windsmith hid a boomerang on Gull Rock, far to the south-west. Handy for knocking birds out of the sky!")
+		tips.append([2, "They say the old windsmith hid a boomerang on Gull Rock, far to the south-west. Handy for knocking birds out of the sky!", true])
 	if has_boomerang and not ember_solved:
-		tips.append("Far to the WEST smokes Emberwick Isle. Throw your boomerang through its undying fire, then carry the flame to the other braziers.")
+		tips.append([2, "Far to the WEST smokes Emberwick Isle. Throw your boomerang through its undying fire, then carry the flame to the other braziers.", true])
 	if has_boomerang and not opened_chests.has("gull_cage"):
-		tips.append("Those eyes on poles at Gull Rock... hit both with your boomerang and something opens up, I'd wager.")
+		tips.append([2, "Those eyes on poles at Gull Rock... hit both with your boomerang and something opens up, I'd wager.", true])
 	if not cave_cleared:
-		tips.append("There's a cave on Stone Isle, the old windsmith's workshop. The Bogtoad Mother lives at the bottom. Bring the boomerang!")
+		tips.append([2 if has_boomerang else 3, "There's a cave on Stone Isle, the old windsmith's workshop. The Bogtoad Mother lives at the bottom. Bring the boomerang!", true])
 	if feathers.size() < FEATHER_SPOTS.size():
-		tips.append("Old Wren on Breezy Isle collects Sky Feathers. Look up high on every island!")
+		tips.append([1 if feathers.is_empty() else 4, "Old Wren on Breezy Isle collects Sky Feathers. Look up high on every island!", true])
 	if salvaged.size() < 6:
-		tips.append("Watch the water for golden glints. Sail over one and press E to haul up sunken treasure. %d of 6 still down there." % (6 - salvaged.size()))
+		tips.append([1 if salvaged.is_empty() else 4, "Watch the water for golden glints. Sail over one and press E to haul up sunken treasure. %d of 6 still down there." % (6 - salvaged.size()), true])
 	if pearls >= 1 and caches_dug == 0:
-		tips.append("Tarred map tins with little red flags drift up while you sail. Grab one and it marks a buried cache on an island. Dig five and you earn a new sail dye.")
+		tips.append([2, "Tarred map tins with little red flags drift up while you sail. Grab one and it marks a buried cache on an island. Dig five and you earn a new sail dye.", true])
 	if bottles.size() < BOTTLES_TOTAL and not bottle_reward:
-		tips.append("Pell lost some letters in bottles. They drift in the far corners of the sea.")
+		tips.append([4, "Pell lost some letters in bottles. They drift in the far corners of the sea.", true])
 	if fish_log.size() < FishingScript.ORDER.size():
-		tips.append("Try fishing off the end of my dock. Some fish only bite at night, and the golden ones are rare!")
+		tips.append([1 if fish_log.is_empty() else 4, "Try fishing off the end of my dock. Some fish only bite at night, and the golden ones are rare!", true])
 	if stacks_broken.size() < STACK_SPOTS.size():
-		tips.append("See those cracked rocks standing in the sea? A couple of cannonballs will crack them open. Treasure inside!")
+		tips.append([1 if stacks_broken.is_empty() else 4, "See those cracked rocks standing in the sea? A couple of cannonballs will crack them open. Treasure inside!", true])
 	if not weapons.owned.has("Crossbow"):
-		tips.append("Pell has a crossbow for sale. A bolt shot through a fire catches alight, and burns whatever it hits next.")
+		tips.append([2, "Pell has a crossbow for sale. A bolt shot through a fire catches alight, and burns whatever it hits next.", true])
 	if not reach_cleared and pearls >= 1:
-		tips.append("Wreckers have dug in on a beached hulk far to the north, east of Storm Isle: Wreckers' Reach. Their muskets punch holes in hulls. Go ashore and clear them out, and the shipwright there will owe you.")
+		tips.append([2, "Wreckers have dug in on a beached hulk far to the north, east of Storm Isle: Wreckers' Reach. Their muskets punch holes in hulls. Go ashore and clear them out, and the shipwright there will owe you.", true])
 	if not has_harpoon:
-		tips.append("Far to the SOUTH-WEST, out past Gull Rock, there's a whole town with no land under it. Driftmarket! Grett there fits harpoons. You'll want one: there's fish out there bigger than your boat.")
+		tips.append([2, "Far to the SOUTH-WEST, out past Gull Rock, there's a whole town with no land under it. Driftmarket! Grett there fits harpoons. You'll want one: there's fish out there bigger than your boat.", true])
 	elif not shipback_beaten:
-		tips.append("There's a wreck in the far NORTH-EAST corner, beyond Redsail Fort, that moves about when nobody's looking. If you go near it, take your harpoon.")
+		tips.append([3, "There's a wreck in the far NORTH-EAST corner, beyond Redsail Fort, that moves about when nobody's looking. If you go near it, take your harpoon.", true])
 	if stars_total == 0:
-		tips.append("On clear nights the stars fall right into the sea. Sail to the shafts of light and scoop them up. A carver at Driftmarket wants them.")
+		tips.append([2, "On clear nights the stars fall right into the sea. Sail to the shafts of light and scoop them up. A carver at Driftmarket wants them.", true])
 	if not gulper_beaten:
-		tips.append("There's a drowned forest out past Stone Isle, due west: Lanternmire. The mushrooms grow taller than masts and the lamplighter's lost his lights. Watch the small ones, they bite. Well, burst.")
+		tips.append([3, "There's a drowned forest out past Stone Isle, due west: Lanternmire. The mushrooms grow taller than masts and the lamplighter's lost his lights. Watch the small ones, they bite. Well, burst.", true])
 	if pearls >= 1 and not jarl_beaten:
-		tips.append("Past Storm Isle the sea freezes over. There's a harpooner called Halla keeping a fire at Rimehold, and something under the ice she's afraid of. Go slow through the drift ice!")
+		tips.append([3, "Past Storm Isle the sea freezes over. There's a harpooner called Halla keeping a fire at Rimehold, and something under the ice she's afraid of. Go slow through the drift ice!", true])
 	if pearls >= 1 and castaways_saved < 3:
-		tips.append("If you see red flares over open water, that's somebody on a raft. Slow down beside them and haul them aboard, then take them wherever they ask.")
+		tips.append([2, "If you see red flares over open water, that's somebody on a raft. Slow down beside them and haul them aboard, then take them wherever they ask.", true])
 	if voyages_done < VOYAGE_GOAL:
-		tips.append("See the trade board by my dock? Haul cargo to the other isles for coin. Keep your hull dry and your hold won't spoil. Do five runs and the Traders' Guild will give you their colours.")
+		tips.append([1 if voyages_done == 0 else 4, "See the trade board by my dock? Haul cargo to the other isles for coin. Keep your hull dry and your hold won't spoil. Do five runs and the Traders' Guild will give you their colours.", true])
 	if pearls >= 1:
-		tips.append("Squalls roll across the open sea. The wind inside will fill your sail like nothing else, but lightning hunts boats. When the water glows under you, turn hard!")
+		tips.append([2, "Squalls roll across the open sea. The wind inside will fill your sail like nothing else, but lightning hunts boats. When the water glows under you, turn hard!", false])
 	if pearls >= 1 and wanted_done.size() < WANTED.size():
-		tips.append("There's a wanted board beside the bounty board. Redsail captains with real ships, real guns, and real prices on their heads. Bring chain shot.")
+		tips.append([3, "There's a wanted board beside the bounty board. Redsail captains with real ships, real guns, and real prices on their heads. Bring chain shot.", true])
 	if pearls >= 1 and chain_shot == 0 and fire_shot == 0:
-		tips.append("Pell sells chain shot for your cannon: it shreds a ship's sails so it can't run or dodge. Press B in the boat to switch shot. Tamsin at Wreckers' Reach makes fire shot too.")
+		tips.append([2, "Pell sells chain shot for your cannon: it shreds a ship's sails so it can't run or dodge. Press B in the boat to switch shot. Tamsin at Wreckers' Reach makes fire shot too.", false])
 	if planks < 3:
-		tips.append("Keep planks aboard! A hit holes your hull and water pours in. Hold H in the boat to nail a plank over each hole before you founder.")
+		tips.append([1, "Keep planks aboard! A hit holes your hull and water pours in. Hold H in the boat to nail a plank over each hole before you founder.", false])
 	if reach_cleared and not (ironbound and has_jib and has_pump and deep_hold and has_deckhand):
-		tips.append("Tamsin at Wreckers' Reach builds boat upgrades: an Ironbound Hull, a Jib Sail for sharper turns, a Bilge Pump and a Deep Hold for cargo runs. She can also send her deckhand Ollie to crew for you.")
-	tips.append("Sail with the wind on your beam, side-on, for top speed. Straight into the wind you'll barely move: zig-zag instead.")
-	tips.append("Whirlpools drag boats in. Get full sail up with the wind on your beam and you'll break free.")
+		tips.append([3, "Tamsin at Wreckers' Reach builds boat upgrades: an Ironbound Hull, a Jib Sail for sharper turns, a Bilge Pump and a Deep Hold for cargo runs. She can also send her deckhand Ollie to crew for you.", true])
+	if pearls == 0:
+		tips.append([0, "That straw fellow by the lighthouse won't hit back. Three quick clicks and you'll spin like a top.", false])
+		tips.append([0, "Smash every barrel you see. Somebody keeps leaving doubloons in them, and it isn't me.", false])
+		tips.append([0, "Bogtoads can't turn in the air. Roll aside with Shift, then clout them when they land.", false])
+	tips.append([0, "Sail with the wind on your beam, side-on, for top speed. Straight into the wind you'll barely move: zig-zag instead.", false])
+	tips.append([1, "Whirlpools drag boats in. Get full sail up with the wind on your beam and you'll break free.", false])
 	if not phantom_sunk:
-		tips.append("Sailors whisper of a Phantom Ship that rises on dark nights. Keep your cannon ready and keep moving, its shots are slow.")
+		tips.append([3, "Sailors whisper of a Phantom Ship that rises on dark nights. Keep your cannon ready and keep moving, its shots are slow.", true])
 	if not fort_freed:
-		tips.append("Pirates! The Redsails have built a fort far to the north-east. Their cannon towers fire on any boat that comes close. Knock the towers down with your cannon and the gate should open.")
+		tips.append([3, "Pirates! The Redsails have built a fort far to the north-east. Their cannon towers fire on any boat that comes close. Knock the towers down with your cannon and the gate should open.", true])
 	if not has_grapple and pearls >= 1:
-		tips.append("Way out east, past Breezy Isle, there's a rigger's camp called Hookspire. Pirates took it over. The rigger's Grapple Hook is still in there somewhere!")
+		tips.append([2, "Way out east, past Breezy Isle, there's a rigger's camp called Hookspire. Pirates took it over. The rigger's Grapple Hook is still in there somewhere!", true])
 	elif has_grapple and not hold_cleared:
-		tips.append("Rigger's Hold under Hookspire has a nasty tenant: the Barnacle King. They say swords just bounce off its shell. Maybe that hook of yours can pry it open?")
+		tips.append([3, "Rigger's Hold under Hookspire has a nasty tenant: the Barnacle King. They say swords just bounce off its shell. Maybe that hook of yours can pry it open?", true])
 	if has_grapple and not opened_chests.has("hook_summit"):
-		tips.append("Those tall sea pillars at Hookspire have brass rings on top. Hook from one to the next and see what's on the tallest!")
+		tips.append([2, "Those tall sea pillars at Hookspire have brass rings on top. Hook from one to the next and see what's on the tallest!", true])
 	if has_grapple and not opened_chests.has("lighthouse"):
-		tips.append("See that brass ring up on my lighthouse? The old keeper used to stash his pay on the balcony. Hook on up!")
+		tips.append([2, "See that brass ring up on my lighthouse? The old keeper used to stash his pay on the balcony. Hook on up!", true])
 	if not (treasure_chart and moon_charm and nyx_heart):
-		tips.append("On clear nights a strange trader called Nyx moors her skiff on our west beach. Can't sleep? The hammock by my dock helps the hours pass.")
+		tips.append([2, "On clear nights a strange trader called Nyx moors her skiff on our west beach. Can't sleep? The hammock by my dock helps the hours pass.", true])
 	if not tide_slain and pearls >= 1:
-		tips.append("Stay clear of the Coilwater, that ring of black rocks north of Stone Isle. A great sea serpent lives there. Only a cannon can hurt it, and it only shows its head to spit.")
+		tips.append([3, "Stay clear of the Coilwater, that ring of black rocks north of Stone Isle. A great sea serpent lives there. Only a cannon can hurt it, and it only shows its head to spit.", true])
 	if not race_won:
-		tips.append("My Ring Race is a good test of sailing. Keep the wind at your back with R!")
+		tips.append([1, "My Ring Race is a good test of sailing. Full sail, wind on your side, and cut the corners close.", true])
 	if not has_bombs:
-		tips.append("Pell has bombs for sale now. Good for cracked boulders. There's one right here on Home Isle, behind the lighthouse!")
+		tips.append([1, "Pell sells bombs. Good for cracked boulders. There's one right here on Home Isle, behind the lighthouse!", true])
 	elif not vault_cleared:
-		tips.append("There's an old sealed hatch on Ruin Isle, the Tidewell Vault. Now that you've got bombs, why not blast it open?")
+		tips.append([3, "There's an old sealed hatch on Ruin Isle, the Tidewell Vault. Now that you've got bombs, why not blast it open?", true])
 	if has_bombs and rocks_broken.size() < ROCK_SPOTS.size():
-		tips.append("I've seen cracked boulders on Home Isle, Breezy Isle and the Ruins. A bomb will open 'em right up.")
+		tips.append([2 if rocks_broken.is_empty() else 4, "I've seen cracked boulders on Home Isle, Breezy Isle and the Ruins. A bomb will open 'em right up.", true])
 	if not sky_cleared:
 		if has_glider:
-			tips.append("With wings like yours, you could ride the great wind on Windspire Islet, far south-west. They say a Sky Temple floats above it!")
+			tips.append([3, "With wings like yours, you could ride the great wind on Windspire Islet, far south-west. They say a Sky Temple floats above it!", true])
 		else:
-			tips.append("There's a Sky Temple floating above Windspire Islet in the south-west. You'd need wings to cross between its isles. Old Wren might know about that.")
+			tips.append([3, "There's a Sky Temple floating above Windspire Islet in the south-west. You'd need wings to cross between its isles. Old Wren might know about that.", true])
 	if not arena_won:
-		tips.append("Far to the south-east there's an island with a fighting ring. Marlo runs it. Beat his five waves and he'll hand over a mighty fine sword!")
+		tips.append([3, "Far to the south-east there's an island with a fighting ring. Marlo runs it. Beat his five waves and he'll hand over a mighty fine sword!", true])
 	if arena_won and not gauntlet_won:
-		tips.append("Word is Marlo has a second fight for proven champions. The Gauntlet, they call it. Seven waves, and none of them play fair.")
+		tips.append([3, "Word is Marlo has a second fight for proven champions. The Gauntlet, they call it. Seven waves, and none of them play fair.", true])
 	if shop_hearts < 2 or not swift_sail:
-		tips.append("Pell's Swift Sail and Vigor Charms are worth every piece of glass.")
+		tips.append([1, "Pell's Swift Sail and Vigor Charms are worth every doubloon.", true])
 	if tonics == 0 and pearls >= 1:
-		tips.append("Heading into a tough fight? Pell sells Revive Tonics. If your health runs out, one brings you right back on the spot.")
+		tips.append([2, "Heading into a tough fight? Pell sells Revive Tonics. If your health runs out, one brings you right back on the spot.", false])
 	return tips
 
 
@@ -5281,7 +5467,99 @@ func objective_text() -> String:
 		return "The Gale Isles are at peace. Explore freely!"
 	if pearls >= PEARLS_TOTAL:
 		return "Sail NORTH to Storm Isle and defeat the Squall King"
+	if pearls >= 1 and not has_conch:
+		return "Show the Lodestone to Captain Brine on Home Isle"
+	if pearls == 0:
+		var first := _first_steps()
+		if first != "":
+			return first
 	return "Find the Lodestones (%d/%d): follow the beams of light" % [pearls, PEARLS_TOTAL]
+
+
+const STONES := {"east": ["Breezy Isle", Vector3(105, 0, -50)], "west": ["Stone Isle", Vector3(-110, 0, -40)], "south": ["Ruin Isle", Vector3(25, 0, 140)]}
+const BRINE_AT := Vector3(12.5, 1.85, -2.2)
+
+
+func _flat_from(p: Vector3) -> float:
+	return Vector2(player.global_position.x - p.x, player.global_position.z - p.z).length()
+
+
+func _first_steps() -> String:
+	if in_cave:
+		return ""
+	if player.in_boat:
+		return "Sail east to Breezy Isle, under the beam of light"
+	if _flat_from(STONES.east[1]) < 26.0:
+		return "Ride the rising wind to the top of the spire"
+	if _flat_from(Vector3.ZERO) > 40.0:
+		return ""
+	return "Talk to Captain Brine by the dock" if brine_heard < 0 else "Board your boat at the end of the dock"
+
+
+func _next_stone() -> String:
+	## The Lodestone to make for: Breezy's first, then whichever is nearer.
+	if not collected_pearls.has("east"):
+		return "east"
+	if goal_stone == "" or collected_pearls.has(goal_stone):
+		goal_stone = ""
+	for id in STONES:
+		if collected_pearls.has(id):
+			continue
+		# Only change its mind when the other one is clearly closer.
+		if goal_stone == "" or _flat_from(STONES[id][1]) < _flat_from(STONES[goal_stone][1]) - 40.0:
+			goal_stone = id
+	return goal_stone
+
+
+func _objective_spot() -> Array:
+	## [where, what to call it, is it a Lodestone], or [] when there is nowhere in particular to be.
+	if state == "title" or in_cave or (gallery and gallery.state != ""):
+		return []
+	if race_state != "" and race_index < race_rings.size():
+		return [race_rings[race_index].global_position, "the golden ring", false]
+	if raid_state == "on":
+		return [Vector3.ZERO, "Home Isle", false]
+	if cargo and cargo.active():
+		return [cargo.target_pos(), str(cargo.job.to), false]
+	if castaways and castaways.active():
+		return [castaways.target_pos(), castaways.port, false]
+	if player.in_boat and game_catch.size() >= DeepScript.DECK_FISH:
+		return [Vector3(DriftmarketScript.POS), "Driftmarket", false]
+	if boss_defeated:
+		return []
+	if pearls >= PEARLS_TOTAL:
+		return [STORM_CENTER, "Storm Isle", false]
+	if pearls == 0 and brine_heard < 0 and not player.in_boat and _flat_from(Vector3.ZERO) < 40.0:
+		return [BRINE_AT, "Captain Brine", false]
+	if pearls == 0 and not player.in_boat and _flat_from(Vector3.ZERO) < 40.0:
+		return [boat.global_position, "your boat", false]
+	if pearls >= 1 and not has_conch:
+		return [BRINE_AT, "Home Isle", false]
+	var id := _next_stone()
+	if id == "":
+		return []
+	return [STONES[id][1], STONES[id][0], true]
+
+
+func objective_target() -> Variant:
+	## Where the objective line is sending you, as a Vector3, or null. For compass and chart marks.
+	var spot := _objective_spot()
+	return null if spot.is_empty() else spot[0]
+
+
+func objective_place() -> String:
+	var spot := _objective_spot()
+	return "" if spot.is_empty() else spot[1]
+
+
+func objective_is_stone() -> bool:
+	var spot := _objective_spot()
+	return not spot.is_empty() and spot[2]
+
+
+func wind_alarm() -> bool:
+	## True while the sailing lesson is telling you the wind is in your face; the compass can flash its no-go wedge.
+	return lesson != null and lesson.tack == 1
 
 
 func _spawn_storm_isle() -> void:
@@ -5485,6 +5763,7 @@ func save_game() -> void:
 		"race_best": race_best, "race_won": race_won,
 		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "has_harpoon": has_harpoon, "game_catch": game_catch, "game_best": game_best, "game_sold": game_sold, "angler_paid": angler_paid, "star_iron": star_iron, "stars_total": stars_total, "figures": figures, "figure": figure, "shipback_beaten": shipback_beaten, "has_broadside": has_broadside, "dice_wins": dice_wins, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "boat_at": [boat.global_position.x, boat.global_position.z, boat.heading] if cargo and cargo.active() else [], "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
 		"boss_defeated": boss_defeated, "settings": settings,
+		"sail_lesson": sail_lesson, "brine_heard": brine_heard, "tips_told": tips_told,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -5614,6 +5893,12 @@ func _load_game() -> void:
 	swift_sail = bool(data.get("swift_sail", false))
 	boss_defeated = bool(data.get("boss_defeated", false))
 	won = boss_defeated
+	# Saves from before the sailing lesson belong to people who can sail.
+	var seasoned := pearls > 0 or playtime > 300.0
+	sail_lesson = int(data.get("sail_lesson", LessonScript.DONE if seasoned else 0))
+	brine_heard = int(data.get("brine_heard", 0 if seasoned else -1))
+	for h in data.get("tips_told", []):
+		tips_told.append(int(h))
 	var st: Dictionary = data.get("settings", {})
 	for k in st:
 		settings[k] = float(st[k])
@@ -5631,15 +5916,42 @@ func _notification(what: int) -> void:
 
 # ---------------------------------------------------------------- audio
 
-func play_swing(hit: bool) -> void:
-	play_sfx("hit" if hit else "swing")
-	if hit:
-		_hitstop(0.06)
+func play_swing(hit: bool, weight := "light") -> void:
+	## weight: grass, light, spin, kill or charged. Heavier blows stop the clock for longer.
+	play_sfx("hit" if hit and weight != "grass" else "swing")
+	if not hit:
+		return
+	match weight:
+		"light":
+			_hitstop(0.05)
+		"spin":
+			_hitstop(0.09)
+			shake_camera(0.15)
+		"kill":
+			_deepen_sfx(0.74)
+			_hitstop(0.10)
+			shake_camera(0.12)
+		"charged":
+			_deepen_sfx(0.82)
+			_hitstop(0.12)
+			shake_camera(0.3)
+
+
+func _deepen_sfx(pitch: float) -> void:
+	## Lowers the sound that has just been started.
+	sfx_players[(sfx_index - 1 + sfx_players.size()) % sfx_players.size()].pitch_scale = pitch
+
+
+var hitstop_end := 0
 
 
 func _hitstop(duration: float) -> void:
+	hitstop_end = maxi(hitstop_end, Time.get_ticks_msec() + int(duration * 1000.0))
 	Engine.time_scale = 0.05
 	await get_tree().create_timer(duration, true, false, true).timeout
+	# A longer pause that began meanwhile gets to finish.
+	while Time.get_ticks_msec() < hitstop_end:
+		await get_tree().process_frame
 	Engine.time_scale = 1.0
 
 

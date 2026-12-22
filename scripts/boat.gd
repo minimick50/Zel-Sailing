@@ -12,6 +12,7 @@ const FX = preload("res://scripts/fx.gd")
 const MAX_SPEED := 19.0
 const DECK_Y := 0.62
 const SAIL_LEVELS := [0.0, 0.55, 1.0]
+const GUN_ARC := 1.75   # how far the bow gun swings each way: just past the beam
 
 var main: Node
 var heading := 0.0
@@ -424,12 +425,16 @@ func wind_alignment() -> float:
 
 
 func set_sail_level(n: int) -> void:
+	var up := n > sail_level
 	n = clampi(n, 0, SAIL_LEVELS.size() - 1)
+	if up and anchored:
+		# Asking for more sail weighs the anchor, even with the sail already up.
+		anchored = false
+		if n == sail_level:
+			main.play_sfx("clang")
 	if n == sail_level:
 		return
 	sail_level = n
-	if sail_level > 0 and anchored:
-		anchored = false
 	main.play_sfx("wind")
 
 
@@ -624,7 +629,7 @@ func recoil() -> void:
 
 
 func aim_cannon(yaw_world: float) -> void:
-	cannon.rotation.y = clampf(wrapf(yaw_world - heading, -PI, PI), -1.3, 1.3)
+	cannon.rotation.y = clampf(wrapf(yaw_world - heading, -PI, PI), -GUN_ARC, GUN_ARC)
 	if harpoon_gun:
 		var want := wrapf(yaw_world - heading, -PI, PI)
 		if main.harpoon.mode == "hooked" and is_instance_valid(main.harpoon.target):

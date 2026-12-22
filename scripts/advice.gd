@@ -1,0 +1,46 @@
+extends RefCounted
+## One line of advice for whatever knocked you out, by the name of its script.
+
+const FOR := {
+	"enemy": "Bogtoads pause before they hop. Hit them then.",
+	"queen": "The Bogtoad Mother hops like any toad, only wider. Strike while she rests, then roll clear.",
+	"crab": "Crabs spit from a distance. Swing at the foam to bat it back, or raise your shield.",
+	"divebird": "Divebirds swoop in a straight line. Step aside, or swing just as they arrive.",
+	"shellback": "Block a Shellback's charge with your shield (hold F), then strike while it's dizzy.",
+	"mossguard": "A Mossguard's shield only covers the front. Get round behind it while it turns.",
+	"pirate": "Block a pirate's slash with your shield (hold F) and he'll stagger, wide open.",
+	"captain": "Redmane parries plain swings. Block a slash or counter the windup, then lay in.",
+	"musketeer": "See a thin red line? Roll. Then rush in while the musket reloads.",
+	"rimewolf": "Wolves crouch before they leap. Roll sideways, not back.",
+	"sporeling": "Pop Sporelings before they reach you. One hit does it.",
+	"barnacle": "Hook a plate off the Barnacle King, then hit the soft bit while it reels.",
+	"jarl": "Step aside when the Jarl brings the axe down, then strike while it's stuck.",
+	"gulper": "Keep back when Old Gulper breathes in. Strike while he's flat on his belly.",
+	"thunderhawk": "Block the Thunderhawk's dive with your shield. It'll crash, and then it's your turn.",
+	"boss": "When the Squall King leaps, jump over his shockwave. Strike where he lands.",
+	"sea": "Snapfins love a swimmer. Stay in the boat where the water's deep.",
+}
+const PLAIN := "Hold F to raise your shield, and roll with Shift when it won't do."
+
+
+static func about(foe: String) -> String:
+	return FOR.get(foe, PLAIN)
+
+
+static func who_hit(player: Node3D, push: Vector3) -> String:
+	## The foe nearest to where the blow came from.
+	var from := -Vector3(push.x, 0, push.z).normalized() if Vector2(push.x, push.z).length() > 0.01 else Vector3.ZERO
+	if player.swimming:
+		return "sea"
+	var best := ""
+	var best_d := 16.0
+	for e in player.get_tree().get_nodes_in_group("enemies"):
+		var d: Vector3 = e.global_position - player.global_position
+		d.y *= 0.5
+		var far := d.length()
+		if far > 0.5 and from != Vector3.ZERO:
+			far *= 1.6 - 0.6 * from.dot(d / far)
+		if far < best_d:
+			best_d = far
+			best = e.get_script().resource_path.get_file().get_basename()
+	return best
