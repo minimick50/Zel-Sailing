@@ -21,6 +21,7 @@ var visual: Node3D
 var rig: Node3D
 var hop := 0.0
 var face_dir := Vector3(0, 0, -1)
+var winded := false
 
 
 func _ready() -> void:
@@ -57,7 +58,8 @@ func _pose_toad(delta: float) -> void:
 		var out := 1.0 if side == "r" else -1.0
 		rig.joint("hind_" + side).rotation = Vector3(-1.05 * up + 0.35 * down, 0, 0.25 * up * out)
 		rig.joint("fore_" + side).rotation = Vector3(-0.55 * up + 0.75 * down, 0, 0.30 * (up + down) * out)
-	rig.joint("throat").scale = Vector3.ONE * (1.0 + 0.10 * maxf(sin(t * 3.1), 0.0))
+	var pant := 0.10 * maxf(sin(t * 3.1), 0.0) if not winded else 0.20 * absf(sin(t * 7.5))
+	rig.joint("throat").scale = Vector3.ONE * (1.0 + pant)
 	rig.pose()
 
 
@@ -108,6 +110,9 @@ func _physics_process(delta: float) -> void:
 	var s := clampf(velocity.y * 0.035, -0.25, 0.3)
 	if is_on_floor():
 		s = -0.12 + sin(Time.get_ticks_msec() * 0.008) * 0.04
+	if hurt_timer > 0.0:
+		# Struck: flattened, then springs back.
+		s = -0.42 * sin(clampf((0.35 - hurt_timer) / 0.35, 0.0, 1.0) * PI * 1.5 + 0.35) * hurt_timer / 0.35
 	visual.scale = Vector3(1.0 - s * 0.6, 1.0 + s, 1.0 - s * 0.6) * size
 	_pose_toad(delta)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt_timer * 3.0, 0.0, 1.0)))
@@ -135,6 +140,24 @@ func hit(dir: Vector3, dmg: int) -> void:
 	main.spawn_burst(global_position + Vector3.UP * 0.6 * size, Color(1, 0.95, 0.5), 10, 0.12)
 	if health <= 0:
 		die(true)
+	elif health == 1 and not winded:
+		_tire()
+
+
+func _tire() -> void:
+	## One blow from beaten: heavy lids and a heaving throat.
+	if rig == null:
+		return
+	winded = true
+	for side in [-1.0, 1.0]:
+		var lid := SphereMesh.new()
+		lid.radius = 0.176
+		lid.height = 0.176
+		lid.is_hemisphere = true
+		lid.radial_segments = 14
+		lid.rings = 5
+		var at: Vector3 = Vector3(0.300 * side, 0.800, -0.325) - rig.joint("body").position
+		Toon.add(rig.joint("body"), lid, color.darkened(0.12), at, Vector3(-28, 0, 14.0 * side), Vector3.ONE, false)
 
 
 func die(drop: bool) -> void:

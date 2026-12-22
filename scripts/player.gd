@@ -5,6 +5,7 @@ const Toon = preload("res://scripts/toon.gd")
 const People = preload("res://scripts/people.gd")
 const Gear = preload("res://scripts/gear.gd")
 const SLASH = preload("res://shaders/slash.gdshader")
+const TuftScript = preload("res://scripts/tuft.gd")
 
 const WALK_SPEED := 7.5
 const SWIM_SPEED := 4.5
@@ -50,6 +51,20 @@ var recoil_t := 0.0
 var sword_level := 0
 var charge := 0.0
 const CHARGE_TIME := 0.75
+
+# A press made a moment early is remembered until it can be used.
+const BUF_ATTACK := 0.2
+const BUF_ROLL := 0.18
+const BUF_JUMP := 0.12
+const COYOTE := 0.1
+const HOP_CUT := 5.0
+var buf_attack := 0.0
+var buf_roll := 0.0
+var buf_jump := 0.0
+var coyote := 0.0
+var hop_t := 0.0
+var down_t := 0.0
+var dizzy: Node3D
 
 var visual: Node3D
 var body_root: Node3D
@@ -333,6 +348,7 @@ func _physics_process(delta: float) -> void:
 	if in_boat:
 		_animate_helm(delta)
 		return
+	_read_buffers(delta)
 	if grappling:
 		_animate(delta, 0.0)
 		return
@@ -411,20 +427,29 @@ func _physics_process(delta: float) -> void:
 
 	input_lock = maxf(input_lock - delta, 0.0)
 	if controls_enabled and input_lock <= 0.0:
-		if Input.is_action_just_pressed("jump") and is_on_floor() and roll_timer <= 0.0:
+		if buf_jump > 0.0 and coyote > 0.0 and roll_timer <= 0.0:
 			velocity.y = JUMP_VELOCITY
-		if Input.is_action_just_pressed("roll") and roll_timer <= 0.0 and not swimming and attack_timer <= 0.0:
+			buf_jump = 0.0
+			coyote = 0.0
+			hop_t = 0.001
+			gliding = false
+		if buf_roll > 0.0 and roll_timer <= 0.0 and not swimming and (attack_timer <= 0.0 or attack_timer < attack_len * 0.55):
+			# The blow has already landed, so a roll may cut the recovery short.
+			attack_timer = 0.0
+			buf_roll = 0.0
 			roll_timer = ROLL_TIME
 			roll_dir = dir.normalized() if dir.length() > 0.1 else facing
 			facing = roll_dir
 		if aiming:
 			if Input.is_action_just_pressed("attack"):
 				main.weapons.fire()
+			buf_attack = 0.0
 			charge = 0.0
-		elif Input.is_action_just_pressed("attack") and attack_timer <= 0.05 and roll_timer <= 0.0 and not swimming:
+		elif buf_attack > 0.0 and attack_timer <= 0.05 and roll_timer <= 0.0 and not swimming:
+			buf_attack = 0.0
 			_attack()
 			charge = 0.0
-		elif Input.is_action_pressed("attack") and attack_timer <= 0.0 and roll_timer <= 0.0 and not swimming and not blocking:
+		elif Input.is_action_pressed("attack") and buf_attack <= 0.0 and attack_timer <= 0.0 and roll_timer <= 0.0 and not swimming and not blocking:
 			var was := charge
 			charge += delta
 			if was < CHARGE_TIME and charge >= CHARGE_TIME:
@@ -438,6 +463,15 @@ func _physics_process(delta: float) -> void:
 				_paint_blade(false)
 			charge = 0.0
 
+	if hop_t > 0.0:
+		# Letting go early makes a short hop, though never less than about a metre.
+		hop_t += delta
+		if velocity.y <= HOP_CUT:
+			hop_t = 0.0
+		elif hop_t > 0.07 and not Input.is_action_pressed("jump"):
+			hop_t = 0.0
+			velocity.y = HOP_CUT
+
 	velocity.x += knock.x
 	velocity.z += knock.z
 	move_and_slide()
@@ -448,6 +482,22 @@ func _physics_process(delta: float) -> void:
 		main.player_died()
 
 	_animate(delta, Vector2(velocity.x, velocity.z).length())
+
+
+func _read_buffers(delta: float) -> void:
+	coyote = COYOTE if is_on_floor() else maxf(coyote - delta, 0.0)
+	if not controls_enabled or input_lock > 0.0 or grappling:
+		clear_buffers()
+		return
+	buf_attack = BUF_ATTACK if Input.is_action_just_pressed("attack") else maxf(buf_attack - delta, 0.0)
+	buf_roll = BUF_ROLL if Input.is_action_just_pressed("roll") else maxf(buf_roll - delta, 0.0)
+	buf_jump = BUF_JUMP if Input.is_action_just_pressed("jump") else maxf(buf_jump - delta, 0.0)
+
+
+func clear_buffers() -> void:
+	buf_attack = 0.0
+	buf_roll = 0.0
+	buf_jump = 0.0
 
 
 func _attack(charged := false) -> void:
@@ -487,6 +537,9 @@ func _attack(charged := false) -> void:
 		main.spawn_burst(global_position + Vector3.UP * 0.8, Color(0.75, 0.95, 1.0), 26, 0.12)
 	var dmg := 2 if spin else 1 + sword_level
 	var hit_any := false
+	var grass := true
+	var solid := false
+	var kill := false
 	for e in get_tree().get_nodes_in_group("hittable"):
 		var d: Vector3 = e.global_position - global_position
 		if absf(d.y) > 2.5 * e.size:
@@ -495,15 +548,31 @@ func _attack(charged := false) -> void:
 		if d.length() > reach + e.size * 0.6:
 			continue
 		if spin or d.length() < 0.6 or facing.dot(d.normalized()) > 0.25:
+			var foe: bool = e.is_in_group("enemies")
+			if foe and not e.has_meta("hp_max") and "health" in e:
+				e.set_meta("hp_max", e.health)
+			var had = e.health if foe and "health" in e else null
 			e.hit(d.normalized() if d.length() > 0.01 else facing, dmg)
 			hit_any = true
+			grass = grass and e is TuftScript
+			solid = solid or (not e is TuftScript and (had == null or e.health != had))
+			kill = kill or (foe and "dead" in e and e.dead)
 	for f in get_tree().get_nodes_in_group("projectiles"):
 		var d: Vector3 = f.global_position - global_position - Vector3.UP * 0.9
 		if d.length() < 2.8 and (spin or facing.dot(d.normalized()) > 0.0):
 			var cam_dir: Vector3 = Vector3(-sin(cam_rig.yaw), 0, -cos(cam_rig.yaw))
 			f.reflect(facing if spin else facing.lerp(cam_dir, 0.3).normalized())
 			hit_any = true
-	main.play_swing(hit_any)
+			grass = false
+			solid = true
+	var weight := "grass" if grass else "light"
+	if kill:
+		weight = "kill"
+	if solid and charged:
+		weight = "charged"
+	elif solid and spin and not kill:
+		weight = "spin"
+	main.play_swing(hit_any, weight)
 	_swoosh(combo, 1.0 if not spin else (2.0 if charged else 1.38))
 
 
@@ -546,6 +615,11 @@ func _animate(delta: float, hspeed: float) -> void:
 	idle_t += delta
 	hurt_t = maxf(hurt_t - delta, 0.0)
 	recoil_t = maxf(recoil_t - delta, 0.0)
+	if health <= 0:
+		_animate_down(delta)
+		return
+	if down_t > 0.0:
+		_get_up()
 	if trail_time > 0.0:
 		trail_time -= delta
 		var done := 1.0 - clampf(trail_time / trail_len, 0.0, 1.0)
@@ -703,6 +777,84 @@ func _animate(delta: float, hspeed: float) -> void:
 	rig.mat.set_shader_parameter("squint", 1.0 if hurt_t > 0.12 else 0.0)
 	if is_visible_in_tree():
 		rig.pose()
+
+
+func _animate_down(delta: float) -> void:
+	## Knocked out: over backwards, a small bounce, then flat out with arms wide.
+	if down_t <= 0.0:
+		_enter(LOWER)
+		_enter(UPPER)
+		low_mode = "down"
+		up_mode = "down"
+		trail.visible = false
+		trail_time = 0.0
+		roll_timer = 0.0
+		attack_timer = 0.0
+		if charge >= CHARGE_TIME:
+			_paint_blade(false)
+		charge = 0.0
+		sword_node.visible = false
+		sheathed.visible = true
+		gun_root.visible = false
+		shield_arm.visible = false
+		shield_back.visible = false
+		dust.emitting = false
+		for w in wings:
+			w.visible = false
+		if dizzy == null:
+			dizzy = Node3D.new()
+			visual.add_child(dizzy)
+			for k in 3:
+				var a := k * TAU / 3.0
+				Toon.add(dizzy, Toon.sphere(0.075, 8, 4), Color(1.0, 0.92, 0.4), Vector3(cos(a) * 0.34, 0, sin(a) * 0.34), Vector3.ZERO, Vector3.ONE, false)
+	var before := down_t
+	down_t += delta
+	var landed := 0.38
+	if before < landed and down_t >= landed and is_on_floor():
+		main.spawn_burst(global_position + facing * -0.7 + Vector3.UP * 0.15, Color(0.88, 0.84, 0.72), 14, 0.16)
+	var f := clampf(down_t / landed, 0.0, 1.0)
+	var fall := f * f
+	if down_t > landed:
+		var b := clampf((down_t - landed) / 0.3, 0.0, 1.0)
+		fall = 1.0 - sin(b * PI) * 0.085 * (1.0 - b * 0.3)
+	visual.rotation.y = atan2(-facing.x, -facing.z)
+	visual.visible = true
+	var float_up := sin(idle_t * 2.0) * 0.05 + 0.75 if swimming else 0.0
+	body_root.rotation = Vector3(1.50 * fall, 0, 0)
+	body_root.position = Vector3(0, 0.20 * fall + float_up, -0.75 * fall)
+	var breath := sin(idle_t * 1.3)
+	_set_goal("hips", Vector3(0.05, 0, 0))
+	_set_goal("chest", Vector3(0.10 + 0.03 * breath, 0, 0))
+	_set_goal("head", Vector3(0.12, 0.45 * smoothstep(0.3, 0.7, down_t), 0.0))
+	_set_goal("arm_l", Vector3(0.10, 0, -1.25))
+	_set_goal("arm_r", Vector3(0.25, 0, 1.75))
+	_set_goal("fore_l", Vector3(0.35, 0, 0))
+	_set_goal("fore_r", Vector3(0.75, 0, 0))
+	_set_goal("hand_l", Vector3.ZERO)
+	_set_goal("hand_r", Vector3.ZERO)
+	_set_goal("leg_l", Vector3(0.50 * (1.0 - fall) + 0.05, 0, -0.24))
+	_set_goal("leg_r", Vector3(0.95 * (1.0 - fall) + 0.55, 0, 0.12))
+	_set_goal("shin_l", Vector3(-0.15, 0, 0))
+	_set_goal("shin_r", Vector3(-1.05, 0, 0))
+	var mix := clampf(down_t / 0.3, 0.0, 1.0)
+	_blend(LOWER, mix)
+	_blend(UPPER, mix)
+	_swing_cloth(delta, 0.0)
+	dizzy.visible = f >= 1.0
+	dizzy.position = Vector3(0, 0.85 + float_up + 0.03 * sin(idle_t * 3.0), 0.75)
+	dizzy.rotation = Vector3(0.12 * sin(idle_t * 2.2), idle_t * 4.0, 0.12 * cos(idle_t * 2.2))
+	rig.mat.set_shader_parameter("flash", Color(1.0, 0.35, 0.25, clampf(hurt_t * 2.0, 0.0, 0.7)))
+	rig.mat.set_shader_parameter("squint", 1.0)
+	if is_visible_in_tree():
+		rig.pose()
+
+
+func _get_up() -> void:
+	down_t = 0.0
+	dizzy.visible = false
+	body_root.transform = Transform3D.IDENTITY
+	low_mode = ""
+	up_mode = ""
 
 
 func _animate_upper(delta: float, walk: float, s: float, _c: float) -> void:
@@ -896,6 +1048,9 @@ func take_helm() -> void:
 	body_root.transform = Transform3D.IDENTITY
 	for n in ["blocking", "aiming", "gliding", "swimming"]:
 		set(n, false)
+	clear_buffers()
+	coyote = 0.0
+	hop_t = 0.0
 	attack_timer = 0.0
 	roll_timer = 0.0
 	recoil_t = 0.0
@@ -976,7 +1131,10 @@ func take_damage(amount: int, from_dir: Vector3, unblockable := false) -> bool:
 	hurt_t = 0.45
 	knock = from_dir.normalized() * 9.0
 	velocity.y = 5.0
-	main.on_player_hurt()
+	hop_t = 0.0
+	main.on_player_hurt(from_dir)
+	if health <= 0 and Vector2(from_dir.x, from_dir.z).length() > 0.01:
+		facing = -Vector3(from_dir.x, 0, from_dir.z).normalized()
 	if health <= 0:
 		main.player_died()
 	return false
@@ -994,6 +1152,9 @@ func respawn(pos: Vector3) -> void:
 	invuln = 1.5
 	roll_timer = 0.0
 	attack_timer = 0.0
+	clear_buffers()
+	coyote = 0.0
+	hop_t = 0.0
 
 
 func _turn(from: Vector3, to: Vector3, w: float) -> Vector3:
