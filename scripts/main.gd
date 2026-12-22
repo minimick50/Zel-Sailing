@@ -104,6 +104,7 @@ const RegattaScript = preload("res://scripts/regatta.gd")
 const PhotoScript = preload("res://scripts/photo.gd")
 const LodgerScript = preload("res://scripts/lodger.gd")
 const RaiderScript = preload("res://scripts/raider.gd")
+const EntranceScript = preload("res://scripts/entrance.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
@@ -206,6 +207,7 @@ var daybook: Node
 var homestead: Node3D
 var regatta: Node3D
 var photo: CanvasLayer
+var entrance: CanvasLayer
 var lodger: Node3D
 var has_pane := false
 var outfit := ""               # which coat from the wardrobe, if not Ma Clinker's
@@ -567,6 +569,9 @@ func _ready() -> void:
 	lodger = LodgerScript.new()
 	lodger.main = self
 	add_child(lodger)
+	entrance = EntranceScript.new()
+	entrance.main = self
+	add_child(entrance)
 	photo = PhotoScript.new()
 	photo.main = self
 	add_child(photo)

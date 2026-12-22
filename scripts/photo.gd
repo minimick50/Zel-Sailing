@@ -63,7 +63,7 @@ func _ready() -> void:
 
 
 func can_open() -> bool:
-	return not on and main.state == "play" and main.player.health > 0 and main.died_timer < 0.0
+	return not on and not main.entrance.on and main.state == "play" and main.player.health > 0 and main.died_timer < 0.0
 
 
 func open() -> void:
