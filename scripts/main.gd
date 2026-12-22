@@ -245,6 +245,7 @@ var reach_cleared := false
 var rimehold: Node3D
 var rime_seals: Array = []
 var jarl_beaten := false
+var gauntlet_won := false
 var has_ram := false
 var ram_cool := 0.0
 var castaways: Node3D
@@ -4276,6 +4277,8 @@ func captain_tips() -> Array:
 			tips.append("There's a Sky Temple floating above Windspire Islet in the south-west. You'd need wings to cross between its isles. Old Wren might know about that.")
 	if not arena_won:
 		tips.append("Far to the south-east there's an island with a fighting ring. Marlo runs it. Beat his five waves and he'll hand over a mighty fine sword!")
+	if arena_won and not gauntlet_won:
+		tips.append("Word is Marlo has a second fight for proven champions. The Gauntlet, they call it. Seven waves, and none of them play fair.")
 	if shop_hearts < 2 or not swift_sail:
 		tips.append("Pell's Swift Sail and Vigor Charms are worth every piece of glass.")
 	if tonics == 0 and pearls >= 1:
@@ -4537,7 +4540,7 @@ func apply_hat() -> void:
 func _hat_menu() -> void:
 	var options: Array = []
 	var actions: Array = []
-	for n in ["Straw Hat", "Sailor Cap", "Ember Circlet", "Tricorn", "Gale Crown"]:
+	for n in ["Straw Hat", "Sailor Cap", "Ember Circlet", "Tricorn", "Horned Helm", "Wolf Hood", "Gale Crown"]:
 		if hat_unlocked(n):
 			options.append(("Wear the %s" % n) + ("  (now)" if n == hat else ""))
 			actions.append(["use", n])
@@ -4813,7 +4816,7 @@ func progress_text() -> String:
 		"Lodestones  %d / %d" % [pearls, PEARLS_TOTAL],
 		"Treasure chests  %d / %d" % [chests, CHEST_TOTAL],
 		"Cracked boulders  %d / %d" % [rocks_broken.size(), ROCK_SPOTS.size()],
-		"Brawler's Ring  %s" % ("champion" if arena_won else "--"),
+		"Brawler's Ring  %s" % ("gauntlet champion" if gauntlet_won else ("champion" if arena_won else "--")),
 		"Sky Temple  %s" % ("cleared" if sky_cleared else "--"),
 		"Tide Conch  %s" % ("found" if has_conch else "--"),
 		"Isles charted  %d / %d" % [CHART_ISLES.filter(func(n): return visited.has(n)).size(), CHART_ISLES.size()],
@@ -4879,7 +4882,7 @@ func save_game() -> void:
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
 		"salvaged": salvaged, "playtime": playtime, "credits_shown": credits_shown,
 		"race_best": race_best, "race_won": race_won,
-		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
+		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
 		"boss_defeated": boss_defeated, "settings": settings,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -4927,6 +4930,7 @@ func _load_game() -> void:
 	rime_seals = data.get("rime_seals", [])
 	jarl_beaten = bool(data.get("jarl_beaten", false))
 	has_ram = bool(data.get("has_ram", false))
+	gauntlet_won = bool(data.get("gauntlet_won", false))
 	castaways_saved = int(data.get("castaways_saved", 0))
 	brambles_burnt = data.get("brambles_burnt", [])
 	hats_owned = data.get("hats_owned", [])

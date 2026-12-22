@@ -419,7 +419,57 @@ def gale_crown():
     m.bake(reach=0.12).save()
 
 
-GEAR = (cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
+def horned_helm():
+    """After the Rime Jarl's: ringed iron, a gold brow and two great horns."""
+    m = _hat("hat_horned")
+    skull = ell(CROWN, (0.272, 0.262, 0.275)).grow(0.052)
+    y = 1.835
+    dome = both(skull, above(y - 0.035, (0, -0.10)), k=0.008)
+    m.add(cut(dome, skull.grow(-0.030)), STEEL, vox=0.0092, tris=1300, tone=tone_(0.82, 1.08, 1.80, 2.02))
+    m.add(cut(both(skull.grow(0.013), band(y - 0.040, y + 0.014, (0, -0.10)), k=0.005), skull.grow(-0.010)), BRASS, vox=0.0080, tris=900)
+    m.add(cut(both(skull.grow(0.013), F(lambda p: np.abs(p[:, 0]) - 0.024)) & above(y), skull.grow(-0.010)), BRASS, vox=0.0080, tris=520)
+    m.add(cut(both(skull.grow(0.010), F(lambda p: np.abs(p[:, 2] - 0.025) - 0.020)) & above(y), skull.grow(-0.010)), BRASS, vox=0.0080, tris=520, tone=lambda p: 0.9 + 0 * p[:, 0])
+    m.add(U(*[ell(tuple(_on_ring(skull.grow(0.013), i * 0.52, y - 0.012, 0.0)), 0.0125) for i in range(-5, 7)]), STEEL, vox=0.0058, tris=560, tone=lambda p: 1.2 + 0 * p[:, 0])
+    horn = lock([(0.285, y + 0.035, 0.020), (0.435, y + 0.060, 0.010), (0.545, y + 0.190, -0.030), (0.535, y + 0.375, -0.105)], [0.066, 0.060, 0.040, 0.004], n=20).plus(lambda p: 0.0045 * np.cos((p[:, 0] + p[:, 1] * 1.4) * 78))
+    m.add(horn, WHITE, vox=0.0092, tris=760, mirror=True, tone=lambda p: 0.66 + 0.40 * sm(y + 0.05, y + 0.34, p[:, 1]))
+    m.add(tor((0.300, y + 0.036, 0.018), 0.064, 0.014, "x", (0, 0, 9)), BRASS, vox=0.0075, tris=320, mirror=True)
+    m.bake(reach=0.2).save()
+
+
+def wolf_hood():
+    """A rimewolf's pelt worn hood-fashion: ears up, snout over the brow, paws tied in front."""
+    m = _hat("hat_wolf")
+    skull = ell(CROWN, (0.272, 0.262, 0.275)).grow(0.050)
+    hood = U(skull, ell((0, 1.62, 0.120), (0.300, 0.300, 0.250)), k=0.08)
+    face = ell((0, 1.640, -0.300), (0.262, 0.235, 0.330))
+    shape_ = cut(cut(hood, skull.grow(-0.030) | ell((0, 1.58, 0.05), (0.262, 0.330, 0.262))), face, 0.012)
+    shape_ = both(shape_, above(1.395 + 0.0, (0, 0.10)))
+    shag = lambda p: -0.009 * np.abs(np.sin(p[:, 0] * 52 + 1.7 * np.sin(p[:, 1] * 24))) * (0.5 + 0.5 * np.sin(p[:, 1] * 36 + p[:, 2] * 44))
+    m.add(shape_.plus(shag), CLOTH, vox=0.0110, tris=2600, tone=tone_(0.80, 1.06, 1.45, 2.0))
+    g = np.random.default_rng(3)
+    ruff = []
+    for k in range(19):
+        a = math.radians(38 + k * 284 / 18)
+        o = np.array([math.sin(a), 0, -math.cos(a)])
+        q = np.array([math.sin(a) * 0.275, 1.445 + 0.03 * math.cos(a), 0.085 - math.cos(a) * 0.235])
+        l = 0.12 + 0.05 * g.random()
+        ruff.append(lock([tuple(q + (0, 0.05, 0)), tuple(q + o * 0.040 + (0, -l * 0.4, 0)), tuple(q + o * 0.022 + (0, -l, 0))], [0.040, 0.048, 0.004], 0.5, tuple(o), 8))
+    m.add(U(*ruff, k=0.010), CLOTH2, vox=0.0105, tris=1500, tone=clumps(ruff, 0.12, 4, 0.98))
+    snout = U(ell((0, 1.980, -0.170), (0.150, 0.080, 0.150)), lock([(0, 1.965, -0.250), (0, 1.925, -0.370), (0, 1.900, -0.435)], [0.090, 0.068, 0.045], 0.75, (0, 1, 0), 9), k=0.05)
+    m.add(snout, CLOTH, vox=0.0095, tris=700, tone=lambda p: 1.05 + 0 * p[:, 0])
+    m.add(ell((0, 1.912, -0.478), (0.034, 0.027, 0.026)), DARK, vox=0.0065, tris=140)
+    m.add(U(*[cap((s_ * x, 1.878, z), (s_ * x, 1.835, z - 0.010), 0.012, 0.002) for s_ in (1, -1) for x, z in ((0.030, -0.440), (0.052, -0.390), (0.066, -0.335))]), WHITE, vox=0.0055, tris=320)
+    m.add(lock([(0.055, 1.998, -0.275), (0.092, 2.005, -0.245), (0.122, 1.985, -0.205)], [0.007, 0.012, 0.005], n=8).sym(), DARK, vox=0.0060, tris=200)
+    ear = cut(lock([(0.150, 2.000, -0.030), (0.195, 2.120, -0.010), (0.220, 2.215, 0.020)], [0.078, 0.060, 0.005], 0.5, (0.2, 0, -1), 10), lock([(0.150, 2.030, -0.075), (0.192, 2.110, -0.055), (0.212, 2.165, -0.030)], [0.046, 0.034, 0.004], 0.5, (0.2, 0, -1), 8), k=0.01)
+    m.add(ear, CLOTH, vox=0.0088, tris=360, mirror=True, tone=lambda p: 0.92 + 0 * p[:, 0])
+    m.bake(reach=0.2).save()
+
+
+def tone_(lo, hi, y0, y1):
+    return lambda p: lo + (hi - lo) * sm(y0, y1, p[:, 1])
+
+
+GEAR = (horned_helm, wolf_hood, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

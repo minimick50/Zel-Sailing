@@ -369,6 +369,8 @@ func on_jarl_beaten(at: Vector3) -> void:
 	main.jarl_beaten = true
 	main.glass += GOLD_PAY
 	main.weapons.give("Rimelock")
+	if not main.hats_owned.has("Horned Helm"):
+		main.hats_owned.append("Horned Helm")
 	main.play_sfx("pearl")
 	main.hud.flash(Color(0.8, 0.95, 1.0, 0.8), 1.0)
 	for i in 8:
@@ -376,7 +378,7 @@ func on_jarl_beaten(at: Vector3) -> void:
 	main.open_dialog("", ["The Rime Jarl is beaten. In the shards of his armour lies a gun with a heart of ice.",
 		"You got the RIMELOCK, and %d doubloons from his barrow!" % GOLD_PAY,
 		"It freezes foes solid. Hit a frozen foe to shatter it. Fire at the sea and the water freezes: a raft of ice you can stand on, for a while.",
-		"Press 5 to draw it. Halla will want to hear about this."])
+		"Press 5 to draw it. His HORNED HELM is yours too: Pell can fit it. Halla will want to hear about this."])
 	main.save_game()
 
 

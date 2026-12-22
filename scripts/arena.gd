@@ -15,7 +15,24 @@ const WAVES := [
 	[["shell", 1], ["moss", 1], ["crab", 1], ["huge", 1]],
 ]
 
+# For proven champions: faster foes, nastier company.
+const GAUNTLET := [
+	[["wolf", 3]],
+	[["rime", 3]],
+	[["gun", 2], ["crab", 2]],
+	[["shell", 2], ["wolf", 2]],
+	[["pirate", 4]],
+	[["moss", 2], ["bird", 2]],
+	[["huge", 2], ["wolf", 2], ["gun", 1]],
+]
+const GAUNTLET_PAY := 200
+
+const WolfScript = preload("res://scripts/rimewolf.gd")
+const PirateScript = preload("res://scripts/pirate.gd")
+const MusketeerScript = preload("res://scripts/musketeer.gd")
+
 var main: Node
+var hard := false
 var active := false
 var wave := 0
 var foes: Array = []
@@ -67,7 +84,7 @@ func build() -> void:
 
 func talk() -> void:
 	if active:
-		main.open_dialog("Marlo", ["Don't chat, FIGHT! Wave %d of %d!" % [wave, WAVES.size()]])
+		main.open_dialog("Marlo", ["Don't chat, FIGHT! Wave %d of %d!" % [wave, waves().size()]])
 		return
 	var pages: Array
 	if not main.arena_won:
@@ -75,9 +92,22 @@ func talk() -> void:
 			"Five waves of beasts. Beat them all without stepping out of the ring, and the Gale Blade is yours. A sword that cuts like the wind itself!"]
 	else:
 		pages = ["Back for more, champion? Clear the ring again and I'll pay you 50 doubloons."]
+	if main.arena_won:
+		if not main.gauntlet_won:
+			pages.append("Or are you ready for the GAUNTLET? Seven waves. Wolves from the frozen north, gunmen, the lot. Win that and there's %d doubloons and a wolf pelt in it." % GAUNTLET_PAY)
+		main.open_dialog("Marlo", pages, ["The usual five waves", "Run the Gauntlet", "Not yet"], func(choice):
+			if choice <= 1:
+				hard = choice == 1
+				start())
+		return
+	hard = false
 	main.open_dialog("Marlo", pages, ["Bring it on!", "Not yet"], func(choice):
 		if choice == 0:
 			start())
+
+
+func waves() -> Array:
+	return GAUNTLET if hard else WAVES
 
 
 func start() -> void:
@@ -85,14 +115,14 @@ func start() -> void:
 	wave = 0
 	gap = 1.5
 	main.play_sfx("squawk")
-	main.hud.show_message("FIGHT!\nStay inside the ring!", 2.0)
+	main.hud.show_message("THE GAUNTLET!\nStay inside the ring!" if hard else "FIGHT!\nStay inside the ring!", 2.0)
 
 
 func _spawn_wave() -> void:
 	wave += 1
 	foes.clear()
 	var n := 0
-	for group in WAVES[wave - 1]:
+	for group in waves()[wave - 1]:
 		for i in group[1]:
 			var a := randf() * TAU
 			var pos := CENTER + Vector3(cos(a) * 6.5, 2.8, sin(a) * 6.5)
@@ -110,13 +140,33 @@ func _spawn_wave() -> void:
 					foe = main.spawn_shellback(pos, CENTER, R)
 				"bird":
 					foe = main.spawn_divebird(CENTER, R * 0.6)
+				"wolf":
+					foe = _enter(WolfScript.new(), pos)
+				"pirate":
+					foe = _enter(PirateScript.new(), pos)
+				"rime":
+					var rb := PirateScript.new()
+					rb.frozen_crew = true
+					rb.health = 5
+					foe = _enter(rb, pos)
+				"gun":
+					foe = _enter(MusketeerScript.new(), pos)
 				"moss":
 					foe = main.spawn_mossguard(pos, CENTER, R)
 			foes.append(foe)
 			main.spawn_burst(pos, Color(1.0, 0.9, 0.6), 14, 0.18)
 			n += 1
 	main.play_sfx("tick")
-	main.hud.show_message("Wave %d / %d!" % [wave, WAVES.size()] if wave < WAVES.size() else "FINAL WAVE!", 2.0)
+	main.hud.show_message("Wave %d / %d!" % [wave, waves().size()] if wave < waves().size() else "FINAL WAVE!", 2.0)
+
+
+func _enter(foe: Node3D, pos: Vector3) -> Node3D:
+	foe.main = main
+	foe.home = CENTER
+	foe.home_radius = R
+	foe.position = pos
+	main.add_child(foe)
+	return foe
 
 
 func _process(delta: float) -> void:
@@ -135,7 +185,7 @@ func _process(delta: float) -> void:
 	if foes.is_empty():
 		gap -= delta
 		if gap <= 0.0:
-			if wave >= WAVES.size():
+			if wave >= waves().size():
 				_win()
 			else:
 				_spawn_wave()
@@ -157,7 +207,20 @@ func _win() -> void:
 	main.play_sfx("pearl")
 	main.hud.flash(Color(1, 1, 1, 0.6), 0.8)
 	main.spawn_burst(main.player.global_position + Vector3.UP * 2.0, Color(1.0, 0.85, 0.35), 50, 0.2)
-	if not main.arena_won:
+	if hard:
+		var first: bool = not main.gauntlet_won
+		main.gauntlet_won = true
+		main.glass += GAUNTLET_PAY if first else 100
+		if first:
+			if not main.hats_owned.has("Wolf Hood"):
+				main.hats_owned.append("Wolf Hood")
+			main.hat = "Wolf Hood"
+			main.apply_hat()
+			main.open_dialog("Marlo", ["I... I've never seen anything like it. Nobody's ever walked out of the Gauntlet!",
+				"Take the purse, and take this: a WOLF HOOD, cut from the biggest rimewolf I ever fought. You've earned the right to wear it."])
+		else:
+			main.hud.show_message("The Gauntlet falls again! +100 doubloons", 3.0)
+	elif not main.arena_won:
 		main.arena_won = true
 		main.sword_level = 1
 		main.player.set_blade(1)

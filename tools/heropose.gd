@@ -192,7 +192,7 @@ func _ready():
 		focus = 1.75
 		up = 0.3
 		await hold(0.6)
-		for hat in ["Straw Hat", "Sailor Cap", "Tricorn", "Ember Circlet", "Gale Crown"]:
+		for hat in ["Straw Hat", "Sailor Cap", "Tricorn", "Ember Circlet", "Gale Crown", "Horned Helm", "Wolf Hood"]:
 			p.set_hat(hat)
 			yaw = 0.6
 			await hold(0.15)
