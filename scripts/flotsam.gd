@@ -120,7 +120,8 @@ func _process(delta: float) -> void:
 			main.play_sfx("chime")
 			main.play_sfx("splash")
 		return
-	life -= delta
+	if not hooked:
+		life -= delta
 	var sea: float = main.wave_height(global_position.x, global_position.z)
 	global_position.y = sea + (0.55 + 0.12 * sin(t * 2.0) if kind == "star" else 0.0)
 	body.rotation = Vector3(0.10 * sin(t * 1.3), body.rotation.y + delta * (1.2 if kind == "star" else 0.12), 0.10 * sin(t * 1.1))
@@ -134,6 +135,14 @@ func _process(delta: float) -> void:
 		on_landed()
 	elif life <= 0.0 or d.length() > 190.0:
 		queue_free()
+
+
+func on_harpooned(_h: Node3D) -> void:
+	hooked = true
+
+
+func on_loosed() -> void:
+	hooked = false
 
 
 func on_landed() -> void:

@@ -67,7 +67,7 @@ func _fire(tgt: Node3D) -> void:
 	super._fire(tgt)
 	for k in volley - 1:
 		await get_tree().create_timer(1.1).timeout
-		if dead or not is_inside_tree():
+		if dead or leaving or not is_inside_tree() or main.state != "play":
 			return
 		super._fire(tgt)
 

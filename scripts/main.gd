@@ -285,6 +285,8 @@ var squall_hint := false
 var voyages_done := 0
 var cargo_rolls := 0
 var cargo_saved: Dictionary = {}
+var boat_saved: Array = []
+var resume_aboard := false
 var caches: Node
 var caches_dug := 0
 var cache_saved: Dictionary = {}
@@ -473,6 +475,10 @@ func _ready() -> void:
 	cargo.main = self
 	add_child(cargo)
 	cargo.load_job(cargo_saved)
+	if cargo.active() and not boat_saved.is_empty():
+		resume_aboard = true
+		boat.global_position = Vector3(float(boat_saved[0]), 0, float(boat_saved[1]))
+		boat.heading = float(boat_saved[2])
 	caches = CachesScript.new()
 	caches.main = self
 	add_child(caches)
@@ -561,7 +567,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "attack": [KEY_J], "roll": [KEY_SHIFT],
-		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X],
+		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X], "harpoon": [KEY_X], "pause": [KEY_ESCAPE],
 		"repair": [KEY_H], "ammo": [KEY_B], "aim": [KEY_V], "weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_5], "weapon_6": [KEY_6], "weapon_next": [],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
@@ -586,7 +592,7 @@ func _setup_input() -> void:
 	InputMap.action_add_event("aim", mbr)
 	var buttons := {"jump": JOY_BUTTON_A, "attack": JOY_BUTTON_X, "roll": JOY_BUTTON_B,
 		"interact": JOY_BUTTON_Y, "anchor": JOY_BUTTON_RIGHT_SHOULDER, "map": JOY_BUTTON_BACK,
-		"boomerang": JOY_BUTTON_LEFT_SHOULDER, "warp": JOY_BUTTON_DPAD_UP, "spyglass": JOY_BUTTON_DPAD_DOWN, "grapple": JOY_BUTTON_DPAD_LEFT, "weapon_next": JOY_BUTTON_DPAD_RIGHT, "shield": JOY_BUTTON_RIGHT_SHOULDER, "repair": JOY_BUTTON_LEFT_STICK}
+		"boomerang": JOY_BUTTON_LEFT_SHOULDER, "warp": JOY_BUTTON_DPAD_UP, "spyglass": JOY_BUTTON_DPAD_DOWN, "grapple": JOY_BUTTON_DPAD_LEFT, "weapon_next": JOY_BUTTON_DPAD_RIGHT, "shield": JOY_BUTTON_RIGHT_SHOULDER, "repair": JOY_BUTTON_LEFT_STICK, "harpoon": JOY_BUTTON_DPAD_LEFT, "pause": JOY_BUTTON_START}
 	for action in buttons:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = buttons[action]
@@ -599,7 +605,7 @@ func _setup_input() -> void:
 		"move_forward": [JOY_AXIS_LEFT_Y, -1.0], "move_back": [JOY_AXIS_LEFT_Y, 1.0],
 		"look_left": [JOY_AXIS_RIGHT_X, -1.0], "look_right": [JOY_AXIS_RIGHT_X, 1.0],
 		"look_up": [JOY_AXIS_RIGHT_Y, -1.0], "look_down": [JOY_AXIS_RIGHT_Y, 1.0],
-		"aim": [JOY_AXIS_TRIGGER_LEFT, 1.0], "bomb": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
+		"aim": [JOY_AXIS_TRIGGER_LEFT, 1.0], "bomb": [JOY_AXIS_TRIGGER_RIGHT, 1.0], "harpoon": [JOY_AXIS_TRIGGER_RIGHT, 1.0],
 	}
 	for action in axes:
 		var jm := InputEventJoypadMotion.new()
@@ -634,7 +640,11 @@ func start_game() -> void:
 			"Now a dark squall gathers far to the north... and a young sailor on Home Isle is about to set out."],
 			[], func(_c): hud.show_message("Welcome to the Gale Isles!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0))
 	else:
-		hud.show_message("Welcome back, sailor!", 3.0)
+		hud.show_message("Welcome back, sailor!" + ("\nStill in the hold: %s for %s." % [cargo.job.goods, cargo.job.to] if resume_aboard else ""), 3.0)
+	if resume_aboard:
+		_board_boat()
+		cam_rig.yaw = boat.heading
+		cam_rig.snap()
 
 
 # ---------------------------------------------------------------- world
@@ -1613,7 +1623,7 @@ func _build_sea() -> void:
 
 func sea_bite(dir: Vector3) -> void:
 	if player.in_boat:
-		if player.invuln > 0.0:
+		if player.invuln > 0.0 or state == "dialog":
 			return
 		# Hits on the water hole the hull instead of hurting you.
 		player.invuln = 1.0
@@ -1694,12 +1704,13 @@ func _update_deckhand(delta: float) -> void:
 func _founder() -> void:
 	var lost := mini(glass, 25)
 	var had_cargo: bool = cargo.active()
+	var had_passenger: bool = castaways.active()
 	glass -= lost
 	boat.clear_damage()
 	play_sfx("splash")
 	hud.flash(Color(0.1, 0.25, 0.35, 1.0), 1.4)
 	_respawn()
-	hud.show_message("Your sloop was swamped! The harbour crew towed her home.%s%s" % ["" if lost == 0 else "\nThe salvage fee: %d doubloons." % lost, "\nThe cargo went down with her." if had_cargo else ""], 4.5)
+	hud.show_message("Your sloop was swamped! The harbour crew towed her home.%s%s%s" % ["" if lost == 0 else "\nThe salvage fee: %d doubloons." % lost, "\nThe cargo went down with her." if had_cargo else "", "\nYour passenger found another ride." if had_passenger else ""], 4.5)
 
 
 func ammo_count(kind: String) -> int:
@@ -1971,7 +1982,8 @@ func _update_weather(delta: float) -> void:
 	var storm_here := squall_at(cam_rig.global_position) if squall_vec.w > 0.0 else 0.0
 	rain = move_toward(rain, maxf(rain_target, storm_here), delta * 0.12)
 	_update_squall(delta)
-	if rain > 0.7 and state == "play" and player.in_boat and not is_instance_valid(spout):
+	if rain > 0.7 and state == "play" and player.in_boat and not is_instance_valid(spout) and race_state == "" and hud.boss_name == "" \
+			and not (is_instance_valid(gallery) and gallery.state != ""):
 		spout_timer -= delta
 		if spout_timer <= 0.0:
 			spout_timer = rng.randf_range(25.0, 45.0)
@@ -2634,15 +2646,22 @@ func _read_wanted() -> void:
 
 
 func _update_wanted() -> void:
-	if wanted_active == "" or is_instance_valid(wanted_ship) or not player.in_boat or in_cave or night > 0.4 or state != "play":
+	if wanted_active == "" or is_instance_valid(wanted_ship) or not player.in_boat or in_cave or night > 0.4 or state != "play" or race_state != "":
 		return
 	var w := wanted_info(wanted_active)
 	if w.is_empty():
 		wanted_active = ""
 		return
 	var lair: Vector3 = w.lair
-	if Vector2(boat.global_position.x - lair.x, boat.global_position.z - lair.z).length() > 150.0:
+	# Close enough that the escorts, up to 15 m further out, are still inside the range they give up at.
+	var away := Vector2(boat.global_position.x - lair.x, boat.global_position.z - lair.z).length()
+	if away > 100.0:
 		return
+	if away < 45.0:
+		var p = _open_sea_spot(60.0, 80.0, PI, 14.0)
+		if p == null:
+			return
+		lair = p
 	var s: Node3D = CaptainShipScript.new()
 	s.main = self
 	s.wanted_id = w.id
@@ -3463,9 +3482,13 @@ func _respawn() -> void:
 		gallery.cancel("")
 	if player.in_boat:
 		_leave_boat()
+	harpoon.stow()
 	in_cave = false
 	if grapple:
 		grapple.cancel()
+	_clear_race()
+	var had_passenger: bool = castaways.active()
+	castaways.lose()
 	player.respawn(HOME_SPAWN)
 	boat.clear_damage()
 	if cargo.active():
@@ -3478,7 +3501,7 @@ func _respawn() -> void:
 	cam_rig.yaw = 0.0
 	cam_rig.snap()
 	hud.flash(Color(1, 1, 1, 1), 1.0)
-	hud.show_message("Back on Home Isle. Health restored!", 3.0)
+	hud.show_message("Back on Home Isle. Health restored!" + ("\nYour passenger found another ride." if had_passenger else ""), 3.0)
 
 
 func _board_boat() -> void:
@@ -3665,7 +3688,7 @@ func _update_interaction() -> void:
 		if Input.is_action_just_pressed("ammo"):
 			cycle_ammo()
 		if has_harpoon:
-			if Input.is_action_just_pressed("grapple") and not harpoon.busy():
+			if Input.is_action_just_pressed("harpoon") and not harpoon.busy():
 				harpoon.fire()
 		if has_broadside:
 			if Input.is_action_just_pressed("boomerang") and broadside_cool <= 0.0:
@@ -3675,9 +3698,13 @@ func _update_interaction() -> void:
 			if Input.is_action_just_pressed("warp"):
 				if cargo.active():
 					hud.show_message("The conch's tide won't carry a loaded hold. Sail the cargo there yourself!", 2.5)
+				elif castaways.active():
+					hud.show_message("Your passenger won't trust the conch. Sail them there yourself!", 2.5)
 				else:
 					_open_conch()
 					return
+		if _shore_ahead():
+			prompt = "R  Drop anchor"
 		var spot = null
 		for sv in get_tree().get_nodes_in_group("salvage"):
 			var dd: Vector3 = sv.global_position - boat.global_position
@@ -3749,6 +3776,21 @@ func _update_interaction() -> void:
 			if Input.is_action_just_pressed("interact"):
 				_board_boat()
 	hud.set_prompt(prompt)
+
+
+func _shore_ahead() -> bool:
+	## True while running at a beach fast enough that only the anchor will stop you short of it.
+	if boat.anchored or boat.speed < 7.0 or race_state == "running":
+		return false
+	var room: float = boat.speed * boat.speed / 14.0 + boat.speed * 0.6 + 2.0
+	var f: Vector3 = boat.forward()
+	for isl in islands:
+		var to := Vector3(isl.pos.x - boat.global_position.x, 0, isl.pos.z - boat.global_position.z)
+		var shore: float = isl.r * 1.2
+		var ahead := to.dot(f)
+		if to.length() < shore + room and ahead > 0.0 and absf(to.cross(f).y) < shore:
+			return true
+	return false
 
 
 func counter_target() -> Node3D:
@@ -4323,6 +4365,7 @@ func _open_conch() -> void:
 		var to_isl: Vector3 = islands.filter(func(i): return i.name == names[choice])[0].pos - spot
 		hud.flash(Color(0.75, 0.9, 1.0, 1.0), 1.0)
 		play_sfx("splash")
+		harpoon.stow()
 		boat.global_position = Vector3(spot.x, boat.global_position.y, spot.z)
 		boat.heading = atan2(-to_isl.x, -to_isl.z)
 		boat.speed = 0.0
@@ -4565,6 +4608,10 @@ func _refresh_rings() -> void:
 
 func _update_race(delta: float) -> void:
 	if race_state == "":
+		return
+	if race_state == "armed" and Vector2(boat.global_position.x, boat.global_position.z).length() > 130.0:
+		_clear_race()
+		hud.show_message("Race called off. Talk to Captain Brine to try again.", 3.0)
 		return
 	if race_state == "running":
 		race_time += delta
@@ -5091,7 +5138,7 @@ func save_game() -> void:
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
 		"salvaged": salvaged, "playtime": playtime, "credits_shown": credits_shown,
 		"race_best": race_best, "race_won": race_won,
-		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "has_harpoon": has_harpoon, "game_catch": game_catch, "game_best": game_best, "game_sold": game_sold, "angler_paid": angler_paid, "star_iron": star_iron, "stars_total": stars_total, "figures": figures, "figure": figure, "shipback_beaten": shipback_beaten, "has_broadside": has_broadside, "dice_wins": dice_wins, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
+		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "has_harpoon": has_harpoon, "game_catch": game_catch, "game_best": game_best, "game_sold": game_sold, "angler_paid": angler_paid, "star_iron": star_iron, "stars_total": stars_total, "figures": figures, "figure": figure, "shipback_beaten": shipback_beaten, "has_broadside": has_broadside, "dice_wins": dice_wins, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "boat_at": [boat.global_position.x, boat.global_position.z, boat.heading] if cargo and cargo.active() else [], "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
 		"boss_defeated": boss_defeated, "settings": settings,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -5175,6 +5222,8 @@ func _load_game() -> void:
 	cargo_saved = data.get("cargo_job", {})
 	if typeof(cargo_saved) != TYPE_DICTIONARY:
 		cargo_saved = {}
+	var at = data.get("boat_at", [])
+	boat_saved = at if typeof(at) == TYPE_ARRAY and at.size() == 3 else []
 	ironbound = bool(data.get("ironbound", false))
 	has_jib = bool(data.get("has_jib", false))
 	has_pump = bool(data.get("has_pump", false))

@@ -80,4 +80,4 @@ func check_bite(boat: Node3D) -> void:
 		main.sea_bite(out)
 		main.play_sfx("splash")
 		boat.global_position += out * 9.0
-		main.hud.show_message("Caught in the whirlpool!\nSail WITH the wind (R) to break free.", 2.5)
+		main.hud.show_message("Caught in the whirlpool!\nRaise full sail (W) and run with the wind to break free.", 2.5)

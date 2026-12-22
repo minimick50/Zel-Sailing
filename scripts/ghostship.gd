@@ -18,6 +18,7 @@ var rise := 0.0
 var leaving := false
 var fire_timer := 3.0
 var hurt := 0.0
+var shrug_t := 0.0
 var engaged := false
 var visual: Node3D
 var mats: Array = []
@@ -93,6 +94,7 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	hurt = maxf(hurt - delta, 0.0)
+	shrug_t = maxf(shrug_t - delta, 0.0)
 	var t := Time.get_ticks_msec() * 0.001
 	# Rise out of the sea at nightfall, sink away at dawn.
 	if main.night < 0.3:
@@ -103,11 +105,11 @@ func _physics_process(delta: float) -> void:
 		_set_engaged(false)
 		queue_free()
 		return
-	var tgt: Node3D = main.boat if main.player.in_boat else main.player
+	var tgt: Node3D = main.boat
 	var to_t: Vector3 = tgt.global_position - global_position
 	to_t.y = 0.0
 	var dist := to_t.length()
-	_set_engaged(rise > 0.8 and dist < 70.0 and main.state == "play" and main.player.health > 0)
+	_set_engaged(rise > 0.8 and dist < 70.0 and main.player.in_boat and main.state == "play" and main.player.health > 0)
 	var dir: Vector3
 	if engaged:
 		# Circle the boat at cannon range, broadside on.
@@ -120,6 +122,7 @@ func _physics_process(delta: float) -> void:
 			_fire(tgt)
 	else:
 		dir = Vector3(sin(t * 0.05), 0, cos(t * 0.05))
+	dir = _avoid_islands(dir)
 	heading = lerp_angle(heading, atan2(-dir.x, -dir.z), clampf(delta * 1.2, 0.0, 1.0))
 	rotation.y = heading
 	var fwd := Vector3(-sin(heading), 0, -cos(heading))
@@ -135,6 +138,15 @@ func _physics_process(delta: float) -> void:
 	light.light_energy = 0.9 + sin(t * 3.0) * 0.25
 	if engaged:
 		main.hud.set_boss("The Phantom Ship", float(health) / MAX_HP)
+
+
+func _avoid_islands(dir: Vector3) -> Vector3:
+	for isl in main.islands:
+		var off: Vector3 = global_position - isl.pos
+		off.y = 0.0
+		if off.length() < isl.r * 1.3 + 8.0:
+			return (dir + off.normalized() * 2.0).normalized()
+	return dir
 
 
 func _set_engaged(on: bool) -> void:
@@ -166,6 +178,11 @@ func _fire(tgt: Node3D) -> void:
 
 func hit(dir: Vector3, dmg: int) -> void:
 	if dead or hurt > 0.2 or rise < 0.8:
+		return
+	if not main.player.in_boat:
+		if shrug_t <= 0.0:
+			shrug_t = 6.0
+			main.hud.show_message("It drifts straight through her. The Phantom Ship only fights at sea.", 2.5)
 		return
 	health -= dmg
 	hurt = 0.4

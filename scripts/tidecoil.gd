@@ -76,6 +76,11 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	if engaged and main.state == "dialog":
+		# The fight waits while you read or talk.
+		global_position.y = main.wave_height(global_position.x, global_position.z) + 1.5
+		_apply_rise()
+		return
 	hurt = maxf(hurt - delta, 0.0)
 	timer -= delta
 	var boat: Node3D = main.boat
@@ -84,7 +89,7 @@ func _physics_process(delta: float) -> void:
 	var inside: bool = to_lair.length() < LAIR_R - 4.0 and main.player.in_boat and main.state == "play" and main.player.health > 0
 	if not engaged and inside:
 		_engage(true)
-	elif engaged and (to_lair.length() > LAIR_R + 18.0 or main.state != "play" or main.player.health <= 0):
+	elif engaged and (to_lair.length() > LAIR_R + 18.0 or not main.player.in_boat or main.state != "play" or main.player.health <= 0):
 		_engage(false)
 	var to_boat: Vector3 = boat.global_position - global_position
 	to_boat.y = 0.0

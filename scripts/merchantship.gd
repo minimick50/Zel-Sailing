@@ -8,6 +8,7 @@ const WakeTrail = preload("res://scripts/wake_trail.gd")
 
 var main: Node
 var guards: Array = []
+var sunk := 0
 var state := "distress"   # distress, safe, leaving
 var heading := 0.0
 var t := 0.0
@@ -82,7 +83,12 @@ func _process(delta: float) -> void:
 			announced = true
 			main.hud.show_message("Cannon fire ahead! Redsail sloops are raiding a merchant ship!", 3.5)
 		var alive := guards.filter(func(g): return is_instance_valid(g) and not g.dead)
-		if alive.is_empty():
+		if alive.is_empty() and sunk < guards.size():
+			state = "leaving"
+			smoke.emitting = false
+			if dist < 120.0 and main.player.in_boat:
+				main.hud.show_message("The raiders broke off. The merchant limps away without you.", 3.0)
+		elif alive.is_empty():
 			state = "safe"
 			smoke.emitting = false
 			main.play_sfx("chime")

@@ -7,6 +7,7 @@ const Fighter = preload("res://scripts/fighter.gd")
 const Gear = preload("res://scripts/gear.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const WakeTrail = preload("res://scripts/wake_trail.gd")
+const FX = preload("res://scripts/fx.gd")
 
 const MAX_SPEED := 19.0
 const DECK_Y := 0.62
@@ -31,6 +32,7 @@ var flag: Node3D
 var wheel: Node3D
 var wake: CPUParticles3D
 var spray: CPUParticles3D
+var churn: CPUParticles3D
 var lantern_mat: ShaderMaterial
 var lantern_light: OmniLight3D
 var luff := 0.0
@@ -362,6 +364,28 @@ func _build_model() -> void:
 	spray.scale_amount_min = 0.6
 	spray.scale_amount_max = 1.8
 	add_child(spray)
+	# Water shoved ahead of the bow while she backs down.
+	churn = CPUParticles3D.new()
+	churn.amount = 44
+	churn.lifetime = 0.55
+	churn.lifetime_randomness = 0.4
+	churn.emitting = false
+	churn.local_coords = true
+	churn.mesh = FX._ball_mesh()
+	churn.material_override = FX._spark_material()
+	churn.color = Color(0.93, 0.98, 1.0)
+	churn.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	churn.emission_box_extents = Vector3(0.95, 0.04, 0.35)
+	churn.direction = Vector3(0, 0.9, -1.0)
+	churn.spread = 42.0
+	churn.gravity = Vector3(0, -8.0, 0)
+	churn.initial_velocity_min = 1.4
+	churn.initial_velocity_max = 3.4
+	churn.scale_amount_min = 0.05
+	churn.scale_amount_max = 0.17
+	churn.scale_amount_curve = c
+	churn.position = Vector3(0, 0.22, -3.35)
+	add_child(churn)
 
 
 func _rope(a: Vector3, b: Vector3) -> void:
@@ -422,6 +446,7 @@ func toggle_anchor() -> void:
 func _physics_process(delta: float) -> void:
 	var target := 0.0
 	var steer := 0.0
+	var backing := false
 	var wind_k: float = main.wind_strength if "wind_strength" in main else 1.0
 	if occupied and main.state == "play":
 		steer = Input.get_axis("move_right", "move_left")
@@ -431,6 +456,7 @@ func _physics_process(delta: float) -> void:
 			set_sail_level(sail_level - 1)
 		if sail_level == 0 and Input.is_action_pressed("move_back") and not anchored:
 			target = -2.0
+			backing = speed > 1.0
 	else:
 		sail_level = 0
 	sail_amount = move_toward(sail_amount, SAIL_LEVELS[sail_level], 0.9 * delta)
@@ -438,7 +464,7 @@ func _physics_process(delta: float) -> void:
 		target = MAX_SPEED * sail_efficiency() * sail_amount * wind_k * speed_mult * (1.0 - water * 0.55) * (0.92 if main.cargo != null and main.cargo.active() and not main.deep_hold else 1.0) * (1.0 + 0.45 * main.squall_at(global_position))
 	if holes.is_empty():
 		water = maxf(water - (0.1 if pump else 0.05) * delta, 0.0)
-	elif occupied:
+	elif occupied and main.state == "play":
 		water = minf(water + leak_rate() * delta, 1.0)
 	if bailing and occupied:
 		water = maxf(water - 0.045 * delta, 0.0)
@@ -452,7 +478,11 @@ func _physics_process(delta: float) -> void:
 	if anchored:
 		speed = move_toward(speed, 0.0, 7.0 * delta)
 	else:
-		speed = move_toward(speed, target, (2.2 if absf(target) > absf(speed) else 1.6) * delta)
+		var rate := 2.2
+		if absf(target) <= absf(speed):
+			# Way comes off slowly under sail, sooner with it down, soonest backing water.
+			rate = 5.0 if backing else (3.2 if sail_level == 0 else 1.6)
+		speed = move_toward(speed, target, rate * delta)
 	if absf(steer) > 0.05:
 		rudder = move_toward(rudder, steer, 2.2 * delta)
 	else:
@@ -465,6 +495,8 @@ func _physics_process(delta: float) -> void:
 	rotation.y = heading
 	var drift := Vector3.ZERO
 	for wp in get_tree().get_nodes_in_group("whirlpools"):
+		if main.state == "dialog":
+			break
 		drift += wp.pull_on(global_position)
 		if occupied:
 			wp.check_bite(self)
@@ -515,6 +547,7 @@ func _physics_process(delta: float) -> void:
 	lantern_mat.set_shader_parameter("emission_color", Color(1.0, 0.7, 0.35, n * 0.9))
 	wake.emitting = absf(speed) > 3.0
 	spray.emitting = speed > 11.0
+	churn.emitting = backing and speed > 2.0
 
 
 # ------------------------------------------------------------------ hull damage
