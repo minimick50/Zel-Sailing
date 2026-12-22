@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Spitter Crab: scuttles sideways, keeps its distance and spits foam balls.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 const FoamScript = preload("res://scripts/foamball.gd")
 
 var main: Node
@@ -18,8 +19,8 @@ var strafe := 1.0
 var strafe_timer := 1.5
 var visual: Node3D
 var mat: ShaderMaterial
-var claws: Array[Node3D] = []
-var legs: Array[Node3D] = []
+var rig: Node3D
+var raise := 0.0
 var t := 0.0
 
 
@@ -38,30 +39,22 @@ func _ready() -> void:
 	add_child(cs)
 	visual = Node3D.new()
 	add_child(visual)
-	var red := Color(0.95, 0.38, 0.25)
-	mat = Toon.mat_unique(red, true, 0.04)
-	var shell := MeshInstance3D.new()
-	shell.mesh = Toon.sphere(0.6, 18, 9)
-	shell.material_override = mat
-	shell.scale = Vector3(1.3, 0.6, 1.0)
-	shell.position.y = 0.55
-	visual.add_child(shell)
-	for side in [-1.0, 1.0]:
-		Toon.add(visual, Toon.cyl(0.04, 0.05, 0.35, 6), red, Vector3(0.18 * side, 0.9, -0.35))
-		Toon.add(visual, Toon.sphere(0.11, 10, 5), Color.WHITE, Vector3(0.18 * side, 1.08, -0.35))
-		Toon.add(visual, Toon.sphere(0.05, 6, 3), Color(0.08, 0.05, 0.1), Vector3(0.18 * side, 1.1, -0.45), Vector3.ZERO, Vector3.ONE, false)
-		var claw := Node3D.new()
-		claw.position = Vector3(0.75 * side, 0.55, -0.45)
-		visual.add_child(claw)
-		Toon.add(claw, Toon.sphere(0.25, 10, 5), red, Vector3(0, 0, -0.15), Vector3.ZERO, Vector3(0.8, 0.7, 1.2))
-		Toon.add(claw, Toon.box(Vector3(0.08, 0.06, 0.3)), Color(0.98, 0.9, 0.8), Vector3(0.1 * side, 0.05, -0.45))
-		claws.append(claw)
-		for i in 3:
-			var leg := Node3D.new()
-			leg.position = Vector3(0.6 * side, 0.45, -0.1 + i * 0.25)
-			visual.add_child(leg)
-			Toon.add(leg, Toon.box(Vector3(0.5, 0.07, 0.07)), red, Vector3(0.22 * side, -0.15, 0), Vector3(0, 0, -40 * side))
-			legs.append(leg)
+	rig = Beasts.make(visual, "crab")
+	mat = rig.mat
+
+
+static func pose_crab(r: Node3D, t: float, pace: float, lift_claws: float) -> void:
+	## Six legs step in waves, claws snip, eyes wander.
+	for side in ["l", "r"]:
+		var out := 1.0 if side == "r" else -1.0
+		for k in 3:
+			var a := t * 17.0 + k * 2.1 + (0.0 if side == "r" else PI)
+			r.joint("leg%d_%s" % [k, side]).rotation = Vector3(0, sin(a) * 0.32 * pace, maxf(cos(a), 0.0) * 0.34 * pace * out)
+		r.joint("claw_" + side).rotation = Vector3(lift_claws + sin(t * 2.6 + out) * 0.08, 0.10 * out * sin(t * 1.7), 0)
+		r.joint("pinch_" + side).rotation.x = -0.10 - 0.28 * maxf(sin(t * 4.3 + out * 1.4), 0.0) - 0.35 * maxf(lift_claws, 0.0)
+		r.joint("eye_" + side).rotation = Vector3(0.10 * sin(t * 1.3 + out), 0, 0.12 * sin(t * 0.9 + out * 2.0))
+	r.joint("body").position.y = 0.45 + 0.025 * absf(sin(t * 17.0)) * pace + 0.012 * sin(t * 2.2)
+	r.pose()
 
 
 func _physics_process(delta: float) -> void:
@@ -107,11 +100,8 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
 	move_and_slide()
-	var walking := Vector2(velocity.x, velocity.z).length() > 0.5
-	for i in legs.size():
-		legs[i].rotation.x = sin(t * 18.0 + i * 1.3) * 0.5 if walking else 0.0
-	for i in claws.size():
-		claws[i].rotation.x = sin(t * 3.0 + i) * 0.15
+	raise = move_toward(raise, 0.0, delta * 3.0)
+	pose_crab(rig, t, clampf(Vector2(velocity.x, velocity.z).length() / 3.0, 0.0, 1.0), raise)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt_timer * 3.0, 0.0, 1.0)))
 	if global_position.y < -4.0:
 		queue_free()
@@ -125,10 +115,7 @@ func _spit(to_p: Vector3) -> void:
 	f.velocity = to_p / flight + Vector3.UP * (14.0 * flight * 0.5)
 	main.add_child(f)
 	f.global_position = global_position + Vector3.UP * 0.9
-	for c in claws:
-		var tw := create_tween()
-		tw.tween_property(c, "rotation:x", -0.8, 0.1)
-		tw.tween_property(c, "rotation:x", 0.0, 0.25)
+	raise = 0.8
 	main.play_sfx("pop")
 
 

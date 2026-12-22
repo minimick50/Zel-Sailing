@@ -5,6 +5,8 @@ extends CharacterBody3D
 ## grapple to break his guard.
 
 const Toon = preload("res://scripts/toon.gd")
+const Fighter = preload("res://scripts/fighter.gd")
+const Gear = preload("res://scripts/gear.gd")
 
 const MAX_HP := 18
 
@@ -27,9 +29,8 @@ var lunge_dir := Vector3.ZERO
 var lunge_hit := false
 var summoned := false
 var visual: Node3D
-var arm: Node3D
-var legs: Array = []
-var mats: Array = []
+var body: Node3D
+var parry_t := 0.0
 var stars: Node3D
 var hinted := false
 var stuck := 0.0
@@ -37,7 +38,6 @@ var sidestep := 0.0
 var sidestep_dir := Vector3.ZERO
 
 const COAT := Color(0.7, 0.1, 0.12)
-const GOLD := Color(0.95, 0.75, 0.3)
 
 
 func _ready() -> void:
@@ -57,44 +57,9 @@ func _ready() -> void:
 	visual = Node3D.new()
 	visual.scale = Vector3.ONE * 1.18
 	add_child(visual)
-	var skin := Color(0.9, 0.68, 0.5)
-	for side in [-1.0, 1.0]:
-		var leg := Node3D.new()
-		leg.position = Vector3(0.17 * side, 0.6, 0)
-		visual.add_child(leg)
-		_part(leg, Toon.capsule(0.12, 0.58), Color(0.15, 0.12, 0.15), Vector3(0, -0.26, 0))
-		_part(leg, Toon.model("boot"), Color(0.1, 0.08, 0.08), Vector3(0, -0.52, 0), Vector3.ZERO, Vector3(1.15, 1.0, 1.15))
-		legs.append(leg)
-	_part(visual, Toon.body(0.38, 0.5, 0.95, 14), COAT, Vector3(0, 0.95, 0))
-	_part(visual, Toon.box(Vector3(0.12, 0.8, 0.06)), GOLD, Vector3(0, 0.98, -0.42))
-	_part(visual, Toon.cyl(0.44, 0.44, 0.1, 14), Color(0.15, 0.1, 0.08), Vector3(0, 0.78, 0))
-	for side in [-1.0, 1.0]:
-		_part(visual, Toon.sphere(0.18, 10, 5), GOLD, Vector3(0.42 * side, 1.38, 0), Vector3.ZERO, Vector3(1.2, 0.5, 1.2))
-	_part(visual, Toon.capsule(0.11, 0.6), COAT, Vector3(-0.5, 1.05, 0), Vector3(0, 0, -18))
-	arm = Node3D.new()
-	arm.position = Vector3(0.48, 1.3, 0)
-	visual.add_child(arm)
-	_part(arm, Toon.capsule(0.11, 0.6), COAT, Vector3(0, -0.27, 0))
-	var blade := Node3D.new()
-	blade.position = Vector3(0, -0.56, -0.05)
-	arm.add_child(blade)
-	_part(blade, Toon.torus(0.08, 0.14, 10, 6), GOLD, Vector3(0, 0, 0.05), Vector3(0, 90, 0))
-	_part(blade, Toon.box(Vector3(0.06, 0.1, 0.95)), Color(0.88, 0.9, 0.95), Vector3(0, 0, -0.55))
-	_part(blade, Toon.box(Vector3(0.06, 0.08, 0.3)), Color(0.88, 0.9, 0.95), Vector3(0, 0.07, -1.1), Vector3(22, 0, 0))
-	var head := Node3D.new()
-	head.position = Vector3(0, 1.7, 0)
-	visual.add_child(head)
-	_part(head, Toon.sphere(0.32, 16, 8), skin)
-	_part(head, Toon.sphere(0.3, 12, 6), Color(0.6, 0.15, 0.08), Vector3(0, -0.15, -0.1), Vector3.ZERO, Vector3(1.05, 0.8, 0.9))
-	_part(head, Toon.sphere(0.07, 8, 4), Color(0.08, 0.06, 0.1), Vector3(0.12, 0.05, -0.29), Vector3.ZERO, Vector3(1, 1.2, 0.5))
-	_part(head, Toon.sphere(0.07, 8, 4), Color(0.08, 0.06, 0.1), Vector3(-0.12, 0.05, -0.29), Vector3.ZERO, Vector3(1, 1.2, 0.5))
-	_part(head, Toon.box(Vector3(0.2, 0.04, 0.04)), Color(0.4, 0.1, 0.05), Vector3(-0.12, 0.16, -0.29), Vector3(0, 0, 15))
-	_part(head, Toon.box(Vector3(0.2, 0.04, 0.04)), Color(0.4, 0.1, 0.05), Vector3(0.12, 0.16, -0.29), Vector3(0, 0, -15))
-	# Tricorn hat.
-	_part(head, Toon.cyl(0.5, 0.5, 0.07, 3), Color(0.1, 0.08, 0.1), Vector3(0, 0.26, 0), Vector3(0, 60, 0))
-	_part(head, Toon.cyl(0.24, 0.3, 0.3, 12), Color(0.1, 0.08, 0.1), Vector3(0, 0.42, 0))
-	_part(head, Toon.cyl(0.51, 0.51, 0.03, 3), GOLD, Vector3(0, 0.3, 0), Vector3(0, 60, 0))
-	_part(head, Toon.box(Vector3(0.06, 0.28, 0.06)), Color(0.95, 0.95, 0.95), Vector3(0.2, 0.55, 0.1), Vector3(0, 0, -30))
+	body = Fighter.make(visual, "redmane", "cutlass", {}, {7: Color(0.2, 0.14, 0.14), 9: Color(0.58, 0.10, 0.13)})
+	body.blade.scale = Vector3.ONE * 1.18
+	Gear.make(body.j["head"], "hat_tricorn", {3: Color(0.13, 0.11, 0.14), 9: Color(0.58, 0.10, 0.13)})
 	stars = Node3D.new()
 	stars.position = Vector3(0, 2.4, 0)
 	stars.visible = false
@@ -103,19 +68,6 @@ func _ready() -> void:
 		var a := i * TAU / 3.0
 		Toon.add(stars, Toon.sphere(0.1, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.35, 0, sin(a) * 0.35), Vector3.ZERO, Vector3.ONE, false)
 	timer = 1.2
-
-
-func _part(parent: Node3D, mesh: Mesh, color: Color, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var m: ShaderMaterial = Toon.mat_unique(color, true, 0.035)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation_degrees = rot
-	mi.scale = scl
-	parent.add_child(mi)
-	Toon.maybe_eye(mi, color)
-	mats.append(m)
 
 
 func _physics_process(delta: float) -> void:
@@ -130,7 +82,6 @@ func _physics_process(delta: float) -> void:
 	var dist := to_p.length()
 	var dirp := to_p / maxf(dist, 0.01)
 	var move := Vector3.ZERO
-	var arm_goal := 0.3
 	var fury := health <= MAX_HP / 2
 	match mode:
 		"idle":
@@ -149,12 +100,10 @@ func _physics_process(delta: float) -> void:
 				combo = randi_range(1, 3 if fury else 2)
 				_windup(0.5)
 		"windup":
-			arm_goal = -2.6
 			face = _turn(face, dirp, clampf(5.0 * delta, 0.0, 1.0))
 			if timer <= 0.0:
 				_slash(to_p, dist)
 		"slash":
-			arm_goal = 1.3
 			if timer <= 0.0:
 				combo -= 1
 				if combo > 0:
@@ -163,7 +112,6 @@ func _physics_process(delta: float) -> void:
 					mode = "approach"
 					timer = randf_range(0.7, 1.2)
 		"lunge_wind":
-			arm_goal = -1.6
 			face = _turn(face, dirp, clampf(6.0 * delta, 0.0, 1.0))
 			visual.position.y = sin(t * 30.0) * 0.03
 			if timer <= 0.0:
@@ -173,7 +121,6 @@ func _physics_process(delta: float) -> void:
 				lunge_hit = false
 				main.play_sfx("swing")
 		"lunge":
-			arm_goal = 0.0
 			move = lunge_dir * 14.0
 			if not lunge_hit and dist < 1.6:
 				lunge_hit = true
@@ -184,14 +131,11 @@ func _physics_process(delta: float) -> void:
 				mode = "approach"
 				timer = 0.9
 		"staggered":
-			arm_goal = 0.9
 			stars.rotation.y += delta * 6.0
-			visual.rotation.z = sin(t * 9.0) * 0.12
 			if timer <= 0.0:
 				mode = "approach"
 				timer = 0.6
 				stars.visible = false
-				visual.rotation.z = 0.0
 	if sidestep > 0.0:
 		sidestep -= delta
 		if mode == "approach":
@@ -228,15 +172,13 @@ func _physics_process(delta: float) -> void:
 	if mode != "lunge_wind":
 		visual.position.y = 0.0
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(14.0 * delta, 0.0, 1.0))
-	arm.rotation.x = lerpf(arm.rotation.x, arm_goal, clampf((30.0 if mode in ["slash", "lunge"] else 10.0) * delta, 0.0, 1.0))
-	var walking := Vector2(velocity.x, velocity.z).length() > 0.5
-	for i in legs.size():
-		legs[i].rotation.x = sin(t * 13.0 + i * PI) * 0.6 if walking else 0.0
+	parry_t = maxf(parry_t - delta, 0.0)
+	var act := "parry" if parry_t > 0.0 else str({"windup": "windup", "slash": "slash", "staggered": "stagger", "lunge_wind": "lunge_wind", "lunge": "lunge"}.get(mode, "idle"))
+	body.animate(delta, act, Vector2(velocity.x, velocity.z).length() if hurt <= 0.0 and mode != "lunge" else 0.0)
 	var col := Color(1, 1, 1, clampf(hurt * 3.0, 0.0, 1.0))
 	if mode in ["windup", "lunge_wind"] and hurt <= 0.0:
 		col = Color(1, 0.35, 0.25, 0.3 + 0.3 * sin(t * 30.0))
-	for m in mats:
-		m.set_shader_parameter("flash", col)
+	body.flash(col)
 	main.hud.set_boss("Captain Redmane", float(health) / MAX_HP)
 	if not summoned and health <= MAX_HP / 2:
 		summoned = true
@@ -301,7 +243,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 	if dmg <= 2 and from_front and mode in ["approach", "idle", "slash"] and randf() < 0.7:
 		main.play_sfx("clang")
 		main.spawn_burst(global_position + Vector3.UP * 1.2 + face * 0.6, Color(1.0, 0.95, 0.6), 8, 0.1)
-		arm.rotation.x = -1.2
+		parry_t = 0.28
 		hurt = 0.15
 		velocity = dir * 2.0
 		if mode != "slash" and randf() < 0.5:

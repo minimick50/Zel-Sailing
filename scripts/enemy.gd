@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## "Bogtoad": a hopping, barnacle-crusted toad that guards an island.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 
 var main: Node
 var player: Node3D
@@ -17,6 +18,8 @@ var hurt_timer := 0.0
 var dead := false
 var mat: ShaderMaterial
 var visual: Node3D
+var rig: Node3D
+var hop := 0.0
 var face_dir := Vector3(0, 0, -1)
 
 
@@ -37,36 +40,25 @@ func _ready() -> void:
 	visual = Node3D.new()
 	add_child(visual)
 	visual.scale = Vector3.ONE * size
-	mat = Toon.mat_unique(color, true, 0.04)
-	var body := MeshInstance3D.new()
-	body.mesh = Toon.sphere(0.6, 20, 10)
-	body.material_override = mat
-	body.position = Vector3(0, 0.5, 0.05)
-	body.scale = Vector3(1.15, 0.72, 1.05)
-	visual.add_child(body)
-	var belly := color.lightened(0.45)
+	var belly := color.lightened(0.5)
 	belly.s *= 0.6
-	Toon.add(visual, Toon.sphere(0.5, 16, 8), belly, Vector3(0, 0.36, -0.12), Vector3.ZERO, Vector3(1.1, 0.55, 0.95), false)
-	# Wide frog mouth.
-	Toon.add(visual, Toon.box(Vector3(0.86, 0.05, 0.08)), color.darkened(0.6), Vector3(0, 0.47, -0.56), Vector3(8, 0, 0), Vector3.ONE, false)
-	for side in [-1.0, 1.0]:
-		Toon.add(visual, Toon.box(Vector3(0.12, 0.05, 0.06)), color.darkened(0.6), Vector3(0.44 * side, 0.5, -0.48), Vector3(0, 35 * side, 18 * side), Vector3.ONE, false)
-		# Eye domes on top of the head, gold eyes with slit pupils.
-		var dome := Toon.add(visual, Toon.sphere(0.19, 12, 6), color, Vector3(0.27 * side, 0.82, -0.3), Vector3.ZERO, Vector3.ONE, false)
-		dome.material_override = mat
-		Toon.add(visual, Toon.sphere(0.13, 12, 6), Color(0.95, 0.78, 0.2), Vector3(0.29 * side, 0.86, -0.4), Vector3.ZERO, Vector3.ONE, false)
-		Toon.add(visual, Toon.box(Vector3(0.14, 0.035, 0.02)), Color(0.06, 0.04, 0.05), Vector3(0.29 * side, 0.86, -0.53), Vector3(0, 0, -10 * side), Vector3.ONE, false)
-		# Haunches and front feet.
-		var leg := Toon.add(visual, Toon.sphere(0.26, 12, 6), color, Vector3(0.55 * side, 0.26, 0.28), Vector3(0, -20 * side, 0), Vector3(0.75, 0.7, 1.35), false)
-		leg.material_override = mat
-		Toon.add(visual, Toon.sphere(0.13, 8, 4), color.darkened(0.2), Vector3(0.62 * side, 0.06, -0.05), Vector3.ZERO, Vector3(1.3, 0.45, 1.6), false)
-		Toon.add(visual, Toon.sphere(0.1, 8, 4), color.darkened(0.2), Vector3(0.34 * side, 0.06, -0.5), Vector3.ZERO, Vector3(1.3, 0.45, 1.4), false)
-	# Coral spines down the back, and a crust of barnacles.
-	var coral := Color(0.95, 0.55, 0.45).lerp(color.lightened(0.4), 0.3)
-	for k in 3:
-		Toon.add(visual, Toon.cyl(0.0, 0.08, 0.26 - k * 0.05, 5), coral, Vector3(0, 0.92 - k * 0.04, -0.05 + k * 0.22), Vector3(-25 - k * 10, 0, 0), Vector3.ONE, false)
-	for bp in [Vector3(0.3, 0.8, 0.25), Vector3(-0.22, 0.84, 0.15), Vector3(0.1, 0.76, 0.45), Vector3(-0.4, 0.7, 0.35)]:
-		Toon.add(visual, Toon.cyl(0.04, 0.075, 0.08, 6), Color(0.86, 0.84, 0.76), bp, Vector3(bp.z * 40, 0, -bp.x * 50), Vector3.ONE, false)
+	rig = Beasts.make(visual, "toad", {0: color, 1: belly, 2: color.darkened(0.3), 4: Color(0.95, 0.50, 0.38).lerp(color.lightened(0.4), 0.2)})
+	mat = rig.mat
+
+
+func _pose_toad(delta: float) -> void:
+	## Legs kick out behind on the way up, reach forward on the way down.
+	var air := 0.0 if is_on_floor() else clampf(velocity.y / 7.0, -1.0, 1.0)
+	hop = lerpf(hop, air, clampf(14.0 * delta, 0.0, 1.0))
+	var up := maxf(hop, 0.0)
+	var down := maxf(-hop, 0.0)
+	var t := Time.get_ticks_msec() * 0.001 + float(get_instance_id() % 100)
+	for side in ["l", "r"]:
+		var out := 1.0 if side == "r" else -1.0
+		rig.joint("hind_" + side).rotation = Vector3(-1.05 * up + 0.35 * down, 0, 0.25 * up * out)
+		rig.joint("fore_" + side).rotation = Vector3(-0.55 * up + 0.75 * down, 0, 0.30 * (up + down) * out)
+	rig.joint("throat").scale = Vector3.ONE * (1.0 + 0.10 * maxf(sin(t * 3.1), 0.0))
+	rig.pose()
 
 
 func _physics_process(delta: float) -> void:
@@ -117,6 +109,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		s = -0.12 + sin(Time.get_ticks_msec() * 0.008) * 0.04
 	visual.scale = Vector3(1.0 - s * 0.6, 1.0 + s, 1.0 - s * 0.6) * size
+	_pose_toad(delta)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt_timer * 3.0, 0.0, 1.0)))
 
 	var dist := (player.global_position - global_position)

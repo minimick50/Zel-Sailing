@@ -78,6 +78,38 @@ const LOOKS := {
 		"face": {"iris_color": Color(0.32, 0.22, 0.12), "brow_shape": Vector4(0.094, 0, 0, 0.05), "eye_shape": Vector4(0.106, 0.0, 0.043, 0.054),
 			"mouth_shape": Vector4(-0.138, 0.044, 0.35, 0.0), "lid": Vector2(0.18, 0.2), "stubble": 0.5, "face_seed": 0.08},
 	},
+	"redsail": {
+		"colors": [Color(0.88, 0.64, 0.48), Color(0.20, 0.13, 0.10), Color(0.33, 0.17, 0.15), Color(0.9, 0.8, 0.6),
+			Color(0.93, 0.89, 0.78), Color(0.27, 0.25, 0.33), Color(0.22, 0.14, 0.11), Color(0.40, 0.25, 0.15),
+			Color(0.95, 0.73, 0.33), Color(0.76, 0.17, 0.15), Color(0.10, 0.08, 0.10), Color(0.7, 0.7, 0.7), Color(0.76, 0.17, 0.15),
+			Color(0.10, 0.08, 0.10), Color(0.24, 0.16, 0.12), Color(0.94, 0.91, 0.84)],
+		"face": {"iris_color": Color(0.35, 0.28, 0.14), "brow_color": Color(0.16, 0.10, 0.08), "brow_shape": Vector4(0.082, 0.42, 0.016, 0.060),
+			"eye_shape": Vector4(0.106, 0.0, 0.043, 0.054), "mouth_shape": Vector4(-0.126, 0.050, -0.30, 0.0), "lid": Vector2(0.18, 0.4), "stubble": 0.9},
+	},
+	"wrecker": {
+		"colors": [Color(0.80, 0.66, 0.54), Color(0.36, 0.34, 0.32), Color(0.27, 0.32, 0.26), Color(0.88, 0.80, 0.62),
+			Color(0.55, 0.50, 0.40), Color(0.28, 0.24, 0.22), Color(0.20, 0.15, 0.12), Color(0.38, 0.26, 0.17),
+			Color(0.80, 0.62, 0.30), Color(0.62, 0.44, 0.16), Color(0.13, 0.11, 0.12), Color(0.7, 0.7, 0.7), Color(0.23, 0.21, 0.19),
+			Color(0.5, 0.5, 0.5), Color(0.5, 0.5, 0.5), Color(0.9, 0.9, 0.85)],
+		"face": {"iris_color": Color(0.55, 0.52, 0.30), "brow_color": Color(0.24, 0.22, 0.21), "brow_shape": Vector4(0.080, 0.48, 0.013, 0.056),
+			"eye_shape": Vector4(0.100, 0.004, 0.044, 0.048), "mouth_shape": Vector4(-0.118, 0, 0, 0), "lid": Vector2(0.26, 0.45), "age": 0.6},
+	},
+	"redmane": {
+		"colors": [Color(0.86, 0.60, 0.46), Color(0.72, 0.19, 0.08), Color(0.58, 0.10, 0.13), Color(0.88, 0.66, 0.30),
+			Color(0.17, 0.14, 0.18), Color(0.20, 0.17, 0.22), Color(0.15, 0.11, 0.12), Color(0.34, 0.21, 0.14),
+			Color(0.98, 0.76, 0.34), Color(0.16, 0.14, 0.18), Color(0.12, 0.07, 0.09), Color(0.7, 0.7, 0.7), Color(0.72, 0.19, 0.08),
+			Color(0.45, 0.26, 0.15), Color(0.5, 0.5, 0.5), Color(0.95, 0.92, 0.85)],
+		"face": {"iris_color": Color(0.62, 0.44, 0.10), "brow_shape": Vector4(0.094, 0, 0, 0.05), "eye_shape": Vector4(0.106, 0.0, 0.046, 0.056),
+			"mouth_shape": Vector4(-0.118, 0, 0, 0), "lid": Vector2(0.20, 0.5), "age": 0.7, "blush_color": Color(0.88, 0.36, 0.26, 0.5), "face_seed": 0.37},
+	},
+	"ollie": {
+		"colors": [Color(0.80, 0.57, 0.41), Color(0.30, 0.17, 0.10), Color(0.20, 0.36, 0.52), Color(0.94, 0.90, 0.78),
+			Color(0.9, 0.9, 0.85), Color(0.42, 0.34, 0.25), Color(0.24, 0.16, 0.12), Color(0.45, 0.28, 0.17),
+			Color(0.95, 0.73, 0.33), Color(0.76, 0.27, 0.16), Color(0.11, 0.09, 0.10), Color(0.62, 0.66, 0.72), Color(0.80, 0.30, 0.17),
+			Color(0.60, 0.40, 0.23), Color(0.5, 0.5, 0.5), Color(0.95, 0.92, 0.85)],
+		"face": {"iris_color": Color(0.36, 0.22, 0.10), "brow_color": Color(0.22, 0.12, 0.08), "brow_shape": Vector4(0.100, -0.15, 0.013, 0.050),
+			"mouth_shape": Vector4(-0.118, 0.062, 0.6, 0.0), "blush_color": Color(0.90, 0.36, 0.28, 0.65), "face_seed": 0.51},
+	},
 }
 
 

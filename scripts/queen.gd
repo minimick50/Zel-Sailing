@@ -8,16 +8,8 @@ var active := false
 func _ready() -> void:
 	super._ready()
 	health = max_hp
-	var crown := Node3D.new()
-	crown.position = Vector3(0, 0.98, 0.05)
-	visual.add_child(crown)
-	Toon.add(crown, Toon.cyl(0.32, 0.3, 0.14, 10), Color(1.0, 0.8, 0.25), Vector3.ZERO)
-	for i in 5:
-		var a := i * TAU / 5.0
-		var spike := PrismMesh.new()
-		spike.size = Vector3(0.14, 0.22, 0.06)
-		Toon.add(crown, spike, Color(1.0, 0.8, 0.25), Vector3(cos(a) * 0.28, 0.17, sin(a) * 0.28), Vector3(0, -rad_to_deg(a) + 90, 0))
-	Toon.add(crown, Toon.sphere(0.06, 8, 4), Color(0.4, 0.9, 1.0), Vector3(0, 0.05, -0.31))
+	var crown := Beasts.piece(rig.joint("body"), "toad_crown", {}, Vector3(0, 0.50, 0.06))
+	crown.rotation.x = 0.10
 
 
 func _physics_process(delta: float) -> void:

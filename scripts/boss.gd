@@ -21,13 +21,8 @@ func _ready() -> void:
 	super._ready()
 	max_hp = health
 	# A jagged iron crown set with a storm stone, and a cloak of thundercloud.
-	var iron := Color(0.22, 0.23, 0.26)
-	Toon.add(visual, Toon.cyl(0.3, 0.34, 0.14, 8), iron, Vector3(0, 0.96, 0.05))
-	for i in 7:
-		var a := i * TAU / 7.0
-		Toon.add(visual, Toon.cyl(0.0, 0.06, 0.18 + (i % 2) * 0.14, 4), iron, Vector3(cos(a) * 0.29, 1.1 + (i % 2) * 0.07, sin(a) * 0.29 + 0.05), Vector3(cos(a) * 12, 0, -sin(a) * 12))
-	var gem := Toon.add(visual, Toon.sphere(0.08, 6, 3), Color(0.6, 1.0, 0.95), Vector3(0, 0.98, -0.27), Vector3.ZERO, Vector3.ONE, false)
-	gem.material_override = Toon.unshaded(Color(0.6, 1.0, 0.95))
+	var crown := Beasts.piece(rig.joint("body"), "storm_crown", {}, Vector3(0, 0.50, 0.06))
+	crown.rotation.x = 0.10
 	var cloak := CPUParticles3D.new()
 	cloak.amount = 28
 	cloak.lifetime = 2.2
@@ -127,6 +122,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		s = -0.1 + sin(Time.get_ticks_msec() * 0.006) * 0.05
 	visual.scale = Vector3(1.0 - s * 0.6, 1.0 + s, 1.0 - s * 0.6) * size
+	_pose_toad(delta)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt_timer * 3.0, 0.0, 1.0)))
 
 	var dist: Vector3 = player.global_position - global_position

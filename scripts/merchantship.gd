@@ -3,6 +3,7 @@ extends Node3D
 ## alongside and hail it for a reward.
 
 const Toon = preload("res://scripts/toon.gd")
+const Fighter = preload("res://scripts/fighter.gd")
 const WakeTrail = preload("res://scripts/wake_trail.gd")
 
 var main: Node
@@ -44,13 +45,7 @@ func _ready() -> void:
 	for k in 3:
 		Toon.add(visual, Toon.box(Vector3(0.7, 0.7, 0.7)), Color(0.7, 0.52, 0.3), Vector3(-0.6 + k * 0.55, 1.45, -1.0 + (k % 2) * 0.8), Vector3(0, k * 25, 0))
 	# The trader, waving from the stern.
-	var crew := Node3D.new()
-	crew.position = Vector3(0.6, 1.85, 2.4)
-	visual.add_child(crew)
-	Toon.add(crew, Toon.body(0.22, 0.28, 0.7, 10), Color(0.3, 0.55, 0.4), Vector3(0, 0.35, 0))
-	Toon.add(crew, Toon.sphere(0.24, 12, 6), Color(0.85, 0.62, 0.45), Vector3(0, 0.9, 0))
-	Toon.add(crew, Toon.cyl(0.32, 0.32, 0.06, 12), Color(0.85, 0.75, 0.4), Vector3(0, 1.08, 0))
-	Toon.add(crew, Toon.cyl(0.0, 0.2, 0.3, 10), Color(0.85, 0.75, 0.4), Vector3(0, 1.25, 0))
+	Fighter.crew(visual, "ollie", "lookout", Vector3(0.6, 1.80, 2.4), 0.0, 0.92, {2: Color(0.30, 0.45, 0.30), 12: Color(0.82, 0.62, 0.22), 1: Color(0.55, 0.34, 0.14)})
 	smoke = CPUParticles3D.new()
 	smoke.amount = 26
 	smoke.lifetime = 2.6

@@ -3,6 +3,7 @@ extends Node3D
 ## tail-first. Purely for atmosphere.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 
 var main: Node
 var mode := "away"
@@ -10,7 +11,7 @@ var timer := 12.0
 var heading := 0.0
 var t := 0.0
 var body: Node3D
-var tail: Node3D
+var rig: Node3D
 var spout: CPUParticles3D
 var spouted := false
 
@@ -19,20 +20,8 @@ func _ready() -> void:
 	body = Node3D.new()
 	body.scale = Vector3.ONE * 1.4
 	add_child(body)
-	var skin := Color(0.28, 0.36, 0.48)
-	var belly := Color(0.82, 0.86, 0.88)
-	Toon.add(body, Toon.sphere(2.2, 20, 10), skin, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 0.75, 2.6))
-	Toon.add(body, Toon.sphere(2.0, 18, 9), belly, Vector3(0, -0.55, -0.6), Vector3.ZERO, Vector3(0.95, 0.55, 2.2))
-	Toon.add(body, Toon.cyl(0.0, 0.5, 1.2, 6), skin, Vector3(0, 1.6, 1.8), Vector3(-35, 0, 0))
-	for side in [-1.0, 1.0]:
-		Toon.add(body, Toon.sphere(0.16, 8, 4), Color(0.05, 0.05, 0.08), Vector3(1.75 * side, 0.1, -3.9), Vector3.ZERO, Vector3.ONE, false)
-		Toon.add(body, Toon.box(Vector3(2.2, 0.15, 0.9)), skin, Vector3(2.2 * side, -0.8, -2.2), Vector3(0, 25 * side, -20 * side))
-	tail = Node3D.new()
-	tail.position = Vector3(0, 0.1, 5.4)
-	body.add_child(tail)
-	Toon.add(tail, Toon.cyl(0.5, 1.0, 2.6, 10), skin, Vector3(0, 0, 0.9), Vector3(90, 0, 0))
-	for side in [-1.0, 1.0]:
-		Toon.add(tail, Toon.box(Vector3(2.2, 0.18, 1.2)), skin, Vector3(1.1 * side, 0, 2.5), Vector3(0, -20 * side, 0))
+	rig = Beasts.make(body, "whale")
+	rig.scale = Vector3.ONE * 5.0
 	spout = CPUParticles3D.new()
 	spout.emitting = false
 	spout.one_shot = true
@@ -53,7 +42,7 @@ func _ready() -> void:
 	pm.rings = 3
 	pm.material = Toon.unshaded(Color(0.95, 0.98, 1.0, 0.85), true)
 	spout.mesh = pm
-	spout.position = Vector3(0, 1.5, -2.2)
+	spout.position = Vector3(0, 2.3, -2.4)
 	body.add_child(spout)
 	visible = false
 
@@ -104,7 +93,13 @@ func _swim(delta: float, depth: float, dive: float) -> void:
 	rotation.y = heading
 	# Nose down and tail up as it dives.
 	body.rotation.x = -dive * 0.9
-	tail.rotation.x = sin(t * 1.4) * 0.15 + dive * 1.2
+	rig.joint("tail").rotation.x = sin(t * 1.4) * 0.13 + dive * 0.55
+	rig.joint("fluke").rotation.x = sin(t * 1.4 - 0.9) * 0.25 + dive * 0.65
+	for side in ["l", "r"]:
+		var out := 1.0 if side == "r" else -1.0
+		rig.joint("flip_" + side).rotation = Vector3(0, 0, (0.10 + 0.14 * sin(t * 0.9)) * out)
+	rig.joint("jaw").rotation.x = -0.02 - 0.03 * maxf(sin(t * 0.5), 0.0)
+	rig.pose()
 
 
 func _pick_spot() -> bool:

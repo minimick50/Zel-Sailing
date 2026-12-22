@@ -5,6 +5,8 @@ extends Node3D
 ## and it crashes, dazed, onto the platform. That's when to strike!
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
+const BirdScript = preload("res://scripts/divebird.gd")
 const FoamScript = preload("res://scripts/foamball.gd")
 
 const MAX_HP := 24
@@ -27,7 +29,9 @@ var dive_t := 0.0
 var hurt := 0.0
 var flap_t := 0.0
 var visual: Node3D
-var wings: Array = []
+var rig: Node3D
+var fold := 0.0
+var beat := 0.0
 var mat: ShaderMaterial
 var stars: Node3D
 var hinted := false
@@ -39,30 +43,9 @@ func _ready() -> void:
 	set_meta("hit_offset", 0.0)
 	visual = Node3D.new()
 	add_child(visual)
-	mat = Toon.mat_unique(Color(0.28, 0.3, 0.55), true, 0.05)
-	var body := MeshInstance3D.new()
-	body.mesh = Toon.sphere(1.0, 18, 10)
-	body.material_override = mat
-	body.scale = Vector3(1.0, 0.85, 1.5)
-	visual.add_child(body)
-	Toon.add(visual, Toon.sphere(0.75, 16, 8), Color(0.95, 0.95, 1.0), Vector3(0, 0.25, -1.05), Vector3.ZERO, Vector3(0.9, 0.9, 0.9))
-	var beak := PrismMesh.new()
-	beak.size = Vector3(0.35, 0.7, 0.35)
-	Toon.add(visual, beak, Color(1.0, 0.8, 0.2), Vector3(0, 0.15, -1.85), Vector3(-90, 0, 0))
-	for side in [-1.0, 1.0]:
-		Toon.add(visual, Toon.sphere(0.13, 8, 4), Color(1.0, 0.9, 0.2), Vector3(0.3 * side, 0.45, -1.62), Vector3.ZERO, Vector3.ONE, false)
-		Toon.add(visual, Toon.box(Vector3(0.4, 0.08, 0.08)), Color(0.1, 0.08, 0.2), Vector3(0.3 * side, 0.65, -1.6), Vector3(0, 0, 25 * side), Vector3.ONE, false)
-		# Lightning-crest feathers on the head.
-		Toon.add(visual, Toon.box(Vector3(0.12, 0.7, 0.12)), Color(1.0, 0.85, 0.25), Vector3(0.15 * side, 1.0, -0.9), Vector3(-30, 0, 18 * side))
-		var pivot := Node3D.new()
-		pivot.position = Vector3(0.7 * side, 0.3, 0)
-		visual.add_child(pivot)
-		Toon.add(pivot, Toon.box(Vector3(2.4, 0.12, 1.1)), Color(0.24, 0.26, 0.5), Vector3(1.2 * side, 0, 0.1))
-		Toon.add(pivot, Toon.box(Vector3(1.2, 0.1, 0.8)), Color(0.95, 0.95, 1.0), Vector3(2.6 * side, 0, 0.2))
-		Toon.add(pivot, Toon.box(Vector3(0.5, 0.11, 0.25)), Color(1.0, 0.85, 0.25), Vector3(1.6 * side, 0.02, -0.45), Vector3(0, 30 * side, 0), Vector3.ONE, false)
-		wings.append(pivot)
-	for k in 3:
-		Toon.add(visual, Toon.box(Vector3(0.35, 0.08, 1.2)), Color(0.24, 0.26, 0.5) if k != 1 else Color(1.0, 0.85, 0.25), Vector3((k - 1) * 0.35, 0.1, 1.6), Vector3(0, (k - 1) * 18, 0))
+	rig = Beasts.make(visual, "thunderhawk")
+	rig.scale = Vector3.ONE * 2.6
+	mat = rig.mat
 	stars = Node3D.new()
 	stars.position = Vector3(0, 1.6, -0.9)
 	stars.visible = false
@@ -95,14 +78,10 @@ func _process(delta: float) -> void:
 	hurt = maxf(hurt - delta, 0.0)
 	timer -= delta
 	flap_t += delta * (9.0 if mode == "circle" or mode == "climb" else 3.0)
-	for i in wings.size():
-		var side := -1.0 if i == 0 else 1.0
-		var flap := sin(flap_t) * 0.5
-		if mode == "dive":
-			flap = 0.9
-		elif mode == "stunned" or mode == "landed":
-			flap = -0.5
-		wings[i].rotation.z = flap * side
+	var down := mode == "stunned" or mode == "landed"
+	beat = lerpf(beat, -0.42 if down else (0.25 if mode == "dive" else sin(flap_t) * 0.55), clampf(14.0 * delta, 0.0, 1.0))
+	fold = move_toward(fold, 0.80 if mode == "dive" else (0.45 if down else 0.0), delta * 4.0)
+	BirdScript.pose_bird(rig, beat, fold, 1.0 if mode in ["dive", "landed", "warn"] else 0.0, 0.55 if mode in ["warn", "dive"] else 0.0, flap_t)
 	if active:
 		main.hud.set_boss("The Thunderhawk", float(health) / MAX_HP)
 	var phase2 := health <= MAX_HP / 2

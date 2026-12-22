@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## away with the Grapple Hook.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 
 var main: Node
 var player: Node3D
@@ -21,17 +22,14 @@ var face := Vector3(0, 0, -1)
 var hurt := 0.0
 var t := 0.0
 var visual: Node3D
-var club_arm: Node3D
-var shield_arm: Node3D
+var rig: Node3D
+var club := 0.2
 var shield: Node3D
-var legs: Array = []
 var mats: Array = []
 var stars: Node3D
 var hinted := false
 var shield_mats: Array = []
 
-const STONE := Color(0.58, 0.6, 0.56)
-const MOSS := Color(0.36, 0.6, 0.3)
 const PLANK := Color(0.6, 0.4, 0.22)
 
 
@@ -52,47 +50,11 @@ func _ready() -> void:
 	visual = Node3D.new()
 	visual.scale = Vector3.ONE * 1.25
 	add_child(visual)
-	for side in [-1.0, 1.0]:
-		var leg := Node3D.new()
-		leg.position = Vector3(0.28 * side, 0.7, 0)
-		visual.add_child(leg)
-		_part(leg, Toon.box(Vector3(0.36, 0.7, 0.4)), STONE.darkened(0.12), Vector3(0, -0.35, 0))
-		legs.append(leg)
-	_part(visual, Toon.box(Vector3(1.05, 0.95, 0.75)), STONE, Vector3(0, 1.15, 0), Vector3(0, 0, 0))
-	_part(visual, Toon.box(Vector3(1.15, 0.22, 0.85)), MOSS, Vector3(0, 1.66, 0))
-	for k in 5:
-		var a := k * TAU / 5.0
-		_part(visual, Toon.sphere(0.16, 8, 4), MOSS.lightened(0.1), Vector3(cos(a) * 0.5, 1.72, sin(a) * 0.36), Vector3.ZERO, Vector3(1, 0.6, 1))
-	var head := Node3D.new()
-	head.position = Vector3(0, 1.95, 0)
-	visual.add_child(head)
-	_part(head, Toon.box(Vector3(0.6, 0.5, 0.55)), STONE.lightened(0.05))
-	_part(head, Toon.box(Vector3(0.66, 0.16, 0.6)), MOSS, Vector3(0, 0.3, 0))
-	for side in [-1.0, 1.0]:
-		var eye := Toon.add(head, Toon.box(Vector3(0.14, 0.08, 0.04)), Color(1.0, 0.85, 0.3), Vector3(0.14 * side, 0.02, -0.29), Vector3.ZERO, Vector3.ONE, false)
-		eye.material_override = Toon.unshaded(Color(1.0, 0.85, 0.3))
-	# Club arm (right).
-	club_arm = Node3D.new()
-	club_arm.position = Vector3(0.68, 1.5, 0)
-	visual.add_child(club_arm)
-	_part(club_arm, Toon.box(Vector3(0.3, 0.75, 0.3)), STONE.darkened(0.05), Vector3(0, -0.35, 0))
-	_part(club_arm, Toon.cyl(0.08, 0.1, 0.9, 6), Color(0.4, 0.28, 0.16), Vector3(0, -0.75, -0.35), Vector3(90, 0, 0))
-	_part(club_arm, Toon.sphere(0.3, 10, 6), STONE.darkened(0.2), Vector3(0, -0.75, -0.85), Vector3.ZERO, Vector3(1, 1, 1.3))
-	# Shield arm (left).
-	shield_arm = Node3D.new()
-	shield_arm.position = Vector3(-0.66, 1.4, 0)
-	visual.add_child(shield_arm)
-	_part(shield_arm, Toon.box(Vector3(0.3, 0.7, 0.3)), STONE.darkened(0.05), Vector3(0, -0.3, 0))
-	shield = Node3D.new()
-	shield.position = Vector3(0.25, -0.35, -0.55)
-	shield_arm.add_child(shield)
-	var before := mats.size()
-	_part(shield, Toon.cyl(0.85, 0.85, 0.14, 16), PLANK, Vector3.ZERO, Vector3(90, 0, 0))
-	for k in 3:
-		_part(shield, Toon.box(Vector3(0.05, 1.55, 0.03)), PLANK.darkened(0.25), Vector3(-0.45 + k * 0.45, 0, -0.08))
-	_part(shield, Toon.torus(0.78, 0.88, 20, 6), Color(0.45, 0.45, 0.5), Vector3.ZERO, Vector3(90, 0, 0))
-	_part(shield, Toon.sphere(0.16, 10, 5), Color(0.95, 0.75, 0.3), Vector3(0, 0, -0.1), Vector3.ZERO, Vector3(1, 1, 0.6))
-	shield_mats = mats.slice(before)
+	rig = Beasts.make(visual, "mossguard")
+	mats.append(rig.mat)
+	shield = Beasts.piece(rig.joint("guard"), "moss_shield", {}, Vector3(0.25, -0.38, -0.58))
+	shield_mats = [(shield as MeshInstance3D).material_override]
+	mats.append_array(shield_mats)
 	stars = Node3D.new()
 	stars.position = Vector3(0, 2.5, 0)
 	stars.visible = false
@@ -103,16 +65,20 @@ func _ready() -> void:
 	timer = randf_range(0.5, 1.5)
 
 
-func _part(parent: Node3D, mesh: Mesh, color: Color, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var m: ShaderMaterial = Toon.mat_unique(color, true, 0.035)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation_degrees = rot
-	mi.scale = scl
-	parent.add_child(mi)
-	mats.append(m)
+func _pose_guard(delta: float, walking: bool) -> void:
+	## A heavy, rolling stride; the whole trunk goes into each swing of the maul.
+	var s := sin(t * 7.0) if walking else 0.0
+	var wind := clampf((-club - 0.2) / 2.7, 0.0, 1.0)
+	var blow := clampf((club - 0.4) / 0.8, 0.0, 1.0)
+	var ease := clampf(10.0 * delta, 0.0, 1.0)
+	rig.joint("leg_l").rotation.x = lerpf(rig.joint("leg_l").rotation.x, s * 0.5, ease)
+	rig.joint("leg_r").rotation.x = lerpf(rig.joint("leg_r").rotation.x, -s * 0.5, ease)
+	rig.joint("club").rotation = Vector3(club, 0, 0.10)
+	rig.joint("guard").rotation = Vector3(0.05 * sin(t * 1.4) + 0.12 * s, 0, -0.06)
+	rig.joint("body").position.y = 0.80 + 0.04 * absf(cos(t * 7.0)) * (1.0 if walking else 0.0) + 0.010 * sin(t * 1.4)
+	rig.joint("body").rotation = Vector3(0.14 * wind - 0.26 * blow, 0.18 * wind - 0.20 * blow + 0.06 * s, 0.05 * s)
+	rig.joint("head").rotation = Vector3(0.16 * blow - 0.10 * wind, 0.12 * sin(t * 0.8), 0.05 * sin(t * 1.1))
+	rig.pose()
 
 
 func _physics_process(delta: float) -> void:
@@ -182,10 +148,9 @@ func _physics_process(delta: float) -> void:
 	if off.length() > home_radius:
 		global_position -= off.normalized() * (off.length() - home_radius)
 	visual.rotation.y = atan2(-face.x, -face.z)
-	club_arm.rotation.x = lerpf(club_arm.rotation.x, club_goal, clampf((28.0 if mode == "slam" else 8.0) * delta, 0.0, 1.0))
+	club = lerpf(club, club_goal, clampf((28.0 if mode == "slam" else 8.0) * delta, 0.0, 1.0))
 	var walking := Vector2(velocity.x, velocity.z).length() > 0.4
-	for i in legs.size():
-		legs[i].rotation.x = sin(t * 7.0 + i * PI) * 0.45 if walking else 0.0
+	_pose_guard(delta, walking)
 	var glow := clampf(hurt * 3.0, 0.0, 1.0)
 	var col := Color(1, 1, 1, glow)
 	if mode == "windup" and hurt <= 0.0:
@@ -316,7 +281,7 @@ func _die(drop: bool) -> void:
 	remove_from_group("hittable")
 	remove_from_group("enemies")
 	remove_from_group("grapple_targets")
-	main.spawn_burst(global_position + Vector3.UP * 1.0, MOSS, 30, 0.25)
+	main.spawn_burst(global_position + Vector3.UP * 1.0, Color(0.36, 0.6, 0.3), 30, 0.25)
 	if drop:
 		main.enemy_drop(global_position + Vector3.UP * 0.6, 1.6)
 	main.play_sfx("pop")

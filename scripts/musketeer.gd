@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## Dodge sideways, roll, or block with your shield. Up close it's clumsy.
 
 const Toon = preload("res://scripts/toon.gd")
+const Fighter = preload("res://scripts/fighter.gd")
 
 var main: Node
 var player: Node3D
@@ -18,13 +19,9 @@ var face := Vector3(0, 0, -1)
 var hurt := 0.0
 var aim_at := Vector3.ZERO
 var visual: Node3D
-var gun_arm: Node3D
-var muzzle: Node3D
+var body: Node3D
 var sight: MeshInstance3D
 var stars: Node3D
-var mats: Array = []
-var legs: Array = []
-var walk := 0.0
 var on_down := Callable()
 
 const RANGE := 30.0
@@ -46,42 +43,7 @@ func _ready() -> void:
 	add_child(cs)
 	visual = Node3D.new()
 	add_child(visual)
-	var skin := Color(0.82, 0.62, 0.48)
-	var coat := Color(0.24, 0.26, 0.24)
-	var sash := Color(0.55, 0.42, 0.2)
-	for side in [-1.0, 1.0]:
-		var leg := Node3D.new()
-		leg.position = Vector3(0.16 * side, 0.62, 0)
-		visual.add_child(leg)
-		_part(leg, Toon.capsule(0.115, 0.6), Color(0.32, 0.27, 0.22), Vector3(0, -0.28, 0))
-		_part(leg, Toon.model("boot"), Color(0.13, 0.1, 0.08), Vector3(0, -0.56, 0))
-		legs.append(leg)
-	_part(visual, Toon.body(0.33, 0.44, 0.95, 10), coat, Vector3(0, 1.05, 0))
-	_part(visual, Toon.cyl(0.38, 0.4, 0.12, 10), sash, Vector3(0, 0.78, 0))
-	_part(visual, Toon.box(Vector3(0.08, 0.7, 0.05)), Color(0.4, 0.3, 0.2), Vector3(0.12, 1.08, -0.36), Vector3(0, 0, 35))
-	_part(visual, Toon.capsule(0.1, 0.55), coat, Vector3(-0.45, 1.05, -0.1), Vector3(-40, 0, -15))
-	gun_arm = Node3D.new()
-	gun_arm.position = Vector3(0.4, 1.3, 0)
-	visual.add_child(gun_arm)
-	_part(gun_arm, Toon.capsule(0.1, 0.5), coat, Vector3(0, -0.2, 0))
-	var musket := Node3D.new()
-	musket.position = Vector3(-0.2, -0.35, -0.2)
-	gun_arm.add_child(musket)
-	_part(musket, Toon.box(Vector3(0.1, 0.16, 0.6)), Color(0.42, 0.28, 0.16), Vector3(0, 0, 0.15))
-	_part(musket, Toon.cyl(0.035, 0.035, 1.3, 6), Color(0.3, 0.3, 0.33), Vector3(0, 0.04, -0.75), Vector3(90, 0, 0))
-	_part(musket, Toon.box(Vector3(0.06, 0.08, 0.1)), Color(0.75, 0.6, 0.3), Vector3(0, 0.06, -0.15))
-	muzzle = Node3D.new()
-	muzzle.position = Vector3(0, 0.04, -1.42)
-	musket.add_child(muzzle)
-	var head := Node3D.new()
-	head.position = Vector3(0, 1.72, 0)
-	visual.add_child(head)
-	_part(head, Toon.sphere(0.25, 14, 7), skin)
-	_part(head, Toon.sphere(0.26, 12, 6), Color(0.35, 0.3, 0.26), Vector3(0, -0.12, -0.06), Vector3.ZERO, Vector3(1.05, 0.6, 1.0))
-	_part(head, Toon.cyl(0.42, 0.42, 0.05, 10), Color(0.2, 0.17, 0.14), Vector3(0, 0.16, 0))
-	_part(head, Toon.cyl(0.2, 0.24, 0.24, 10), Color(0.2, 0.17, 0.14), Vector3(0, 0.3, 0))
-	for side in [-1.0, 1.0]:
-		_part(head, Toon.sphere(0.035, 6, 3), Color(0.06, 0.05, 0.05), Vector3(0.09 * side, 0.02, -0.23))
+	body = Fighter.make(visual, "wrecker", "musket")
 	sight = MeshInstance3D.new()
 	var sm := BoxMesh.new()
 	sm.size = Vector3(0.03, 0.03, 1.0)
@@ -98,19 +60,6 @@ func _ready() -> void:
 		var a := i * TAU / 3.0
 		Toon.add(stars, Toon.sphere(0.1, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.35, 0, sin(a) * 0.35), Vector3.ZERO, Vector3.ONE, false)
 	timer = randf_range(1.0, 2.5)
-
-
-func _part(parent: Node3D, mesh: Mesh, color: Color, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var m: ShaderMaterial = Toon.mat_unique(color, false)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation_degrees = rot
-	mi.scale = scl
-	parent.add_child(mi)
-	Toon.maybe_eye(mi, color)
-	mats.append(m)
 
 
 func _target() -> Node3D:
@@ -197,21 +146,20 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, 14.0 * delta)
 	move_and_slide()
 	visual.rotation.y = atan2(-face.x, -face.z)
-	walk += delta * (9.0 if move.length() > 0.1 else 0.0)
-	for k in legs.size():
-		legs[k].rotation.x = sin(walk + k * PI) * 0.5 if move.length() > 0.1 else 0.0
-	var raise := 1.45 if mode == "aim" else (0.9 if mode == "reload" else 0.5)
-	gun_arm.rotation.x = lerpf(gun_arm.rotation.x, raise, clampf(8.0 * delta, 0.0, 1.0))
+	if mode == "aim":
+		var up := aim_at - (global_position + Vector3.UP * 1.35)
+		body.pitch = atan2(up.y, maxf(Vector2(up.x, up.z).length(), 0.5))
+	var act := str({"aim": "aim", "reload": "reload", "staggered": "stagger"}.get(mode, "idle"))
+	body.animate(delta, act, Vector2(velocity.x, velocity.z).length() if hurt <= 0.0 else 0.0)
 	if stars.visible:
 		stars.rotation.y += delta * 6.0
-	for m in mats:
-		m.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt * 3.0, 0.0, 1.0)))
+	body.flash(Color(1, 1, 1, clampf(hurt * 3.0, 0.0, 1.0)))
 	if global_position.y < -4.0:
 		_die(false)
 
 
 func _show_sight(left: float) -> void:
-	var from := muzzle.global_position
+	var from: Vector3 = body.muzzle_position()
 	var d := aim_at - from
 	if d.length() < 0.5:
 		sight.visible = false
@@ -224,8 +172,8 @@ func _show_sight(left: float) -> void:
 
 func _fire(tgt: Node3D) -> void:
 	sight.visible = false
-	var from := muzzle.global_position
-	var dir := (aim_at - from).normalized()
+	var from: Vector3 = body.muzzle_position()
+	var dir: Vector3 = (aim_at - from).normalized()
 	main.play_sfx("boom")
 	main.spawn_burst(from + dir * 0.3, Color(0.85, 0.85, 0.8), 10, 0.12)
 	var ball := MusketBall.new()

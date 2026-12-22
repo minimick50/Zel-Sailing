@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## (or bonk it with the boomerang) to stun it, then strike while it's dizzy.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 
 var main: Node
 var player: Node3D
@@ -20,7 +21,8 @@ var charge_dir := Vector3.ZERO
 var hurt := 0.0
 var t := 0.0
 var visual: Node3D
-var legs: Array = []
+var rig: Node3D
+var flare := 0.0
 var stars: Node3D
 var mat: ShaderMaterial
 var hinted := false
@@ -42,30 +44,8 @@ func _ready() -> void:
 
 	visual = Node3D.new()
 	add_child(visual)
-	var shell := Color(0.18, 0.42, 0.38)
-	mat = Toon.mat_unique(shell, true, 0.045)
-	var body := MeshInstance3D.new()
-	body.mesh = Toon.sphere(0.8, 18, 10)
-	body.material_override = mat
-	body.position = Vector3(0, 0.7, 0.1)
-	body.scale = Vector3(1.0, 0.75, 1.25)
-	visual.add_child(body)
-	Toon.add(visual, Toon.box(Vector3(0.06, 0.05, 1.9)), Color(0.1, 0.25, 0.22), Vector3(0, 1.3, 0.1), Vector3.ZERO, Vector3.ONE, false)
-	for k in 3:
-		Toon.add(visual, Toon.sphere(0.16, 8, 4), Color(0.95, 0.8, 0.3), Vector3(0.35 * (k - 1), 1.18 - absf(k - 1) * 0.12, 0.55), Vector3.ZERO, Vector3(1, 0.5, 1), false)
-	# Armoured head plate and the big horn.
-	Toon.add(visual, Toon.sphere(0.5, 14, 8), Color(0.55, 0.5, 0.42), Vector3(0, 0.6, -0.85), Vector3.ZERO, Vector3(1.15, 0.85, 0.7))
-	var horn := PrismMesh.new()
-	horn.size = Vector3(0.3, 0.75, 0.3)
-	Toon.add(visual, horn, Color(0.95, 0.92, 0.82), Vector3(0, 0.85, -1.25), Vector3(-60, 0, 0))
-	for side in [-1.0, 1.0]:
-		Toon.add(visual, Toon.sphere(0.1, 8, 4), Color(1.0, 0.85, 0.2), Vector3(0.28 * side, 0.68, -1.12), Vector3.ZERO, Vector3.ONE, false)
-		for i in 3:
-			var leg := Node3D.new()
-			leg.position = Vector3(0.65 * side, 0.4, -0.35 + i * 0.4)
-			visual.add_child(leg)
-			Toon.add(leg, Toon.box(Vector3(0.45, 0.09, 0.09)), Color(0.12, 0.12, 0.14), Vector3(0.18 * side, -0.15, 0), Vector3(0, 0, -45 * side))
-			legs.append(leg)
+	rig = Beasts.make(visual, "shellback")
+	mat = rig.mat
 	stars = Node3D.new()
 	stars.position = Vector3(0, 1.75, -0.2)
 	stars.visible = false
@@ -74,6 +54,28 @@ func _ready() -> void:
 		var a := i * TAU / 3.0
 		Toon.add(stars, Toon.sphere(0.12, 8, 4), Color(1.0, 0.95, 0.4), Vector3(cos(a) * 0.45, 0, sin(a) * 0.45), Vector3.ZERO, Vector3.ONE, false)
 	visual.scale = Vector3.ONE * size / 1.2
+
+
+func _pose_beetle(delta: float, leg_speed: float) -> void:
+	## Legs scuttle, the horn drops for a charge, the wing cases flap open when dizzy.
+	var go := 1.0 if leg_speed > 0.0 else 0.0
+	for side in ["l", "r"]:
+		var out := 1.0 if side == "r" else -1.0
+		for k in 3:
+			var a := t * maxf(leg_speed, 1.0) * 0.6 + k * 2.1 + (0.0 if side == "r" else PI)
+			rig.joint("leg%d_%s" % [k, side]).rotation = Vector3(0, sin(a) * 0.34 * go, maxf(cos(a), 0.0) * 0.30 * go * out)
+	var open := 0.0
+	if stars.visible:
+		open = 0.55 + 0.35 * sin(t * 22.0)
+	elif mode == "windup":
+		open = 0.16 + 0.10 * sin(t * 40.0)
+	flare = lerpf(flare, open, clampf(18.0 * delta, 0.0, 1.0))
+	rig.joint("case_r").rotation = Vector3(0.35 * flare, -0.75 * flare, 0.55 * flare)
+	rig.joint("case_l").rotation = Vector3(0.35 * flare, 0.75 * flare, -0.55 * flare)
+	var nod := -0.30 if mode in ["windup", "charge"] else 0.05 * sin(t * 2.0)
+	rig.joint("head").rotation = Vector3(lerpf(rig.joint("head").rotation.x, nod, clampf(9.0 * delta, 0.0, 1.0)), 0.12 * sin(t * 1.3) * (1.0 - go), 0)
+	rig.joint("body").rotation.x = lerpf(rig.joint("body").rotation.x, -0.08 if mode == "charge" else 0.0, clampf(9.0 * delta, 0.0, 1.0))
+	rig.pose()
 
 
 func _physics_process(delta: float) -> void:
@@ -164,8 +166,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
 	move_and_slide()
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(12.0 * delta, 0.0, 1.0))
-	for i in legs.size():
-		legs[i].rotation.x = sin(t * leg_speed + i * 1.7) * 0.5 if leg_speed > 0.0 else 0.0
+	_pose_beetle(delta, leg_speed)
 	var glow := clampf(hurt * 3.0, 0.0, 1.0)
 	if mode == "windup":
 		glow = maxf(glow, 0.35 + 0.35 * sin(t * 30.0))

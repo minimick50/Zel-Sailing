@@ -618,7 +618,7 @@ class Model:
         tone(points) -> brightness (1 = as painted). face: (cx, cy) writes UVs in
         face space so the shader can draw features. mirror also adds the -x twin."""
         if lo is None:
-            lo, hi = bounds(f, (-1.6, -0.6, -1.6), (1.6, 3.4, 1.6))
+            lo, hi = bounds(f, (-1.7, -1.1, -1.7), (1.7, 3.4, 1.8))
         P, Q = net(f, lo, hi, vox, relax)
         P, T = thin(P, Q, tris)
         P = snap(f, P, vox, 2)

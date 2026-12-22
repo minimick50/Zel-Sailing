@@ -3,6 +3,7 @@ extends Node3D
 ## broadside, lobbing cannonballs. Two good cannon hits send it to the bottom.
 
 const Toon = preload("res://scripts/toon.gd")
+const Fighter = preload("res://scripts/fighter.gd")
 const WakeTrail = preload("res://scripts/wake_trail.gd")
 const ShipStatusScript = preload("res://scripts/ship_status.gd")
 const TidebombScript = preload("res://scripts/tidebomb.gd")
@@ -58,12 +59,7 @@ func _ready() -> void:
 	for side in [-1.0, 1.0]:
 		_part(Toon.cyl(0.16, 0.2, 0.9, 8), Color(0.2, 0.2, 0.24), Vector3(1.12 * side, 0.95, -0.6), Vector3(0, 0, 90))
 	# A pirate at the tiller.
-	var crew := Node3D.new()
-	crew.position = Vector3(0, 1.4, 2.2)
-	visual.add_child(crew)
-	Toon.add(crew, Toon.body(0.22, 0.28, 0.7, 10), Color(0.95, 0.95, 0.9), Vector3(0, 0.35, 0))
-	Toon.add(crew, Toon.sphere(0.24, 12, 6), Color(0.98, 0.78, 0.62), Vector3(0, 0.9, 0))
-	Toon.add(crew, Toon.sphere(0.26, 12, 6), Color(0.85, 0.15, 0.15), Vector3(0, 1.0, 0), Vector3.ZERO, Vector3(1, 0.55, 1))
+	Fighter.crew(visual, "redsail", "tiller", Vector3(0, 1.32, 2.2), 0.0, 0.86, Fighter.raider(randi()))
 
 	status = ShipStatusScript.new()
 	status.ship = self

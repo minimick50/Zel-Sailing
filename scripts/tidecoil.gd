@@ -4,14 +4,12 @@ extends Node3D
 ## and (once hurt) lunges up from below. Only the cannon can hurt it.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 const TidebombScript = preload("res://scripts/tidebomb.gd")
 
 const LAIR := Vector3(-150, 0, -165)
 const LAIR_R := 42.0
 const MAX_HP := 21
-const BODY := Color(0.13, 0.48, 0.52)
-const BELLY := Color(0.85, 0.82, 0.55)
-const FIN := Color(0.95, 0.5, 0.2)
 
 var main: Node
 var size := 2.0
@@ -31,6 +29,7 @@ var facing := 0.0
 var warn: MeshInstance3D
 var warn_mat: StandardMaterial3D
 var head: Node3D
+var rig: Node3D
 var jaw: Node3D
 var neck: Array = []
 var humps: Array = []
@@ -45,42 +44,21 @@ func _ready() -> void:
 	head = Node3D.new()
 	head.scale = Vector3.ONE * 1.5
 	add_child(head)
-	var skull := _part(head, Toon.sphere(1.15, 20, 10), BODY, Vector3(0, 0, -0.4), Vector3.ZERO, Vector3(1.1, 0.9, 1.7))
-	skull.name = "skull"
-	_part(head, Toon.sphere(1.0, 16, 8), BELLY, Vector3(0, -0.45, -0.6), Vector3.ZERO, Vector3(0.95, 0.5, 1.5))
-	jaw = Node3D.new()
-	jaw.position = Vector3(0, -0.5, 0.4)
-	head.add_child(jaw)
-	_part(jaw, Toon.sphere(0.9, 14, 7), BELLY, Vector3(0, -0.15, -1.2), Vector3.ZERO, Vector3(0.9, 0.35, 1.5))
-	for side in [-1.0, 1.0]:
-		var eye := Toon.add(head, Toon.sphere(0.32, 12, 6), Color(1.0, 0.85, 0.2), Vector3(0.75 * side, 0.45, -0.9))
-		eye.material_override = Toon.mat(Color(1.0, 0.85, 0.2), true, 0.03, Color(1.0, 0.8, 0.2, 0.6))
-		Toon.add(head, Toon.box(Vector3(0.1, 0.45, 0.12)), Color(0.05, 0.05, 0.08), Vector3(0.95 * side, 0.45, -0.98), Vector3(0, 30 * side, 0), Vector3.ONE, false)
-		for k in 3:
-			_part(head, Toon.cyl(0.0, 0.22, 1.1 - k * 0.2, 6), FIN, Vector3(0.55 * side, 0.7 - k * 0.1, 0.3 + k * 0.5), Vector3(-60, 0, -35 * side), Vector3.ONE)
-		for k in 3:
-			_part(head, Toon.cyl(0.0, 0.08, 0.3, 5), Color(0.97, 0.95, 0.9), Vector3(0.45 * side - 0.15 * side * k, -0.55, -1.9 + k * 0.35), Vector3(180, 0, 0), Vector3.ONE)
-	for k in 4:
-		_part(head, Toon.cyl(0.0, 0.18, 0.9 - k * 0.12, 6), FIN, Vector3(0, 1.0 - k * 0.05, 0.1 + k * 0.45), Vector3(-30, 0, 0), Vector3.ONE)
-	for i in 5:
-		var s := Node3D.new()
+	rig = Beasts.make(head, "tidecoil_head")
+	rig.scale = Vector3.ONE * 2.15
+	jaw = rig.joint("jaw")
+	mats.append(rig.mat)
+	for i in 6:
+		var s := Beasts.piece(self, "tidecoil_neck")
 		s.top_level = true
-		s.scale = Vector3.ONE * 1.45
-		add_child(s)
-		_part(s, Toon.sphere(1.0 - i * 0.03, 14, 7), BODY)
-		_part(s, Toon.sphere(0.25, 8, 4), FIN, Vector3(0, 0.95, 0.1))
+		s.set_meta("fat", 2.95 - i * 0.05)
+		mats.append(s.material_override)
 		neck.append(s)
 	for h in 3:
-		var hump := Node3D.new()
+		var hump := Beasts.piece(self, "tidecoil_hump")
 		hump.top_level = true
-		hump.scale = Vector3.ONE * 1.35
-		add_child(hump)
-		for k in 6:
-			var a := PI * (k + 0.5) / 6.0
-			var r := 0.95 - h * 0.15
-			_part(hump, Toon.sphere(r, 12, 6), BODY, Vector3(0, sin(a) * 2.2 - 0.6, cos(a) * 2.6))
-			if k % 2 == 0:
-				_part(hump, Toon.cyl(0.0, 0.2, 0.7, 5), FIN, Vector3(0, sin(a) * 2.2 - 0.6 + r * 0.9, cos(a) * 2.6), Vector3(-20, 0, 0))
+		hump.scale = Vector3.ONE * (3.0 - h * 0.35)
+		mats.append(hump.material_override)
 		humps.append(hump)
 	warn = MeshInstance3D.new()
 	var tm := TorusMesh.new()
@@ -93,19 +71,6 @@ func _ready() -> void:
 	warn.visible = false
 	add_child(warn)
 	_apply_rise()
-
-
-func _part(parent: Node3D, mesh: Mesh, color: Color, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var m: ShaderMaterial = Toon.mat_unique(color)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation_degrees = rot
-	mi.scale = scl
-	parent.add_child(mi)
-	mats.append(m)
-	return mi
 
 
 func _physics_process(delta: float) -> void:
@@ -198,19 +163,24 @@ func _apply_rise() -> void:
 		open = 0.5
 	if mode == "lunged":
 		open = 0.7
-	jaw.rotation.x = lerpf(jaw.rotation.x, open, 0.2)
+	jaw.rotation.x = lerpf(jaw.rotation.x, -0.06 - open, 0.2)
+	var spread := 0.35 if mode == "lunged" or open > 0.0 else 0.0
+	for side in ["l", "r"]:
+		var out := 1.0 if side == "r" else -1.0
+		rig.joint("frill_" + side).rotation.y = lerpf(rig.joint("frill_" + side).rotation.y, (spread + 0.12 * sin(t * 2.6)) * out, 0.2)
+	rig.pose()
 	# Neck: curve from below the water up to the back of the head.
 	for i in neck.size():
 		var f := float(i + 1) / (neck.size() + 1)
 		var p := base + Vector3.UP * lerpf(-3.0, h - 0.4, f) - fwd * sin(f * PI) * 1.2 + right * sway * f
-		neck[i].global_position = p
+		neck[i].global_transform = Transform3D(Basis(Vector3.UP, facing).scaled(Vector3.ONE * float(neck[i].get_meta("fat"))), p)
 		neck[i].visible = p.y > base.y - 1.5
 	# Humps trail away behind the head.
 	for k in humps.size():
 		var hp: Vector3 = base - fwd * (8.0 + k * 6.5) + right * sin(t * 1.2 + k * 1.7) * 1.5
 		hp.y = main.wave_height(hp.x, hp.z) + lerpf(-5.0, 0.0, clampf(rise * 1.3 - k * 0.15, 0.0, 1.0)) + sin(t * 2.0 + k) * 0.2
 		humps[k].global_position = hp
-		humps[k].global_rotation = Vector3(0, facing + sin(t * 0.8 + k) * 0.3, 0)
+		humps[k].global_transform = Transform3D(Basis(Vector3.UP, facing + sin(t * 0.8 + k) * 0.3).scaled(Vector3.ONE * (3.0 - k * 0.35)), hp)
 		humps[k].visible = rise > 0.05
 	head.visible = rise > 0.02
 	if is_in_group("hittable") != (rise > 0.7):

@@ -3,6 +3,7 @@ extends Node3D
 ## Too high for the sword while circling: hit it as it dives, or use the boomerang.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 
 var main: Node
 var home := Vector3.ZERO
@@ -22,7 +23,8 @@ var dive_t := 0.0
 var hurt := 0.0
 var flap_t := 0.0
 var visual: Node3D
-var wings: Array = []
+var rig: Node3D
+var fold := 0.0
 var mat: ShaderMaterial
 
 
@@ -33,27 +35,21 @@ func _ready() -> void:
 	cooldown = randf_range(1.5, 3.5)
 	visual = Node3D.new()
 	add_child(visual)
-	mat = Toon.mat_unique(Color(0.42, 0.38, 0.55), true, 0.04)
-	var body := MeshInstance3D.new()
-	body.mesh = Toon.sphere(0.4, 14, 8)
-	body.material_override = mat
-	body.scale = Vector3(0.8, 0.7, 1.3)
-	visual.add_child(body)
-	Toon.add(visual, Toon.sphere(0.28, 12, 6), Color(0.92, 0.92, 0.95), Vector3(0, 0.15, -0.45))
-	var beak := PrismMesh.new()
-	beak.size = Vector3(0.16, 0.3, 0.14)
-	Toon.add(visual, beak, Color(1.0, 0.6, 0.15), Vector3(0, 0.1, -0.78), Vector3(-90, 0, 0))
-	for side in [-1.0, 1.0]:
-		Toon.add(visual, Toon.sphere(0.07, 8, 4), Color(0.1, 0.05, 0.1), Vector3(0.13 * side, 0.24, -0.66), Vector3.ZERO, Vector3.ONE, false)
-		Toon.add(visual, Toon.box(Vector3(0.16, 0.04, 0.04)), Color(0.15, 0.08, 0.2), Vector3(0.13 * side, 0.34, -0.66), Vector3(0, 0, 25 * side), Vector3.ONE, false)
-		var pivot := Node3D.new()
-		pivot.position = Vector3(0.25 * side, 0.1, 0)
-		visual.add_child(pivot)
-		Toon.add(pivot, Toon.box(Vector3(0.9, 0.06, 0.45)), Color(0.32, 0.3, 0.45), Vector3(0.45 * side, 0, 0.05))
-		Toon.add(pivot, Toon.box(Vector3(0.4, 0.05, 0.3)), Color(0.95, 0.95, 0.97), Vector3(0.95 * side, 0, 0.1))
-		wings.append(pivot)
-	Toon.add(visual, Toon.box(Vector3(0.35, 0.05, 0.3)), Color(0.32, 0.3, 0.45), Vector3(0, 0.05, 0.55))
+	rig = Beasts.make(visual, "divebird")
+	rig.scale = Vector3.ONE * 1.12
+	mat = rig.mat
 	global_position = _circle_pos()
+
+static func pose_bird(r: Node3D, beat: float, fold: float, legs: float, gape: float, t: float) -> void:
+	## beat lifts the wings (radians), fold sweeps them back for a dive.
+	for side in ["l", "r"]:
+		var out := 1.0 if side == "r" else -1.0
+		r.joint("wing_" + side).rotation = Vector3(0, -fold * 0.75 * out, beat * out)
+		r.joint("tip_" + side).rotation = Vector3(0, -fold * 0.85 * out, (beat * 0.55 + 0.18 * cos(t)) * out * (1.0 - fold))
+		r.joint("foot_" + side).rotation.x = -1.1 + legs * 1.5
+	r.joint("tail").rotation = Vector3(-0.15 * beat + 0.20 * legs, 0, 0.12 * sin(t * 0.4))
+	r.joint("jaw").rotation.x = -gape
+	r.pose()
 
 
 func _circle_pos() -> Vector3:
@@ -67,10 +63,8 @@ func _process(delta: float) -> void:
 	hurt = maxf(hurt - delta, 0.0)
 	flap_t += delta * (8.0 if mode == "climb" else 5.0)
 	var flap := sin(flap_t) * (0.15 if mode == "dive" else 0.6)
-	if mode == "dive":
-		flap = -0.5
-	wings[0].rotation.z = flap
-	wings[1].rotation.z = -flap
+	fold = move_toward(fold, 0.75 if mode == "dive" else 0.0, delta * 4.0)
+	pose_bird(rig, flap, fold, 1.0 if mode == "dive" else 0.0, 0.5 if mode == "dive" else 0.0, flap_t)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt * 3.0, 0.0, 1.0)))
 
 	var p_home := p.global_position - home

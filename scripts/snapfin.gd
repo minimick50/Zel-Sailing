@@ -2,6 +2,7 @@ extends Node3D
 ## Snapfin: a sea predator that circles its patch of ocean and rams boats.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 
 var main: Node
 var center := Vector3.ZERO
@@ -14,6 +15,8 @@ var lunge := 0.0
 var bite_cooldown := 0.0
 var hurt_timer := 0.0
 var visual: Node3D
+var rig: Node3D
+var bite := 0.0
 var mat: ShaderMaterial
 var heading := 0.0
 var retreat := 0.0
@@ -24,24 +27,8 @@ func _ready() -> void:
 	angle = randf() * TAU
 	visual = Node3D.new()
 	add_child(visual)
-	mat = Toon.mat_unique(Color(0.3, 0.38, 0.55), true, 0.05)
-	var body := MeshInstance3D.new()
-	body.mesh = Toon.sphere(0.9, 16, 8)
-	body.material_override = mat
-	body.scale = Vector3(0.8, 0.55, 2.2)
-	body.position.y = -0.35
-	visual.add_child(body)
-	var fin := PrismMesh.new()
-	fin.size = Vector3(1.0, 1.2, 0.18)
-	var f := MeshInstance3D.new()
-	f.mesh = fin
-	f.material_override = mat
-	f.position = Vector3(0, 0.55, 0.2)
-	f.rotation_degrees = Vector3(0, 90, 0)
-	visual.add_child(f)
-	for side in [-1.0, 1.0]:
-		Toon.add(visual, Toon.sphere(0.12, 8, 4), Color(1.0, 0.9, 0.3), Vector3(0.42 * side, -0.1, -1.4), Vector3.ZERO, Vector3.ONE, false)
-	Toon.add(visual, Toon.box(Vector3(0.9, 0.06, 0.3)), Color(0.95, 0.95, 0.95), Vector3(0, -0.4, -1.75), Vector3.ZERO, Vector3.ONE, false)
+	rig = Beasts.make(visual, "snapfin")
+	mat = rig.mat
 	visual.scale = Vector3.ONE * size
 
 
@@ -84,7 +71,17 @@ func _physics_process(delta: float) -> void:
 	rotation.y = heading
 	var wy: float = main.wave_height(global_position.x, global_position.z)
 	global_position.y = wy + (0.4 if lunge > 0.0 else 0.0)
-	visual.rotation.z = sin(Time.get_ticks_msec() * 0.004) * 0.15
+	var t := Time.get_ticks_msec() * 0.001 + angle
+	var fast := 2.0 if lunge > 0.0 else (1.35 if hunting else 1.0)
+	visual.rotation.z = sin(t * 4.0) * 0.12
+	bite = lerpf(bite, 0.75 if lunge > 0.0 else 0.06 + 0.05 * sin(t * 2.0), clampf(12.0 * delta, 0.0, 1.0))
+	rig.joint("jaw").rotation.x = -bite
+	rig.joint("body").rotation = Vector3(0.22 if lunge > 0.0 else 0.0, -0.10 * sin(t * 5.0 * fast), 0)
+	rig.joint("tail").rotation.y = 0.32 * sin(t * 5.0 * fast + 0.6)
+	rig.joint("fluke").rotation.y = 0.55 * sin(t * 5.0 * fast + 0.1)
+	rig.joint("flip_r").rotation.z = 0.20 * sin(t * 2.4)
+	rig.joint("flip_l").rotation.z = -0.20 * sin(t * 2.4)
+	rig.pose()
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt_timer * 3.0, 0.0, 1.0)))
 
 

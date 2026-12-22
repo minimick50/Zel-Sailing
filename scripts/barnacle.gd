@@ -4,6 +4,8 @@ extends CharacterBody3D
 ## then strike its soft shell while it reels. Shield its claw snap to knock it back.
 
 const Toon = preload("res://scripts/toon.gd")
+const Beasts = preload("res://scripts/beasts.gd")
+const CrabScript = preload("res://scripts/crab.gd")
 const FoamScript = preload("res://scripts/foamball.gd")
 
 var main: Node
@@ -26,11 +28,10 @@ var t := 0.0
 var facing := Vector3(0, 0, 1)
 
 var visual: Node3D
-var claws: Array = []
+var rig: Node3D
+var raise := 0.0
 var plate_nodes: Array = []
-var legs: Array = []
 var stars: Node3D
-var mats: Array = []
 
 
 func _ready() -> void:
@@ -49,40 +50,15 @@ func _ready() -> void:
 	add_child(cs)
 	visual = Node3D.new()
 	add_child(visual)
-	var shell := Color(0.78, 0.33, 0.22)
-	_part(Toon.sphere(1.0, 16, 8), shell, Vector3(0, 1.35, 0), Vector3.ZERO, Vector3(2.2, 1.1, 1.8))
-	_part(Toon.sphere(1.0, 12, 6), shell.lightened(0.25), Vector3(0, 1.0, 0.25), Vector3.ZERO, Vector3(1.9, 0.6, 1.5))
-	for side in [-1.0, 1.0]:
-		var stalk := Toon.add(visual, Toon.cyl(0.08, 0.1, 0.8, 6), shell.darkened(0.1), Vector3(0.45 * side, 2.55, 1.2))
-		stalk.rotation_degrees.x = 20
-		Toon.add(visual, Toon.sphere(0.2, 10, 6), Color(0.08, 0.08, 0.1), Vector3(0.45 * side, 2.95, 1.35))
-		Toon.add(visual, Toon.sphere(0.07, 6, 4), Color(1, 1, 1), Vector3(0.5 * side, 3.02, 1.52), Vector3.ZERO, Vector3.ONE, false)
-		var claw := Node3D.new()
-		claw.position = Vector3(1.7 * side, 1.4, 1.3)
-		visual.add_child(claw)
-		Toon.add(claw, Toon.cyl(0.25, 0.3, 1.2, 8), shell, Vector3(0, 0, 0.4), Vector3(80, 0, 0))
-		Toon.add(claw, Toon.sphere(0.6, 12, 6), shell.lightened(0.1), Vector3(0, 0.1, 1.2), Vector3.ZERO, Vector3(0.9, 0.7, 1.2))
-		Toon.add(claw, Toon.box(Vector3(0.3, 0.25, 0.9)), shell.darkened(0.15), Vector3(0.15 * side, -0.25, 1.8), Vector3(-15, 0, 0))
-		claws.append(claw)
-		for k in 3:
-			var leg := Node3D.new()
-			leg.position = Vector3(1.6 * side, 1.0, -0.6 + k * 0.6)
-			visual.add_child(leg)
-			Toon.add(leg, Toon.cyl(0.1, 0.14, 1.4, 6), shell.darkened(0.2), Vector3(0.45 * side, -0.45, 0), Vector3(0, 0, -50 * side))
-			legs.append(leg)
+	rig = Beasts.make(visual, "crab_king")
+	rig.scale = Vector3.ONE * 2.8
+	rig.rotation.y = PI
 	var spots := [Vector3(-0.9, 2.25, -0.2), Vector3(0.9, 2.25, -0.2), Vector3(0, 2.45, -0.8)]
 	for sp in spots:
 		var plate := Node3D.new()
 		plate.position = sp
 		visual.add_child(plate)
-		var bc := Color(0.86, 0.84, 0.76)
-		Toon.add(plate, Toon.cyl(0.55, 0.75, 0.35, 9), bc.darkened(0.1), Vector3.ZERO)
-		for k in 5:
-			var a := k * TAU / 5.0
-			Toon.add(plate, Toon.cyl(0.1, 0.2, 0.4, 6), bc, Vector3(cos(a) * 0.42, 0.3, sin(a) * 0.42))
-		Toon.add(plate, Toon.cyl(0.12, 0.25, 0.5, 6), bc.lightened(0.05), Vector3(0, 0.35, 0))
-		var ring := Toon.add(plate, Toon.torus(0.22, 0.34), Color(0.95, 0.75, 0.3), Vector3(0, 0.75, 0), Vector3(90, 0, 0))
-		ring.material_override = Toon.mat(Color(0.95, 0.75, 0.3), false)
+		Beasts.piece(plate, "barnacle_plate").rotation.y = plate.position.x * 2.0
 		plate_nodes.append(plate)
 	stars = Node3D.new()
 	stars.position = Vector3(0, 3.6, 0.6)
@@ -92,18 +68,6 @@ func _ready() -> void:
 		s.material_override = Toon.unshaded(Color(1, 0.9, 0.3))
 	stars.visible = false
 	visual.add_child(stars)
-
-
-func _part(mesh: Mesh, color: Color, pos: Vector3, rot: Vector3, scl: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var m: ShaderMaterial = Toon.mat_unique(color, true, 0.03)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation_degrees = rot
-	mi.scale = scl
-	visual.add_child(mi)
-	mats.append(m)
 
 
 func counter_window() -> bool:
@@ -266,8 +230,7 @@ func _physics_process(delta: float) -> void:
 		"windup":
 			if dist > 0.5:
 				facing = facing.slerp(to_p.normalized(), clampf(6.0 * delta, 0.0, 1.0)).normalized()
-			for c in claws:
-				c.rotation.x = lerpf(c.rotation.x, -0.9, clampf(10.0 * delta, 0.0, 1.0))
+			raise = lerpf(raise, 0.95, clampf(10.0 * delta, 0.0, 1.0))
 			if timer <= 0.0:
 				mode = "snap"
 				timer = 0.3
@@ -276,8 +239,7 @@ func _physics_process(delta: float) -> void:
 				main.play_sfx("swing")
 		"snap":
 			want = snap_dir * 13.0
-			for c in claws:
-				c.rotation.x = lerpf(c.rotation.x, 0.5, clampf(20.0 * delta, 0.0, 1.0))
+			raise = lerpf(raise, -0.35, clampf(20.0 * delta, 0.0, 1.0))
 			if not snap_hit and dist < 3.6 and facing.dot(to_p.normalized()) > 0.3 and not p.in_boat:
 				snap_hit = true
 				var blocked: bool = p.take_damage(2, snap_dir)
@@ -316,11 +278,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, want.z, 30.0 * delta)
 	move_and_slide()
 	visual.rotation.y = atan2(facing.x, facing.z)
-	var walking := Vector2(velocity.x, velocity.z).length() > 0.5
-	for i in legs.size():
-		legs[i].rotation.x = sin(t * 14.0 + i * 1.1) * 0.4 if walking else 0.0
-	if mode == "walk" or mode == "dazed" or mode == "recoil" or mode == "shake":
-		for c in claws:
-			c.rotation.x = lerpf(c.rotation.x, sin(t * 3.0) * 0.12, clampf(6.0 * delta, 0.0, 1.0))
-	for m in mats:
-		m.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt * 3.0, 0.0, 1.0)))
+	if mode != "windup" and mode != "snap":
+		raise = lerpf(raise, 0.0, clampf(6.0 * delta, 0.0, 1.0))
+	CrabScript.pose_crab(rig, t * 0.75, clampf(Vector2(velocity.x, velocity.z).length() / 4.0, 0.0, 1.0), raise)
+	rig.mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt * 3.0, 0.0, 1.0)))
