@@ -65,6 +65,7 @@ var _objective_age := 9.0
 var _prompt_age := 0.0
 var _prompt_bits: Array = []
 var _toasts: Array = []
+var _toast_y := 128.0
 var _cards: Array = []
 var _card: Dictionary = {}
 var _lesson := ""
@@ -1051,6 +1052,18 @@ func _draw_hud() -> void:
 	_draw_lock()
 
 
+func _middle() -> Array:
+	## What's written across the middle just now, so the notes at the side can keep out from under it.
+	var out: Array = []
+	if banner.modulate.a > 0.05 and banner.text.strip_edges() != "":
+		var ts: Vector2 = BODY_FONT.get_multiline_string_size(banner.text, HORIZONTAL_ALIGNMENT_CENTER, banner.size.x, 24)
+		out.append(Rect2(banner.position + Vector2((banner.size.x - ts.x) * 0.5 - 60, -9), ts + Vector2(120, 18)))
+	if not _card.is_empty():
+		var w := maxf(Kit.width(_card.title, 84, TITLE_FONT), Kit.width(_card.line, 25)) + 220.0
+		out.append(Rect2(draw_layer.size.x * 0.5 - w * 0.5, 148, w, 186 if _card.count != "" else 160))
+	return out
+
+
 func _draw_banner() -> void:
 	## The dark strip behind a message.
 	if banner.modulate.a <= 0.01 or banner.text.strip_edges() == "":
@@ -1104,7 +1117,13 @@ func _draw_boss() -> void:
 
 func _draw_toasts() -> void:
 	var c := draw_layer
-	var y := 128.0
+	var want := 128.0
+	for r in _middle():
+		for t in _toasts:
+			if Kit.width(t.text, 18) + 98.0 > r.position.x:
+				want = maxf(want, r.end.y + 10.0)
+	_toast_y = lerpf(_toast_y, want, clampf(get_process_delta_time() * 12.0, 0.0, 1.0))
+	var y := roundf(_toast_y)
 	for t in _toasts:
 		var k: float = t["in"]
 		var a := minf(k, t.t * 2.0)
