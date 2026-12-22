@@ -50,6 +50,7 @@ const GREAT := {
 	"jarl": ["jarl_beaten", "The Rime Jarl", 5, Vector3(-95, 0, -305), "the barrow at Rimehold", true],
 	"sexton": ["quiet_beaten", "The Sexton", 5, Vector3(-218, 0, -152), "the Quiet, under the Kettle", true],
 	"foreman": ["forge_beaten", "The Foreman", 5, Vector3(-205, 0, 35), "the Underforge, beneath Emberwick", true],
+	"many": ["many_beaten", "Old Many", 6, Vector3(-60, 0, 236), "the Long Dark, far to the south", true],
 	"king": ["boss_defeated", "The Squall King", 6, Vector3(0, 0, -215), "Storm Isle", false],
 	"crake": ["tide_beaten", "Admiral Crake", 7, Vector3(236, 0, 206), "the Red Meridian", false],
 }

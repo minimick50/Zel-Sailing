@@ -214,6 +214,46 @@ func _ready():
 			cam.look_at_from_position(mid + back + Vector3.UP * 1.3, mid, Vector3.UP)
 			cam.make_current()
 			await pic("s_%s_%s" % [bits[0], bits[1].substr(0, 4)])
+	if "kraken" in which:
+		var k = main.kraken
+		main.might.grades.cannon = 5
+		main._board_boat()
+		main.boat.global_position = k.LAIR + Vector3(0, 0, 36)
+		main.boat.heading = 0.0
+		main.boat.anchored = false
+		main.cam_rig.yaw = 0.0
+		main.cam_rig.snap()
+		main.player.invuln = 999.0
+		await hold(3.6)
+		for i in k.arms.size():
+			var a = k.arms[i]
+			a.timer = 50.0
+			var ang: float = -0.9 + 0.45 * i
+			a.global_position = main.boat.global_position + Vector3(sin(ang), 0, -cos(ang)) * (12.0 + 2.0 * (i % 2))
+			a.facing = atan2(-(main.boat.global_position - a.global_position).x, -(main.boat.global_position - a.global_position).z)
+		var w = k.arms[1]
+		w._wind_up(main.boat)
+		await hold(0.9)
+		await pic("kr_arms")
+		w.timer = 0.0
+		for q in k.arms: q.set_physics_process(false)
+		w._unmark()
+		w.global_position = main.boat.global_position + Vector3(9.0, 0, -7.0)
+		w.facing = atan2(-(main.boat.global_position - w.global_position).x, -(main.boat.global_position - w.global_position).z)
+		w.lean = 1.0
+		w._show()
+		await pic("kr_slap")
+		k._clear_arms()
+		k.timer = 0.0
+		await get_tree().physics_frame
+		k._come_up()
+		k.global_position = main.boat.global_position + Vector3(1.5, 0, -17)
+		while k.mode != "up": await get_tree().process_frame
+		await hold(0.8)
+		main.boat.global_position = k.global_position + Vector3(-1.5, 0, 15)
+		main.cam_rig.snap()
+		await get_tree().process_frame
+		await pic("kr_head")
 	if "chart" in which:
 		main.visited = ["Home Isle", "Clinker's Rock", "Stone Isle", "Breezy Isle"]
 		main.hunts.active = "pinch"

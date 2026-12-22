@@ -239,7 +239,8 @@ func _pull(delta: float, tip: Vector3) -> void:
 		run_t = randf_range(1.0, 1.9) * pluck if running else randf_range(1.7, 2.6)
 		if running and target.has_method("on_run"):
 			target.on_run()
-	var stout := 0.72 if main.has_deckhand else 1.0
+	# Old Many's arm makes a very good rope.
+	var stout: float = (0.72 if main.has_deckhand else 1.0) * (0.34 if main.many_beaten else 1.0)
 	if held:
 		strain += (0.62 if running else 0.03) * stout * delta
 	else:
@@ -270,7 +271,7 @@ func _pull(delta: float, tip: Vector3) -> void:
 	# A fish: it decides which way to run, the line decides how far.
 	var haul := 0.0
 	if held:
-		haul = -7.5 if not running else -1.0
+		haul = (-7.5 if not running else -1.0) * (1.5 if main.many_beaten else 1.0)
 	else:
 		haul = 6.5 if running else 1.0
 	dist += haul * delta

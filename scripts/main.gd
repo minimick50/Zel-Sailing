@@ -31,6 +31,7 @@ const DivebirdScript = preload("res://scripts/divebird.gd")
 const ShellbackScript = preload("res://scripts/shellback.gd")
 const GhostshipScript = preload("res://scripts/ghostship.gd")
 const TidecoilScript = preload("res://scripts/tidecoil.gd")
+const KrakenScript = preload("res://scripts/kraken.gd")
 const VaultScript = preload("res://scripts/vault.gd")
 const PirateScript = preload("res://scripts/pirate.gd")
 const FortTowerScript = preload("res://scripts/forttower.gd")
@@ -189,6 +190,8 @@ var hunts: Node
 var galley: Node
 var underforge: Node3D
 var forge_beaten := false
+var many_beaten := false
+var kraken: Node3D
 var forge_bridge := false
 var has_regulator := false
 var warmup: Node
@@ -568,6 +571,7 @@ func _ready() -> void:
 		wp.position = wp_pos
 		add_child(wp)
 	_build_coilwater()
+	_build_long_dark()
 	_build_fort()
 	_build_hookspire()
 	_build_perches()
@@ -1025,11 +1029,14 @@ func _update_atmosphere(delta: float) -> void:
 		moon_day += 1
 	last_tod = tod
 	night = clampf(inverse_lerp(0.28, 0.36, absf(tod - 0.5)), 0.0, 1.0)
-	# Storm gloom near Storm Isle while the Squall King lives.
+	# Storm gloom near Storm Isle while the Squall King lives, and over the Long Dark while anything does.
 	gloom = 0.0
+	if kraken != null and is_instance_valid(kraken) and not kraken.dead and player:
+		var kd := Vector2(player.global_position.x - KrakenScript.LAIR.x, player.global_position.z - KrakenScript.LAIR.z).length()
+		gloom = 0.85 * clampf(1.0 - (kd - 44.0) / 45.0, 0.0, 1.0)
 	if storm_clouds.size() > 0 and player:
 		var d := Vector2(player.global_position.x - STORM_CENTER.x, player.global_position.z - STORM_CENTER.z).length()
-		gloom = clampf(1.0 - (d - 50.0) / 110.0, 0.0, 1.0)
+		gloom = maxf(gloom, clampf(1.0 - (d - 50.0) / 110.0, 0.0, 1.0))
 	overcast = 0.0 if in_cave else maxf(smoothstep(0.0, 1.0, rain), gloom)
 	# The colours take minutes to turn, so mix them only a few times a second
 	# unless the weather or the place is changing them faster.
@@ -3014,6 +3021,52 @@ func on_stack_broken(st: Node3D) -> void:
 	save_game()
 
 
+func _warning_buoy(at: Vector3, says: String, paint: Color) -> void:
+	var buoy := Node3D.new()
+	buoy.position = at
+	add_child(buoy)
+	Toon.add(buoy, Toon.cyl(0.6, 0.9, 1.6, 10), paint, Vector3(0, 0.3, 0))
+	Toon.add(buoy, Toon.cyl(0.08, 0.08, 2.4, 6), Color(0.3, 0.3, 0.32), Vector3(0, 2.0, 0))
+	var bl := Toon.add(buoy, Toon.sphere(0.3, 10, 5), Color(1.0, 0.85, 0.4), Vector3(0, 3.3, 0))
+	bl.material_override = Toon.unshaded(Color(1.0, 0.85, 0.4))
+	var lbl := Label3D.new()
+	lbl.text = says
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.font_size = 64
+	lbl.outline_size = 14
+	lbl.pixel_size = 0.01
+	lbl.position = Vector3(0, 4.6, 0)
+	lbl.name = "label"
+	buoy.add_child(lbl)
+
+
+func _build_long_dark() -> void:
+	## Open water with the wrong things sticking out of it: masts, mostly, leaning in.
+	var lair: Vector3 = KrakenScript.LAIR
+	var body := StaticBody3D.new()
+	body.collision_layer = 1 | 2
+	body.collision_mask = 0
+	body.position = lair
+	add_child(body)
+	var bones := {0: Color(0.40, 0.34, 0.32), 3: Color(0.36, 0.29, 0.27), 4: Color(0.24, 0.20, 0.21), 11: Color(0.22, 0.20, 0.22), 12: Color(0.56, 0.52, 0.48)}
+	for i in 9:
+		var a := TAU * i / 9.0 + 0.25 * sin(i * 2.3)
+		var r: float = KrakenScript.LAIR_R + 1.0 + 3.0 * sin(i * 4.1)
+		var p := Vector3(cos(a) * r, -0.6, sin(a) * r)
+		var stump := Node3D.new()
+		stump.position = p
+		stump.rotation = Vector3(0.16 * sin(i * 1.7), -a + PI * 0.5 + 0.6 * sin(i * 3.0), 0.20 * cos(i * 2.9))
+		stump.set_meta("fixed", true)
+		body.add_child(stump)
+		Beasts._scenery(stump, "wreck", DressScript.BASE, "wreck_mast", Vector3.ZERO, 0.0, 2.5 + 0.6 * sin(i * 5.3), bones)
+		_collider(body, p + Vector3(0, 2.0, 0), _cyl_shape(0.9, 6.0))
+	_warning_buoy(lair + Vector3(0.25, 0, -1).normalized() * (KrakenScript.LAIR_R + 11.0), "THE LONG DARK\nCounted out: 14.  Counted back: 1." if not many_beaten else "THE LONG DARK\nJust water now.", Color(0.32, 0.22, 0.40))
+	if not many_beaten:
+		kraken = KrakenScript.new()
+		kraken.main = self
+		add_child(kraken)
+
+
 func _build_coilwater() -> void:
 	var lair: Vector3 = TidecoilScript.LAIR
 	var body := StaticBody3D.new()
@@ -3040,22 +3093,7 @@ func _build_coilwater() -> void:
 		_collider(body, p + Vector3(0, h * 0.5 - 2.0, 0), sh)
 	var a_in := TAU * 3.0 / n
 	var sign_pos := Vector3(cos(a_in), 0, sin(a_in)) * (TidecoilScript.LAIR_R + 8.0)
-	var buoy := Node3D.new()
-	buoy.position = lair + sign_pos
-	add_child(buoy)
-	Toon.add(buoy, Toon.cyl(0.6, 0.9, 1.6, 10), Color(0.85, 0.2, 0.2), Vector3(0, 0.3, 0))
-	Toon.add(buoy, Toon.cyl(0.08, 0.08, 2.4, 6), Color(0.3, 0.3, 0.32), Vector3(0, 2.0, 0))
-	var bl := Toon.add(buoy, Toon.sphere(0.3, 10, 5), Color(1.0, 0.85, 0.4), Vector3(0, 3.3, 0))
-	bl.material_override = Toon.unshaded(Color(1.0, 0.85, 0.4))
-	var lbl := Label3D.new()
-	lbl.text = "COILWATER\nTurn back, sailor!" if not tide_slain else "COILWATER\nNow peaceful"
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 64
-	lbl.outline_size = 14
-	lbl.pixel_size = 0.01
-	lbl.position = Vector3(0, 4.6, 0)
-	lbl.name = "label"
-	buoy.add_child(lbl)
+	_warning_buoy(lair + sign_pos, "COILWATER\nTurn back, sailor!" if not tide_slain else "COILWATER\nNow peaceful", Color(0.85, 0.2, 0.2))
 	if not tide_slain:
 		tidecoil = TidecoilScript.new()
 		tidecoil.main = self
@@ -3946,6 +3984,20 @@ func on_gallery_done(score: int) -> void:
 		play_sfx("tick")
 	hud.show_message(msg, 5.0)
 	save_game()
+
+
+func on_kraken_beaten(pos: Vector3) -> void:
+	many_beaten = true
+	glass += 350
+	play_sfx("pearl")
+	hud.flash(Color(0.7, 0.8, 1.0, 0.6), 0.8)
+	for i in 12:
+		spawn_pickup("glass", 20 if i % 3 == 0 else 5, pos + Vector3(randf_range(-8, 8), 0.5, randf_range(-8, 8)), false, true)
+	save_game()
+	get_tree().create_timer(5.0).timeout.connect(func():
+		open_dialog("", ["The water goes flat, and then it goes light. You hadn't noticed how dark it was.",
+			"Something long is wound round your anchor. You keep it: it's stronger than any rope you've ever owned.",
+			"Your harpoon line is now a length of OLD MANY'S ARM. It reels half as fast again and takes three times the strain. (+350 doubloons)"]))
 
 
 func on_tidecoil_slain(pos: Vector3) -> void:
@@ -5171,13 +5223,15 @@ func _update_visited(delta: float) -> void:
 			hud.toast("Something glints under the water. Marked on your chart.", "c_wreck")
 	if not tide_slain and not rumours.has(IsleLore.COIL) and pp.distance_to(TidecoilScript.LAIR) < TidecoilScript.LAIR_R + 30.0:
 		rumours.append(IsleLore.COIL)
+	if not many_beaten and not rumours.has(IsleLore.DARK) and pp.distance_to(KrakenScript.LAIR) < KrakenScript.LAIR_R + 35.0:
+		rumours.append(IsleLore.DARK)
 
 
 func hear(text: String) -> void:
 	## Any place somebody names goes on the chart as a pencilled outline.
 	var marked: Array = []
 	for n in IsleLore.named_in(text):
-		if IsleLore.KNOWN.has(n) or visited.has(n) or rumours.has(n) or (n == IsleLore.COIL and tide_slain):
+		if IsleLore.KNOWN.has(n) or visited.has(n) or rumours.has(n) or (n == IsleLore.COIL and tide_slain) or (n == IsleLore.DARK and many_beaten):
 			continue
 		rumours.append(n)
 		if n == "Storm Isle" and not storm_spawned:
@@ -5364,6 +5418,8 @@ func _all_tips() -> Array:
 		tips.append([2 if hunts.total == 0 else 4, "The hunt board on Clinker's Rock is all over papers. Named beasts, every one, and good storm iron for each. Start at the bottom of the danger and work up.", true])
 	if ember_solved and not forge_beaten:
 		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
+	if not many_beaten and (tide_slain or pearls >= 3):
+		tips.append([4, "Far to the SOUTH, past Ruin Isle, there's a patch of sea called the Long Dark. Boats go in. It's something with a great many arms. You'll want better guns than you've got, and a deck full of planks.", true])
 	if boss_defeated and might.highest == 0:
 		tips.append([4, "Too quiet for you? I could run a storm signal up that mast. Ask me when you're feeling brave.", true])
 	if bounty_claimed and not flagship_beaten:
@@ -6144,7 +6200,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6215,6 +6271,7 @@ func progress_rows() -> Array:
 		["Foes", "Captain Redmane", "beaten" if flagship_beaten else "at large", flagship_beaten or bounty_claimed],
 		["Foes", "Phantom Ship", "sunk", phantom_sunk],
 		["Foes", "Tidecoil", "slain", tide_slain],
+		["Foes", "Old Many", "beaten", many_beaten],
 		["Foes", "The Rime Jarl", "beaten", jarl_beaten],
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
@@ -6300,7 +6357,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6430,6 +6487,7 @@ func _load_game() -> void:
 	treasure_chart = bool(data.get("treasure_chart", false))
 	nyx_heart = bool(data.get("nyx_heart", false))
 	phantom_sunk = bool(data.get("phantom_sunk", false))
+	many_beaten = bool(data.get("many_beaten", false))
 	tide_slain = bool(data.get("tide_slain", false))
 	for k in ["vault_open", "vault_wall_open", "vault_bridge", "vault_key", "vault_door_open", "vault_cleared", "big_bag"]:
 		set(k, bool(data.get(k, false)))

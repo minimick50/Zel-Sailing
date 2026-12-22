@@ -176,6 +176,14 @@ func _draw_perils() -> void:
 		if not main.tide_slain:
 			Kit.icon(self, "c_serpent", cw + Vector2(0, -6), 1.0)
 		_note(Lore.COIL, cw + Vector2(0, 20), RED if not main.tide_slain else Kit.SEPIA, 14)
+	if main.many_beaten or main.rumours.has(Lore.DARK):
+		var dk := to_sheet(main.KrakenScript.LAIR)
+		var dr: float = main.KrakenScript.LAIR_R * SEA.size.x / WORLD
+		for i in 24:
+			draw_arc(dk, dr, i * TAU / 24.0, (i + 0.55) * TAU / 24.0, 4, Color(Kit.SEPIA, 0.55), 1.4, true)
+		if not main.many_beaten:
+			Kit.icon(self, "c_serpent", dk + Vector2(0, -6), 1.0)
+		_note(Lore.DARK, dk + Vector2(0, 20), RED if not main.many_beaten else Kit.SEPIA, 14)
 	if main.storm_clouds.size() > 0:
 		var sc := to_sheet(main.STORM_CENTER)
 		Kit.icon(self, "c_foe", sc + Vector2(0, -28), 0.9 + 0.06 * sin(_t * 5.0))

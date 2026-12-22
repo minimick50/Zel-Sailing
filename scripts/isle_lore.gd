@@ -26,9 +26,10 @@ const LINES := {
 ## Drawn from the start: home, and the three isles under the beams of light.
 const KNOWN := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle"]
 const COIL := "Coilwater"
+const DARK := "The Long Dark"
 ## Other ways people say it.
 const HINTS := {
-	"Ruins": "Ruin Isle", "ring of black rocks": COIL, "Coilwater": COIL, "Sky Temple": "Windspire Islet", "fighting ring": "Brawler's Ring", "Marlo": "Brawler's Ring",
+	"Ruins": "Ruin Isle", "ring of black rocks": COIL, "Coilwater": COIL, "Long Dark": DARK, "Sky Temple": "Windspire Islet", "fighting ring": "Brawler's Ring", "Marlo": "Brawler's Ring",
 	"The Redsails have built a fort": "Redsail Fort", "Crimson Maw is anchored": "Redsail Fort", "Tamsin": "Wreckers' Reach", "Ma Clinker": "Clinker's Rock", "Halla": "Rimehold", "undying fire": "Emberwick Isle",
 	"drowned forest": "Lanternmire",
 }

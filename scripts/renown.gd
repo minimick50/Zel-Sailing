@@ -71,6 +71,7 @@ const MEDALS := [
 	["down", "Going Down", "Clear five floors of the Stair."],
 	["further", "Still Going Down", "Clear ten floors of the Stair."],
 	["bottom", "Rock Bottom", "Clear twenty floors of the Stair."],
+	["many", "Hands to Yourself", "Beat Old Many."],
 	["shift", "Clocking Off", "Shut down the Underforge."],
 	["papers", "Wanted: Everybody", "Take down eight hunt papers."],
 	["board", "Well. Now What.", "Take down all fourteen."],
@@ -146,7 +147,7 @@ func best(what: String, n: int) -> void:
 func _tally() -> Dictionary:
 	var m := main
 	var bosses := 0
-	for b in [m.cave_cleared, m.vault_cleared, m.hold_cleared, m.sky_cleared, m.jarl_beaten, m.gulper_beaten, m.shipback_beaten, m.tide_slain, m.phantom_sunk, m.flagship_beaten, m.boss_defeated, m.tide.beaten, m.quiet_beaten, m.forge_beaten]:
+	for b in [m.cave_cleared, m.vault_cleared, m.hold_cleared, m.sky_cleared, m.jarl_beaten, m.gulper_beaten, m.shipback_beaten, m.tide_slain, m.phantom_sunk, m.flagship_beaten, m.boss_defeated, m.tide.beaten, m.quiet_beaten, m.forge_beaten, m.many_beaten]:
 		bosses += 1 if b else 0
 	return {"pearls": m.pearls, "chests": m.opened_chests.size(), "isles": m.visited.size(), "feathers": m.feathers.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
@@ -194,6 +195,7 @@ func _earned(id: String) -> bool:
 		"down": return m.stair.best >= 5
 		"further": return m.stair.best >= 10
 		"bottom": return m.stair.best >= 20
+		"many": return m.many_beaten
 		"shift": return m.forge_beaten
 		"papers": return m.hunts.total >= 8
 		"board": return m.hunts.total >= m.hunts.LIST.size()
