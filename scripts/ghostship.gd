@@ -2,11 +2,14 @@ extends Node3D
 ## The Phantom Ship: rises from the sea at night and hunts the boat.
 ## Fires ghostly cannonballs; sink it with the boat's cannon.
 
-const Toon = preload("res://scripts/toon.gd")
+const GhostshipLook = preload("res://scripts/ghostship_look.gd")
 const ShipStatusScript = preload("res://scripts/ship_status.gd")
 const GhostballScript = preload("res://scripts/ghostball.gd")
 
 const MAX_HP := 12
+const UNDER := -13.0
+
+signal sunk
 
 var main: Node
 var status: Node3D
@@ -29,64 +32,21 @@ func _ready() -> void:
 	add_to_group("hittable")
 	visual = Node3D.new()
 	add_child(visual)
-	var hull_c := Color(0.2, 0.28, 0.3)
-	var glow := Color(0.3, 1.0, 0.65, 0.55)
-	for mi in Toon.ship_parts(visual, 3.0, 1.5, 8.9, Vector3(0, 0.25, -0.7), hull_c, hull_c.darkened(0.3), hull_c.lightened(0.15)):
-		mi.material_override.set_shader_parameter("emission_color", glow)
-		mats.append(mi.material_override)
-	_part(Toon.box(Vector3(2.6, 1.0, 1.8)), hull_c.lightened(0.1), Vector3(0, 1.5, 2.8), Vector3.ZERO, glow)
-	_part(Toon.cyl(0.14, 0.18, 8.0, 8), Color(0.3, 0.3, 0.28), Vector3(0, 4.6, -0.5), Vector3.ZERO, glow)
-	var sail_c := Color(0.75, 0.95, 0.85)
-	var sail_glow := Color(0.4, 1.0, 0.7, 0.6)
-	for k in 2:
-		var holder := Node3D.new()
-		holder.position = Vector3(0, 3.2 + k * 2.6, -0.5)
-		visual.add_child(holder)
-		var m := MeshInstance3D.new()
-		m.mesh = Toon.sail_mesh()
-		m.scale = Vector3(3.7 - k * 0.8, 2.2, 1.8)
-		var sm: ShaderMaterial = Toon.mat_cloth(sail_c, Color(0, 0, 0, 0), sail_glow, 5.0, -1)
-		m.material_override = sm
-		holder.add_child(m)
-		mats.append(sm)
-		# Tatters along the bottom edge.
-		for j in 3:
-			var tt := MeshInstance3D.new()
-			tt.mesh = Toon.box(Vector3(0.5, 0.5, 0.05))
-			tt.material_override = sm
-			tt.position = Vector3(-1.0 + j * 1.0, -1.2, -0.08)
-			tt.rotation_degrees = Vector3(0, 0, 45)
-			holder.add_child(tt)
-		sail_nodes.append(holder)
-	for side in [-1.0, 1.0]:
-		for z in [-2.0, 0.6]:
-			_part(Toon.cyl(0.22, 0.22, 0.9, 8), Color(0.15, 0.15, 0.18), Vector3(1.45 * side, 0.6, z), Vector3(0, 0, 90), Color(0, 0, 0, 0))
-	for p in [Vector3(1.2, 2.3, 3.6), Vector3(-1.2, 2.3, 3.6), Vector3(0, 1.3, -5.0)]:
-		_part(Toon.sphere(0.25, 10, 5), Color(0.5, 1.0, 0.7), p, Vector3.ZERO, Color(0.4, 1.0, 0.7, 1.0))
-	light = OmniLight3D.new()
-	light.light_color = Color(0.4, 1.0, 0.7)
-	light.light_energy = 1.6
-	light.omni_range = 22.0
-	light.position = Vector3(0, 4.0, 0)
-	visual.add_child(light)
-	visual.position.y = -8.0
+	var look := GhostshipLook.new()
+	look.main = main
+	look.ship = self
+	visual.add_child(look)
+	mats = look.mats
+	light = look.light
+	sail_nodes = look.sails
+	sunk.connect(look.go_down)
+	visual.position.y = UNDER
 	visual.scale = Vector3.ONE * 1.35
 
 	status = ShipStatusScript.new()
 	status.ship = self
 	status.sail = sail_nodes[0] if sail_nodes.size() > 0 else null
 	add_child(status)
-
-
-func _part(mesh: Mesh, color: Color, pos: Vector3, rot: Vector3, glow: Color) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	var m: ShaderMaterial = Toon.mat_unique(color, true, 0.04, glow)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation_degrees = rot
-	visual.add_child(mi)
-	mats.append(m)
 
 
 func _physics_process(delta: float) -> void:
@@ -98,7 +58,7 @@ func _physics_process(delta: float) -> void:
 	if main.night < 0.3:
 		leaving = true
 	rise = move_toward(rise, 0.0 if leaving else 1.0, delta * 0.25)
-	visual.position.y = lerpf(-8.0, 0.0, rise)
+	visual.position.y = lerpf(UNDER, 0.0, rise)
 	if leaving and rise <= 0.0:
 		_set_engaged(false)
 		queue_free()
@@ -128,11 +88,11 @@ func _physics_process(delta: float) -> void:
 	visual.rotation.z = sin(t * 0.9) * 0.06
 	visual.rotation.x = sin(t * 0.7) * 0.04
 	for i in sail_nodes.size():
-		sail_nodes[i].rotation.y = sin(t * 1.3 + i) * 0.15
+		sail_nodes[i].rotation.y = sin(t * 1.3 + i) * 0.05
 	var flash := clampf(hurt * 3.0, 0.0, 1.0)
 	for m in mats:
 		m.set_shader_parameter("flash", Color(1, 1, 1, flash))
-	light.light_energy = 0.9 + sin(t * 3.0) * 0.25
+	light.light_energy = 1.1 * rise + sin(t * 3.0) * 0.25
 	if engaged:
 		main.hud.set_boss("The Phantom Ship", float(health) / MAX_HP)
 
@@ -179,9 +139,10 @@ func _sink() -> void:
 	dead = true
 	remove_from_group("hittable")
 	main.hud.set_boss("", 0.0)
+	sunk.emit()
 	main.on_phantom_sunk(global_position)
 	var tw := create_tween()
 	tw.tween_property(visual, "rotation:x", 0.5, 2.5)
-	tw.parallel().tween_property(visual, "position:y", -10.0, 3.0).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(visual, "position:y", UNDER - 2.0, 3.4).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(light, "light_energy", 0.0, 3.0)
 	tw.tween_callback(queue_free)
