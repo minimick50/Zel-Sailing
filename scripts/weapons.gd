@@ -119,6 +119,10 @@ func fire() -> bool:
 		if cooldown > 0.0:
 			main.play_sfx("tick")
 		return false
+	if main.player.diving and SPECS[current].kind in ["ball", "pellet", "rocket"]:
+		cooldown = 0.4
+		main.quiet.wet_powder()
+		return false
 	var sp := spec(current)
 	cooldown = sp.reload
 	mult = main.renown.shot_mult()

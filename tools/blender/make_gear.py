@@ -511,11 +511,27 @@ def bicorne():
     m.bake(reach=0.2).save()
 
 
+def hat_diver():
+    """Copper, four windows, and a smell of rubber."""
+    m = _hat("hat_diver")
+    c = (0, 1.795, 0.005)
+    ball = ell(c, (0.345, 0.345, 0.350))
+    face_ = cyl((0, 1.775, -0.36), 0.205, 0.22, 0.01, "z")
+    side = cyl((0.36, 1.80, 0.0), 0.120, 0.16, 0.01, "x").sym()
+    shell_ = cut(cut(both(ball - ball.grow(-0.022), above(1.555)), face_), side)
+    m.add(shell_, BRASS, vox=0.0120, tris=2600, tone=tone_(0.78, 1.12, 1.55, 2.12))
+    m.add(U(tor((0, 1.775, -0.300), 0.215, 0.026, "z"), tor((0.335, 1.80, 0.0), 0.128, 0.018, "x").sym(), rev((0, 1.555, 0.005), [(0.225, -0.030), (0.315, -0.030), (0.345, 0.0), (0.318, 0.026), (0.270, 0.026)], 0.006)), STEEL, vox=0.0095, tris=1700)
+    m.add(both(U(*[cyl((0.335, 1.80, z), 0.009, 0.0, 0.0, "x") if False else cap((0.352, 1.80 - 0.11, z), (0.352, 1.80 + 0.11, z), 0.0085) for z in (-0.045, 0.045)], *[cap((0.352, y, -0.11), (0.352, y, 0.11), 0.0085) for y in (1.755, 1.845)]).sym(), F(lambda p: -1 + 0 * p[:, 0])), BRASS, vox=0.0075, tris=700)
+    m.add(U(*[ell((math.sin(a) * 0.238, 1.775 + math.cos(a) * 0.238, -0.306), 0.015) for a in np.linspace(0, math.tau, 9)[:-1]], *[ell((math.sin(a) * 0.318, 1.560, 0.005 + math.cos(a) * 0.318), 0.017) for a in np.linspace(0, math.tau, 13)[:-1]]), BRASS, vox=0.0075, tris=900, tone=lambda p: 1.2 + 0 * p[:, 0])
+    m.add(U(lock([(0.0, 2.12, 0.10), (0.0, 2.20, 0.16), (0.0, 2.19, 0.27), (0.0, 2.08, 0.36)], [0.034, 0.034, 0.032, 0.036], n=12), cyl((0, 2.145, 0.0), 0.050, 0.020, 0.006)), STEEL, vox=0.0095, tris=420)
+    m.bake(reach=0.2).save()
+
+
 def tone_(lo, hi, y0, y1):
     return lambda p: lo + (hi - lo) * sm(y0, y1, p[:, 1])
 
 
-GEAR = (horned_helm, wolf_hood, bowler, bicorne, rapier, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
+GEAR = (horned_helm, wolf_hood, bowler, bicorne, hat_diver, rapier, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

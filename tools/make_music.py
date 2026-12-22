@@ -222,6 +222,26 @@ def shanty_chorus():
     return _shanty("chorus")
 
 
+def quiet_theme():
+    """The drowned town: slow chords breathing in and out, a music box that's forgotten the end of the tune."""
+    q = 1.05
+    bars = [("Fm", [(72, 1.5), (68, .5), (65, 2)]), ("Fm", []), ("Db", [(68, 1), (65, 1), (61, 2)]), ("Ab", [(63, 3)]), ("Fm", [(72, 1.5), (73, .5), (72, 2)]), ("Bbm", [(70, 1), (68, 1), (65, 2)]), ("C", [(64, 4)]), ("C", [])]
+    ch = {"Fm": (41, 53, 60, 68), "Db": (37, 53, 61, 65), "Ab": (44, 51, 60, 63), "Bbm": (46, 53, 61, 65), "C": (36, 52, 60, 67)}
+    ev = []
+    for b, (c, notes) in enumerate(bars * 2):
+        t0, pos = b * 4 * q, 0
+        for m, ln in notes:
+            if b < 8 or b % 3:
+                ev.append((t0 + pos * q, "lyre", mtof(m + 12), ln * q * 1.4, 0.16))
+                ev.append((t0 + pos * q + 0.31, "lyre", mtof(m + 12), ln * q, 0.05))
+            pos += ln
+        for k, m in enumerate(ch[c]):
+            ev.append((t0 + k * 0.12, "pad", mtof(m), 4.6 * q, 0.11 if k else 0.16))
+        if b % 4 == 3:
+            ev.append((t0 + 2 * q, "flute", mtof(ch[c][3]), 2.4 * q, 0.06))
+    return render(ev, 16 * 4 * q)
+
+
 def market_theme():
     """Driftmarket: a jig in six for squeezebox and fiddle, with everybody stamping."""
     e = 0.158
@@ -456,7 +476,7 @@ def sky_theme():
     return render(ev, len(prog) * 8 * e8)
 
 
-THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "fight": fight_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
+THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

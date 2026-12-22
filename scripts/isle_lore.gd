@@ -19,6 +19,7 @@ const LINES := {
 	"Lanternmire": "Everything glows except the lanterns.",
 	"Driftmarket": "A town with no land under it.",
 	"Wolf Skerry": "That howling is not the wind.",
+	"The Kettle": "One barge, one bell, one brother.",
 	"The Calving": "The ice creaks. Try to look light.",
 }
 ## Drawn from the start: home, and the three isles under the beams of light.

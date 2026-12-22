@@ -611,6 +611,7 @@ func _process(delta: float) -> void:
 	env.ambient_light_color = air.amb
 	env.ambient_light_energy = air.amb_e
 	env.fog_light_color = air.fog
+	env.fog_density = air.fog_d
 	env.adjustment_saturation = air.sat
 	var hero := to_local(main.player.global_position)
 	hero_lamp.position = hero + Vector3(0, 7.0, 0)

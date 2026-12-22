@@ -87,6 +87,7 @@ const TideScript = preload("res://scripts/tide.gd")
 const ShantyScript = preload("res://scripts/shanty.gd")
 const ConsortScript = preload("res://scripts/consort.gd")
 const RenownScript = preload("res://scripts/renown.gd")
+const QuietScript = preload("res://scripts/quiet.gd")
 const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
 const SAVE_PATH := "user://gale_isles_save.json"
 const STORM_CENTER := Vector3(0, 0, -215)
@@ -155,6 +156,9 @@ var phantom_tonight := false
 var phantom_sunk := false
 var tide_slain := false
 var quiet_beaten := false
+var quiet_pearls: Array = []
+var has_fins := false
+var quiet: Node3D
 var renown: Node
 var vault: Node3D
 var vault_open := false
@@ -366,7 +370,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 34
+const CHEST_TOTAL := 35
 const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -632,6 +636,9 @@ func _ready() -> void:
 		set_setting(k, settings[k])
 	if pearls >= PEARLS_TOTAL:
 		_spawn_storm_isle()
+	quiet = QuietScript.new()
+	quiet.main = self
+	add_child(quiet)
 	_build_fleet()
 	_skip_specks()
 	renown.start()
@@ -4341,7 +4348,9 @@ func _update_interaction() -> void:
 				set_lock(null)
 			else:
 				set_lock(_find_lock_target())
-		if Input.is_action_just_pressed("bomb") and has_bombs and not player.swimming and player.input_lock <= 0.0:
+		if Input.is_action_just_pressed("bomb") and has_bombs and player.diving:
+			quiet.wet_powder()
+		elif Input.is_action_just_pressed("bomb") and has_bombs and not player.swimming and player.input_lock <= 0.0:
 			if bombs <= 0:
 				hud.show_message("Out of bombs! Pell sells more, and foes sometimes drop them.", 2.5)
 			elif get_tree().get_nodes_in_group("bombs").size() < 3:
@@ -5175,6 +5184,8 @@ func _all_tips() -> Array:
 		tips.append([2, "On clear nights the stars fall right into the sea. Sail to the shafts of light and scoop them up. A carver at Driftmarket wants them.", true])
 	if not gulper_beaten:
 		tips.append([3, "There's a drowned forest out past Stone Isle, due west: Lanternmire. The mushrooms grow taller than masts and the lamplighter's lost his lights. Watch the small ones, they bite. Well, burst.", true])
+	if pearls >= 1 and not quiet_beaten:
+		tips.append([2, "There's a barge called the Kettle moored north of Stone Isle, with a copper bell on a crane. The lad aboard says there's a whole town on the sea bed. I say leave it there. But you won't.", true])
 	if pearls >= 1 and not jarl_beaten:
 		tips.append([3, "Past Storm Isle the sea freezes over. There's a harpooner called Halla keeping a fire at Rimehold, and something under the ice she's afraid of. Go slow through the drift ice!", true])
 	if pearls >= 1 and castaways_saved < 3:
@@ -5669,6 +5680,8 @@ func _buy(cost: int, give: Callable, seller := "Pell the Trader") -> void:
 
 
 func objective_text() -> String:
+	if quiet and quiet.inside:
+		return quiet.objective()
 	var race := race_hud_text()
 	if race != "":
 		return race
@@ -5889,6 +5902,7 @@ func completion() -> float:
 		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
+		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1],
 	]
 	var got := 0.0
 	var total := 0.0
@@ -5964,6 +5978,8 @@ func progress_rows() -> Array:
 		["Foes", "Tidecoil", "slain", tide_slain],
 		["Foes", "The Rime Jarl", "beaten", jarl_beaten],
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
+		["Foes", "The Sexton", "evicted", quiet_beaten],
+		["Collections", "Pearls from the Quiet", "%d / 3" % quiet_pearls.size(), not quiet_pearls.is_empty()],
 		["Foes", "Old Shipback", "sunk", shipback_beaten],
 		["Collections", "Sky Feathers", "%d / %d" % [feathers.size(), FEATHER_SPOTS.size()], feathers_known or feathers.size() > 0],
 		["Collections", "Letters in bottles", "%d / %d" % [bottles.size(), BOTTLES_TOTAL], letters_known or bottles.size() > 0],
@@ -6040,7 +6056,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "quiet_beaten": quiet_beaten,
+		"fleet": fleet_saved, "papers": renown.pack(), "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6140,6 +6156,8 @@ func _load_game() -> void:
 	deep_hold = bool(data.get("deep_hold", false))
 	has_deckhand = bool(data.get("has_deckhand", false))
 	quiet_beaten = bool(data.get("quiet_beaten", false))
+	has_fins = bool(data.get("has_fins", false))
+	quiet_pearls = data.get("quiet_pearls", []).map(func(v): return int(v))
 	var papers: Variant = data.get("papers", {})
 	renown.unpack(papers if typeof(papers) == TYPE_DICTIONARY else {})
 	fleet_saved = data.get("fleet", {})
@@ -6314,6 +6332,20 @@ func _build_audio() -> void:
 		ty += 0.04 * (randf_range(-1, 1) - ty)
 		thunder.append(ty * 6.0 * exp(-t * 1.8) * (0.6 + 0.4 * sin(t * 23.0)))
 	sfx["thunder"] = _wav(thunder, rate)
+	for q in [["bell", 164.8, 3.4, 0.30], ["bell_small", 523.3, 1.9, 0.26]]:
+		var toll := PackedFloat32Array()
+		for i in int(rate * q[2]):
+			var t := float(i) / rate
+			var v := 0.0
+			for h in [[0.5, 0.55, 0.9], [1.0, 1.0, 1.3], [1.19, 0.6, 1.9], [1.56, 0.35, 2.6], [2.0, 0.5, 2.8], [2.66, 0.28, 4.4], [3.76, 0.2, 7.0], [5.1, 0.12, 11.0]]:
+				v += sin(TAU * q[1] * h[0] * t) * h[1] * exp(-t * h[2] * (3.4 / q[2]))
+			toll.append(v * q[3])
+		sfx[q[0]] = _wav(toll, rate)
+	var zap := PackedFloat32Array()
+	for i in int(rate * 0.28):
+		var t := float(i) / rate
+		zap.append(signf(sin(TAU * (90.0 + 40.0 * sin(t * 160.0)) * t)) * randf_range(0.2, 0.5) * exp(-t * 9.0))
+	sfx["zap"] = _wav(zap, rate)
 	var whirr := PackedFloat32Array()
 	var wy := 0.0
 	for i in int(rate * 0.7):
@@ -6448,7 +6480,7 @@ func _update_music(delta: float) -> void:
 	if boss_on and not music_boss.playing:
 		music_boss.play()
 	var k := clampf(delta * 1.5, 0.0, 1.0)
-	var cave_on := in_cave and not boss_on
+	var cave_on: bool = in_cave and not boss_on and not (quiet and quiet.inside)
 	if cave_on and not music_cave.playing:
 		music_cave.play()
 	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0

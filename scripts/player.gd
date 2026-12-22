@@ -36,6 +36,8 @@ var attack_len := 0.3
 var combo := 0
 var combo_window := 0.0
 var input_lock := 0.0
+var diving := false
+var stroke := 0.0
 var gliding := false
 var grappling := false
 var countering := 0.0
@@ -296,7 +298,7 @@ func recoil() -> void:
 
 const HAT_MODELS := {"Straw Hat": "hat_straw", "Sailor Cap": "hat_sailor", "Tricorn": "hat_tricorn",
 	"Ember Circlet": "hat_ember", "Gale Crown": "hat_gale",
-	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne"}
+	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne", "Diver's Helm": "hat_diver"}
 
 
 func set_hat(hat_name: String) -> void:
@@ -312,7 +314,7 @@ func set_hat(hat_name: String) -> void:
 			# Crowns sit over the hair rather than hiding it.
 			hat_node.scale = Vector3.ONE * 1.12
 			hat_node.position = Vector3(0, -0.034, -0.002)
-		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne"]:
+		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm"]:
 			hat_node.scale = Vector3.ONE * 1.085
 			hat_node.position = Vector3(0, -0.030, -0.004)
 	# Under a hat the wind-blown crest gives way to a shorter cut.
@@ -369,7 +371,9 @@ func _physics_process(delta: float) -> void:
 
 	var water_y: float = main.wave_height(global_position.x, global_position.z)
 	var was_swimming := swimming
-	swimming = global_position.y < water_y - 0.85 and not is_on_floor()
+	diving = main.quiet != null and main.quiet.inside
+	swimming = global_position.y < water_y - 0.85 and not is_on_floor() and not diving
+	stroke = maxf(stroke - delta, 0.0)
 	if swimming and not was_swimming and velocity.y < -4.0:
 		main.spawn_burst(Vector3(global_position.x, water_y, global_position.z), Color(0.9, 0.97, 1.0), 18, 0.2)
 		main.play_sfx("splash")
@@ -380,11 +384,15 @@ func _physics_process(delta: float) -> void:
 		velocity.x = roll_dir.x * quick
 		velocity.z = roll_dir.z * quick
 	elif swimming:
-		var target := dir * SWIM_SPEED
+		var target: Vector3 = dir * SWIM_SPEED * (1.7 if main.has_fins else 1.0)
 		velocity.x = move_toward(velocity.x, target.x, ACCEL * 0.5 * delta)
 		velocity.z = move_toward(velocity.z, target.z, ACCEL * 0.5 * delta)
 	else:
 		var speed := WALK_SPEED
+		var grip := 1.0
+		if diving:
+			speed *= 0.95 if main.has_fins else 0.70
+			grip = 0.36
 		if blocking:
 			speed *= 0.35
 		elif aiming:
@@ -394,8 +402,8 @@ func _physics_process(delta: float) -> void:
 		if attack_timer > 0.0:
 			speed *= 0.25
 		var target := dir * speed
-		velocity.x = move_toward(velocity.x, target.x, ACCEL * delta)
-		velocity.z = move_toward(velocity.z, target.z, ACCEL * delta)
+		velocity.x = move_toward(velocity.x, target.x, ACCEL * grip * delta)
+		velocity.z = move_toward(velocity.z, target.z, ACCEL * grip * delta)
 
 	aiming = controls_enabled and Input.is_action_pressed("aim") and not swimming and roll_timer <= 0.0 \
 		and not gliding and main.weapons.has_any() and input_lock <= 0.0
@@ -416,9 +424,13 @@ func _physics_process(delta: float) -> void:
 	if swimming:
 		var float_y := water_y - 1.15
 		velocity.y = lerpf(velocity.y, (float_y - global_position.y) * 6.0, clampf(8.0 * delta, 0.0, 1.0))
+	elif diving:
+		velocity.y = move_toward(velocity.y, -2.5, 7.0 * delta)
+		if global_position.y > main.quiet.ORIGIN.y + main.quiet.CEIL:
+			velocity.y = minf(velocity.y, 0.0)
 	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	gliding = main.has_glider and controls_enabled and not swimming and not is_on_floor() and velocity.y < 0.0 \
+	gliding = main.has_glider and controls_enabled and not swimming and not diving and not is_on_floor() and velocity.y < 0.0 \
 		and roll_timer <= 0.0 and Input.is_action_pressed("jump")
 	if gliding:
 		velocity.y = maxf(velocity.y, -2.2)
@@ -428,7 +440,14 @@ func _physics_process(delta: float) -> void:
 
 	input_lock = maxf(input_lock - delta, 0.0)
 	if controls_enabled and input_lock <= 0.0:
-		if buf_jump > 0.0 and coyote > 0.0 and roll_timer <= 0.0:
+		if diving and buf_jump > 0.0 and stroke <= 0.0 and roll_timer <= 0.0:
+			# Kick upward, from the sea bed or from nothing.
+			velocity.y = 5.4 if main.has_fins else 4.7
+			stroke = 0.34
+			buf_jump = 0.0
+			coyote = 0.0
+			main.play_sfx("swing")
+		elif buf_jump > 0.0 and coyote > 0.0 and roll_timer <= 0.0:
 			velocity.y = JUMP_VELOCITY
 			buf_jump = 0.0
 			coyote = 0.0
