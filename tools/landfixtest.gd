@@ -209,10 +209,10 @@ func part_raid() -> void:
 	main.credits_shown = true
 	main.open_dialog("Pell", ["Mid-sentence..."])
 	main._show_credits()
-	ok("credits: wait for the talking to stop", main.hud.dialog_name.text == "Pell")
+	ok("credits: wait for the talking to stop", main.hud.dialog_speaker == "Pell")
 	await shut_up()
 	await wait(1.6)
-	ok("credits: then roll, charms out of 18", main.hud.dialog_name.text.contains("Gale Isles") and str(main.hud.dialog_pages).contains("/ 18"))
+	ok("credits: then roll, charms out of 18", main.hud.dialog_speaker.contains("Gale Isles") and str(main.hud.dialog_pages).contains("/ 18"))
 	await shut_up()
 
 

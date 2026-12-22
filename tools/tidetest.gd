@@ -134,14 +134,7 @@ func _ready():
 	main.shanty.press()
 	await hold(0.4)
 	check("the crew sing", main.shanty.on and main.shanty.solo.playing)
-	main.shanty.solo.seek(2 * 4 * 0.56 - 0.05)
-	await hold(0.02)
-	for k in 40:
-		if absf(main.shanty.solo.get_playback_position() - 2 * 4 * 0.56) < 0.24: break
-		main.shanty.solo.seek(2 * 4 * 0.56 - 0.2)
-		await get_tree().process_frame
-	print("song at ", main.shanty.solo.get_playback_position())
-	main.shanty.press()
+	main.shanty.press(2 * 4 * 0.56 + 0.1)
 	check("a HAUL on the beat lifts the boat", main.shanty.lift > 0.04 and main.boat.hands_mult() > 1.04, str(main.shanty.lift))
 	await pic("sing")
 	main.shanty.stop()

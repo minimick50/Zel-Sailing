@@ -65,12 +65,13 @@ func stop() -> void:
 	main.crew.subs.left = 0.0
 
 
-func press() -> void:
-	## A tap: on the beat it hauls, well off it, it stops the song.
+func press(at := -1.0) -> void:
+	## A tap: on the beat it hauls, well off it, it stops the song. at is where the song is, if you know better.
 	if not on:
 		toggle()
 		return
-	var at := solo.get_playback_position()
+	if at < 0.0:
+		at = solo.get_playback_position()
 	for h in HAULS:
 		var due: float = h * 4 * BEAT
 		if absf(at - due) < 0.26:

@@ -2435,7 +2435,7 @@ func _update_rain() -> void:
 	for s in rain_sheets:
 		s.visible = wet > 0.0 and cam != null
 	rain_splash.emitting = wet > 0.05 and state != "title"
-	if wet <= 0.0 or cam == null:
+	if wet <= 0.0 or cam == null or not pal_now.has("hor"):
 		return
 	var eye := cam.global_position
 	var ahead := -cam.global_transform.basis.z

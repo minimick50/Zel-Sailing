@@ -21,6 +21,7 @@ func shot(n):
 func aim(pos):
 	var to = pos - main.boat.global_position
 	main.cam_rig.yaw = atan2(-to.x, -to.z)
+	main.boat.heading = main.cam_rig.yaw + 0.6
 func _process(d):
 	t += d
 	var m = main
