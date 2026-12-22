@@ -35,6 +35,9 @@ void vertex() {
 }
 
 void fragment() {
+	if (whirl_hole(wpos.xz)) {
+		discard;
+	}
 	float sf = squall_f(wpos.xz);
 	float h = wave_h(wpos.xz, t) / (1.0 + sf * 2.2);
 	float e = 0.6;

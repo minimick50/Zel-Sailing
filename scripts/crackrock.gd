@@ -95,17 +95,33 @@ func blast() -> void:
 	remove_from_group("hittable")
 	main.spawn_burst(global_position + Vector3.UP, Color(0.62, 0.6, 0.64), 40, 0.4)
 	main.play_sfx("boom")
-	for i in 6:
-		var chunk := Toon.add(main, Toon.sphere(0.35, 6, 3), Color(0.6, 0.58, 0.62), global_position + Vector3(randf_range(-1, 1), 1.0, randf_range(-1, 1)))
-		var tw := chunk.create_tween()
-		var to := chunk.position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))
-		tw.tween_property(chunk, "position:x", to.x, 0.6)
-		tw.parallel().tween_property(chunk, "position:z", to.z, 0.6)
-		tw.parallel().tween_property(chunk, "position:y", to.y - 1.2, 0.6).set_ease(Tween.EASE_IN)
-		tw.tween_property(chunk, "scale", Vector3.ZERO, 0.3)
-		tw.tween_callback(chunk.queue_free)
+	for i in 9:
+		_throw_chunk(i)
 	if on_blast.is_valid():
 		on_blast.call()
 	else:
 		main.on_rock_blasted(self)
 	queue_free()
+
+
+func _throw_chunk(i: int) -> void:
+	## Broken lumps of the same rock fly out, land, and sink away.
+	var a := i * 2.4 + randf() * 0.6
+	var s := radius * randf_range(0.20, 0.42)
+	var mi := Toon.add(main, Toon.model("rock_" + "abcd"[i % 4]), Color(0.60, 0.57, 0.55).darkened(0.08 * (i % 3)), Vector3.ZERO, Vector3(randf() * 360.0, randf() * 360.0, 0), Vector3.ONE * s)
+	var from := global_position + Vector3(cos(a) * 0.5, 0.5 + randf(), sin(a) * 0.5) * radius
+	var out := Vector3(cos(a), 0, sin(a)) * randf_range(1.6, 3.8)
+	var up := randf_range(4.0, 7.5)
+	var land := global_position.y + s * 0.4 - from.y
+	var time := (up + sqrt(maxf(up * up - 36.0 * land, 0.0))) / 18.0
+	var spin := Vector3(randf_range(-7, 7), randf_range(-5, 5), randf_range(-7, 7))
+	var rot0 := mi.rotation
+	mi.global_position = from
+	var tw := mi.create_tween()
+	tw.tween_method(func(k: float):
+		mi.global_position = from + out * k + Vector3.UP * (up * k - 9.0 * k * k)
+		mi.rotation = rot0 + spin * k
+		, 0.0, time, time)
+	tw.tween_interval(0.5 + randf() * 0.5)
+	tw.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.35).set_ease(Tween.EASE_IN)
+	tw.tween_callback(mi.queue_free)

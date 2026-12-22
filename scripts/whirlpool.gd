@@ -2,58 +2,27 @@ extends Node3D
 ## Whirlpool: drags boats toward its heart and spins them. Getting sucked in hurts.
 ## Sail hard with the wind behind you to break free.
 
-const SHADER = preload("res://shaders/whirlpool.gdshader")
+const WhirlpoolLook = preload("res://scripts/whirlpool_look.gd")
 
 var main: Node
 var radius := 18.0
+var depth := 6.5
 var strength := 6.5
-var mat: ShaderMaterial
 var spin := 0.0
 var bite_cd := 0.0
-var particles: CPUParticles3D
 
 
 func _ready() -> void:
 	add_to_group("whirlpools")
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(radius * 2.0, radius * 2.0)
-	mi.mesh = pm
-	mat = ShaderMaterial.new()
-	mat.shader = SHADER
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.position.y = 0.12
-	add_child(mi)
-	particles = CPUParticles3D.new()
-	particles.amount = 40
-	particles.lifetime = 1.4
-	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	particles.emission_ring_axis = Vector3.UP
-	particles.emission_ring_radius = radius * 0.6
-	particles.emission_ring_inner_radius = radius * 0.2
-	particles.emission_ring_height = 0.1
-	particles.direction = Vector3.UP
-	particles.spread = 20.0
-	particles.initial_velocity_min = 1.0
-	particles.initial_velocity_max = 2.5
-	particles.gravity = Vector3(0, -3, 0)
-	particles.orbit_velocity_min = 0.25
-	particles.orbit_velocity_max = 0.4
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.35, 0.35)
-	particles.mesh = qm
-	var pmat := StandardMaterial3D.new()
-	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	pmat.albedo_color = Color(0.95, 0.98, 1.0)
-	particles.material_override = pmat
-	add_child(particles)
+	main.add_whirl(global_position, radius, depth)
+	var look := WhirlpoolLook.new()
+	look.main = main
+	look.pool = self
+	add_child(look)
 
 
 func _process(delta: float) -> void:
 	spin += delta * 2.2
-	mat.set_shader_parameter("spin", spin)
 	global_position.y = main.wave_height(global_position.x, global_position.z)
 	bite_cd = maxf(bite_cd - delta, 0.0)
 

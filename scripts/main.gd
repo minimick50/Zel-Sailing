@@ -282,6 +282,7 @@ var squall: Node3D
 var squall_vec := Vector4(0, 0, 1, 0)
 var squall_timer := 150.0
 var squall_hint := false
+var whirls: Array[Vector4] = []
 var voyages_done := 0
 var cargo_rolls := 0
 var cargo_saved: Dictionary = {}
@@ -487,10 +488,9 @@ func _ready() -> void:
 		caches.start_dig(str(cache_saved.get("isle", "")), Vector3(float(cache_saved.x), float(cache_saved.y), float(cache_saved.z)))
 	for i in STACK_SPOTS.size():
 		var sid := "stack_%d" % i
-		if stacks_broken.has(sid):
-			continue
 		var st := SeaStackScript.new()
 		st.main = self
+		st.broken = stacks_broken.has(sid)
 		st.stack_id = sid
 		st.position = STACK_SPOTS[i]
 		add_child(st)
@@ -868,10 +868,24 @@ func wave_height(x: float, z: float) -> float:
 	# Must match shaders/wave.gdshaderinc.
 	var t := time
 	var base := sin(x * 0.09 + t * 0.7) * 0.3 + sin(z * 0.12 + t * 0.55) * 0.24 + sin((x + z) * 0.07 + t * 0.9) * 0.16 + sin((x - z) * 0.21 + t * 1.6) * 0.07
-	if squall_vec.w <= 0.0:
-		return base
-	var f := squall_at(Vector3(x, 0, z))
-	return base * (1.0 + f * 1.3) + f * sin(x * 0.045 + z * 0.03 + t * 1.05) * 0.7
+	if squall_vec.w > 0.0:
+		var f := squall_at(Vector3(x, 0, z))
+		base = base * (1.0 + f * 1.3) + f * sin(x * 0.045 + z * 0.03 + t * 1.05) * 0.7
+	for w in whirls:
+		var dx := x - w.x
+		var dz := z - w.y
+		var d2 := dx * dx + dz * dz
+		if d2 < w.z * w.z:
+			var k := 1.0 - sqrt(d2) / w.z
+			return base * (1.0 - smoothstep(0.0, 0.6, k)) - w.w * pow(k, 2.2)
+	return base
+
+
+func add_whirl(centre: Vector3, r: float, depth: float) -> void:
+	## Sinks a hole in the sea. The shader side is shaders/whirl.gdshaderinc, which holds three.
+	whirls.append(Vector4(centre.x, centre.z, r, depth))
+	for i in 3:
+		RenderingServer.global_shader_parameter_set("whirl_" + "abc"[i], whirls[i] if i < whirls.size() else Vector4.ZERO)
 
 
 func squall_at(p: Vector3) -> float:

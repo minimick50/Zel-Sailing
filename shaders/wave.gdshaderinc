@@ -1,4 +1,6 @@
 // Shared wave function. Must match wave_height() in scripts/main.gd.
+#include "res://shaders/whirl.gdshaderinc"
+
 // squall: x, z = centre, z = radius, w = strength. Swells rise inside it.
 uniform vec4 squall = vec4(0.0, 0.0, 1.0, 0.0);
 
@@ -12,5 +14,6 @@ float wave_h(vec2 p, float time) {
 		+ sin(p.y * 0.12 + time * 0.55) * 0.24
 		+ sin((p.x + p.y) * 0.07 + time * 0.9) * 0.16
 		+ sin((p.x - p.y) * 0.21 + time * 1.6) * 0.07;
-	return base * (1.0 + f * 1.3) + f * sin(p.x * 0.045 + p.y * 0.03 + time * 1.05) * 0.7;
+	vec2 w = whirl_at(p);
+	return (base * (1.0 + f * 1.3) + f * sin(p.x * 0.045 + p.y * 0.03 + time * 1.05) * 0.7) * (1.0 - w.x) - w.y;
 }
