@@ -889,7 +889,7 @@ func _draw_line_gauge() -> void:
 	var h = main.harpoon
 	if h == null or h.mode != "hooked" or h.kind == "reel":
 		return
-	var c := Vector2(draw_layer.size.x * 0.5, draw_layer.size.y - 128.0)
+	var c := Vector2(draw_layer.size.x * 0.5, draw_layer.size.y - (206.0 if boss_name != "" else 128.0))
 	var w := 260.0
 	var box := Rect2(c - Vector2(w * 0.5 + 12, 34), Vector2(w + 24, 62))
 	draw_layer.draw_rect(box, Color(INK.r, INK.g, INK.b, 0.78))

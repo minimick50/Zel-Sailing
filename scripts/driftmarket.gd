@@ -35,6 +35,7 @@ var greeted := false
 var dice: Node3D
 var hung: Node3D
 var bobbers: Array = []
+var bulb_spots: Array = []
 
 
 func build() -> void:
@@ -219,12 +220,7 @@ func _string(a: Vector3, b: Vector3, lit: bool, sag := 1.1) -> void:
 				st.add_vertex(v)
 		if lit:
 			if i % 3 == 1:
-				var bulb := MeshInstance3D.new()
-				bulb.mesh = Toon.sphere(0.13, 10, 6)
-				bulb.material_override = bulbs
-				bulb.position = p0 - Vector3.UP * 0.18
-				bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				base.add_child(bulb)
+				bulb_spots.append(p0 - Vector3.UP * 0.18)
 		else:
 			st.set_color(hues[i % hues.size()])
 			var mid := (p0 + p1) * 0.5
@@ -292,6 +288,18 @@ func _rigging() -> void:
 	_string(tops[1], tops[0], false, 1.7)
 	_string(mast_n, tops[0], false, 2.6)
 	_string(tops[1], mast_n, true, 2.0)
+	# Every lamp on every string in one go.
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Toon.sphere(0.13, 10, 6)
+	mm.instance_count = bulb_spots.size()
+	for i in bulb_spots.size():
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, bulb_spots[i]))
+	var lit := MultiMeshInstance3D.new()
+	lit.multimesh = mm
+	lit.material_override = bulbs
+	lit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	base.add_child(lit)
 	for q in [Vector3(1.8, DECK + 4.2, 1.2), Vector3(-8, DECK + 3.8, 2), Vector3(9.0, DECK + 3.8, 3.5), Vector3(-3.0, DECK + 3.8, -7.0)]:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.78, 0.44)

@@ -2,7 +2,7 @@ extends Node
 var main
 var t := 0.0
 var i := 0
-var spots = [["home", Vector3(0, 2.5, 6), 0.0], ["fort", Vector3(165, 2.5, -130), PI], ["ruin", Vector3(25, 3, 160), PI], ["sea mid", Vector3(60, 2, 0), -PI/2]]
+var spots = [["home", Vector3(0, 2.5, 6), 0.0], ["fort", Vector3(165, 2.5, -130), PI], ["ruin", Vector3(25, 3, 160), PI], ["sea mid", Vector3(60, 2, 0), -PI/2], ["market", Vector3(-226, 2.4, 165), 0.0], ["mire", Vector3(-244, 3, -66), 0.0]]
 func _ready():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
 	main = load("res://main.tscn").instantiate()

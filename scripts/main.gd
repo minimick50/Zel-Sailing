@@ -208,6 +208,7 @@ var spawn_records: Array = []
 var recording_spawns := false
 var respawn_tick := 0.0
 const RESPAWN_TIME := 180.0
+const SPECK := 120.0
 var sky: Node3D
 const ROCK_SPOTS := [
 	{"id": "home", "pos": Vector3(0, 1.85, -10.5), "contents": "glass", "amount": 50},
@@ -533,6 +534,24 @@ func _ready() -> void:
 		set_setting(k, settings[k])
 	if pearls >= PEARLS_TOTAL:
 		_spawn_storm_isle()
+	_skip_specks()
+
+
+func _skip_specks() -> void:
+	## Stops drawing things once they are only a few pixels tall. The spyglass
+	## stretches these distances (see the "vr" group).
+	var keep := [player, boat, hud, cam_rig, ocean, sky]
+	var stack: Array = get_children().filter(func(n): return not n in keep)
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D and n.mesh != null and n.visibility_range_end == 0.0 and not n.top_level:
+			var box: AABB = n.get_aabb()
+			var s: float = box.get_longest_axis_size() * n.global_transform.basis.get_scale().length() / sqrt(3.0)
+			if s < 3.2:
+				n.visibility_range_end = maxf(s * SPECK, 55.0)
+				n.set_meta("vr", n.visibility_range_end)
+				n.add_to_group("vr")
+		stack.append_array(n.get_children())
 
 
 # ---------------------------------------------------------------- input
