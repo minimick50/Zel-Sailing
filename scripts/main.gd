@@ -350,6 +350,7 @@ var music_sea: AudioStreamPlayer
 var music_boss: AudioStreamPlayer
 var music_cave: AudioStreamPlayer
 var music_sky: AudioStreamPlayer
+var music_frost: AudioStreamPlayer
 const PALETTES := {
 	"day": {"top": Color(0.13, 0.42, 0.86), "hor": Color(0.72, 0.86, 0.95), "light": Color(1.0, 0.95, 0.82), "energy": 0.95,
 		"amb": Color(0.58, 0.68, 0.9), "amb_e": 0.3, "deep": Color(0.02, 0.2, 0.42), "crest": Color(0.06, 0.48, 0.62), "foam": Color(0.95, 0.98, 1.0), "shallow": Color(0.22, 0.76, 0.74)},
@@ -5124,6 +5125,38 @@ func _build_audio() -> void:
 		var growl := (fmod(t * f, 1.0) * 2.0 - 1.0) * (0.6 + 0.4 * sin(TAU * 11.0 * t))
 		roar.append((growl * 0.3 + ry * 2.5) * minf(t * 8.0, 1.0) * (1.0 - t / 1.2))
 	sfx["roar"] = _wav(roar, rate)
+	# Wolves: a rising, wavering call and a short snarl.
+	var howl := PackedFloat32Array()
+	var ph := 0.0
+	for i in int(rate * 2.4):
+		var t := float(i) / rate
+		var u := t / 2.4
+		var f := lerpf(290.0, 560.0, smoothstep(0.0, 0.28, u)) - 150.0 * smoothstep(0.62, 1.0, u) + sin(TAU * 5.2 * t) * 9.0 * smoothstep(0.25, 0.5, u)
+		ph += TAU * f / rate
+		var body := sin(ph) + 0.42 * sin(2.0 * ph) + 0.16 * sin(3.0 * ph)
+		howl.append((body * 0.24 + randf_range(-1, 1) * 0.012) * smoothstep(0.0, 0.10, u) * smoothstep(1.0, 0.72, u))
+	sfx["howl"] = _wav(howl, rate)
+	var snarl := PackedFloat32Array()
+	var ny := 0.0
+	for i in int(rate * 0.5):
+		var t := float(i) / rate
+		ny += 0.22 * (randf_range(-1, 1) - ny)
+		var f := 118.0 + 50.0 * sin(PI * t / 0.5)
+		var rasp := (fmod(t * f, 1.0) * 2.0 - 1.0) * (0.55 + 0.45 * sin(TAU * 31.0 * t))
+		snarl.append((rasp * 0.30 + ny * 1.1) * sin(PI * t / 0.5))
+	sfx["snarl"] = _wav(snarl, rate)
+	# Ice: a dry crack, then a scatter of glassy pings.
+	var ice := PackedFloat32Array()
+	var pings := [[2637.0, 0.00], [3520.0, 0.03], [3136.0, 0.07], [4186.0, 0.10], [2349.0, 0.15], [3951.0, 0.21], [2960.0, 0.28]]
+	for i in int(rate * 0.8):
+		var t := float(i) / rate
+		var v := randf_range(-1, 1) * 0.55 * exp(-t * 42.0) + randf_range(-1, 1) * 0.10 * exp(-t * 9.0)
+		for q in pings:
+			var dt: float = t - q[1]
+			if dt > 0.0:
+				v += sin(TAU * q[0] * dt) * 0.085 * exp(-dt * 17.0)
+		ice.append(v)
+	sfx["ice"] = _wav(ice, rate)
 
 	# Ocean ambience loop.
 	var sea := PackedFloat32Array()
@@ -5158,6 +5191,11 @@ func _build_audio() -> void:
 	music_sky.volume_db = -80.0
 	music_sky.bus = "Music"
 	add_child(music_sky)
+	music_frost = AudioStreamPlayer.new()
+	music_frost.stream = load("res://audio/frost_theme.wav")
+	music_frost.volume_db = -80.0
+	music_frost.bus = "Music"
+	add_child(music_frost)
 	music_cave = AudioStreamPlayer.new()
 	music_cave.stream = load("res://audio/cave_theme.wav")
 	music_cave.volume_db = -80.0
@@ -5179,9 +5217,15 @@ func _update_music(delta: float) -> void:
 	music_sky.volume_db = lerpf(music_sky.volume_db, -11.0 if sky_on else -80.0, k)
 	if not sky_on and music_sky.playing and music_sky.volume_db < -60.0:
 		music_sky.stop()
+	var frost_on: bool = not boss_on and not in_cave and state != "title" and rimehold.near > 0.35
+	if frost_on and not music_frost.playing:
+		music_frost.play()
+	music_frost.volume_db = lerpf(music_frost.volume_db, -10.0 if frost_on else -80.0, k)
+	if not frost_on and music_frost.playing and music_frost.volume_db < -60.0:
+		music_frost.stop()
 	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if boss_on else -80.0, k)
 	music_cave.volume_db = lerpf(music_cave.volume_db, -11.0 if cave_on else -80.0, k)
-	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on else -12.0, k)
+	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on else -12.0, k)
 	if not cave_on and music_cave.playing and music_cave.volume_db < -60.0:
 		music_cave.stop()
 	if not boss_on and music_boss.playing and music_boss.volume_db < -60.0:

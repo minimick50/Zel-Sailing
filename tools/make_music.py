@@ -1,5 +1,5 @@
 """Composes and renders the Gale Isles soundtrack to audio/*.wav (dev tool)."""
-import numpy as np, wave, os
+import numpy as np, wave, os, sys
 
 SR = 32000
 OUT = os.path.join(os.path.dirname(__file__), "..", "audio")
@@ -49,6 +49,28 @@ def voice(kind, f, length, vel=1.0):
         y = np.random.uniform(-1, 1, n) * np.exp(-t * 18) * 0.7 + np.sin(2 * np.pi * 190 * t) * np.exp(-t * 25) * 0.4
     elif kind == "hat":
         y = np.diff(np.random.uniform(-1, 1, n + 1)) * np.exp(-t * 60) * 0.5
+    elif kind == "horn":
+        # Lur: a slow swell with a breathy edge.
+        bend = 1 - 0.018 * np.exp(-t * 9)
+        ph = 2 * np.pi * f * np.cumsum(bend) / SR
+        bright = np.clip(t / 0.35, 0, 1)
+        y = np.sin(ph) + 0.55 * np.sin(2 * ph) + (0.18 + 0.27 * bright) * np.sin(3 * ph) + 0.20 * bright * np.sin(4 * ph) + 0.12 * bright * np.sin(5 * ph)
+        y *= env(n, 0.14, 0.25, 0.8, 0.22, length)
+    elif kind == "lyre":
+        # Plucked gut string (Karplus-Strong).
+        N = max(int(SR / f), 2)
+        rng = np.random.default_rng(int(f * 10))
+        buf = np.convolve(rng.uniform(-1, 1, N), np.ones(5) / 5, "same")
+        y = np.empty(n)
+        for i in range(0, n, N):
+            m = min(N, n - i)
+            y[i:i + m] = buf[:m]
+            buf = 0.4985 * (buf + np.roll(buf, 1))
+        y *= 2.2 * env(n, 0.002, 0.05, 1.0, 0.25, length)
+    elif kind == "drum":
+        fr = 46 + 38 * np.exp(-t * 22)
+        y = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-t * 5.0)
+        y += np.convolve(np.random.uniform(-1, 1, n), np.ones(24) / 24, "same") * np.exp(-t * 26) * 1.6
     else:
         raise ValueError(kind)
     return y * vel
@@ -76,6 +98,46 @@ def write(name, y):
         w.setframerate(SR)
         w.writeframes(data.tobytes())
     print(name, len(y) / SR, "s")
+
+
+def frost_theme():
+    """Rimehold: a drone, a war drum far off, a lyre and an answering horn."""
+    q = 0.78
+    bars = [
+        ("Em", [(64, 1), (67, 1), (71, 1.5), (69, .5)]), ("Em", [(67, 1), (66, .5), (64, .5), (62, 2)]),
+        ("C", [(64, 1), (67, 1), (72, 1.5), (71, .5)]), ("D", [(69, 1), (66, 1), (62, 2)]),
+        ("Em", [(71, 1), (74, .5), (76, .5), (74, 1), (71, 1)]), ("G", [(74, 1), (71, .5), (69, .5), (67, 2)]),
+        ("Am", [(69, 1), (72, 1), (71, .5), (69, .5), (67, 1)]), ("Em", [(66, 1), (64, 3)]),
+        ("C", []), ("D", []), ("Em", []), ("Em", []),
+    ]
+    horn = {8: [(55, 2), (60, 1.5), (59, .5)], 9: [(57, 3), (54, 1)], 10: [(52, 1), (55, 1), (59, 2)], 11: [(57, 1), (54, 1), (52, 2)]}
+    root = {"Em": 40, "C": 36, "D": 38, "G": 43, "Am": 45}
+    arp = {"Em": (52, 59, 64, 67), "C": (48, 55, 60, 64), "D": (50, 57, 62, 66), "G": (55, 59, 62, 67), "Am": (45, 57, 60, 64)}
+    ev = []
+    for b, (ch, notes) in enumerate(bars):
+        t0 = b * 4 * q
+        pos = 0
+        for m, ln in notes:
+            ev.append((t0 + pos * q, "flute", mtof(m), ln * q * 0.94, 0.24))
+            ev.append((t0 + pos * q, "lyre", mtof(m - 12), ln * q * 0.9, 0.10))
+            pos += ln
+        pos = 0
+        for m, ln in horn.get(b, []):
+            ev.append((t0 + pos * q, "horn", mtof(m), ln * q * 0.95, 0.20))
+            ev.append((t0 + pos * q, "horn", mtof(m - 12), ln * q * 0.95, 0.10))
+            pos += ln
+        a = arp[ch]
+        for k in range(8):
+            ev.append((t0 + k * q / 2, "lyre", mtof(a[(0, 1, 2, 3, 2, 3, 2, 1)[k]]), q * 0.9, 0.15 if k % 4 else 0.21))
+        for m in (28, 40, 47):
+            ev.append((t0, "pad", mtof(m), 4 * q, 0.10 if m == 28 else 0.055))
+        ev.append((t0, "bass", mtof(root[ch]), 1.8 * q, 0.22))
+        ev.append((t0, "drum", 0, 0.5, 0.50))
+        ev.append((t0 + 2.5 * q, "drum", 0, 0.4, 0.26))
+        if b >= 8 or b % 4 == 3:
+            ev.append((t0 + 3.0 * q, "drum", 0, 0.4, 0.34))
+            ev.append((t0 + 3.5 * q, "drum", 0, 0.4, 0.22))
+    return render(ev, len(bars) * 4 * q)
 
 
 def sea_theme():
@@ -204,8 +266,8 @@ def sky_theme():
     return render(ev, len(prog) * 8 * e8)
 
 
-np.random.seed(7)
-write("sea_theme.wav", sea_theme())
-write("boss_theme.wav", boss_theme())
-write("cave_theme.wav", cave_theme())
-write("sky_theme.wav", sky_theme())
+THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme}
+if __name__ == "__main__":
+    np.random.seed(7)
+    for name in sys.argv[1:] or THEMES:
+        write(name + "_theme.wav", THEMES[name]())

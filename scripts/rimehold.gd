@@ -31,6 +31,7 @@ var near := 0.0
 var greeted := false
 var called: Array = []
 var fire_at := Vector3.ZERO
+var howl_t := 25.0
 
 
 func build() -> void:
@@ -434,6 +435,10 @@ func _process(delta: float) -> void:
 				s.set_aflame()
 		_update_floes(delta)
 		_update_quest()
+		howl_t -= delta * (2.0 if main.night > 0.5 else 1.0)
+		if howl_t <= 0.0 and main.state == "play":
+			howl_t = randf_range(28.0, 60.0)
+			main.play_sfx("howl")
 
 
 func _update_quest() -> void:
@@ -482,7 +487,7 @@ func _update_floes(delta: float) -> void:
 		var sp: float = absf(boat.speed)
 		if main.has_ram and sp > 3.5 and along > 1.0:
 			main.spawn_burst(n.position + Vector3.UP * 0.4, Color(0.75, 0.94, 1.0), 30, 0.26)
-			main.play_sfx("clang")
+			main.play_sfx("ice")
 			main.shake_camera(0.2)
 			if randf() < 0.35:
 				main.spawn_pickup("glass", 5, n.position + Vector3.UP * 0.4, false, true)
@@ -492,7 +497,7 @@ func _update_floes(delta: float) -> void:
 			continue
 		f.cool = 1.2
 		f.drift = to.normalized() * 3.0 if to.length() > 0.1 else fwd * 3.0
-		main.play_sfx("clang")
+		main.play_sfx("ice")
 		if sp > 7.5:
 			main.sea_bite(-to.normalized())
 		else:

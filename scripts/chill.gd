@@ -39,7 +39,7 @@ func _ready() -> void:
 	ice.scale = Vector3(1, 0.05, 1)
 	var tw := create_tween()
 	tw.tween_property(ice, "scale", Vector3.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	main.play_sfx("chime")
+	main.play_sfx("ice")
 
 
 func _process(delta: float) -> void:
@@ -69,6 +69,6 @@ func _thaw(smashed: bool) -> void:
 	foe.set_physics_process(true)
 	foe.set_process(true)
 	main.spawn_burst(global_position + Vector3.UP * 0.8, Color(0.72, 0.93, 1.0), 26 if smashed else 12, 0.18)
-	main.play_sfx("clang" if smashed else "pop")
+	main.play_sfx("ice" if smashed else "pop")
 	queue_free()
 

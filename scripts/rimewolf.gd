@@ -76,7 +76,7 @@ func _physics_process(delta: float) -> void:
 						leaper = self
 						mode = "crouch"
 						timer = 0.6
-						main.play_sfx("squawk")
+						main.play_sfx("snarl")
 					else:
 						timer = randf_range(0.5, 1.2)
 						if randf() < 0.4:

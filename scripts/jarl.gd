@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 					howled = true
 					mode = "howl"
 					timer = 1.6
-					main.play_sfx("thunder")
+					main.play_sfx("howl")
 					main.hud.show_message("The Jarl calls his wolves!", 2.0)
 					main.rimehold.call_wolves(2)
 		"slam_wind":
@@ -177,6 +177,7 @@ func _slam(fury: bool) -> void:
 	mode = "stuck"
 	timer = 1.9 if not fury else 1.5
 	main.play_sfx("boom")
+	main.play_sfx("ice")
 	main.shake_camera(0.5)
 	_hint("slam", "His axe is stuck in the ice. Now's your chance!")
 	for off in ([-0.42, 0.0, 0.42] if fury else [0.0]):
@@ -284,6 +285,7 @@ func _die() -> void:
 	tw.tween_callback(func():
 		for k in 5:
 			main.spawn_burst(at + Vector3(randf_range(-0.8, 0.8), 0.6 + k * 0.7, randf_range(-0.8, 0.8)), Color(0.75, 0.94, 1.0), 22, 0.3)
+		main.play_sfx("ice")
 		main.play_sfx("boom")
 		main.shake_camera(0.7)
 		main.rimehold.on_jarl_beaten(at)

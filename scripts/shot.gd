@@ -200,7 +200,7 @@ func _freeze_sea(at: Vector3) -> void:
 	fl.main = main
 	fl.position = Vector3(at.x, main.wave_height(at.x, at.z), at.z)
 	main.add_child(fl)
-	main.play_sfx("chime")
+	main.play_sfx("ice")
 
 
 func _end(at: Vector3, burst: bool) -> void:

@@ -50,7 +50,7 @@ func hit(_dir: Vector3, dmg: int) -> void:
 	var shot = main.hitting_shot
 	hp -= dmg + (4 if shot != null and "aflame" in shot and shot.aflame else 0)
 	hurt = 0.3
-	main.play_sfx("clang")
+	main.play_sfx("ice")
 	main.spawn_burst(global_position + Vector3.UP * 1.2, Color(0.75, 0.94, 1.0), 12, 0.16)
 	if hp <= 0:
 		_wake(true)
