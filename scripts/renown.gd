@@ -34,7 +34,7 @@ const WORTH := {
 	"pearls": [40, "Lodestone"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "feathers": [5, "Sky Feather"], "bottles": [5, "letter"],
 	"salvage": [8, "sunken treasure"], "fish": [6, "new fish"], "game": [15, "big fish"], "castaways": [15, "castaway"], "cargo": [12, "cargo run"],
 	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "signal flag"],
-	"crew": [15, "new hand"], "bosses": [50, "great foe"], "foes": [2, ""], "medals": [15, ""],
+	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "foes": [2, ""], "medals": [15, ""],
 }
 # id, name, how. The test for each is in _earned().
 const MEDALS := [
@@ -67,7 +67,9 @@ const MEDALS := [
 	["sing", "Heave Away", "Land eight hauls in one song."],
 	["mercy", "Off You Go", "Let a beaten crew keep their ship."],
 	["tide", "Low Tide", "Turn back the Redsail Tide."],
-	["deep", "It Bit Me", "Beat what lives in the Quiet."],
+	["deep", "Evicted", "Beat what lives in the Quiet."],
+	["down", "Going Down", "Clear five floors of the Stair."],
+	["further", "Still Going Down", "Clear ten floors of the Stair."],
 ]
 
 var main: Node
@@ -138,7 +140,7 @@ func _tally() -> Dictionary:
 		bosses += 1 if b else 0
 	return {"pearls": m.pearls, "chests": m.opened_chests.size(), "isles": m.visited.size(), "feathers": m.feathers.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
-		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
 
 
 func _earned(id: String) -> bool:
@@ -175,6 +177,8 @@ func _earned(id: String) -> bool:
 		"mercy": return m.spared >= 1
 		"tide": return m.tide.beaten
 		"deep": return m.quiet_beaten
+		"down": return m.stair.best >= 5
+		"further": return m.stair.best >= 10
 	return false
 
 

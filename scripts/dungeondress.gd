@@ -24,6 +24,7 @@ func build() -> void:
 		"cave": _cave()
 		"vault": _vault()
 		"hold": _hold()
+		"stair": _stair()
 	finish()
 
 
@@ -80,6 +81,38 @@ func _cave() -> void:
 	_cave_tunnel(Vector2(0, -28.5), Vector2(0, -31.5))
 
 
+func _stair() -> void:
+	## One square room with a hole in its luck: ashlar walls, four pillars, steps down behind a grille.
+	var r := _rect(0, 0, 21, 21)
+	var w := _cave_shell(r, "n", 1.0)
+	for side in w:
+		courses(w[side], ASHLAR, Vector2(1.5, 0.75), 0.0, 5.3, 9.5, null, 0.9)
+		rock(w[side], 4.6)
+	for p in [Vector3(-5, 0, -4.5), Vector3(5, 0, -4.5), Vector3(-5, 0, 4.5), Vector3(5, 0, 4.5)]:
+		put("dg_pillar", Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p), null, rng.randf_range(0.92, 1.06), 1.0, true)
+	at("dg_windrose", Vector3(0, 0.012, 0), PI * 0.25, Vector3(1.25, 1, 1.25))
+	at("dg_grate", Vector3(0, 8.55, 0), 0.0, Vector3(1.0, 1, 1.0), mat({11: Color(0.16, 0.16, 0.2)}))
+	shaft(Vector3(0, 8.5, 0), Vector3(0, 0, 0), 1.2, 3.0, Color(0.70, 0.84, 1.0), 0.30, 4.0, 0.0)
+	motes(Vector3(0, 4.0, 0), Vector3(12, 7, 12), Color(0.85, 0.90, 1.0, 0.8), 40)
+	for p in [Vector3(-9.8, 3, -5), Vector3(9.8, 3, -5), Vector3(-9.8, 3, 5), Vector3(9.8, 3, 5), Vector3(-5.5, 3, 9.8), Vector3(5.5, 3, 9.8)]:
+		torch(p)
+	for q in [[Vector3(-9.0, 0, -9.0), 1.0], [Vector3(8.9, 0, 9.0), 0.8], [Vector3(-9.1, 0, 8.7), 1.1], [Vector3(9.0, 0, -8.9), 0.9]]:
+		at("dg_rubble", q[0], rng.randf() * TAU, Vector3.ONE * q[1])
+	at("dg_roots", Vector3(-7.6, 8.4, 6.0), 0.4, Vector3.ONE * 1.3)
+	at("dg_roots", Vector3(7.4, 8.4, -7.0), 1.7, Vector3.ONE * 1.2)
+	for side in w:
+		mist(w[side], Color(0.46, 0.50, 0.70), 0.30, 1.6)
+	# The landing, and the first few steps.
+	_cave_tunnel(Vector2(0, -11.0), Vector2(0, -16.0))
+	for k in 5:
+		at("dg_slab_b", Vector3(0, -0.02 - k * 0.3, -13.4 - k * 0.55), 0.0, Vector3(1.9, 1, 0.5), null, 0.95 - k * 0.14)
+	at("dg_slab_a", Vector3(1.45, 0.75, -12.2), PI * 0.5, Vector3(1.0, 1.4, 0.5))
+	lamp(Vector3(0, 2.6, -13.2), Color(0.55, 0.82, 1.0), 1.4, 6.5)
+	for k in 3:
+		var dark := Toon.add(zone, Toon.box(Vector3(4.2, 5.2, 0.05)), Color(0.03, 0.035, 0.06), Vector3(0, 1.4, -15.2 - k * 0.3), Vector3.ZERO, Vector3.ONE, false)
+		dark.material_override = Toon.unshaded(Color(0.02, 0.025, 0.045, 0.55 if k < 2 else 1.0), k < 2)
+
+
 func _cave_shell(r: Rect2, doors: String, rocky := 3.55) -> Dictionary:
 	## Four walls of coursed stone with living rock breaking out above them.
 	open_zone(r)
@@ -116,12 +149,12 @@ func _cave_tunnel(a: Vector2, b: Vector2) -> void:
 		var off := Vector2(0, 2.0 * s) if along_x else Vector2(2.0 * s, 0)
 		var w := _run(a + off, b + off, (0.0 if s > 0 else PI) if along_x else (PI * 0.5 * s))
 		w.length = l + 1.2
-		courses(w, BLOCKS if style == "cave" else ASHLAR, Vector2(1.1, 0.6) if style == "cave" else Vector2(1.5, 0.75), 0.0, 3.0, 7.0, null if style == "cave" else wet)
+		courses(w, BLOCKS if style != "vault" else ASHLAR, Vector2(1.1, 0.6) if style != "vault" else Vector2(1.5, 0.75), 0.0, 3.0, 7.0, null if style != "vault" else wet)
 	var n := int(ceil(l))
 	for i in n:
 		var p := a.lerp(b, (i + 0.5) / n)
 		put("dg_ring", Transform3D(Basis(Vector3.UP, (PI * 0.5 if along_x else 0.0) + (PI if i % 2 else 0.0)) * Basis.from_scale(Vector3(1, 1, l / n * 1.02)), Vector3(p.x, 0, p.y)), null, rng.randf_range(0.84, 1.0), 0.72)
-	floor_tiles(Rect2(c.x - (l + 1.0 if along_x else 4.0) * 0.5, c.y - (4.0 if along_x else l + 1.0) * 0.5, l + 1.0 if along_x else 4.0, 4.0 if along_x else l + 1.0), FLAGS if style == "cave" else ["dg_slab_b"], Vector2(2, 2))
+	floor_tiles(Rect2(c.x - (l + 1.0 if along_x else 4.0) * 0.5, c.y - (4.0 if along_x else l + 1.0) * 0.5, l + 1.0 if along_x else 4.0, 4.0 if along_x else l + 1.0), FLAGS if style != "vault" else ["dg_slab_b"], Vector2(2, 2))
 
 
 func _wind_fan(w: Wall, x: float, y: float, s: float, speed: float, glow := 1.0) -> void:

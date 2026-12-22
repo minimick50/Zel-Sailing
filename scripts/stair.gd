@@ -1,0 +1,486 @@
+extends Node3D
+## The Stair, under the well at Redsail Fort. It goes down. Every floor is a fight
+## in the same square room, which isn't the same room; clear it, take one thing
+## from the ledge by the steps, and choose: further down, or out with your winnings.
+
+const Toon = preload("res://scripts/toon.gd")
+const Kit = preload("res://scripts/dungeonkit.gd")
+const FX = preload("res://scripts/fx.gd")
+const PrizeScript = preload("res://scripts/prize.gd")
+const PirateScript = preload("res://scripts/pirate.gd")
+const WolfScript = preload("res://scripts/rimewolf.gd")
+const MusketeerScript = preload("res://scripts/musketeer.gd")
+const SporeScript = preload("res://scripts/sporeling.gd")
+
+const ORIGIN := Vector3(700, 300, 2300)
+const HALF := 10.0
+const H := 9.0
+# kind: [cost, first floor]
+const FOES := {"gloop": [1.0, 1], "crab": [1.5, 2], "spore": [0.8, 2], "wolf": [1.7, 3], "bird": [1.6, 3], "shell": [2.2, 4], "pirate": [2.1, 4], "moss": [2.6, 5], "gun": [2.3, 6], "biggloop": [2.6, 5], "rime": [2.8, 7]}
+const NAMES := {"gloop": "toads", "crab": "crabs", "spore": "sporelings", "wolf": "wolves", "bird": "divebirds", "shell": "shellbacks", "pirate": "pirates", "moss": "mossguards", "gun": "musketeers", "biggloop": "big toads", "rime": "frozen crew"}
+const TWISTS := {"dark": "Somebody's been round and put the torches out.", "powder": "Careful. It's a powder store.", "vents": "The floor's warm. Keep moving when it glows."}
+const BOONS := {
+	"bread": ["Bread and cheese", "six health back"], "whet": ["A whetstone", "your sword cuts deeper, all the way down"], "powder": ["Dry powder", "your guns hit harder, all the way down"],
+	"coat": ["A dead man's coat", "one blow in four glances off"], "boots": ["Somebody's boots", "you move a tenth faster"], "purse": ["A purse", "more doubloons in the pot"], "feather": ["A lucky feather", "get up once when you fall"], "bombs": ["A box of bombs", "five more bombs"],
+}
+const MARKS := {5: "150 doubloons", 10: "a Vigor Charm", 15: "a new sail", 20: "500 doubloons"}
+
+var main: Node
+var body: StaticBody3D
+var kit: Node3D
+var inside := false
+var floor_n := 0
+var best := 0
+var phase := "idle"     # idle, enter, fight, clear
+var foes: Array = []
+var pot := 0
+var boons := {}
+var twist := ""
+var gap := 0.0
+var props: Array = []
+var shutter: Node3D
+var shut_body: StaticBody3D
+var vents: Array = []
+var torches: Array = []
+var rng := RandomNumberGenerator.new()
+var warm := 0.0
+
+
+func _ready() -> void:
+	position = ORIGIN
+	body = StaticBody3D.new()
+	add_child(body)
+	kit = Kit.make(self, "stair")
+	kit.build()
+	for q in kit.flickers:
+		torches.append([q[0], q[1]])
+	_box(Vector3(24, 1, 40), Vector3(0, -0.5, -4))
+	_box(Vector3(24, 1, 24), Vector3(0, H + 0.5, 0))
+	for s in [-1.0, 1.0]:
+		_box(Vector3(1, H, 22), Vector3(s * 10.5, H * 0.5, 0))
+	_box(Vector3(22, H, 1), Vector3(0, H * 0.5, 10.5))
+	for s in [-1.0, 1.0]:
+		_box(Vector3(8.6, H, 1), Vector3(s * 6.4, H * 0.5, -10.5))
+		_box(Vector3(1, H, 7), Vector3(s * 2.6, H * 0.5, -14))
+	_box(Vector3(5, 5, 1), Vector3(0, 6.5, -10.5))
+	_box(Vector3(6, H, 1), Vector3(0, H * 0.5, -16.5))
+	# The grille over the steps down.
+	shutter = Node3D.new()
+	shutter.position = Vector3(0, 0, -10.5)
+	add_child(shutter)
+	kit.bars(shutter)
+	shut_body = StaticBody3D.new()
+	add_child(shut_body)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(4.4, 4.4, 0.5)
+	cs.shape = sh
+	cs.position = Vector3(0, 2.2, -10.5)
+	shut_body.add_child(cs)
+	main.add_interactable(to_global(Vector3(0, 0.8, -13.2)), 3.2, "E  Look at the ledge", _ledge, func(): return inside and phase == "clear")
+	main.add_interactable(to_global(Vector3(0, 0.8, 8.6)), 2.2, "E  Climb out", _climb, func(): return inside and phase != "fight")
+	_build_well()
+
+
+func _build_well() -> void:
+	var home := Vector3(-main.FORT_C.x, 0, -main.FORT_C.z).normalized()
+	var p: Vector3 = main.FORT_C + home * 3.4 + Vector3(home.z, 0, -home.x) * 5.2 + Vector3(0, 1.82, 0)
+	var b := StaticBody3D.new()
+	b.position = p
+	main.add_child(b)
+	Toon.sculpt(b, "well", preload("res://scripts/beasts.gd")._pal(preload("res://scripts/dress.gd").BASE, {7: Color(0.30, 0.28, 0.32)}))
+	var cs := CollisionShape3D.new()
+	var cy := CylinderShape3D.new()
+	cy.radius = 1.1
+	cy.height = 1.4
+	cs.shape = cy
+	cs.position.y = 0.6
+	b.add_child(cs)
+	main.add_interactable(p + Vector3(0, 0.6, 0), 2.8, "E  Look down the well", look, func(): return main.fort_freed)
+	well_at = p + home * -2.2 + Vector3(0, 0.6, 0)
+
+
+var well_at := Vector3.ZERO
+
+
+func _box(size: Vector3, pos: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	cs.position = pos
+	body.add_child(cs)
+
+
+# ------------------------------------------------------------------ in and out
+
+func starts() -> Array:
+	## Floors you may begin on: the first, and one past every fifth you've cleared.
+	var out: Array = [1]
+	var f := 5
+	while f <= best:
+		out.append(f + 1)
+		f += 5
+	return out.slice(maxi(out.size() - 4, 0))
+
+
+func look() -> void:
+	var pages := ["The bucket goes down, and down. After a while you stop hearing it.", "There are steps cut into the side. Somebody has scratched a number by the top one: %s." % ("a nought" if best == 0 else str(best))]
+	var next := 0
+	for k in MARKS:
+		if k > best:
+			next = k
+			break
+	if next > 0:
+		pages.append("(Clear floor %d for %s. You keep the doubloons in the pot if you climb out. Fall, and you keep half.)" % [next, MARKS[next]])
+	var from := starts()
+	var opts: Array = from.map(func(f): return "Start at floor %d" % f)
+	opts.append("Leave it alone")
+	main.open_dialog("", pages, opts, func(c):
+		if c < from.size():
+			go_down(from[c]))
+
+
+func go_down(from := 1) -> void:
+	inside = true
+	main.in_cave = true
+	pot = 0
+	boons = {}
+	floor_n = from - 1
+	main._teleport(to_global(Vector3(0, 0.3, 7.5)), 0.0)
+	main.hud.flash(Color(0, 0, 0, 1), 1.0)
+	if is_instance_valid(main.phantom):
+		main.phantom.leaving = true
+	_next()
+
+
+func _climb() -> void:
+	if floor_n <= 1 and phase != "clear":
+		_out(1.0)
+		return
+	main.open_dialog("", ["Out, with %d doubloons in the pot?" % pot], ["Climb out", "Not yet"], func(c):
+		if c == 0:
+			_out(1.0))
+
+
+func _out(share: float) -> void:
+	var got := int(pot * share)
+	main.glass += got
+	leave()
+	main.in_cave = false
+	main._teleport(well_at, 0.0)
+	main.hud.flash(Color(0, 0, 0, 1), 1.0)
+	main.hud.show_message("Daylight. +%d doubloons.  (Deepest: floor %d)" % [got, best], 4.0)
+	main.save_game()
+
+
+func leave() -> void:
+	inside = false
+	phase = "idle"
+	_sweep()
+	boons = {}
+	pot = 0
+
+
+func fell() -> void:
+	## Knocked out down here: half the pot comes home with you.
+	var got := pot / 2
+	main.glass += got
+	leave()
+	main.hud.show_message("Somebody hauled you up in the bucket, with %d doubloons." % got, 4.5)
+
+
+# ------------------------------------------------------------------ floors
+
+func _sweep() -> void:
+	for f in foes:
+		if is_instance_valid(f):
+			f.queue_free()
+	foes.clear()
+	for p in props:
+		if is_instance_valid(p):
+			p.queue_free()
+	props.clear()
+	vents.clear()
+
+
+func plan(n: int) -> Dictionary:
+	## What waits on a floor. The same floor is never quite the same twice.
+	var list: Array = []
+	if n % 5 == 0:
+		list = ["huge"] + (["biggloop", "biggloop"] if n % 10 else ["moss", "moss"])
+		if n >= 15:
+			list.append("rime")
+		return {"list": list, "twist": "", "name": "Something big"}
+	var open: Array = FOES.keys().filter(func(k): return FOES[k][1] <= n)
+	var fresh: Array = open.filter(func(k): return FOES[k][1] == n)
+	var a: String = fresh[rng.randi() % fresh.size()] if not fresh.is_empty() else open[rng.randi() % open.size()]
+	var b: String = open[rng.randi() % open.size()]
+	var budget := 3.0 + minf(n, 14) * 0.85
+	while budget > 0.6 and list.size() < 9:
+		var k: String = a if rng.randf() < 0.6 else b
+		list.append(k)
+		budget -= FOES[k][0]
+	var tw := ""
+	if n >= 3 and rng.randf() < 0.55:
+		tw = TWISTS.keys()[rng.randi() % TWISTS.size()]
+	return {"list": list, "twist": tw, "name": "%s%s" % [str(NAMES[a]).capitalize(), "" if a == b or not list.has(b) or not list.has(a) else " and " + str(NAMES[b])]}
+
+
+func _next() -> void:
+	floor_n += 1
+	_sweep()
+	rng.randomize()
+	var p := plan(floor_n)
+	twist = p.twist
+	phase = "enter"
+	gap = 1.4
+	_dress()
+	_grille(true)
+	main.player.global_position = to_global(Vector3(0, 0.3, 7.5))
+	main.player.velocity = Vector3.ZERO
+	main.cam_rig.yaw = 0.0
+	main.cam_rig.snap()
+	main.hud.show_card("Floor %d" % floor_n, TWISTS[twist] if twist != "" else str(p.name) + ".", "")
+	_queue = p.list
+
+
+var _queue: Array = []
+
+
+func _grille(down: bool) -> void:
+	shut_body.process_mode = Node.PROCESS_MODE_INHERIT if down else Node.PROCESS_MODE_DISABLED
+	var tw := create_tween()
+	tw.tween_property(shutter, "position:y", 0.0 if down else 4.3, 0.2 if down else 1.0).set_trans(Tween.TRANS_BOUNCE if down else Tween.TRANS_SINE)
+
+
+func _dress() -> void:
+	## Clutter to fight round, laid out afresh.
+	var spots: Array = []
+	for i in 40:
+		if spots.size() >= 6:
+			break
+		var p := Vector3(rng.randf_range(-7.8, 7.8), 0, rng.randf_range(-7.5, 4.5))
+		if Vector2(p.x, p.z).length() < 2.4 or (absf(absf(p.x) - 5.0) < 1.9 and absf(absf(p.z) - 4.5) < 1.9):
+			continue
+		if spots.all(func(q): return p.distance_to(q) > 3.6):
+			spots.append(p)
+	for i in spots.size():
+		if twist == "powder" and i < 5:
+			var k := PrizeScript.Keg.new()
+			k.main = main
+			add_child(k)
+			k.position = spots[i]
+			props.append(k)
+			continue
+		var b := StaticBody3D.new()
+		b.position = spots[i]
+		b.rotation.y = rng.randf() * TAU
+		add_child(b)
+		props.append(b)
+		var what: Array = [["dg_crates", Vector3(1.5, 1.6, 1.3)], ["dg_rubble", Vector3(1.0, 0.5, 1.0)], ["dg_keg", Vector3(0.9, 1.0, 0.9)], ["dg_sacks", Vector3(1.2, 0.7, 1.0)]][rng.randi() % 4]
+		kit.piece_on(b, what[0])
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = what[1]
+		cs.shape = sh
+		cs.position.y = what[1].y * 0.5
+		b.add_child(cs)
+	for q in torches:
+		q[0].visible = twist != "dark"
+	kit.dim = 0.35 if twist == "dark" else 1.0
+	kit.tint = [Color(1, 1, 1), Color(0.80, 1.05, 0.95), Color(1.12, 0.86, 0.80), Color(0.86, 0.86, 1.18)][((floor_n - 1) / 5) % 4]
+
+
+func _spawn(kind: String, at: Vector3) -> Node3D:
+	var c := to_global(Vector3.ZERO)
+	var foe: Node3D
+	match kind:
+		"gloop": foe = main.spawn_enemy(at, c, HALF, Color(0.85, 0.3, 0.3))
+		"biggloop": foe = main.spawn_enemy(at, c, HALF, Color(0.85, 0.3, 0.3), 1.6)
+		"huge": foe = main.spawn_enemy(at, c, HALF, Color(0.45, 0.15, 0.35), 2.3)
+		"crab": foe = main.spawn_crab(at, c, HALF)
+		"shell": foe = main.spawn_shellback(at, c, HALF)
+		"moss": foe = main.spawn_mossguard(at, c, HALF)
+		"bird": foe = main.spawn_divebird(c, 6.0, ORIGIN.y)
+		_:
+			foe = {"wolf": WolfScript, "pirate": PirateScript, "rime": PirateScript, "gun": MusketeerScript, "spore": SporeScript}[kind].new()
+			if kind == "rime":
+				foe.frozen_crew = true
+				foe.health = 5
+			foe.main = main
+			foe.home = c
+			foe.home_radius = HALF
+			foe.position = at
+			main.add_child(foe)
+			if kind == "spore":
+				foe.wake()
+	foe.add_to_group("always_awake")
+	# Deeper means tougher.
+	var tough := 1.0 + maxf(floor_n - 3, 0) * 0.07
+	foe.health = int(ceil(foe.health * tough))
+	main.spawn_burst(at + Vector3.UP * 0.5, Color(0.6, 0.9, 1.0), 14, 0.18)
+	return foe
+
+
+func _process(delta: float) -> void:
+	if inside and not main.in_cave:
+		fell()
+	if not inside or main.state != "play":
+		return
+	match phase:
+		"enter":
+			gap -= delta
+			if gap <= 0.0:
+				phase = "fight"
+				var i := 0
+				for k in _queue:
+					var a := i * TAU / _queue.size() + rng.randf() * 0.4
+					foes.append(_spawn(k, to_global(Vector3(sin(a) * 6.0, 0.9, cos(a) * 5.0 - 2.5))))
+					i += 1
+				main.play_sfx("tick")
+		"fight":
+			_vents(delta)
+			foes = foes.filter(func(f): return is_instance_valid(f) and not f.dead)
+			if foes.is_empty():
+				_cleared()
+
+
+func _vents(delta: float) -> void:
+	if twist != "vents":
+		return
+	warm -= delta
+	if warm <= 0.0:
+		warm = 1.5
+		var p: Vector3 = to_local(main.player.global_position)
+		for i in 3:
+			var at := Vector3(clampf(p.x + (0.0 if i == 0 else rng.randf_range(-6, 6)), -9, 9), 0.06, clampf(p.z + (0.0 if i == 0 else rng.randf_range(-6, 6)), -9, 9))
+			var m := MeshInstance3D.new()
+			m.mesh = Toon.cyl(1.35, 1.35, 0.03, 24)
+			m.material_override = Toon.unshaded(Color(1.0, 0.42, 0.14, 0.15), true).duplicate()
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			m.position = at
+			add_child(m)
+			vents.append({"node": m, "t": 0.0})
+			props.append(m)
+	for v in vents:
+		v.t += delta
+		v.node.material_override.albedo_color.a = 0.15 + 0.5 * clampf(v.t / 1.2, 0.0, 1.0)
+		if v.t > 1.2 and not v.has("gone"):
+			v.gone = true
+			FX.fireball(main, v.node.global_position + Vector3(0, 0.5, 0), 1.2)
+			main.play_sfx("pop")
+			var d: Vector3 = main.player.global_position - v.node.global_position
+			if Vector2(d.x, d.z).length() < 1.4 and d.y < 1.6:
+				main.player.take_damage(1, Vector3(d.x, 0, d.z).normalized() if Vector2(d.x, d.z).length() > 0.1 else Vector3.BACK, true)
+			for f in foes:
+				if is_instance_valid(f) and not f.dead and Vector2(f.global_position.x - v.node.global_position.x, f.global_position.z - v.node.global_position.z).length() < 1.4:
+					f.hurt = 0.0
+					f.hit(Vector3.BACK, 2)
+			v.node.queue_free()
+	vents = vents.filter(func(v): return not v.has("gone"))
+
+
+func _cleared() -> void:
+	phase = "clear"
+	pot += 10 + floor_n * 5 + (25 if boons.has("purse") else 0)
+	main.play_sfx("pearl")
+	_grille(false)
+	for q in torches:
+		q[0].visible = true
+	kit.dim = 1.0
+	if floor_n > best:
+		best = floor_n
+		_mark(best)
+	else:
+		main.hud.show_message("Floor %d clear.  %d doubloons in the pot." % [floor_n, pot], 2.6)
+	main.save_game()
+
+
+func _mark(n: int) -> void:
+	match n:
+		5:
+			main.glass += 150
+		10:
+			main.heart_upgrades += 1
+			main.crew.refresh()
+			main.player.health = main.player.max_health
+		15:
+			if not main.sail_dyes.has("Deepwell"):
+				main.sail_dyes.append("Deepwell")
+			main.sail_dye = "Deepwell"
+			main.apply_sail()
+		20:
+			main.glass += 500
+	if MARKS.has(n):
+		main.hud.flash(Color(1, 0.95, 0.7, 0.6), 0.8)
+		main.hud.show_message("FLOOR %d!  Somebody's left you %s." % [n, MARKS[n]], 4.5)
+	else:
+		main.hud.show_message("Floor %d clear, your deepest yet.  %d doubloons in the pot." % [n, pot], 3.0)
+
+
+func _ledge() -> void:
+	## One thing from the ledge, and then the steps.
+	var pool: Array = BOONS.keys().filter(func(k): return not boons.has(k) or k in ["bread", "whet", "powder", "bombs"])
+	if not main.has_bombs:
+		pool.erase("bombs")
+	if int(boons.get("whet", 0)) >= 2:
+		pool.erase("whet")
+	if int(boons.get("powder", 0)) >= 2:
+		pool.erase("powder")
+	pool.shuffle()
+	var pick: Array = pool.slice(0, 3)
+	var opts: Array = pick.map(func(k): return "%s: %s" % [BOONS[k][0], BOONS[k][1]])
+	opts.append("Climb out with %d doubloons" % pot)
+	main.open_dialog("", ["Three things on a ledge, and room in your pocket for one. Then down."], opts, func(c):
+		if c >= pick.size():
+			_out(1.0)
+			return
+		take(pick[c])
+		_next())
+
+
+func take(k: String) -> void:
+	boons[k] = int(boons.get(k, 0)) + 1
+	main.play_sfx("chime")
+	match k:
+		"bread":
+			main.player.heal(6)
+		"bombs":
+			main.bombs = mini(main.bombs + 5, main.bomb_cap())
+
+
+func objective() -> String:
+	if phase == "fight":
+		return "Floor %d:  %d left" % [floor_n, foes.size()]
+	return "Take something from the ledge, or climb out" if phase == "clear" else "Floor %d" % floor_n
+
+
+# ------------------------------------------------------------------ what the finds do
+
+func edge() -> int:
+	return int(boons.get("whet", 0)) if inside else 0
+
+
+func powder() -> int:
+	return int(boons.get("powder", 0)) if inside else 0
+
+
+func pace() -> float:
+	return 1.1 if inside and boons.has("boots") else 1.0
+
+
+func glance() -> bool:
+	return inside and boons.has("coat") and randf() < 0.25
+
+
+func revive() -> bool:
+	if not inside or not boons.has("feather"):
+		return false
+	boons.erase("feather")
+	main.player.health = maxi(main.player.max_health / 2, 2)
+	main.player.invuln = 2.5
+	main.play_sfx("heart")
+	main.hud.flash(Color(1, 1, 0.8, 0.7), 0.8)
+	main.hud.show_message("The feather goes up in smoke, and you don't.", 2.6)
+	return true

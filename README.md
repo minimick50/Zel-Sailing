@@ -46,6 +46,8 @@ Download the zip for your system from the
 | Switch cannon shot (in boat) | B | D-pad right |
 | Sea chart | M / Tab | Back |
 | Sing with your crew (in boat), then tap on each HAUL | Space | A |
+| Renown: ranks, knots and medals | K | from the pause menu |
+| Swim up (in the Quiet) | Space, again and again | A |
 | Pause menu | Esc | Start |
 | Fullscreen | F11 | |
 | Show / hide controls | F1 | |
@@ -63,6 +65,10 @@ Download the zip for your system from the
 - On clear nights **stars fall into the sea**. Sail to the shafts of light and scoop them up. Fitch at Driftmarket carves them into figureheads, each with its own knack.
 - Zuzu sells the **Starburst**, a hand mortar that fires fireworks. Bo the otter will play you at dice. He's lost his hat before.
 - A wreck with its lamps lit sits in the far north-east. That's **Old Shipback**. Hook the iron plates off its hull with the harpoon, then use the cannon. Beat it for a **broadside**: Q fires both sides at once.
+- Everything you do earns **renown**. Each new rank gives you a knot to tie on one of three ropes: Blade, Powder or Sea. Press K to choose. There are 32 medals too. An old save gets credit for what you've already done.
+- North of Stone Isle a barge called the **Kettle** lowers you to **the Quiet**, a drowned town. Watch your air: vents, the bell and some of the houses fill it up. Guns won't fire wet, but a crossbow will. Ring the three lost handbells to open the churchyard.
+- The church down there is called the Sexton. Your sword bounces off it until you ring a churchyard bell while it's close.
+- Once Redsail Fort is free, look down its well. **The Stair** never ends. Clear a floor, take one thing from the ledge, then go deeper or climb out with the pot. Fall and you keep half. There are prizes at floors 5, 10, 15 and 20.
 - You can hire a **crew**. Two hands sail with you and the rest wait on Home Isle, where you can swap them. Mags is at Driftmarket. Others turn up once you've rescued castaways, won the Brawler's Ring, cleared Wreckers' Reach or boarded a ship. Each is good at one job, and has a story if you sail together long enough.
 - After you've sunk three sloops, bigger **Redsail cutters** appear. Batter one below half health, come alongside and press E to **board** it. Win the deck and choose: strip her, keep her, scuttle her or let them go. Three prizes earn you a consort ship. Anyone you let go may help you later.
 - On a boarding, hit a powder keg and stand back, or cut the halyard to drop a sail on the enemy.

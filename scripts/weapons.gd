@@ -177,7 +177,7 @@ func _spawn(sp: Dictionary, muzzle: Vector3, dir: Vector3) -> Node3D:
 	s.gravity = sp.gravity
 	s.life = sp.life
 	s.pierce = int(sp.get("pierce", 0))
-	s.damage = int(sp.get("damage", 2)) * mult
+	s.damage = int(sp.get("damage", 2)) * mult + main.stair.powder()
 	s.born = muzzle
 	s.chill = float(sp.get("chill", 0.0))
 	s.spread = float(sp.get("spread", 0.0))
@@ -211,7 +211,7 @@ func _blast(muzzle: Vector3, dir: Vector3) -> void:
 		if not main.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			continue
 		main.hitting_shot = self
-		e.hit(Vector3(to.x, 0, to.z).normalized() if Vector2(to.x, to.z).length() > 0.05 else flat, 2 * mult)
+		e.hit(Vector3(to.x, 0, to.z).normalized() if Vector2(to.x, to.z).length() > 0.05 else flat, 2 * mult + main.stair.powder())
 		main.hitting_shot = null
 		main.spawn_burst(c, Color(1.0, 0.85, 0.55), 8, 0.1)
 	for k in 7:

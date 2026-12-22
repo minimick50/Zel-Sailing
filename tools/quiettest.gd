@@ -135,7 +135,7 @@ func _ready():
 	j.hit(Vector3(0, 0, -1), 2)
 	check("a dim one pops", j.dead)
 	# Eels.
-	var e = get_tree().get_nodes_in_group("morays")[0]
+	var e = get_tree().get_nodes_in_group("morays")[2]
 	put(Vector3.ZERO)
 	p.global_position = e.global_transform * Vector3(0, -0.9, -2.2)
 	p.invuln = 0.0

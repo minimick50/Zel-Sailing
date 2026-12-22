@@ -157,7 +157,7 @@ func _draw_medals() -> void:
 	for i in Renown.MEDALS.size():
 		var md: Array = Renown.MEDALS[i]
 		var got: bool = rn.medals.has(md[0])
-		var at := Vector2(90 + (i % 2) * 362, 136 + (i / 2) * 31)
+		var at := Vector2(90 + (i % 2) * 362, 134 + (i / 2) * 29)
 		_medal(at, got, i)
 		Kit.text(self, at + Vector2(20, 0), md[1], 17, Kit.SEPIA if got else Color(Kit.SEPIA, 0.55))
 		Kit.text(self, at + Vector2(20, 14), md[2], 13, Color(Kit.SEPIA, 0.80 if got else 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)

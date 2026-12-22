@@ -82,8 +82,9 @@ func _process(delta: float) -> void:
 	slide = move_toward(slide, want, quick * delta)
 	if not bit and mode in ["lunge", "hang"] and slide < was:
 		# Anything between where the head was and where it is now.
-		var on := Vector3(0, 0, clampf(p.z, slide - 0.6, was - 0.6))
-		if p.distance_to(on) < 1.1:
+		var near := clampf(p.z, slide - 0.6, was - 0.6)
+		var up: float = global_position.y - main.player.global_position.y
+		if Vector2(p.x, p.z - near).length() < 0.95 and up > -0.4 and up < 2.3:
 			bit = true
 			main.player.take_damage(1, -global_transform.basis.z)
 	head.position = Vector3(0, 0, slide - 0.6)

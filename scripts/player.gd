@@ -390,6 +390,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		var speed := WALK_SPEED
 		var grip := 1.0
+		speed *= main.stair.pace()
 		if diving:
 			speed *= 0.95 if main.has_fins else 0.70
 			grip = 0.36
@@ -558,7 +559,7 @@ func _attack(charged := false) -> void:
 		main.spawn_burst(global_position + Vector3.UP * 0.8, Color(0.75, 0.95, 1.0), 26, 0.12)
 	if main.renown.has("arm"):
 		reach += 0.5
-	var dmg: int = (2 if spin else 1 + sword_level) * main.renown.blade_mult()
+	var dmg: int = (2 if spin else 1 + sword_level) * main.renown.blade_mult() + main.stair.edge()
 	var hit_any := false
 	var grass := true
 	var solid := false
@@ -1151,6 +1152,10 @@ func take_damage(amount: int, from_dir: Vector3, unblockable := false) -> bool:
 		main.shake_camera(0.15)
 		main.renown.on_block()
 		return true
+	if main.stair.glance():
+		invuln = 0.6
+		main.play_sfx("clang")
+		return false
 	health = maxi(health - amount, 0)
 	invuln = 1.2
 	hurt_t = 0.45
