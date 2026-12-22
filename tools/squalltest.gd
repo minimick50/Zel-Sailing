@@ -53,7 +53,7 @@ func _ready():
 	main.boat.set_sail_level(2)
 	for k in 60:
 		await get_tree().create_timer(0.25).timeout
-		main.squall.global_position = Vector3(60, 0, 220)
+		main.squall.global_position = Vector3(-150, 0, 245)
 	print("sailing in squall speed=", snappedf(main.boat.speed, 0.1), " holes=", main.boat.holes.size())
 	main.squall.queue_free()
 	await get_tree().create_timer(0.5).timeout
