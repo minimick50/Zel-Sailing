@@ -185,6 +185,35 @@ func _ready():
 		main.hud.menu.show_page("medals")
 		await pic("medals")
 		main.set_paused(false)
+	if "strays" in which:
+		var cam := Camera3D.new()
+		cam.fov = 45.0
+		add_child(cam)
+		for q in which.slice(1):
+			var bits := q.split(":")
+			var e: Node3D = null
+			for f in get_tree().get_nodes_in_group("enemies"):
+				if main.might._kind(f) == bits[0] and main.might._kind(f) != "" and e == null:
+					for isl in main.islands:
+						if isl.name.begins_with(bits[1]) and Vector2(f.home.x - isl.pos.x, f.home.z - isl.pos.z).length() < isl.r + 3.0: e = f
+			main.player.global_position = e.home + Vector3(0, 0.6, 4.5)
+			main.player.invuln = 60.0
+			main.hud.visible = false
+			for f in get_tree().get_nodes_in_group("enemies"):
+				if f != e and f.global_position.distance_to(e.home) < 12.0: f.queue_free()
+			await hold(1.2)
+			var wait_: String = {"burrowmaw": "up", "spinejack": "bristle", "hushlight": "gather", "powdermonkey": "wind"}[bits[0]]
+			var t := 0.0
+			while e.mode != wait_ and t < 16.0:
+				await get_tree().process_frame
+				t += 0.05
+			await hold(0.35 if bits[0] != "burrowmaw" else 0.8)
+			var mid: Vector3 = e.global_position + Vector3.UP * 0.9
+			var back: Vector3 = (main.player.global_position - e.global_position) * Vector3(1, 0, 1)
+			back = back.normalized().rotated(Vector3.UP, 0.8) * 5.0
+			cam.look_at_from_position(mid + back + Vector3.UP * 1.3, mid, Vector3.UP)
+			cam.make_current()
+			await pic("s_%s_%s" % [bits[0], bits[1].substr(0, 4)])
 	if "chart" in which:
 		main.visited = ["Home Isle", "Clinker's Rock", "Stone Isle", "Breezy Isle"]
 		main.hunts.active = "pinch"

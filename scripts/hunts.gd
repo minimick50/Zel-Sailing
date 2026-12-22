@@ -41,7 +41,7 @@ const LIST := [
 		"paper": "There is nothing on this paper. It is very cold.", "cry": "There's nobody on the dock. He's looking straight at you."},
 ]
 const WILD := ["iron", "swift", "burning", "frost", "volatile", "brood", "warded", "leech"]
-const COMMON := ["enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf"]
+const COMMON := ["spinejack", "burrowmaw", "hushlight", "powdermonkey", "enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf"]
 const WILD_ODDS := 0.14
 
 var main: Node

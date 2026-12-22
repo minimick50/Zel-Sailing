@@ -42,6 +42,10 @@ const LOOKS := {
 	"hermit": {0: Color(0.80, 0.34, 0.22), 1: Color(0.94, 0.78, 0.58), 2: Color(0.44, 0.19, 0.18), 3: Color(0.80, 0.76, 0.66), 4: Color(0.24, 0.44, 0.30), 5: Color(1.0, 0.86, 0.36, 1.6), 7: Color(0.44, 0.33, 0.26), 8: Color(1.0, 0.76, 0.34, 1.35), 9: Color(0.20, 0.42, 0.46), 15: Color(0.84, 0.80, 0.70)},
 	"fallen_star": {9: Color(1.0, 0.76, 0.26, 1.25), 10: Color(0.35, 0.22, 0.12)},
 	"foreman": {0: Color(0.42, 0.44, 0.48), 1: Color(0.74, 0.40, 0.25), 2: Color(0.19, 0.19, 0.23), 5: Color(1.0, 0.46, 0.12, 2.6), 7: Color(0.80, 0.24, 0.16), 8: Color(0.90, 0.66, 0.30), 9: Color(1.0, 0.86, 0.46, 2.0), 10: Color(0.14, 0.11, 0.11), 11: Color(0.62, 0.66, 0.72), 15: Color(0.94, 0.92, 0.84)},
+	"spinejack": {0: Color(0.40, 0.24, 0.42), 1: Color(0.86, 0.66, 0.62), 2: Color(0.34, 0.16, 0.36), 3: Color(0.98, 0.86, 0.72), 4: Color(0.96, 0.60, 0.24), 6: Color(0.08, 0.05, 0.10), 10: Color(0.22, 0.08, 0.16)},
+	"burrowmaw": {0: Color(0.78, 0.58, 0.36), 1: Color(0.95, 0.84, 0.64), 2: Color(0.50, 0.34, 0.24), 3: Color(0.98, 0.94, 0.82), 4: Color(0.80, 0.26, 0.30), 5: Color(1.0, 0.86, 0.30, 1.5), 10: Color(0.20, 0.06, 0.10)},
+	"burrow_mound": {0: Color(0.84, 0.72, 0.48), 2: Color(0.66, 0.54, 0.36), 3: Color(0.50, 0.34, 0.24)},
+	"hushlight": {0: Color(0.27, 0.23, 0.42), 5: Color(0.62, 1.0, 0.86, 2.5), 8: Color(0.90, 0.72, 0.36), 9: Color(0.62, 0.52, 0.78), 10: Color(0.10, 0.08, 0.15)},
 	"rimewolf": {0: Color(0.72, 0.78, 0.85), 1: Color(0.93, 0.95, 0.96), 2: Color(0.50, 0.57, 0.68), 4: Color(0.55, 0.85, 1.0, 1.25), 5: Color(0.40, 0.92, 1.0, 2.0)},
 }
 # Rimehold's scenery (tools/blender/make_frost.py): 0 ice, 1 deep ice, 2 snow,
@@ -71,7 +75,7 @@ const DRIFT := {
 	12: Color(0.74, 0.58, 0.40), 13: Color(0.98, 0.64, 0.18), 14: Color(0.42, 0.62, 0.28), 15: Color(0.95, 0.94, 0.90),
 }
 const DRIFT_MODELS := ["hull_house", "stall_fish", "stall_goods", "scale_crane", "tavern_sign"]
-const STILL := ["fallen_star", "dummy", "toad_crown", "storm_crown", "barnacle_plate", "moss_shield", "tidecoil_neck", "tidecoil_hump"]
+const STILL := ["burrow_mound", "fallen_star", "dummy", "toad_crown", "storm_crown", "barnacle_plate", "moss_shield", "tidecoil_neck", "tidecoil_hump"]
 
 
 static func colors(beast: String, over := {}) -> Array:

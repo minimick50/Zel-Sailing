@@ -10,7 +10,7 @@ const FOOD := {
 	"bone": ["marrow bone", "marrow bones"], "hardtack": ["hardtack", "hardtack"],
 }
 # what a foe leaves behind: [what, chance]
-const DROPS := {"enemy": ["toadleg", 0.35], "crab": ["claw", 0.5], "divebird": ["egg", 0.6], "sporeling": ["puffcap", 0.3], "rimewolf": ["bone", 0.6], "pirate": ["hardtack", 0.35], "musketeer": ["hardtack", 0.45], "shellback": ["claw", 0.4]}
+const DROPS := {"spinejack": ["egg", 0.4], "burrowmaw": ["bone", 0.5], "hushlight": ["puffcap", 0.5], "powdermonkey": ["hardtack", 0.6], "enemy": ["toadleg", 0.35], "crab": ["claw", 0.5], "divebird": ["egg", 0.6], "sporeling": ["puffcap", 0.3], "rimewolf": ["bone", 0.6], "pirate": ["hardtack", 0.35], "musketeer": ["hardtack", 0.45], "shellback": ["claw", 0.4]}
 # gives: edge, powder, soak, reload, sail and leak are multipliers; hearts are extra health;
 # mend is seconds for each point of health back; proof shrugs off frost and fire; feather gets you up once.
 const MENU := [

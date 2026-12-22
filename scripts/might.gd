@@ -55,7 +55,7 @@ const GREAT := {
 }
 const STORM_NEEDS := 5
 # Even in matching gear, the common run of foes takes a bit more putting down further out.
-const HARDY := ["enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf", "apprentice"]
+const HARDY := ["spinejack", "burrowmaw", "hushlight", "powdermonkey", "enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf", "apprentice"]
 
 var main: Node
 var grades := {"blade": 0, "coat": 0, "powder": 0, "cannon": 0}
@@ -66,6 +66,7 @@ var raised := 0                # storm signals flying: each puts the danger up b
 var lessons: Array = []        # things only worth saying once
 var arms: Array = ["Cutlass"]  # what you can swing
 var arm := "Cutlass"
+var landing := ""                # what sort of blow is landing right now
 var weight := 1.0              # how heavy the thing landing a blow is; an axe sets this
 var carry := 0.0
 var tick := 0.0
@@ -235,6 +236,7 @@ func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:
 		foe.hit(dir, maxi(int(round(base)), 1))
 		return
 	var danger := danger_of(foe)
+	landing = how
 	if not foe.has_meta("hale"):
 		foe.set_meta("hale", true)
 		if danger > 1 and _kind(foe) in HARDY and not foe.has_meta("hunt") and not foe.has_node("Guard"):

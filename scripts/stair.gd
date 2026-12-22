@@ -19,8 +19,8 @@ const ORIGIN := Vector3(700, 300, 2300)
 const HALF := 10.0
 const H := 9.0
 # kind: [cost, first floor]
-const FOES := {"gloop": [1.0, 1], "crab": [1.5, 2], "spore": [0.8, 2], "wolf": [1.7, 3], "bird": [1.6, 3], "shell": [2.2, 4], "pirate": [2.1, 4], "moss": [2.6, 5], "gun": [2.3, 6], "biggloop": [2.6, 5], "rime": [2.8, 7], "tin": [1.9, 11]}
-const NAMES := {"gloop": "toads", "crab": "crabs", "spore": "sporelings", "wolf": "wolves", "bird": "divebirds", "shell": "shellbacks", "pirate": "pirates", "moss": "mossguards", "gun": "musketeers", "biggloop": "big toads", "rime": "frozen crew", "tin": "apprentices"}
+const FOES := {"gloop": [1.0, 1], "crab": [1.5, 2], "spore": [0.8, 2], "wolf": [1.7, 3], "bird": [1.6, 3], "shell": [2.2, 4], "pirate": [2.1, 4], "moss": [2.6, 5], "gun": [2.3, 6], "biggloop": [2.6, 5], "rime": [2.8, 7], "tin": [1.9, 11], "spine": [1.6, 4], "monkey": [2.0, 6], "hush": [2.2, 8]}
+const NAMES := {"gloop": "toads", "crab": "crabs", "spore": "sporelings", "wolf": "wolves", "bird": "divebirds", "shell": "shellbacks", "pirate": "pirates", "moss": "mossguards", "gun": "musketeers", "biggloop": "big toads", "rime": "frozen crew", "tin": "apprentices", "spine": "spinejacks", "monkey": "powder monkeys", "hush": "hushlights"}
 # Every fifth floor has a keeper: name, what it is, traits, health, who's with it, what it does when it sees you.
 const KEEPERS := [
 	["The Cellarman", "moss", ["warded"], 22, ["biggloop", "biggloop"], "He's been counting the barrels. He's one short."],
@@ -432,7 +432,7 @@ func _spawn(kind: String, at: Vector3) -> Node3D:
 		"moss": foe = main.spawn_mossguard(at, c, HALF)
 		"bird": foe = main.spawn_divebird(c, 6.0, ORIGIN.y)
 		_:
-			foe = {"wolf": WolfScript, "pirate": PirateScript, "rime": PirateScript, "gun": MusketeerScript, "spore": SporeScript, "tin": ApprenticeScript}[kind].new()
+			foe = {"wolf": WolfScript, "pirate": PirateScript, "rime": PirateScript, "gun": MusketeerScript, "spore": SporeScript, "tin": ApprenticeScript, "spine": main.STRAY_SCRIPTS.spine, "monkey": main.STRAY_SCRIPTS.monkey, "hush": main.STRAY_SCRIPTS.hush}[kind].new()
 			if kind == "rime":
 				foe.frozen_crew = true
 				foe.health = 5

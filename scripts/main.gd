@@ -95,6 +95,20 @@ const SmithyScript = preload("res://scripts/smithy.gd")
 const HuntsScript = preload("res://scripts/hunts.gd")
 const UnderforgeScript = preload("res://scripts/underforge.gd")
 const GalleyScript = preload("res://scripts/galley.gd")
+const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
+# kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
+const STRAYS := [
+	["spine", "Gull Rock", Vector3(6, 3, 5), 5.0, "", ""], ["spine", "Gull Rock", Vector3(-6, 3, 4), 5.0, "", ""],
+	["maw", "Ruin Isle", Vector3(12, 3, 3), 6.0, "sand", ""], ["spine", "Ruin Isle", Vector3(-11, 3, -4), 5.0, "", ""],
+	["spine", "Windspire Islet", Vector3(6, 3, 6), 5.0, "", ""], ["spine", "Windspire Islet", Vector3(-7, 3, 3), 5.0, "", ""],
+	["maw", "Emberwick Isle", Vector3(8, 3, 8), 6.0, "ash", ""], ["maw", "Emberwick Isle", Vector3(-6, 3, -12), 5.0, "ash", ""],
+	["monkey", "Hookspire", Vector3(7, 3, -3), 7.0, "", "!has_grapple"], ["spine", "Hookspire", Vector3(-7, 3, 7), 5.0, "", ""],
+	["monkey", "Redsail Fort", Vector3(6, 3, 4), 5.0, "", "!fort_freed"], ["monkey", "Redsail Fort", Vector3(-6, 3, -3), 5.0, "", "!fort_freed"],
+	["monkey", "Wreckers' Reach", Vector3(-7, 3, 7), 6.0, "", "!reach_cleared"], ["maw", "Wreckers' Reach", Vector3(9, 3, 7), 6.0, "sand", ""],
+	["hush", "Lanternmire", Vector3(-10, 3, -6), 6.0, "", ""], ["hush", "Lanternmire", Vector3(10.5, 3, 4), 6.0, "", ""],
+	["maw", "Rimehold", Vector3(12, 3, 1.5), 4.5, "snow", ""], ["maw", "Rimehold", Vector3(-6, 3, 8.5), 5.0, "snow", ""], ["hush", "Rimehold", Vector3(8, 3, 12), 5.5, "cold", ""],
+	["maw", "Wolf Skerry", Vector3(3, 3, 4), 6.0, "snow", ""], ["hush", "The Calving", Vector3(5, 3, 5), 6.0, "cold", ""], ["hush", "The Calving", Vector3(-5, 3, 3), 6.0, "cold", ""],
+]
 const KeyNames = preload("res://scripts/key_names.gd")
 const WarmupScript = preload("res://scripts/warmup.gd")
 const DEEP_DYE := [Color(0.13, 0.20, 0.30), Color(0.52, 0.86, 1.0)]
@@ -581,6 +595,9 @@ func _ready() -> void:
 	add_child(dress)
 	dress.build()
 	rng.state = dice
+	recording_spawns = true
+	_place_strays()
+	recording_spawns = false
 	_send_isles_to_ocean()
 	harpoon = HarpoonScript.new()
 	harpoon.main = self
@@ -3985,6 +4002,31 @@ func spawn_shellback(pos: Vector3, home_pos: Vector3, home_r: float) -> Node3D:
 	b.position = pos
 	_record_spawn(spawn_shellback.bind(pos, home_pos, home_r), b, pos)
 	return b
+
+
+func spawn_stray(kind: String, pos: Vector3, home_pos: Vector3, home_r: float, sort := "") -> Node3D:
+	var b: CharacterBody3D = STRAY_SCRIPTS[kind].new()
+	b.main = self
+	b.home = home_pos
+	b.home_radius = home_r
+	if kind == "maw" and sort != "":
+		b.ground = sort
+	elif kind == "hush":
+		b.cold = sort == "cold"
+	b.position = pos
+	add_child.call_deferred(b)
+	_record_spawn(spawn_stray.bind(kind, pos, home_pos, home_r, sort), b, pos)
+	return b
+
+
+func _place_strays() -> void:
+	for q in STRAYS:
+		if q[5] != "" and bool(get(q[5].substr(1))):
+			continue
+		for isl in islands:
+			if isl.name == q[1]:
+				var at: Vector3 = isl.pos + q[2]
+				spawn_stray(q[0], at, Vector3(at.x, isl.pos.y + 1.85, at.z), q[3], q[4])
 
 
 func _record_spawn(again: Callable, node: Node3D, pos: Vector3) -> void:
