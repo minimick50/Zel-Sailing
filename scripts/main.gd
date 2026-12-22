@@ -70,6 +70,7 @@ const CaptainShipScript = preload("res://scripts/captain_ship.gd")
 const RimeholdScript = preload("res://scripts/rimehold.gd")
 const LanternmireScript = preload("res://scripts/lanternmire.gd")
 const DriftmarketScript = preload("res://scripts/driftmarket.gd")
+const DressScript = preload("res://scripts/dress.gd")
 const DeepScript = preload("res://scripts/deep.gd")
 const HarpoonScript = preload("res://scripts/harpoon.gd")
 const BigGameScript = preload("res://scripts/biggame.gd")
@@ -449,6 +450,10 @@ func _ready() -> void:
 	driftmarket.main = self
 	add_child(driftmarket)
 	driftmarket.build()
+	var dress := DressScript.new()
+	dress.main = self
+	add_child(dress)
+	dress.build()
 	rng.state = dice
 	_send_isles_to_ocean()
 	harpoon = HarpoonScript.new()
@@ -856,12 +861,15 @@ func _firefly_curve() -> Curve:
 
 func _island(center: Vector3, r: float, hill := false, island_name := "", look := {}) -> StaticBody3D:
 	# look overrides the colours; such places dress themselves, so no grass or flowers.
-	var c_sand: Color = look.get("sand", SAND)
-	var c_earth: Color = look.get("earth", EARTH)
-	var c_grass: Color = look.get("grass", GRASS)
-	var c_rock: Color = look.get("rock", ROCK)
-	islands.append({"pos": center, "r": r, "name": island_name})
+	# The rest take their ground from the table in dress.gd and keep their meadows.
+	var ground: Dictionary = look if not look.is_empty() else DressScript.GROUND.get(island_name, {})
+	var c_sand: Color = ground.get("sand", SAND)
+	var c_earth: Color = ground.get("earth", EARTH)
+	var c_grass: Color = ground.get("grass", GRASS)
+	var c_rock: Color = ground.get("rock", ROCK)
 	var body := StaticBody3D.new()
+	islands.append({"pos": center, "r": r, "name": island_name, "body": body, "tint": c_grass, "shore": c_sand})
+	body.set_meta("ground", ground)
 	body.position = center
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -870,7 +878,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 	var iseed := rng.randf() * 100.0
 	_terrain_shape(body, Toon.cyl(r, r * 1.45, 5.0, 28), Vector3(0, 0.7 - 2.5, 0))
 	_terrain_shape(body, Toon.cyl(r * 0.72, r * 0.86, 1.2, 28), Vector3(0, 1.25, 0))
-	_terrain_look(body, Landform.bank(r, r * 1.45, 5.0, 44, minf(r * 0.06, 1.1), iseed), c_sand, Vector3(0, 0.7 - 2.5, 0))
+	_terrain_look(body, Landform.bank(r, r * 1.45, 5.0, 44, minf(r * 0.06, 1.1), iseed), c_sand, Vector3(0, 0.7 - 2.5, 0), Color(0, 0, 0, 0), 0.0, int(ground.get("sand_s", 2)) if ground != look else 0)
 	_terrain_look(body, Landform.bank(r * 0.73, r * 0.92, 1.2, 40, 0.32, iseed + 5.0), c_earth, Vector3(0, 1.24, 0), c_grass, center.y + 1.42)
 	# Rocks breaking up the bank.
 	for i in int(r * 0.7):
@@ -883,11 +891,11 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 		bk.position = Vector3(cos(ba), 0, sin(ba)) * r * rng.randf_range(0.8, 0.88) + Vector3(0, rng.randf_range(0.7, 1.1), 0)
 		bk.rotation.y = rng.randf() * TAU
 		body.add_child(bk)
-	_terrain_look(body, Landform.bank(r * 0.715, r * 0.735, 0.1, 40, 0.3, iseed + 5.0), c_grass, Vector3(0, 1.82, 0))
+	_terrain_look(body, Landform.bank(r * 0.715, r * 0.735, 0.1, 40, 0.3, iseed + 5.0), c_grass, Vector3(0, 1.82, 0), Color(0, 0, 0, 0), 0.0, 1 if ground != look else 0)
 	if hill:
 		_terrain_shape(body, Toon.cyl(r * 0.33, r * 0.5, 2.0, 24), Vector3(0, 2.8, 0))
-		_terrain_look(body, Landform.bank(r * 0.34, r * 0.52, 2.0, 30, 0.22, iseed + 9.0), ROCK.lerp(EARTH, 0.5), Vector3(0, 2.79, 0), GRASS_DARK, center.y + 3.15)
-		_terrain_look(body, Landform.bank(r * 0.325, r * 0.345, 0.1, 30, 0.2, iseed + 9.0), GRASS_DARK, Vector3(0, 3.77, 0))
+		_terrain_look(body, Landform.bank(r * 0.34, r * 0.52, 2.0, 30, 0.22, iseed + 9.0), c_rock.lerp(c_earth, 0.5), Vector3(0, 2.79, 0), c_grass.darkened(0.12) if ground.has("grass") else GRASS_DARK, center.y + 3.15)
+		_terrain_look(body, Landform.bank(r * 0.325, r * 0.345, 0.1, 30, 0.2, iseed + 9.0), c_grass.darkened(0.12) if ground.has("grass") else GRASS_DARK, Vector3(0, 3.77, 0), Color(0, 0, 0, 0), 0.0, 1 if ground != look else 0)
 	# Boulders along the waterline.
 	for i in int(r * 0.9):
 		var ra := rng.randf() * TAU
@@ -977,6 +985,8 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 			tuft.main = self
 			tuft.position = body.to_global(p) if body.is_inside_tree() else center + p
 			tuft.rotation.y = rng.randf() * TAU
+			if ground.has("grass"):
+				tuft.color = ground.get("tuft", c_grass.lightened(0.06))
 			add_child(tuft)
 	return body
 
@@ -988,10 +998,13 @@ func _terrain_shape(body: StaticBody3D, mesh: Mesh, pos: Vector3) -> void:
 	body.add_child(cs)
 
 
-func _terrain_look(body: StaticBody3D, mesh: Mesh, color: Color, pos: Vector3, grass := Color(0, 0, 0, 0), line_y := 0.0) -> void:
+func _terrain_look(body: StaticBody3D, mesh: Mesh, color: Color, pos: Vector3, grass := Color(0, 0, 0, 0), line_y := 0.0, surface := 0) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = Toon.mat(color, false) if grass.a == 0.0 else Toon.mat_bank(color, grass, line_y)
+	if grass.a > 0.0:
+		mi.material_override = Toon.mat_bank(color, grass, line_y)
+	else:
+		mi.material_override = Toon.mat_surface(color, surface) if surface > 0 else Toon.mat(color, false)
 	mi.position = pos
 	body.add_child(mi)
 
@@ -1042,6 +1055,7 @@ func _box_shape(size: Vector3) -> BoxShape3D:
 
 func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 	# Windswept pines and gnarled broadleaf trees (the name stays for the callers).
+	var ground: Dictionary = body.get_meta("ground", {})
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation.y = rng.randf() * TAU
@@ -1073,12 +1087,16 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 	node.add_child(top)
 	if pine:
 		var needle := Color(0.18, 0.34, 0.24).lerp(Color(0.24, 0.38, 0.22), rng.randf())
+		if ground.has("leaf"):
+			needle = needle.lerp(ground.leaf, 0.62).darkened(0.12)
 		for k in 5:
 			var tr := (2.1 - k * 0.38) * h / 5.5
 			var tier := Toon.add(top, Toon.model("pine_tier"), needle.lightened(k * 0.03), Vector3(0, -h * 0.62 + k * h * 0.2, 0), Vector3(0, k * 20, 0), Vector3(tr, 1.5 * h / 5.5, tr))
 			tier.material_override = Toon.mat_sway(needle.lightened(k * 0.03), 0.02 + k * 0.006, -4.0)
 	else:
 		var leaf := LEAF.lerp(Color(0.5, 0.55, 0.25), rng.randf() * 0.6)
+		if ground.has("leaf"):
+			leaf = leaf.lerp(ground.leaf, 0.8)
 		for k in 6:
 			var ka := k * TAU / 5.0 + rng.randf()
 			var off := Vector3(cos(ka) * 1.1, rng.randf_range(-0.3, 0.6), sin(ka) * 1.1) if k > 0 else Vector3(0, 0.7, 0)
@@ -1139,7 +1157,8 @@ func _windmill(body: StaticBody3D, pos: Vector3) -> void:
 
 func _rock(body: StaticBody3D, pos: Vector3, s: float) -> void:
 	var rk := Toon.add(body, Landform.rock_mesh(rng.randf() * 50.0), ROCK, pos, Vector3(rng.randf_range(-20, 20), rng.randf() * 360, 0), Vector3(s, s * 0.85, s * rng.randf_range(0.8, 1.2)))
-	rk.material_override = Toon.mat(ROCK.darkened(rng.randf_range(0.0, 0.12)), false)
+	var tint: Color = body.get_meta("ground", {}).get("rock", ROCK)
+	rk.material_override = Toon.mat(tint.darkened(rng.randf_range(0.0, 0.12)), false)
 	var sh := SphereShape3D.new()
 	sh.radius = s * 0.8
 	_collider(body, pos, sh)

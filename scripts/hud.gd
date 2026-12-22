@@ -517,8 +517,8 @@ func _draw_map() -> void:
 	for isl in main.islands:
 		var c: Vector2 = to_map.call(isl.pos)
 		draw_layer.draw_circle(c, isl.r * sc * 1.15 + 2.0, Color(0.55, 0.42, 0.25))
-		draw_layer.draw_circle(c, isl.r * sc * 1.15, Color(0.97, 0.9, 0.65))
-		draw_layer.draw_circle(c, isl.r * sc * 0.75, Color(0.93, 0.96, 1.0) if isl.name in ["Rimehold", "Wolf Skerry", "The Calving"] else (Color(0.42, 0.44, 0.62) if isl.name == "Lanternmire" else Color(0.72, 0.52, 0.34) if isl.name == "Driftmarket" else Color(0.5, 0.72, 0.35)))
+		draw_layer.draw_circle(c, isl.r * sc * 1.15, Color(0.97, 0.9, 0.65).lerp(isl.get("shore", Color(0.97, 0.9, 0.65)), 0.7))
+		draw_layer.draw_circle(c, isl.r * sc * 0.75, Color(0.93, 0.96, 1.0) if isl.name in ["Rimehold", "Wolf Skerry", "The Calving"] else (Color(0.42, 0.44, 0.62) if isl.name == "Lanternmire" else Color(0.72, 0.52, 0.34) if isl.name == "Driftmarket" else isl.get("tint", Color(0.5, 0.72, 0.35)).lightened(0.12)))
 		if isl.name != "":
 			var under: float = isl.r * sc + 18.0 if not isl.name in ["Wolf Skerry", "The Calving"] else -isl.r * sc - 8.0
 			draw_layer.draw_string(font, c + Vector2(-60, under), isl.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(0.3, 0.2, 0.1))
