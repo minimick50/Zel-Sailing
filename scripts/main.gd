@@ -374,6 +374,7 @@ var last_tod := 0.32
 var sun_v := Vector3.UP
 var moon_v := Vector3.DOWN
 var pal_now: Dictionary = {}
+var haze_now := Color.WHITE
 var pal_tick := 0.0
 var pal_key := Vector4.ZERO
 var pal_tod := -1.0
@@ -853,6 +854,7 @@ func _mix_palette() -> void:
 		pal.mid = pal.hor
 	pal_now = pal
 	var haze: Color = (pal.hor as Color).lerp(pal.mid, 0.3)
+	haze_now = haze
 	env.fog_light_color = haze
 	env.fog_density = 0.0045 + 0.0022 * overcast
 	env.adjustment_saturation = lerpf(1.12, 1.04, night)
@@ -879,6 +881,7 @@ func _mix_palette() -> void:
 	cloud_mat.set_shader_parameter("haze_d", 0.0030)
 	for m in [sky_mat, ocean_mat, cloud_mat]:
 		m.set_shader_parameter("haze", haze)
+		m.set_shader_parameter("away", pal.mid)
 	var fl: Color = (pal.foam as Color).srgb_to_linear()
 	RenderingServer.global_shader_parameter_set("sea_foam", Vector4(fl.r, fl.g, fl.b, night))
 	if cloud_top:
@@ -919,6 +922,13 @@ func _move_sun_and_moon() -> void:
 	for m in [sky_mat, ocean_mat, cloud_mat]:
 		m.set_shader_parameter("glow_dir", gd)
 		m.set_shader_parameter("glow", glow)
+	# The engine's own fog has one colour, so give it the horizon's where you're looking.
+	if cam_rig and not in_cave:
+		var ahead := -cam_rig.global_transform.basis.z
+		var d := Vector3(ahead.x, 0.0, ahead.z).normalized().dot(gd)
+		var k4 := pow(maxf(d, 0.0), 4.0)
+		var back := 0.5 - 0.5 * d
+		env.fog_light_color = haze_now.lerp(pal_now.mid, back * back * glow.a * 0.6).lerp(Color(glow.r, glow.g, glow.b), glow.a * (k4 * 0.45 + k4 * k4 * k4 * 0.55) * 0.8)
 	sky_mat.set_shader_parameter("sun_v", sun_v)
 	sky_mat.set_shader_parameter("moon_v", moon_v)
 	sky_mat.set_shader_parameter("low_sun", 1.0 - smoothstep(0.04, 0.40, sun_v.y))
@@ -2167,7 +2177,7 @@ func _build_weather() -> void:
 	rain_fx.initial_velocity_max = 32.0
 	rain_fx.emitting = false
 	add_child(rain_fx)
-	for ring in [[7.0, Vector2(4.0, 0.55), 1.5, 1.2], [19.0, Vector2(9.0, 0.7), 1.25, 5.0]]:
+	for ring in [[7.0, Vector2(7.0, 0.6), 1.5, 1.2], [19.0, Vector2(17.0, 0.8), 1.25, 5.0]]:
 		var tube := Toon.cyl(ring[0], ring[0], ring[0] * 0.9 + 10.0, 32)
 		tube.cap_top = false
 		tube.cap_bottom = false
@@ -2270,7 +2280,7 @@ func _update_rain() -> void:
 	rain_fx.global_position = eye + ahead * 9.0 + Vector3.UP * 8.0 - wind_dir * 2.0
 	for i in rain_sheets.size():
 		rain_sheets[i].global_position = eye + Vector3.UP * 2.0
-		rain_mats[i].set_shader_parameter("strength", wet * [0.42, 0.55][i])
+		rain_mats[i].set_shader_parameter("strength", wet * [0.24, 0.34][i])
 		rain_mats[i].set_shader_parameter("blown", Vector2(wind_dir.x, wind_dir.z) * [2.6, 5.5][i])
 		rain_mats[i].set_shader_parameter("tint", (pal_now.hor as Color).lerp(Color.WHITE, 0.35))
 	rain_splash.global_position = player.global_position + Vector3(0, 0.05, 0)

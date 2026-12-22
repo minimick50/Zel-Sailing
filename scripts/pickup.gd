@@ -184,7 +184,7 @@ func _update_beacon() -> void:
 	if not beacon.visible or main.player == null:
 		return
 	var d: float = main.player.global_position.distance_to(global_position)
-	var s := lerpf(0.75, 1.0, main.night) * smoothstep(5.0, 17.0, d)
+	var s := lerpf(0.62, 1.0, main.night) * smoothstep(5.0, 17.0, d)
 	beacon_mat.set_shader_parameter("strength", s)
 	beacon_ring.set_shader_parameter("strength", lerpf(0.55, 0.9, main.night))
 

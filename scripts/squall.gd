@@ -56,7 +56,7 @@ func _build_cloud() -> void:
 	add_child(mass)
 	var lean: Vector3 = main.wind_dir
 	# [how many, ring radius, height, width, tallness, how far downwind]
-	for tier in [[7, 0.62, 27.0, 17.0, 0.42, 0.0], [4, 0.30, 32.0, 21.0, 0.95, 2.0], [3, 0.16, 45.0, 19.0, 1.1, 6.0], [4, 0.42, 63.0, 25.0, 0.34, 20.0]]:
+	for tier in [[8, 0.60, 27.0, 18.0, 0.42, 0.0], [5, 0.30, 32.0, 21.0, 0.95, 2.0], [3, 0.15, 44.0, 20.0, 1.1, 5.0], [5, 0.30, 55.0, 27.0, 0.44, 11.0]]:
 		var turn := randf() * TAU
 		for k in tier[0]:
 			var a: float = turn + k * TAU / tier[0] + randf_range(-0.25, 0.25)
@@ -76,7 +76,7 @@ func _build_curtain() -> void:
 	curtain_mat.shader = preload("res://shaders/rain_sheet.gdshader")
 	curtain_mat.set_shader_parameter("noise_tex", SEA_NOISE)
 	curtain_mat.set_shader_parameter("body", 1.0)
-	curtain_mat.set_shader_parameter("tiles", Vector2(9.0, 0.5))
+	curtain_mat.set_shader_parameter("tiles", Vector2(16.0, 0.5))
 	curtain_mat.set_shader_parameter("fall", 1.1)
 	curtain_mat.set_shader_parameter("near_fade", 10.0)
 	curtain_mat.set_shader_parameter("blown", Vector2(main.wind_dir.x, main.wind_dir.z) * 9.0)

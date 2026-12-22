@@ -113,23 +113,24 @@ void fragment() {
 	col = mix(col, mirror, fres * 0.55);
 
 	// Foam streaks combed out along the wind, gathered in patches.
-	float cover = 0.035 + 0.17 * smoothstep(0.42, 0.95, patches.g) + sf * 0.14;
-	vec2 bend = w + vec2(0.0, (chop.g - 0.5) * 2.2);
+	float cover = 0.04 + 0.20 * smoothstep(0.40, 0.95, patches.g) + sf * 0.14;
+	vec2 bend = w + vec2(0.0, (patches.r - 0.5) * 2.6);
 	float comb = texture(noise_tex, bend * vec2(0.024, 0.062) - vec2(t * 0.012, 0.0)).a;
 	float comb_far = texture(noise_tex, bend * vec2(0.0085, 0.0175) - vec2(t * 0.004, 0.0)).a;
 	comb = mix(comb, comb_far, smoothstep(35.0, 95.0, dist));
 	float suds = texture(noise_tex, w * vec2(0.23, 0.42) - vec2(t * 0.03, 0.0)).b;
 	float strand = clamp((comb - 1.0 + cover) / cover, 0.0, 1.0);
-	float streak = smoothstep(0.55, 0.95, strand * 0.9 + mix(0.35, suds * 0.55, near)) * smoothstep(0.25, 0.6, ripple.g);
-	float white = streak * 0.5 * (1.0 - shoal) * (1.0 - smoothstep(120.0, 330.0, dist));
+	float streak = smoothstep(0.05, 0.55, strand) * smoothstep(0.34, 0.66, mix(0.62, fine.g, near * 0.8) * 0.6 + ripple.r * 0.4);
+	float white = streak * 0.46 * (1.0 - shoal) * (1.0 - smoothstep(120.0, 330.0, dist));
 
 	// Whitecaps break on the tallest crests and trail lace down the wind.
 	float top_ = smoothstep(0.30, 0.78, h + (patches.r - 0.5) * 0.35 + sf * 0.25);
 	float lip = smoothstep(0.80, 0.90, chop.r) * top_;
 	float tail = smoothstep(0.62, 0.95, texture(noise_tex, chop_uv - vec2(0.030, 0.0)).r) * top_;
 	float lace = texture(noise_tex, w * vec2(0.10, 0.19) - vec2(t * 0.02, 0.0)).b;
-	float froth = lace * 0.7 + suds * 0.3;
-	float spread = max(smoothstep(0.76, 1.0, chop.r) * top_ * 0.80, tail * 0.46);
+	float threads = texture(noise_tex, bend * vec2(0.060, 0.17) - vec2(t * 0.028, 0.0)).a;
+	float froth = threads * 0.62 + fine.g * 0.38;
+	float spread = max(smoothstep(0.74, 0.98, chop.r) * top_ * 0.78, tail * 0.42);
 	float caps = smoothstep(1.0 - spread, 1.07 - spread, froth) * (0.65 + lip * 0.35);
 	white = max(white, caps);
 
@@ -138,7 +139,7 @@ void fragment() {
 	if (s > 0.02) {
 		float roll = fract(s * 3.1 - t * 0.11 + (patches.r - 0.5) * 0.5 + (chop.r - 0.5) * 0.35);
 		float front = smoothstep(0.62, 0.90, roll) * (1.0 - smoothstep(0.93, 1.0, roll));
-		float surf = smoothstep(1.0 - front * 0.66, 1.07 - front * 0.66, froth * 0.8 + ripple.g * 0.2) * smoothstep(0.10, 0.75, s);
+		float surf = smoothstep(1.0 - front * 0.66, 1.07 - front * 0.66, lace * 0.56 + suds * 0.24 + ripple.g * 0.2) * smoothstep(0.10, 0.75, s);
 		white = max(white, surf * 0.9);
 	}
 	col = mix(col, foam.rgb, white);
