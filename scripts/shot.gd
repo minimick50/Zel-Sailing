@@ -3,6 +3,9 @@ extends Node3D
 ## Moves in steps, checks hittables along each step, stops on the world.
 
 const Toon = preload("res://scripts/toon.gd")
+const Chill = preload("res://scripts/chill.gd")
+const FloeScript = preload("res://scripts/floe.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 
 var main: Node
 var kind := "ball"
@@ -12,6 +15,8 @@ var gravity := 0.0
 var life := 1.5
 var pierce := 0
 var aflame := false
+var chill := 0.0
+var spread := 0.0
 var hit_list: Array = []
 var model: Node3D
 var trail: CPUParticles3D
@@ -33,21 +38,28 @@ func _ready() -> void:
 			core.material_override = Toon.unshaded(Color(0.75, 0.97, 1.0))
 			var halo := Toon.add(model, Toon.sphere(0.32, 10, 5), Color(0.5, 0.85, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 1.6), false)
 			halo.material_override = Toon.unshaded(Color(0.45, 0.8, 1.0, 0.35), true)
+		"rime":
+			var shard := Beasts.frost(model, "ice_spikes", Vector3(0, 0, 0.25), 0.0, 0.42)
+			shard.rotation.x = -PI * 0.5
+			var haze := Toon.add(model, Toon.sphere(0.26, 10, 5), Color(0.6, 0.9, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 1.8), false)
+			haze.material_override = Toon.unshaded(Color(0.6, 0.92, 1.0, 0.3), true)
 		_:
 			var ball := Toon.add(model, Toon.sphere(0.06 if kind == "pellet" else 0.08, 6, 3), Color(0.25, 0.25, 0.28), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 			ball.material_override = Toon.unshaded(Color(1.0, 0.85, 0.5))
 	trail = CPUParticles3D.new()
 	trail.amount = 24 if kind != "pellet" else 8
-	trail.lifetime = 0.3 if kind != "gale" else 0.45
+	trail.lifetime = 0.45 if kind in ["gale", "rime"] else 0.3
 	trail.local_coords = false
 	trail.gravity = Vector3.ZERO
 	trail.initial_velocity_min = 0.0
 	trail.initial_velocity_max = 0.2
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.14, 0.14) if kind != "gale" else Vector2(0.4, 0.4)
+	qm.size = Vector2(0.4, 0.4) if kind in ["gale", "rime"] else Vector2(0.14, 0.14)
 	var col := Color(0.85, 0.85, 0.82, 0.5)
 	if kind == "gale":
 		col = Color(0.55, 0.9, 1.0, 0.7)
+	elif kind == "rime":
+		col = Color(0.85, 0.96, 1.0, 0.7)
 	qm.material = Toon.soft(col)
 	trail.mesh = qm
 	add_child(trail)
@@ -140,6 +152,9 @@ func _physics_process(delta: float) -> void:
 		if kind == "gale":
 			_end(from + seg_dir * h[0], true)
 			return
+		if kind == "rime":
+			_freeze(e, from + seg_dir * h[0])
+			return
 		main.spawn_burst(from + seg_dir * h[0], Color(1.0, 0.85, 0.55), 6, 0.08)
 		if pierce > 0 and e.is_in_group("enemies"):
 			pierce -= 1
@@ -147,14 +162,45 @@ func _physics_process(delta: float) -> void:
 		_end(from + seg_dir * h[0], false)
 		return
 	if not res.is_empty():
+		if kind == "rime":
+			_freeze(null, res.position)
+			return
 		_end(res.position, kind == "gale")
 		return
 	if to.y < main.wave_height(to.x, to.z) - 0.2:
 		main.spawn_burst(to, Color(0.9, 0.97, 1.0), 8, 0.12)
+		if kind == "rime":
+			_freeze_sea(to)
 		_end(to, false)
 		return
 	global_position = to
 	_face()
+
+
+func _freeze(target: Node3D, at: Vector3) -> void:
+	main.spawn_burst(at, Color(0.78, 0.95, 1.0), 22, 0.2)
+	if target != null:
+		Chill.put(main, target, chill)
+	if spread > 0.0:
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e != target and is_instance_valid(e) and e.global_position.distance_to(at) < spread:
+				Chill.put(main, e, chill)
+	queue_free()
+
+
+func _freeze_sea(at: Vector3) -> void:
+	var old := get_tree().get_nodes_in_group("floes")
+	if old.size() >= 5:
+		old[0].left = minf(old[0].left, 0.4)
+	for f in old:
+		if Vector2(f.global_position.x - at.x, f.global_position.z - at.z).length() < 1.6:
+			f.left = 16.0
+			return
+	var fl := FloeScript.new()
+	fl.main = main
+	fl.position = Vector3(at.x, main.wave_height(at.x, at.z), at.z)
+	main.add_child(fl)
+	main.play_sfx("chime")
 
 
 func _end(at: Vector3, burst: bool) -> void:

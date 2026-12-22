@@ -199,6 +199,54 @@ func animate(delta: float, what: String, speed: float) -> void:
 			_g("arm_r", 0.30, 0, 0.60 - 0.15 * sway)
 			_g("fore_r", 0.20)
 			_g("hand_r", -0.60)
+		"slam_wind":
+			# Both arms and the whole back behind it.
+			rate = 7.0
+			a_l = 0.35; k_l = -0.55; a_r = -0.45; k_r = -0.35
+			_g("chest", 0.34, -0.12, 0)
+			_g("head", -0.25, 0.10, 0)
+			_g("arm_r", 3.0, 0, 0.18)
+			_g("fore_r", 0.55)
+			_g("hand_r", 0.60)
+			_g("arm_l", 2.7, 0, -0.10)
+			_g("fore_l", 0.80)
+		"slam":
+			rate = 32.0
+			var tug := 0.06 * sin(t * 11.0) if act_t > 0.35 else 0.0
+			a_l = 0.95; k_l = -1.15; a_r = -0.55; k_r = -0.75
+			_g("chest", -0.72 + tug, 0.10, 0)
+			_g("head", 0.35, -0.05, 0)
+			_g("arm_r", 1.05 + tug, 0.10, 0)
+			_g("fore_r", 0.12)
+			_g("hand_r", -0.95)
+			_g("arm_l", 1.10 + tug, 0, 0.18)
+			_g("fore_l", 0.25)
+		"roar":
+			var shake := 0.05 * sin(t * 26.0)
+			a_l = 0.30; k_l = -0.45; a_r = -0.25; k_r = -0.35
+			_g("chest", 0.30 + shake, 0, 0)
+			_g("head", 0.35 + shake, 0, 0)
+			_g("arm_r", 0.55, 0, 1.15 + shake)
+			_g("fore_r", 0.85)
+			_g("arm_l", 0.55, 0, -1.15 - shake)
+			_g("fore_l", 0.85)
+		"wave":
+			a_l = 0.10; a_r = -0.08
+			var hop := maxf(sin(t * 3.0), 0.0)
+			_g("chest", 0.05, 0.10 * sin(t * 1.5), 0.05 * sin(t * 6.0))
+			_g("head", 0.12, 0.15 * sin(t * 1.1), 0)
+			_g("arm_l", 2.75, 0, -0.35 - 0.35 * sin(t * 6.0))
+			_g("fore_l", 0.25)
+			_g("arm_r", 2.55 * hop + 0.2, 0, 0.35 + 0.30 * sin(t * 6.0) * hop)
+			_g("fore_r", 0.30)
+		"sit":
+			a_l = 1.50; k_l = -1.35; a_r = 1.40; k_r = -1.30
+			_g("chest", -0.10 - 0.02 * breath, 0.05 * sin(t * 0.5), 0)
+			_g("head", 0.06, 0.40 * sin(t * 0.42), 0)
+			_g("arm_l", 0.70, 0, -0.05)
+			_g("fore_l", 0.75)
+			_g("arm_r", 0.70, 0, 0.05)
+			_g("fore_r", 0.75)
 		"tiller":
 			a_l = 0.25; k_l = -0.35; a_r = -0.20; k_r = -0.22
 			_g("hips", 0, 0.45, 0)

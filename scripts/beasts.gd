@@ -28,6 +28,15 @@ const LOOKS := {
 	"tidecoil_neck": {0: Color(0.11, 0.44, 0.47), 1: Color(0.86, 0.80, 0.54), 4: Color(0.93, 0.46, 0.18)},
 	"tidecoil_hump": {0: Color(0.11, 0.44, 0.47), 1: Color(0.86, 0.80, 0.54), 4: Color(0.93, 0.46, 0.18)},
 	"whale": {0: Color(0.23, 0.33, 0.45), 1: Color(0.84, 0.87, 0.88)},
+	"rimewolf": {0: Color(0.72, 0.78, 0.85), 1: Color(0.93, 0.95, 0.96), 2: Color(0.50, 0.57, 0.68), 4: Color(0.55, 0.85, 1.0, 1.25), 5: Color(0.40, 0.92, 1.0, 2.0)},
+}
+# Rimehold's scenery (tools/blender/make_frost.py): 0 ice, 1 deep ice, 2 snow,
+# 3 wood, 4 dark wood, 5 glow, 6 needles, 7 shingle, 8 gold, 9 paint, 10 dark, 11 iron, 12 stone.
+const FROST := {
+	0: Color(0.48, 0.74, 0.88), 1: Color(0.34, 0.60, 0.80), 2: Color(0.84, 0.89, 0.96), 3: Color(0.50, 0.35, 0.23),
+	4: Color(0.34, 0.23, 0.16), 5: Color(0.45, 0.92, 1.0, 1.9), 6: Color(0.17, 0.34, 0.31), 7: Color(0.36, 0.30, 0.27),
+	8: Color(0.96, 0.75, 0.34), 9: Color(0.66, 0.20, 0.17), 10: Color(0.07, 0.07, 0.10), 11: Color(0.32, 0.34, 0.39),
+	12: Color(0.50, 0.53, 0.58), 13: Color(1, 1, 1), 14: Color(1, 1, 1), 15: Color(0.95, 0.95, 0.93),
 }
 const STILL := ["toad_crown", "storm_crown", "barnacle_plate", "moss_shield", "tidecoil_neck", "tidecoil_hump"]
 
@@ -50,5 +59,31 @@ static func piece(parent: Node3D, beast: String, over := {}, pos := Vector3.ZERO
 	return Toon.sculpt(parent, beast, colors(beast, over), pos)
 
 
+static func frost(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0, over := {}) -> MeshInstance3D:
+	var cols: Array = []
+	for i in 16:
+		cols.append(over.get(i, FROST[i]))
+	var mi: MeshInstance3D
+	if over.is_empty():
+		# Same colours share one material.
+		if _frost_mat == null:
+			_frost_mat = Toon.mat_pal(cols)
+		mi = MeshInstance3D.new()
+		mi.mesh = Toon.model(model_name)
+		mi.material_override = _frost_mat
+		parent.add_child(mi)
+	else:
+		mi = Toon.sculpt(parent, model_name, cols)
+	mi.position = pos
+	mi.rotation.y = yaw
+	mi.scale = Vector3.ONE * scl
+	return mi
+
+
+static var _frost_mat: ShaderMaterial
+
+
 static func show(parent: Node3D, beast: String) -> Node3D:
+	if not LOOKS.has(beast) and not beast in STILL:
+		return frost(parent, beast)
 	return piece(parent, beast) if beast in STILL else make(parent, beast)

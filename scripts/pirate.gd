@@ -24,6 +24,7 @@ var body: Node3D
 var parry_t := 0.0
 var stars: Node3D
 var parry_hinted := false
+var frozen_crew := false
 
 
 func _ready() -> void:
@@ -41,7 +42,18 @@ func _ready() -> void:
 	add_child(cs)
 	visual = Node3D.new()
 	add_child(visual)
-	body = Fighter.make(visual, "redsail", "cutlass", Fighter.raider(randi()), {9: Color(0.5, 0.12, 0.12), 11: Color(0.66, 0.68, 0.72)})
+	var look := Fighter.raider(randi())
+	var steel := {9: Color(0.5, 0.12, 0.12), 11: Color(0.66, 0.68, 0.72)}
+	if frozen_crew:
+		# The Jarl's drowned oarsmen: blue skin, rimed beards, lit eyes.
+		look = {0: Color(0.47, 0.60, 0.68), 1: Color(0.80, 0.88, 0.93), 2: Color(0.22, 0.28, 0.36), 4: Color(0.60, 0.66, 0.70), 5: Color(0.20, 0.22, 0.28),
+			9: Color(0.24, 0.36, 0.46), 12: Color(0.30, 0.40, 0.50), 13: Color(0.10, 0.10, 0.14, look[13].a), 14: Color(0.84, 0.93, 0.98), 15: Color(0.75, 0.92, 1.0)}
+		steel = {9: Color(0.20, 0.30, 0.40), 11: Color(0.55, 0.78, 0.90)}
+	body = Fighter.make(visual, "redsail", "cutlass", look, steel)
+	if frozen_crew:
+		body.rig.mat.set_shader_parameter("iris_color", Color(0.4, 0.95, 1.0))
+		body.rig.mat.set_shader_parameter("eye_glow", 1.0)
+		body.rig.mat.set_shader_parameter("blush_color", Color(0.3, 0.45, 0.6, 0.4))
 	stars = Node3D.new()
 	stars.position = Vector3(0, 2.15, 0)
 	stars.visible = false
@@ -204,7 +216,7 @@ func _die(drop: bool) -> void:
 	dead = true
 	remove_from_group("hittable")
 	remove_from_group("enemies")
-	main.spawn_burst(global_position + Vector3.UP * 0.9, Color(0.95, 0.4, 0.35), 26, 0.22)
+	main.spawn_burst(global_position + Vector3.UP * 0.9, Color(0.75, 0.93, 1.0) if frozen_crew else Color(0.95, 0.4, 0.35), 26, 0.22)
 	if drop:
 		main.enemy_drop(global_position + Vector3.UP * 0.6, 1.3)
 	main.play_sfx("pop")

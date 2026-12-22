@@ -8,13 +8,15 @@ const SPECS := {
 	"Crossbow": {"reload": 1.4, "speed": 48.0, "gravity": 6.0, "life": 1.6, "kind": "bolt", "pierce": 1, "desc": "Bolts punch through one foe into the next. Fire one through a flame and it burns."},
 	"Blunderbuss": {"reload": 2.0, "speed": 70.0, "gravity": 0.0, "life": 0.2, "kind": "pellet", "desc": "A fistful of shot. Hits everything in a short cone and shoves it back."},
 	"Gale Blaster": {"reload": 0.8, "speed": 40.0, "gravity": 0.0, "life": 1.2, "kind": "gale", "desc": "A Windsmith relic. Fires a bolt of bottled storm that bursts on impact."},
+	"Rimelock": {"reload": 1.5, "speed": 46.0, "gravity": 3.0, "life": 1.4, "kind": "rime", "damage": 1, "chill": 2.6, "desc": "The Jarl's own cold. Freezes a foe solid, or a patch of sea."},
 }
-const ORDER := ["Flintlock", "Crossbow", "Blunderbuss", "Gale Blaster"]
+const ORDER := ["Flintlock", "Crossbow", "Blunderbuss", "Gale Blaster", "Rimelock"]
 const UPGRADES := {
 	"Flintlock": {"name": "Rifled Barrel", "price": 100, "desc": "hits harder and flies faster", "mods": {"damage": 3, "speed": 130.0, "life": 0.55}},
 	"Crossbow": {"name": "Repeater Crank", "price": 140, "desc": "reloads far faster, bolts pierce two foes", "mods": {"reload": 0.8, "pierce": 2}},
 	"Blunderbuss": {"name": "Bell Mouth", "price": 160, "desc": "a longer, wider blast and a quicker reload", "mods": {"reload": 1.6, "range": 17.0, "cone": 0.8}},
 	"Gale Blaster": {"name": "Overcharge", "price": 180, "desc": "fires almost twice as fast", "mods": {"reload": 0.45}},
+	"Rimelock": {"name": "Deep Freeze", "price": 200, "desc": "freezes everything near the hit, and for longer", "mods": {"chill": 3.8, "spread": 3.2}},
 }
 
 var main: Node
@@ -134,8 +136,12 @@ func fire() -> bool:
 		"Gale Blaster":
 			main.play_sfx("whirr")
 			main.shake_camera(0.06)
+		"Rimelock":
+			main.play_sfx("whirr")
+			main.play_sfx("chime")
+			main.shake_camera(0.08)
 	if current != "Crossbow":
-		main.spawn_burst(muzzle + dir * 0.3, Color(0.85, 0.85, 0.82) if current != "Gale Blaster" else Color(0.6, 0.95, 1.0), 10, 0.1)
+		main.spawn_burst(muzzle + dir * 0.3, Color(0.6, 0.95, 1.0) if current in ["Gale Blaster", "Rimelock"] else Color(0.85, 0.85, 0.82), 10, 0.1)
 	return true
 
 
@@ -148,6 +154,8 @@ func _spawn(sp: Dictionary, muzzle: Vector3, dir: Vector3) -> Node3D:
 	s.life = sp.life
 	s.pierce = int(sp.get("pierce", 0))
 	s.damage = int(sp.get("damage", 2))
+	s.chill = float(sp.get("chill", 0.0))
+	s.spread = float(sp.get("spread", 0.0))
 	main.add_child(s)
 	s.global_position = muzzle
 	return s

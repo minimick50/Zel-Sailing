@@ -29,6 +29,8 @@ func destinations(origin: String) -> Array:
 		names.append("Redsail Fort")
 	if main.reach_cleared:
 		names.append("Wreckers' Reach")
+	if main.jarl_beaten:
+		names.append("Rimehold")
 	var out: Array = []
 	for isl in main.islands:
 		if names.has(isl.name) and isl.name != origin and not out.any(func(o): return o.name == isl.name):

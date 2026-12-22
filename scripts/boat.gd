@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
+const Gear = preload("res://scripts/gear.gd")
 const WakeTrail = preload("res://scripts/wake_trail.gd")
 
 const MAX_SPEED := 19.0
@@ -42,6 +43,7 @@ var jib := false
 var pump := false
 var jib_node: Node3D
 var deckhand: Node3D
+var ram: Node3D
 var deckhand_work := 0.0
 var bilge: MeshInstance3D
 var rudder_node: Node3D
@@ -604,6 +606,17 @@ func set_jib(on: bool) -> void:
 	var stay := Toon.add(jib_node, Toon.cyl(0.015, 0.015, line, 4), Color(0.25, 0.2, 0.15), (top + fore) * 0.5, Vector3.ZERO, Vector3.ONE, false)
 	stay.look_at_from_position(stay.position, fore, Vector3.RIGHT)
 	stay.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+
+
+func set_ram(on: bool) -> void:
+	if ram:
+		ram.queue_free()
+		ram = null
+	if on:
+		ram = Gear.make(visual, "ram_prow")
+		var z := -3.55
+		ram.position = Vector3(0, lerpf(_keel(z), _sheer(z), 0.30), z - 0.35)
+		ram.scale = Vector3.ONE * 1.25
 
 
 func set_deckhand(on: bool) -> void:

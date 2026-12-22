@@ -96,7 +96,7 @@ func _ready() -> void:
 	controls_label.offset_top = -225
 	controls_label.offset_right = 520
 	controls_label.offset_bottom = -16
-	controls_label.text = "WASD move   Mouse look   Space jump\nLeft click / J  sword (3-hit combo, hold to charge a spin)\nShift  roll   F  shield (hold)   C  lock on   E  talk / interact / board boat\nRight click / V  aim gun, then click to fire   1-4  switch guns\nQ  boomerang   G  bomb   Z  spyglass   X  grapple\nIn the boat: W/S raise / lower sail, A/D wheel, R anchor, Click swivel gun, B shot type, T conch, H patch hole\nM  sea chart\nEsc  pause menu      F1  show / hide this list"
+	controls_label.text = "WASD move   Mouse look   Space jump\nLeft click / J  sword (3-hit combo, hold to charge a spin)\nShift  roll   F  shield (hold)   C  lock on   E  talk / interact / board boat\nRight click / V  aim gun, then click to fire   1-5  switch guns\nQ  boomerang   G  bomb   Z  spyglass   X  grapple\nIn the boat: W/S raise / lower sail, A/D wheel, R anchor, Click swivel gun, B shot type, T conch, H patch hole\nM  sea chart\nEsc  pause menu      F1  show / hide this list"
 	controls_label.visible = false
 	root.add_child(controls_label)
 
@@ -503,9 +503,9 @@ func _draw_map() -> void:
 	var vp := draw_layer.size
 	var size := minf(vp.y - 120.0, 600.0)
 	var origin := Vector2((vp.x - size) * 0.5, (vp.y - size) * 0.5 + 24.0)
-	var world := 520.0
+	var world := 640.0
 	var to_map := func(p: Vector3) -> Vector2:
-		return origin + Vector2((p.x / world + 0.5) * size, (p.z / world + 0.5 + 0.08) * size)
+		return origin + Vector2((p.x / world + 0.5) * size, (p.z / world + 0.5 + 0.11) * size)
 	var font: Font = BODY_FONT
 	draw_layer.draw_rect(Rect2(origin - Vector2(10, 10), Vector2(size + 20, size + 20)), Color(0.35, 0.22, 0.12))
 	draw_layer.draw_rect(Rect2(origin, Vector2(size, size)), Color(0.93, 0.85, 0.65))
@@ -518,9 +518,10 @@ func _draw_map() -> void:
 		var c: Vector2 = to_map.call(isl.pos)
 		draw_layer.draw_circle(c, isl.r * sc * 1.15 + 2.0, Color(0.55, 0.42, 0.25))
 		draw_layer.draw_circle(c, isl.r * sc * 1.15, Color(0.97, 0.9, 0.65))
-		draw_layer.draw_circle(c, isl.r * sc * 0.75, Color(0.5, 0.72, 0.35))
+		draw_layer.draw_circle(c, isl.r * sc * 0.75, Color(0.93, 0.96, 1.0) if isl.name in ["Rimehold", "Wolf Skerry", "The Calving"] else Color(0.5, 0.72, 0.35))
 		if isl.name != "":
-			draw_layer.draw_string(font, c + Vector2(-60, isl.r * sc + 18), isl.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(0.3, 0.2, 0.1))
+			var under: float = isl.r * sc + 18.0 if not isl.name in ["Wolf Skerry", "The Calving"] else -isl.r * sc - 8.0
+			draw_layer.draw_string(font, c + Vector2(-60, under), isl.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(0.3, 0.2, 0.1))
 	for p in get_tree().get_nodes_in_group("pearls"):
 		var c: Vector2 = to_map.call(p.global_position)
 		var pulse := 6.0 + sin(Time.get_ticks_msec() * 0.006) * 2.0
@@ -589,6 +590,13 @@ func _draw_map() -> void:
 		draw_layer.draw_line(xc + Vector2(-5, -5), xc + Vector2(5, 5), Color(0.95, 0.35, 0.2), 3.0)
 		draw_layer.draw_line(xc + Vector2(-5, 5), xc + Vector2(5, -5), Color(0.95, 0.35, 0.2), 3.0)
 		draw_layer.draw_string(font, xc + Vector2(-60, -12), "Cache", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.5, 0.18, 0.08))
+	if main.castaways and main.castaways.active():
+		var pc: Vector2 = to_map.call(main.castaways.target_pos())
+		draw_layer.draw_arc(pc, 12.0 + sin(Time.get_ticks_msec() * 0.007) * 2.0, 0.0, TAU, 24, Color(0.93, 0.42, 0.16), 4.0)
+	if main.castaways and is_instance_valid(main.castaways.raft):
+		var rc: Vector2 = to_map.call(main.castaways.raft.global_position)
+		draw_layer.draw_circle(rc, 6.0, Color(0.85, 0.25, 0.12))
+		draw_layer.draw_string(font, rc + Vector2(-60, -10), "Adrift", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.6, 0.15, 0.08))
 	if main.cargo and main.cargo.active():
 		var gc: Vector2 = to_map.call(main.cargo.target_pos())
 		var gp := 8.0 + sin(Time.get_ticks_msec() * 0.007) * 2.0

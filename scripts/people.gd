@@ -110,6 +110,22 @@ const LOOKS := {
 		"face": {"iris_color": Color(0.36, 0.22, 0.10), "brow_color": Color(0.22, 0.12, 0.08), "brow_shape": Vector4(0.100, -0.15, 0.013, 0.050),
 			"mouth_shape": Vector4(-0.118, 0.062, 0.6, 0.0), "blush_color": Color(0.90, 0.36, 0.28, 0.65), "face_seed": 0.51},
 	},
+	"halla": {
+		"colors": [Color(0.94, 0.73, 0.61), Color(0.88, 0.70, 0.40), Color(0.27, 0.36, 0.44), Color(0.90, 0.86, 0.74),
+			Color(0.72, 0.66, 0.54), Color(0.36, 0.29, 0.25), Color(0.30, 0.20, 0.14), Color(0.42, 0.26, 0.16),
+			Color(0.95, 0.74, 0.34), Color(0.70, 0.20, 0.17), Color(0.11, 0.09, 0.11), Color(0.62, 0.66, 0.72), Color(0.62, 0.60, 0.60),
+			Color(0.16, 0.34, 0.56), Color(0.50, 0.34, 0.21), Color(0.95, 0.93, 0.87)],
+		"face": {"iris_color": Color(0.24, 0.50, 0.66), "brow_color": Color(0.62, 0.45, 0.22), "brow_shape": Vector4(0.092, 0.20, 0.0125, 0.056),
+			"mouth_shape": Vector4(-0.120, 0.050, 0.25, 0.35), "lashes": 0.8, "lid": Vector2(0.14, 0.14), "freckles": 0.5, "face_seed": 0.63},
+	},
+	"jarl": {
+		"colors": [Color(0.42, 0.56, 0.66), Color(0.76, 0.86, 0.92), Color(0.19, 0.27, 0.40), Color(0.6, 0.6, 0.6),
+			Color(0.3, 0.3, 0.35), Color(0.20, 0.20, 0.26), Color(0.20, 0.17, 0.18), Color(0.28, 0.21, 0.19),
+			Color(0.78, 0.60, 0.30), Color(0.5, 0.2, 0.2), Color(0.11, 0.11, 0.16), Color(0.40, 0.46, 0.54), Color(0.36, 0.38, 0.45),
+			Color(0.58, 0.86, 0.98, 1.25), Color(0.5, 0.5, 0.5), Color(0.90, 0.88, 0.80)],
+		"face": {"iris_color": Color(0.35, 0.92, 1.0), "line_color": Color(0.06, 0.09, 0.16), "brow_shape": Vector4(0.094, 0, 0, 0.05), "eye_shape": Vector4(0.106, 0.0, 0.043, 0.048),
+			"mouth_shape": Vector4(-0.118, 0, 0, 0), "lid": Vector2(0.24, 0.6), "eye_glow": 1.1, "blush_color": Color(0.24, 0.38, 0.55, 0.5), "age": 0.6, "face_seed": 0.2},
+	},
 }
 
 
