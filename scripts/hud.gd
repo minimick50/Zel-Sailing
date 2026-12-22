@@ -777,7 +777,7 @@ func _watch(delta: float) -> void:
 			_card = {}
 	var aboard: bool = main.player.in_boat
 	if main.wind_target != _wind_seen:
-		if _wind_seen != INF and aboard and absf(main.wind_target - _wind_seen) > 0.3:
+		if _wind_seen != INF and aboard and not main.regatta.on() and absf(main.wind_target - _wind_seen) > 0.3:
 			var to := Vector3(sin(main.wind_target), 0, cos(main.wind_target))
 			toast("The wind is shifting. It will blow from the %s." % ChartScript.compass_word(-to), "drop" if main.rain > 0.3 else "sail_on", 6.0)
 			main.play_sfx("wind")

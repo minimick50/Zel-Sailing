@@ -34,7 +34,7 @@ const WORTH := {
 	"pearls": [40, "Lodestone"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "feathers": [5, "Sky Feather"], "bottles": [5, "letter"],
 	"salvage": [8, "sunken treasure"], "fish": [6, "new fish"], "game": [15, "big fish"], "castaways": [15, "castaway"], "cargo": [12, "cargo run"],
 	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "signal flag"],
-	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "favours": [15, "favour"], "pages": [10, "torn page"], "built": [12, "thing built"], "foes": [2, ""], "medals": [15, ""],
+	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "favours": [15, "favour"], "pages": [10, "torn page"], "built": [12, "thing built"], "cups": [20, "course won"], "foes": [2, ""], "medals": [15, ""],
 }
 # id, name, how. The test for each is in _earned().
 const MEDALS := [
@@ -72,12 +72,14 @@ const MEDALS := [
 	["further", "Still Going Down", "Clear ten floors of the Stair."],
 	["bottom", "Rock Bottom", "Clear twenty floors of the Stair."],
 	["lens", "Bright Idea", "Light all three crystals at Lenswick."],
+	["cup", "The Gale Cup", "Come first on every course in the Regatta."],
+	["podium", "First Loser", "Finish second in a race. Somebody has to."],
 	["plot", "Location, Location", "Put up everything there is to put up on the Plot."],
 	["story", "Sorry About the Toad", "Find every page of the Windsmiths' daybook."],
 	["many", "Hands to Yourself", "Beat Old Many."],
 	["shift", "Clocking Off", "Shut down the Underforge."],
 	["papers", "Wanted: Everybody", "Take down eight hunt papers."],
-	["board", "Well. Now What.", "Take down all fourteen."],
+	["board", "Well. Now What.", "Take down every paper on the hunt board."],
 	["grudge", "Nothing Personal", "Settle five grudges in Marlo's ring."],
 	["smith", "Regular Customer", "Have Ma Clinker better your gear six times."],
 	["best", "Nothing Left to Sharpen", "Take a blade and a coat as far as they'll go."],
@@ -156,7 +158,7 @@ func _tally() -> Dictionary:
 		bosses += 1 if b else 0
 	return {"pearls": m.pearls, "chests": m.opened_chests.size(), "isles": m.visited.size(), "feathers": m.feathers.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
-		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "built": m.homestead.built.size() if m.homestead != null else 0, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "cups": m.regatta.wins() if m.regatta != null else 0, "built": m.homestead.built.size() if m.homestead != null else 0, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
 
 
 func _forged() -> int:
@@ -201,6 +203,8 @@ func _earned(id: String) -> bool:
 		"further": return m.stair.best >= 10
 		"bottom": return m.stair.best >= 20
 		"lens": return m.lens_lit.size() >= 3
+		"cup": return m.regatta != null and m.regatta.won_all()
+		"podium": return m.regatta != null and m.regatta.second
 		"plot": return m.homestead != null and m.homestead.built.size() >= m.HomesteadScript.PLANS.size()
 		"story": return m.daybook != null and m.daybook.done()
 		"many": return m.many_beaten

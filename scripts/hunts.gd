@@ -17,6 +17,10 @@ const LIST := [
 		"paper": "CRAB. Shell like a stove. Has had two of my toes and wants the set.", "cry": "Mister Pinch clicks. It sounds like somebody locking a door."},
 	{"id": "scold", "name": "The Scold", "what": "bird", "isle": "Gull Rock", "at": Vector3(4, 6, 5), "danger": 2, "traits": ["swift", "giant"], "size": 1.0, "color": Color.WHITE, "iron": 3, "pay": 80,
 		"paper": "BIRD. Shouts at boats, then at the people in them, then at the bits.", "cry": "The Scold has seen you, and has opinions."},
+	{"id": "pincushion", "name": "Pincushion", "what": "spine", "isle": "Breezy Isle", "at": Vector3(7, 3, 6), "danger": 2, "traits": ["swift"], "size": 1.0, "color": Color.WHITE, "iron": 3, "pay": 90,
+		"paper": "SPINEJACK. Do not hug. Do not PUNCH. Has been mistaken for a cushion, once.", "cry": "Pincushion rattles all over, like a drawer full of forks."},
+	{"id": "fusewick", "name": "Little Fusewick", "what": "monkey", "isle": "Clinker's Rock", "at": Vector3(-5, 3, 5), "danger": 3, "traits": ["volatile", "swift"], "size": 1.0, "color": Color.WHITE, "iron": 4, "pay": 120,
+		"paper": "MONKEY. Been at my stores. You walked past him on your way up here.", "cry": "Little Fusewick is holding something behind his back. It's fizzing."},
 	{"id": "headstone", "name": "The Headstone", "what": "moss", "isle": "Ruin Isle", "at": Vector3(-7, 3, 6), "danger": 3, "traits": ["warded"], "size": 1.4, "color": Color.WHITE, "iron": 4, "pay": 110,
 		"paper": "WALKING STATUE. Something keeps the first few blows off it. Keep hitting.", "cry": "A piece of the ruin stands up."},
 	{"id": "blunt", "name": "Bosun Blunt", "what": "pirate", "isle": "Hookspire", "at": Vector3(-6, 3, 5), "danger": 3, "traits": ["swift"], "size": 1.0, "color": Color.WHITE, "iron": 4, "pay": 120, "gift": "Boarding Axe",
@@ -31,6 +35,12 @@ const LIST := [
 		"paper": "MUSKETEER. Tall. Weather follows her about.", "cry": "Long Meg licks a finger, holds it up, and smiles."},
 	{"id": "auntie", "name": "Auntie Croak", "what": "toad", "isle": "Lanternmire", "at": Vector3(7, 3, 8), "danger": 4, "traits": ["brood", "leech"], "size": 2.0, "color": Color(0.36, 0.52, 0.30), "iron": 5, "pay": 180,
 		"paper": "TOAD, ELDERLY. Very fond of family. Fonder of blood.", "cry": "Auntie Croak wants to know if you've eaten. She hasn't."},
+	{"id": "undertaker", "name": "The Undertaker", "what": "maw", "isle": "Wreckers' Reach", "at": Vector3(-6, 3, 5), "danger": 4, "traits": ["giant", "leech"], "size": 1.0, "color": Color.WHITE, "iron": 5, "pay": 180,
+		"paper": "BURROWMAW. Comes up underneath you. We're not burying them, he's doing it himself.", "cry": "A long heap of sand shifts over, politely, to let you stand on it."},
+	{"id": "nightlight", "name": "Nightlight", "what": "hush", "isle": "Lenswick", "at": Vector3(-4, 3, 8), "danger": 5, "traits": ["warded", "storm"], "size": 1.0, "color": Color.WHITE, "iron": 6, "pay": 210,
+		"paper": "HUSHLIGHT. Pretty thing. Everyone who's said so has stopped saying anything.", "cry": "It goes very quiet, and very bright."},
+	{"id": "landlord", "name": "The Landlord", "what": "spine", "isle": "The Plot", "at": Vector3(4, 3, -3), "danger": 5, "traits": ["giant", "iron"], "size": 1.0, "color": Color.WHITE, "iron": 6, "pay": 230, "needs": "plot_owned",
+		"paper": "SPINEJACK, LARGE. Says your isle's his. Says he was there first. Has a list of damages.", "cry": "The Landlord would like a word about the state of the grass."},
 	{"id": "reckoning", "name": "Dead Reckoning", "what": "rime", "isle": "The Calving", "at": Vector3(2, 3, 3), "danger": 5, "traits": ["frost", "warded"], "size": 1.0, "color": Color.WHITE, "iron": 6, "pay": 220,
 		"paper": "NAVIGATOR, DECEASED. Still taking bearings. Cold hands, cold everything.", "cry": "Dead Reckoning checks a chart that isn't there, and turns to face you."},
 	{"id": "sorrow", "name": "Sorrow", "what": "wolf", "isle": "Wolf Skerry", "at": Vector3(-2, 3, 3), "danger": 5, "traits": ["swift", "frost"], "size": 1.0, "color": Color.WHITE, "iron": 6, "pay": 240,
@@ -198,6 +208,13 @@ func _raise(h: Dictionary, at: Vector3) -> void:
 		"shell": beast = main.spawn_shellback(at, home, r)
 		"moss": beast = main.spawn_mossguard(at, home, r)
 		"bird": beast = main.spawn_divebird(isl + Vector3(h.at.x, 0, h.at.z), r * 0.6)
+		"spine", "maw", "hush", "monkey":
+			beast = main.STRAY_SCRIPTS[h.what].new()
+			beast.main = main
+			beast.home = home
+			beast.home_radius = r
+			beast.position = at
+			main.add_child.call_deferred(beast)
 		_:
 			beast = {"pirate": PirateScript, "rime": PirateScript, "gun": MusketeerScript, "wolf": WolfScript}[h.what].new()
 			if h.what == "rime":
@@ -209,11 +226,14 @@ func _raise(h: Dictionary, at: Vector3) -> void:
 			main.add_child.call_deferred(beast)
 	top = 13 + 4 * int(h.danger)
 	beast.health = top
+	if not beast.is_node_ready():
+		# Some of them set out their own stall when they arrive.
+		beast.ready.connect(func(): beast.health = top, CONNECT_ONE_SHOT)
 	beast.set_meta("danger", int(h.danger))
 	beast.set_meta("looked", true)
 	beast.set_meta("hunt", h.id)
 	beast.add_to_group("always_awake")
-	if h.what in ["pirate", "rime", "gun", "wolf"]:
+	if h.what in ["pirate", "rime", "gun", "wolf", "monkey", "spine", "hush"] and not "giant" in h.traits:
 		beast.scale = Vector3.ONE * 1.28
 	TraitsScript.put(main, beast, h.traits)
 	if int(h.danger) >= 3:

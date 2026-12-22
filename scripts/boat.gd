@@ -451,6 +451,8 @@ func hands_mult() -> float:
 		k += 0.06
 	if main.galley:
 		k *= main.galley.gives("sail")
+	if main.regatta:
+		k *= main.regatta.push()
 	return k
 
 
@@ -508,7 +510,7 @@ func _physics_process(delta: float) -> void:
 		rudder = move_toward(rudder, steer, 2.2 * delta)
 	else:
 		rudder = move_toward(rudder, 0.0, 1.4 * delta)
-	var turn := rudder * (0.32 + 0.75 * clampf(absf(speed) / 12.0, 0.0, 1.0)) * (1.35 if jib else 1.0) * (1.25 if figure == "Stag" else 1.0) * (1.15 if main.crew and main.crew.has("mags") else 1.0)
+	var turn := rudder * (0.32 + 0.75 * clampf(absf(speed) / 12.0, 0.0, 1.0)) * (1.35 if jib else 1.0) * (1.25 if figure == "Stag" else 1.0) * (1.12 if main.regatta and main.regatta.keel else 1.0) * (1.15 if main.crew and main.crew.has("mags") else 1.0)
 	if anchored:
 		turn *= 0.5
 	heading += turn * delta * signf(speed + 0.01)

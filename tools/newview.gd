@@ -316,6 +316,76 @@ func _ready():
 		cam.make_current()
 		main.weapons.ray.heat = 0.2
 		await pic("lens_hand")
+	if "medals" in which:
+		main.set_paused(true)
+		main.hud.menu.show_page("medals")
+		await hold(0.4)
+		await pic("medals_1")
+		main.hud.papers.sheet = 1
+		main.hud.papers.queue_redraw()
+		await hold(0.3)
+		await pic("medals_2")
+		main.set_paused(false)
+	if "race" in which:
+		var R = main.regatta
+		main.tod = 0.4
+		main._board_boat()
+		main.boat.global_position = R.POS + Vector3(-9, 0, 8)
+		main.boat.heading = -0.5
+		main.cam_rig.yaw = -0.7
+		main.cam_rig.snap()
+		await hold(1.0)
+		await pic("race_barge")
+		R.hail()
+		main.hud.dialog_chars = 9999.0
+		await hold(0.2)
+		main.hud.dialog_input(true, 0)
+		main.hud.dialog_chars = 9999.0
+		await hold(0.4)
+		await pic("race_list")
+		while main.state == "dialog":
+			main.hud.dialog_choice = main.hud.dialog_options.size() - 1
+			main.hud.dialog_chars = 9999.0
+			main.hud.dialog_input(true, 0)
+			await get_tree().process_frame
+		R.start(R.COURSES[0])
+		await hold(1.6)
+		await pic("race_line")
+		main.boat.set_sail_level(2)
+		while R.state == "line": await get_tree().process_frame
+		main.boat.set_sail_level(2)
+		await hold(3.2)
+		await pic("race_off")
+		var g0: Node3D = R.gusts[0].node
+		R.passed = 2
+		R._light()
+		main.boat.global_position = g0.global_position + g0.global_basis.z * 20.0 - g0.global_basis.x * 5.0
+		main.boat.speed = 13.0
+		main.boat.heading = g0.rotation.y
+		main.cam_rig.yaw = main.boat.heading
+		for r in R.racers: r.global_position += Vector3(0, 0, 400)
+		main.cam_rig.snap()
+		await hold(0.12)
+		await pic("race_paw")
+		main.boat.global_position = R.gates[1].lerp(R.gates[0], 0.75)
+		main.boat.speed = 13.0
+		main.boat.heading = atan2(-(R.gates[1] - R.gates[0]).x, -(R.gates[1] - R.gates[0]).z)
+		main.cam_rig.yaw = main.boat.heading
+		R.passed = 1
+		R._light()
+		for k in 3:
+			R.racers[k].passed = 1
+			R.racers[k].global_position = main.boat.global_position + main.boat.forward() * (6.0 + 5.0 * k) + main.boat.forward().cross(Vector3.UP) * [-6.0, 5.0, -1.0][k]
+			R.racers[k].heading = main.boat.heading
+		main.cam_rig.snap()
+		await hold(0.5)
+		await pic("race_gust")
+		R.passed = R.last_gate()
+		R._your_gate(main.boat)
+		main.boat.global_position = R.next_gate()
+		R._your_gate(main.boat)
+		await hold(1.0)
+		await pic("race_won")
 	if "duel" in which:
 		var cam := Camera3D.new()
 		cam.fov = 58.0

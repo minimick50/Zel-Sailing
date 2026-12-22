@@ -41,7 +41,8 @@ func _physics_process(delta: float) -> void:
 	var tp := target_node.global_position
 	var to_t := tp - global_position
 	to_t.y = 0.0
-	var hunting: bool = main.state == "play" and to_t.length() < 45.0 and (main.player.in_boat or main.player.swimming) and (tp - center).length() < 90.0
+	# They leave a race alone. Too many boats, too much shouting.
+	var hunting: bool = main.state == "play" and main.race_state == "" and to_t.length() < 45.0 and (main.player.in_boat or main.player.swimming) and (tp - center).length() < 90.0
 	var dir: Vector3
 	retreat = maxf(retreat - delta, 0.0)
 	if retreat > 0.0:
