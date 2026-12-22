@@ -55,6 +55,7 @@ var best := {}                 # course: the best place you've had, from 1
 var times := {}                # course: your quickest
 var keel := false              # turns quicker, for good
 var wax := false               # sails a little quicker, for good
+var seen := false              # near enough to make out the flags, once
 var second := false            # you've come second at least once
 var state := ""                # "", "line", "race", "after"
 var course := {}
@@ -308,6 +309,9 @@ func _physics_process(delta: float) -> void:
 		barge.position.y = main.wave_height(POS.x, POS.z) - 0.35
 		barge.rotation.z = sin(barge_t * 0.9) * 0.03
 		barge.rotation.x = sin(barge_t * 0.7) * 0.02
+		if not seen and main.player.in_boat and barge.global_position.distance_to(main.boat.global_position) < 48.0 and main.state == "play":
+			seen = true
+			main.hud.toast("A boat with a great many flags on. Pull up alongside and say hello.", "quest", 6.0)
 	pushed = maxf(pushed - delta, 0.0)
 	if state == "":
 		return
@@ -533,7 +537,7 @@ func hud_text() -> String:
 
 
 func pack() -> Dictionary:
-	return {"best": best, "times": times, "keel": keel, "wax": wax, "second": second}
+	return {"best": best, "times": times, "keel": keel, "wax": wax, "second": second, "seen": seen}
 
 
 func unpack(d: Dictionary) -> void:
@@ -546,3 +550,4 @@ func unpack(d: Dictionary) -> void:
 	keel = bool(d.get("keel", false))
 	wax = bool(d.get("wax", false))
 	second = bool(d.get("second", false))
+	seen = bool(d.get("seen", false)) or not best.is_empty()

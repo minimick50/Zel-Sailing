@@ -236,6 +236,22 @@ func _draw_errands() -> void:
 		_note(main.hunts.info(main.hunts.active).name, _mark("c_hunt", main.hunts.target()[0], "Your hunt") + Vector2(0, 26), RED)
 	if main.visited.has("Clinker's Rock") or main.rumours.has("Clinker's Rock"):
 		_mark("c_anvil", main.smithy.POS + Vector3(16, 0, -16), "Ma Clinker's forge", 0.8)
+	if main.regatta.seen:
+		# A flag on a stick, chequered.
+		var f := to_sheet(main.regatta.POS)
+		draw_line(f + Vector2(-6, 9), f + Vector2(-6, -10), Color(0.24, 0.15, 0.09), 2.0, true)
+		for i in 4:
+			for k in 3:
+				draw_rect(Rect2(f + Vector2(-5 + i * 4, -10 + k * 4), Vector2(4, 4)), Color(0.14, 0.12, 0.14) if (i + k) % 2 else Color(0.97, 0.95, 0.90))
+		draw_rect(Rect2(f + Vector2(-5, -10), Vector2(16, 12)), Color(0.24, 0.15, 0.09), false, 1.0)
+		_note("The Regatta", f + Vector2(-10, 21), Kit.SEPIA)
+	if main.homestead.has("cottage"):
+		var q := to_sheet(main.homestead.POS)
+		draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -3), q + Vector2(0, -11), q + Vector2(8, -3)]), Color(0.58, 0.20, 0.15))
+		draw_rect(Rect2(q + Vector2(-6, -3), Vector2(12, 9)), Color(0.93, 0.86, 0.70))
+		draw_rect(Rect2(q + Vector2(-1.5, 0), Vector2(4, 6)), Color(0.35, 0.22, 0.14))
+		draw_polyline(PackedVector2Array([q + Vector2(-6, -3), q + Vector2(-6, 6), q + Vector2(6, 6), q + Vector2(6, -3)]), Color(0.24, 0.15, 0.09), 1.2, true)
+		draw_polyline(PackedVector2Array([q + Vector2(-8, -3), q + Vector2(0, -11), q + Vector2(8, -3), q + Vector2(-8, -3)]), Color(0.24, 0.15, 0.09), 1.2, true)
 	if main.caches and main.caches.active():
 		_note("Cache", _mark("c_cross", main.caches.dig_pos(), "") + Vector2(0, -13), RED)
 	if main.castaways and is_instance_valid(main.castaways.raft):

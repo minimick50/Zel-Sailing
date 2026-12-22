@@ -601,6 +601,9 @@ func _ready():
 	if "chart" in which:
 		main.visited = ["Home Isle", "Clinker's Rock", "Stone Isle", "Breezy Isle"]
 		main.hunts.active = "pinch"
+		main.regatta.seen = true
+		main.visited.append("The Plot")
+		main.homestead.built = ["cottage"]
 		main.hud.map_open = true
 		await hold(1.0)
 		await pic("chart")
