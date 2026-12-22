@@ -22,6 +22,19 @@ Download the zip for your system from the
 - **Linux:** `GaleIsles.x86_64`
 - **macOS:** unzip, then right-click `Gale Isles.app` → Open (the app is unsigned).
 
+## What's new
+
+The latest things to go and find. An old save picks all of these up where it left off.
+
+- **The Lodger:** an isle with a blue lighthouse that's never in the same place two mornings running.
+- **The Regatta:** six boat races against three rivals. Look for the boat with all the flags, north-east of home.
+- **The Plot:** an empty isle for sale, south-east of home, with eight things to build on it.
+- **Lenswick:** a light-and-mirrors puzzle to the south-east, with a gun that fires sunlight at the end of it.
+- **The Windsmiths' daybook:** twelve torn pages on twelve isles, and boots that jump twice for finding them all.
+- **Fishing spots** on nine isles, five more **hunts**, nine more **favours**, eleven **meals** to cook and two more **weapons** to swing.
+- **Fights:** the Thunderhawk, Captain Redmane, the Barnacle King and Old Gulper all have new tricks and a harder second half.
+- **Photo mode** (P), and a **wardrobe** in the cottage you can build on the Plot.
+
 ## Controls
 
 | Action | Keyboard / Mouse | Gamepad |
