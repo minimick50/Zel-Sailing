@@ -12,4 +12,5 @@ rm -rf build && mkdir -p build/windows build/linux build/macos build/dist
 (cd build/windows && zip -q -r ../dist/GaleIsles-Windows.zip .)
 (cd build/linux && zip -q -r ../dist/GaleIsles-Linux.zip .)
 cp build/macos/GaleIsles.zip build/dist/GaleIsles-macOS.zip
+python3 tools/split_mac.py build/dist/GaleIsles-macOS.zip
 ls -la build/dist

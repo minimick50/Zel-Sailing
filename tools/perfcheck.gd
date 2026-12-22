@@ -1,0 +1,30 @@
+extends Node
+## Dev-only: script time, draw calls and triangles at a few places.
+func _ready():
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	var main = load("res://main.tscn").instantiate()
+	add_child(main)
+	main.start_game()
+	main.sloop_timer = 9999.0
+	main.weather_timer = 9999.0
+	main.tod = 0.42
+	await get_tree().create_timer(1.0).timeout
+	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false]]:
+		if q[2]:
+			main._board_boat()
+			main.boat.global_position = q[1]
+		else:
+			if main.player.in_boat: main._leave_boat()
+			main.player.global_position = q[1]
+		main.cam_rig.snap()
+		await get_tree().create_timer(0.8).timeout
+		var pr := 0.0
+		var ph := 0.0
+		for i in 12:
+			await get_tree().process_frame
+			pr += Performance.get_monitor(Performance.TIME_PROCESS)
+			ph += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+		var awake := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.can_process()).size()
+		print("[perf] %-12s process %.1f ms  physics tick %.1f ms  draws %d  tris %dk  enemies awake %d/%d" % [q[0], pr / 12 * 1000.0, ph / 12 * 1000.0,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, awake, get_tree().get_nodes_in_group("enemies").size()])
+	get_tree().quit()

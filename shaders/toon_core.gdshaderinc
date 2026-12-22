@@ -30,6 +30,8 @@ uniform float bake_depth = 1.0;
 varying vec3 world_pos;
 varying vec3 world_nrm;
 
+global uniform sampler2D noise_rg : filter_linear, repeat_enable;
+
 float hash3(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
 	p *= 17.0;
@@ -37,11 +39,13 @@ float hash3(vec3 p) {
 }
 
 float vnoise(vec3 x) {
+	// One fetch holds two layers: green is red moved on by the step between layers.
 	vec3 i = floor(x);
 	vec3 f = fract(x);
 	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+	vec2 uv = i.xy + vec2(37.0, 17.0) * i.z + f.xy;
+	vec2 two = textureLod(noise_rg, (uv + 0.5) / 256.0, 0.0).rg;
+	return mix(two.x, two.y, f.z);
 }
 
 uniform float sway = 0.0;
@@ -139,6 +143,9 @@ vec3 grass_paint(vec3 col, vec3 p, float up, float near) {
 	// Sunny and shady patches, then little painted blade flecks.
 	float patch = vnoise(p * vec3(0.13, 0.0, 0.13) + 3.1);
 	col = mix(col * vec3(0.84, 0.9, 0.9), col * vec3(1.08, 1.06, 0.88), smoothstep(0.3, 0.7, patch));
+	if (near <= 0.0) {
+		return col;
+	}
 	float fleck = vnoise(p * vec3(6.0, 1.0, 1.6)) * vnoise(p * vec3(1.4, 1.0, 5.0) + 7.0);
 	col = mix(col, col * vec3(1.14, 1.13, 0.96), smoothstep(0.42, 0.6, fleck) * up * near * 0.75);
 	col = mix(col, col * vec3(0.8, 0.86, 0.9), smoothstep(0.5, 0.75, vnoise(p * 3.3 + 11.0)) * up * near * 0.4);
@@ -148,8 +155,8 @@ vec3 grass_paint(vec3 col, vec3 p, float up, float near) {
 vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 	// Fine detail fades out with distance so far isles stay clean, not noisy.
 	float near = 1.0 - smoothstep(25.0, 70.0, dist);
-	float n = vnoise(p * 0.35) * 0.65 + vnoise(p * vec3(2.2, 0.7, 2.2)) * 0.35;
 	float gr = surface == 4 ? grain * 0.5 : grain;
+	float n = gr > 0.0 ? vnoise(p * 0.35) * 0.65 + vnoise(p * vec3(2.2, 0.7, 2.2)) * 0.35 : 0.5;
 	vec3 col = base * (1.0 - gr * 0.5 + gr * n);
 	float up = clamp(nrm.y, 0.0, 1.0);
 	if (surface == 1) {
@@ -200,7 +207,8 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 }
 
 void fragment() {
-	if (can_fade && occluding(world_pos, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy)) {
+	// The sun looks through a box, not a lens, so this leaves shadows whole.
+	if (can_fade && PROJECTION_MATRIX[3][3] < 0.5 && occluding(world_pos, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy)) {
 		discard;
 	}
 	float dist = length(world_pos - INV_VIEW_MATRIX[3].xyz);

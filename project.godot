@@ -40,6 +40,10 @@ whirl_c={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
 }
+noise_rg={
+"type": "sampler2D",
+"value": "res://textures/noise_rg.png"
+}
 sea_time={
 "type": "float",
 "value": 0.0

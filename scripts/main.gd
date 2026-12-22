@@ -706,14 +706,42 @@ func _skip_specks() -> void:
 		if n is MeshInstance3D and n.mesh != null and n.visibility_range_end == 0.0 and not n.top_level:
 			var box: AABB = n.get_aabb()
 			var s: float = box.get_longest_axis_size() * n.global_transform.basis.get_scale().length() / sqrt(3.0)
+			if s < 1.1 and not n.is_in_group("cast"):
+				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			if s < 3.2:
 				n.visibility_range_end = maxf(s * SPECK, 55.0)
 				n.set_meta("vr", n.visibility_range_end)
 				n.add_to_group("vr")
+		elif n is OmniLight3D and not n.distance_fade_enabled:
+			n.distance_fade_enabled = true
+			n.distance_fade_begin = maxf(n.omni_range * 5.0, 38.0)
+			n.distance_fade_length = 12.0
+			n.light_specular = 0.0
 		stack.append_array(n.get_children())
 
 
 # ---------------------------------------------------------------- input
+
+const SLEEP_AT := 80.0
+const WAKE_AT := 68.0
+# Boss fights look after themselves.
+const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "shipback", "thunderhawk", "boss"]
+var nap_t := 0.0
+
+
+func update_sleepers() -> void:
+	## Foes far from the player stand still and cost nothing until you come near.
+	var at: Vector3 = player.global_position
+	for e in get_tree().get_nodes_in_group("enemies"):
+		var d: Vector3 = e.global_position - at
+		var far: float = maxf(Vector2(d.x, d.z).length(), absf(d.y))
+		var napping: bool = e.process_mode == PROCESS_MODE_DISABLED
+		if napping and far < WAKE_AT:
+			e.process_mode = PROCESS_MODE_INHERIT
+		elif not napping and far > SLEEP_AT and not e.is_in_group("always_awake") and not e.is_in_group("boarders") \
+				and not e.get_script().resource_path.get_file().get_basename() in NO_NAP:
+			e.process_mode = PROCESS_MODE_DISABLED
+
 
 func _setup_input() -> void:
 	var keys := {
@@ -2814,6 +2842,7 @@ func _teleport(pos: Vector3, yaw: float) -> void:
 	player.input_lock = 0.3
 	cam_rig.yaw = yaw
 	cam_rig.snap()
+	update_sleepers()
 	dialog_closed_frame = Engine.get_process_frames()
 
 
@@ -4082,6 +4111,10 @@ func _process(delta: float) -> void:
 	time += delta
 	_update_weather(delta)
 	_update_atmosphere(delta)
+	nap_t -= delta
+	if nap_t <= 0.0:
+		nap_t = 0.25
+		update_sleepers()
 	_update_music(delta)
 	_update_lock()
 	cam_rig.zooming = fort_freed and state == "play" and not hud.dialog_panel.visible and not hud.map_open \
@@ -5967,6 +6000,7 @@ func _apply_gfx(level: int) -> void:
 	sun.directional_shadow_max_distance = 80.0 if level > 1 else 50.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if level > 1 else DirectionalLight3D.SHADOW_ORTHOGONAL
 	get_viewport().msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][level]
+	get_viewport().mesh_lod_threshold = [4.0, 2.5, 1.5][level]
 	env.glow_enabled = level > 0
 	if not get_window().size_changed.is_connected(_fit_gfx):
 		get_window().size_changed.connect(_fit_gfx)
