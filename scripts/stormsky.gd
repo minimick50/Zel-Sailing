@@ -42,14 +42,14 @@ func _ready() -> void:
 		var a := (i % 4) * TAU / 4.0 - t * 3.4 + g.randf_range(-0.10, 0.10)
 		var s := lerpf(5.0, 10.5, sin(t * PI * 0.62)) * g.randf_range(0.85, 1.2)
 		var y := lerpf(-3.0, 3.5, t) + g.randf_range(-1.2, 1.2)
-		var b := Basis(Vector3.UP, -a + PI * 0.5 + 0.35).scaled_local(Vector3(s * 1.15, s * 0.80, s))
+		var b: Basis = Basis(Vector3.UP, -a + PI * 0.5 + 0.35) * Basis.from_scale(Vector3(s * 1.15, s * 0.80, s))
 		lots[i % 3].append(Transform3D(b, Vector3(cos(a) * r, y, sin(a) * r)))
 	# A higher, darker deck behind the gaps.
 	for i in 30:
 		var a := i * 2.39996
 		var r := lerpf(17.0, 46.0, sqrt((i + 0.5) / 30.0))
 		var s := g.randf_range(10.0, 14.0)
-		upper.append(Transform3D(Basis(Vector3.UP, -a + PI * 0.5).scaled_local(Vector3(s * 1.3, s * 0.65, s)), Vector3(cos(a) * r, 8.0 + g.randf_range(-1.0, 1.0), sin(a) * r)))
+		upper.append(Transform3D(Basis(Vector3.UP, -a + PI * 0.5) * Basis.from_scale(Vector3(s * 1.3, s * 0.65, s)), Vector3(cos(a) * r, 8.0 + g.randf_range(-1.0, 1.0), sin(a) * r)))
 	for k in 3:
 		_batch(["cloud_a", "cloud_b", "cloud_c"][k], lots[k], mat)
 	_batch("cloud_b", upper, dark)
