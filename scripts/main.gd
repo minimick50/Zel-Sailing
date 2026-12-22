@@ -329,7 +329,8 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 33
+const CHEST_TOTAL := 34
+const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
 	[Vector3(-110, 0, -40), 200.0, 11.0, "perch_stone", "heart_container", 0],
@@ -1206,7 +1207,17 @@ func _tent(body: Node3D, kind: String, pos: Vector3, yaw: float, base: Color, st
 		Toon.flag(n, Vector2(1.0, 0.45), stripe, Vector3(0, 3.95, 0), 0.0, Color(0, 0, 0, 0), -1, Color(0, 0, 0), 0.7)
 
 
+func _bank_y(body: StaticBody3D, pos: Vector3) -> float:
+	## Near an island's edge, follow the bank down so nothing hangs over it.
+	for isl in islands:
+		if isl.get("body") == body and absf(pos.y - 1.85) < 0.7:
+			var k := inverse_lerp(isl.r * 0.73, isl.r * 0.92, Vector2(pos.x, pos.z).length())
+			return lerpf(1.84, 0.66, minf(k, 1.0)) - 0.12 if k > 0.0 else pos.y
+	return pos.y
+
+
 func _sign(body: StaticBody3D, pos: Vector3, text: String) -> void:
+	pos.y = _bank_y(body, pos)
 	var tilt := Vector3(0, rng.randf_range(-12, 12), rng.randf_range(-3, 3))
 	Toon.add(body, Toon.model("sign_post"), WOOD.darkened(0.1), pos, tilt).material_override = Toon.mat_surface(WOOD.darkened(0.1), 4)
 	for face in [0.0, 180.0]:
@@ -1397,7 +1408,7 @@ func _build_islands() -> void:
 	for p in [Vector3(13, 0.7, -6), Vector3(-12, 0.7, 7), Vector3(-13.5, 0.7, -3), Vector3(4, 0.7, 13.5), Vector3(-4, 0.7, -13.5), Vector3(12.5, 0.7, 7.5)]:
 		_palm(home, p, rng.randf_range(4.5, 6.5))
 	_barrels(home, [Vector3(3.2, 1.85, -2.8), Vector3(2.4, 1.85, -3.6), Vector3(9.5, 1.85, -9.5), Vector3(-9, 1.85, -1)])
-	_npc("captain", Vector3(12.5, 1.85, -2.2), "Captain Brine", _talk_captain)
+	_npc("captain", Vector3(11.2, 1.85, -2.2), "Captain Brine", _talk_captain)
 	_npc("shopkeeper", Vector3(8.2, 1.85, -2.2), "Pell the Trader", _talk_shop)
 	_build_hammock(home, Vector3(8.5, 1.85, 6.5))
 	_build_nyx(home)
@@ -2341,6 +2352,8 @@ func exit_cave() -> void:
 
 
 func _teleport(pos: Vector3, yaw: float) -> void:
+	if grapple:
+		grapple.cancel()
 	player.global_position = pos
 	player.velocity = Vector3.ZERO
 	player.input_lock = 0.3
@@ -3461,6 +3474,8 @@ func player_died() -> void:
 func _respawn() -> void:
 	if gallery and gallery.state != "":
 		gallery.cancel("")
+	if race_state != "":
+		_clear_race()
 	if player.in_boat:
 		_leave_boat()
 	in_cave = false
@@ -3474,7 +3489,7 @@ func _respawn() -> void:
 	boat.global_position = BOAT_DOCK
 	boat.heading = -PI / 2.0
 	boat.speed = 0.0
-	player.controls_enabled = true
+	player.controls_enabled = state != "dialog"
 	cam_rig.yaw = 0.0
 	cam_rig.snap()
 	hud.flash(Color(1, 1, 1, 1), 1.0)
@@ -3738,15 +3753,16 @@ func _update_interaction() -> void:
 				hud.show_message("Out of bombs! Pell sells more, and foes sometimes drop them.", 2.5)
 			elif get_tree().get_nodes_in_group("bombs").size() < 3:
 				_throw_bomb()
+		var hooked: bool = grapple != null and grapple.busy()
 		if counter_target() != null:
 			prompt = "Click / J  Counter!"
 		elif best != null:
 			prompt = best.prompt
-			if Input.is_action_just_pressed("interact"):
+			if Input.is_action_just_pressed("interact") and not hooked:
 				best.action.call()
 		elif player.global_position.distance_to(boat.global_position) < 5.0:
 			prompt = "E  Board boat"
-			if Input.is_action_just_pressed("interact"):
+			if Input.is_action_just_pressed("interact") and not hooked:
 				_board_boat()
 	hud.set_prompt(prompt)
 
@@ -4100,7 +4116,8 @@ func on_salvaged(sv: Node) -> void:
 
 
 func on_chest_opened(c: Node) -> void:
-	opened_chests.append(c.chest_id)
+	if not opened_chests.has(c.chest_id):
+		opened_chests.append(c.chest_id)
 	play_sfx("pearl")
 	spawn_burst(c.global_position + Vector3.UP, Color(1, 0.9, 0.4), 30, 0.12)
 	if c.contents == "vault_key":
@@ -4156,7 +4173,7 @@ func _update_raid(delta: float) -> void:
 	if raid_tick > 0.0:
 		return
 	raid_tick = 0.5
-	if raid_done or pearls < 2 or boss_defeated:
+	if raid_done or died_timer >= 0.0 or (raid_state == "" and (pearls < 2 or boss_defeated)):
 		return
 	var d := Vector2(player.global_position.x, player.global_position.z).length()
 	if raid_state == "":
@@ -4198,8 +4215,13 @@ func _end_raid() -> void:
 	glass += 100
 	play_sfx("pearl")
 	save_game()
+	var news := "Those storm toads worry me, though. The Squall King must be stirring. Find the last Lodestone, quickly!"
+	if boss_defeated:
+		news = "And word is you've beaten the Squall King himself! That lot must have missed the news."
+	elif pearls >= PEARLS_TOTAL:
+		news = "Those storm toads worry me, though. The Squall King has woken. Sail NORTH to Storm Isle and finish this!"
 	open_dialog("Captain Brine", ["You sent them packing! Home Isle owes you one.",
-		"Those storm toads worry me, though. The Squall King must be stirring. Find the last Lodestone, quickly!",
+		news,
 		"Here, take this for your trouble. (+100 doubloons)"])
 
 
@@ -4576,6 +4598,10 @@ func _update_race(delta: float) -> void:
 	for ring in race_rings:
 		ring.position.y = wave_height(ring.position.x, ring.position.z)
 		ring.get_child(0).rotation.y += delta
+	if race_state == "armed" and boat.global_position.length() > 170.0:
+		hud.show_message("The race rings sink back into the sea. Talk to Captain Brine to race.", 3.0)
+		_clear_race()
+		return
 	if not player.in_boat or race_index >= race_rings.size():
 		return
 	var target: Node3D = race_rings[race_index]
@@ -4951,11 +4977,14 @@ func on_boss_defeated() -> void:
 
 
 func _show_credits() -> void:
+	if state != "play" or died_timer >= 0.0:
+		get_tree().create_timer(1.0).timeout.connect(_show_credits)
+		return
 	var mins := int(playtime / 60.0)
 	open_dialog("~ Gale Isles ~", [
 		"The Squall King is defeated, and gentle winds blow across the Gale Isles once more.",
 		"Captain Brine tells the tale of your voyage in every harbour. Pell even names a sail after you.",
-		"Your voyage:\n  Time at sea: %d min\n  Doubloons: %d\n  Bottled letters: %d / %d\n  Sunken treasures: %d / 6\n  Vigor Charms: %d / 4" % [mins, glass, bottles.size(), BOTTLES_TOTAL, salvaged.size(), heart_upgrades],
+		"Your voyage:\n  Time at sea: %d min\n  Doubloons: %d\n  Bottled letters: %d / %d\n  Sunken treasures: %d / 6\n  Vigor Charms: %d / %d" % [mins, glass, bottles.size(), BOTTLES_TOTAL, salvaged.size(), heart_upgrades, CHARMS_TOTAL],
 		"Thank you for playing GALE ISLES!\nThe sea is yours. Keep exploring for anything you missed."])
 
 

@@ -53,7 +53,7 @@ static func pose_bird(r: Node3D, beat: float, fold: float, legs: float, gape: fl
 
 
 func _circle_pos() -> Vector3:
-	return home + Vector3(cos(ang) * circle_r, 0, sin(ang) * circle_r) + Vector3.UP * (ground_y + 6.5 + sin(ang * 3.0) * 0.4)
+	return Vector3(home.x + cos(ang) * circle_r, ground_y + 6.5 + sin(ang * 3.0) * 0.4, home.z + sin(ang) * circle_r)
 
 
 func _process(delta: float) -> void:
@@ -69,7 +69,7 @@ func _process(delta: float) -> void:
 
 	var p_home := p.global_position - home
 	p_home.y = 0.0
-	var player_here: bool = p_home.length() < home_radius + 5.0 and not p.in_boat and p.health > 0 and main.state == "play"
+	var player_here: bool = p_home.length() < home_radius + 5.0 and absf(p.global_position.y - ground_y) < 12.0 and not p.in_boat and p.health > 0 and main.state == "play"
 	var prev := global_position
 	match mode:
 		"circle":

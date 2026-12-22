@@ -22,6 +22,8 @@ var last_safe := Vector3(0, 0.3, -14)
 
 func _ready() -> void:
 	position = R_ORIGIN
+	den_at = Vector3(0, 0, -80)
+	den_half = 13.0
 	body = StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -177,7 +179,10 @@ func _process(delta: float) -> void:
 	var tt := Time.get_ticks_msec() * 0.001
 	for i in flames.size():
 		flames[i].scale = Vector3(1, 1.5 + sin(tt * 11.0 + i * 1.7) * 0.2, 1)
-	if not main.in_cave or main.state != "play":
+	if not main.in_cave:
+		abandon_fight()
+		return
+	if main.state != "play":
 		return
 	var p: CharacterBody3D = main.player
 	var lp := to_local(p.global_position)
@@ -201,6 +206,13 @@ func _process(delta: float) -> void:
 			main.hud.set_boss("The Barnacle King", float(boss.health) / BOSS_HP)
 		else:
 			_win_r()
+
+
+func _clear_den() -> void:
+	super._clear_den()
+	if is_instance_valid(boss):
+		boss.queue_free()
+	boss = null
 
 
 func _start_boss_r() -> void:
