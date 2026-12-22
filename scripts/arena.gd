@@ -200,8 +200,8 @@ func call_out(g: Dictionary) -> void:
 			rival = BarnacleScript.new()
 			rival.home = ground
 			rival.home_radius = R - 2.0
-			rival.health = 22
-			rival.max_health = 22
+			rival.health = 28
+			rival.max_health = 28
 		"redmane", "crake":
 			rival = CaptainScript.new() if g.id == "redmane" else CrakeScript.new()
 			rival.ship = self

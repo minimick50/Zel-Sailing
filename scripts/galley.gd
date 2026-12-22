@@ -64,6 +64,7 @@ func butcher(foe: Node3D) -> void:
 	if foe.has_meta("carved"):
 		return
 	foe.set_meta("carved", true)
+	main.favours.felled(main.might._kind(foe))
 	var d: Array = DROPS.get(main.might._kind(foe), [])
 	if not d.is_empty() and randf() < d[1]:
 		put_by(d[0])

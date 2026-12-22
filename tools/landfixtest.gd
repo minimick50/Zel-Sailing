@@ -113,7 +113,8 @@ func boss_death(room: Node3D, enter: Callable, door: Node3D, z0: float, z1: floa
 	await wait(0.5)
 	ok(title + ": can walk back in and fight again", await walk_in(room, z0, z1) and room.fight == "on")
 	var b = room.get(boss_var)
-	ok(title + ": one fresh boss", is_instance_valid(b) and foes_in(room) == 1 and b.health == (b.max_hp if "max_hp" in b else room.BOSS_HP))
+	if foes_in(room) != 1: print("      in there: ", get_tree().get_nodes_in_group("enemies").filter(func(e): return e.global_position.distance_to(room.to_global(room.den_at)) < 25.0).map(func(e): return "%s %d" % [main.might._kind(e), e.health]))
+	ok(title + ": one fresh boss", is_instance_valid(b) and foes_in(room) == 1 and b.health == (b.max_health if "max_health" in b else b.MAX_HP))
 	for i in 60:
 		if room.fight == "done":
 			break

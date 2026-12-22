@@ -54,7 +54,7 @@ func _ready() -> void:
 
 func show_page(p: String) -> void:
 	page = p
-	visible = p in ["gear", "renown", "medals"]
+	visible = p in ["gear", "errands", "renown", "medals"]
 	for b in knots:
 		b.visible = p == "renown"
 	turner.visible = p == "medals"
@@ -103,6 +103,8 @@ func _draw() -> void:
 		_draw_medals()
 	elif page == "gear":
 		_draw_gear()
+	elif page == "errands":
+		_draw_errands()
 
 
 func _head(s: String, right: String) -> void:
@@ -137,6 +139,50 @@ func _draw_gear() -> void:
 		Kit.text(self, Vector2(76, y + 44), "Great foes beaten: %d.  The storm in the north breaks at %d, with all three Lodestones." % [m.toward_storm(), m.STORM_NEEDS], 17, Kit.SEPIA)
 	elif m.raised > 0:
 		Kit.text(self, Vector2(76, y + 44), "Storm signals flying: %d.  Everything out there is that much worse." % m.raised, 17, RED)
+
+
+func _draw_errands() -> void:
+	## What you've said you'd do, and what's in your bag to do it with.
+	_head("Errands", "%d of %d favours done" % [main.favours.done.size(), main.favours.LIST.size()])
+	var y := 144.0
+	Kit.text(self, Vector2(76, y), "Promised", 28, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+	y += 32.0
+	var jobs: Array = []
+	if main.hunts.active != "":
+		var h: Dictionary = main.hunts.info(main.hunts.active)
+		jobs.append(["c_hunt", "Hunt %s" % h.name, "%s, danger %d" % [h.isle, main.hunts.danger(h)], false])
+	for f in main.favours.LIST:
+		if main.favours.active.has(f.id):
+			var fit: bool = main.favours.ready(f)
+			jobs.append(["letter", main.favours._short(f.who), ("Done. Go and tell them." if f.has("beat") or f.has("tally") else "You've got it. Take it to them.") if fit else main.favours.wants(f).left(1).to_upper() + main.favours.wants(f).substr(1), fit])
+	if jobs.is_empty():
+		Kit.text(self, Vector2(76, y), "Nothing. Nobody's asked, or you said not now.", 18, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		Kit.text(self, Vector2(76, y + 24), "People with a mark over their heads want something.", 18, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+	for q in jobs.slice(0, 9):
+		Kit.icon(self, q[0], Vector2(90, y + 4), 0.9)
+		Kit.text(self, Vector2(114, y), q[1], 20, Kit.SEPIA)
+		Kit.text(self, Vector2(114, y + 19), q[2], 16, Color(0.24, 0.42, 0.20) if q[3] else Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		y += 46.0
+	draw_line(Vector2(468, 126), Vector2(468, 592), Color(Kit.SEPIA, 0.3), 1.0)
+	y = 144.0
+	Kit.text(self, Vector2(492, y), "Larder", 28, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+	y += 30.0
+	var g = main.galley
+	for f in g.FOOD:
+		var n := int(g.larder.get(f, 0))
+		Kit.text(self, Vector2(492, y), str(g.FOOD[f][1]).capitalize(), 18, Kit.SEPIA if n > 0 else Color(Kit.SEPIA, 0.38))
+		Kit.text(self, Vector2(700, y), str(n), 18, Kit.SEPIA if n > 0 else Color(Kit.SEPIA, 0.38), HORIZONTAL_ALIGNMENT_RIGHT, 84)
+		y += 25.0
+	y += 16.0
+	Kit.text(self, Vector2(492, y), "Packed", 28, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+	y += 28.0
+	if g.bag.is_empty():
+		Kit.text(self, Vector2(492, y), "No meals. Any pot over a fire will do.", 17, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+	for id in g.bag:
+		Kit.icon(self, "meal", Vector2(504, y - 6), 0.8)
+		Kit.text(self, Vector2(524, y), g.dish(id).name, 18, Kit.SEPIA)
+		Kit.text(self, Vector2(524, y + 17), g.dish(id).what, 14, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		y += 40.0
 
 
 func _draw_ropes() -> void:

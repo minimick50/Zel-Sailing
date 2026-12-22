@@ -11,6 +11,7 @@ const MAX_HP := 52
 var main: Node
 var player: Node3D
 var home := Vector3.ZERO
+var swept := 0               # sweeps since he last brought the axe down
 var lair: Node               # who to tell: Rimehold, or Marlo's ring
 var home_radius := 11.0
 var size := 2.3
@@ -92,10 +93,12 @@ func _physics_process(delta: float) -> void:
 			if dist > 3.0:
 				move = face * (3.7 if fury else 3.1)
 			if timer <= 0.0:
-				if dist < 3.9:
+				if dist < 3.9 and swept < 2:
+					swept += 1
 					mode = "windup"
 					timer = 0.62 if fury else 0.78
 				elif dist < 13.0:
+					swept = 0
 					mode = "slam_wind"
 					timer = 0.95
 				else:

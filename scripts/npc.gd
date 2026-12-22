@@ -10,6 +10,9 @@ const WHO := {"captain": "brine", "shopkeeper": "pell", "wren": "wren", "scholar
 
 var main: Node
 var style := "captain"
+var who := ""                 # as the prompt names them
+var nod: Label3D              # the mark over their head when they've something to say
+var nod_t := 0.0
 var visual: Node3D
 var rig: Node3D
 var t := 0.0
@@ -39,6 +42,16 @@ func _ready() -> void:
 		rig.joint("lamp").add_child(glow)
 	t = randf() * 10.0
 	_pose(0.0, 0.0)
+	nod = Label3D.new()
+	nod.font = preload("res://fonts/PirataOne-Regular.ttf")
+	nod.font_size = 150
+	nod.outline_size = 34
+	nod.pixel_size = 0.0045
+	nod.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	nod.modulate = Color(1.0, 0.83, 0.38)
+	nod.outline_modulate = Color(0.16, 0.09, 0.05)
+	nod.visible = false
+	add_child(nod)
 
 
 func _process(delta: float) -> void:
@@ -52,6 +65,12 @@ func _process(delta: float) -> void:
 		visual.rotation.y = lerp_angle(visual.rotation.y, want, clampf(3.0 * delta, 0.0, 1.0))
 	if d.length() > 60.0 or not is_visible_in_tree():
 		return
+	nod_t -= delta
+	if nod_t <= 0.0 and main.favours != null:
+		nod_t = 0.6
+		nod.text = main.favours.nod(who)
+	nod.visible = nod.text != "" and main.state == "play" and d.length() < 45.0
+	nod.position.y = 2.55 + 0.07 * sin(t * 2.6)
 	var talking: bool = main.state == "dialog" and d.length() < 3.6
 	chat = move_toward(chat, 1.0 if talking else 0.0, delta * 4.0)
 	rig.mat.set_shader_parameter("talk", chat)

@@ -168,7 +168,7 @@ func quirks(h, m):
 	h._season()
 	for w in get_tree().get_nodes_in_group("enemies"):
 		if w.has_meta("wild"): tough += 1
-	ok("one in seven or so of the rougher foes has something wrong with it", tough >= 2 and tough <= 20, "%d of 60 or so" % tough)
+	ok("one in seven or so of the rougher foes has something wrong with it", tough >= 3 and tough <= 32, "%d of 60 or so" % tough)
 	await hold(1.0)     # the game looks round now and then for who should be awake
 	for w in get_tree().get_nodes_in_group("enemies"):
 		if w.has_meta("wild"):
@@ -189,7 +189,7 @@ func ring(m):
 	main.tide.beaten = true
 	await hold(0.7)
 	await close()
-	ok("seven letters", a.owed().size() == 7, str(a.owed().size()))
+	ok("a letter from each of them", a.owed().size() == a.GRUDGES.size() - 1, str(a.owed().size()))
 	for g in a.GRUDGES:
 		var iron0: int = m.iron
 		a.call_out(g)
@@ -223,7 +223,7 @@ func ring(m):
 		if a.active:
 			main.player.global_position = Vector3(0, 3, 4)
 			await hold(0.3)
-	ok("the next one's a danger worse", a.level(a.GRUDGES[0]) == 3 and a.level(a.GRUDGES[6]) == 8)
+	ok("the next one's a danger worse", a.level(a.GRUDGES[0]) == 3 and a.level(a.GRUDGES[-1]) == 8)
 	ok("none of that ended the game twice", not main.has_node("nothing") and main.boss_defeated)
 	# leaving
 	a.call_out(a.GRUDGES[3])

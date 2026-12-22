@@ -241,6 +241,8 @@ func _ready():
 		w.global_position = main.boat.global_position + Vector3(9.0, 0, -7.0)
 		w.facing = atan2(-(main.boat.global_position - w.global_position).x, -(main.boat.global_position - w.global_position).z)
 		w.lean = 1.0
+		w.rise = 1.0
+		w.wait = 0.0
 		w._show()
 		await pic("kr_slap")
 		k._clear_arms()
@@ -254,6 +256,30 @@ func _ready():
 		main.cam_rig.snap()
 		await get_tree().process_frame
 		await pic("kr_head")
+	if "errands" in which:
+		main.favours.met = {"Captain Brine": 1, "Pell the Trader": 1}
+		look(Vector3(9.6, 2.0, -2.2), Vector3(-1.0, 0, 4.2))
+		await hold(1.2)
+		await pic("nod")
+		main.favours.done = ["wren_eggs", "pell_claws"]
+		for id in ["brine_sardines", "wren_crabs", "clinker_broth", "zuzu_monkeys"]: main.favours.take(id)
+		main.favours.active.zuzu_monkeys = 3
+		main.hunts.active = "scold"
+		main.galley.larder = {"sardine": 3, "claw": 2, "bone": 1}
+		main.galley.bag = ["sardines", "pie"]
+		main.set_paused(true)
+		main.hud.menu.show_page("errands")
+		await hold(0.4)
+		await pic("errands")
+		for v in ["cave_cleared", "vault_cleared", "hold_cleared", "has_grapple", "has_boomerang", "tide_slain", "forge_beaten", "many_beaten", "jarl_beaten", "gulper_beaten", "fort_freed", "arena_won", "boss_defeated"]: main.set(v, true)
+		main.arena.wins = {"mother": 1}
+		main.galley.cooked = ["pie"]
+		main.hunts.total = 3
+		main.stair.best = 6
+		main.hud.menu.show_page("log")
+		await hold(0.3)
+		await pic("log")
+		main.set_paused(false)
 	if "chart" in which:
 		main.visited = ["Home Isle", "Clinker's Rock", "Stone Isle", "Breezy Isle"]
 		main.hunts.active = "pinch"

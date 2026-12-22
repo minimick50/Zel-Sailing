@@ -10,7 +10,7 @@ extends "res://scripts/dungeon.gd"
 const BarnacleScript = preload("res://scripts/barnacle.gd")
 
 const R_ORIGIN := Vector3(700, 300, 1300)
-const BOSS_HP := 22
+const BOSS_HP := 28
 
 var boss: Node3D
 var rdoor: Node3D

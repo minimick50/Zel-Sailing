@@ -84,7 +84,7 @@ func _ready():
 	ok("the last boss is a much longer fight than the first", k5 >= q1 * 3)
 	ok("and out of reach in the gear that did for her", k1 >= k5 * 3 and k1 >= q1 * 10)
 	# Every boss at a fair match, by its health against its danger.
-	var ladder := [["The Bogtoad Mother", 2, 16], ["The Ironshell", 3, load("res://scripts/vault.gd").BOSS_HP], ["The Barnacle King", 3, load("res://scripts/hold.gd").BOSS_HP], ["Captain Redmane", 4, load("res://scripts/captain.gd").MAX_HP], ["The Thunderhawk", 4, load("res://scripts/thunderhawk.gd").MAX_HP],
+	var ladder := [["The Bogtoad Mother", 2, QueenScript.MAX_HP], ["The Ironshell", 3, load("res://scripts/ironshell.gd").MAX_HP], ["The Barnacle King", 3, load("res://scripts/hold.gd").BOSS_HP], ["Captain Redmane", 4, load("res://scripts/captain.gd").MAX_HP], ["The Thunderhawk", 4, load("res://scripts/thunderhawk.gd").MAX_HP],
 		["The Rime Jarl", 5, load("res://scripts/jarl.gd").MAX_HP], ["The Foreman", 5, load("res://scripts/foreman.gd").MAX_HP], ["The Squall King", 6, BossScript.MAX_HP]]
 	var climbs := true
 	for i in range(1, ladder.size()): climbs = climbs and ladder[i][2] * m.EDGE[ladder[i][1] - 1] > ladder[i - 1][2] * m.EDGE[ladder[i - 1][1] - 1]

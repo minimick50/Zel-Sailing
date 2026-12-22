@@ -72,13 +72,13 @@ func open(title_side: bool, first := "log") -> void:
 		c.queue_free()
 	buttons.clear()
 	var entries: Array = [["Settings", "settings"], ["Controls", "controls"], ["Back", "back"]] if title_side \
-		else [["Resume", "back"], ["Captain's Log", "log"], ["Gear", "gear"], ["Renown", "renown"], ["Medals", "medals"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
+		else [["Resume", "back"], ["Captain's Log", "log"], ["Gear", "gear"], ["Errands", "errands"], ["Renown", "renown"], ["Medals", "medals"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
 	for e in entries:
 		var b: Button = hud.menu_button(e[0], 28)
 		var what: String = e[1]
 		b.pressed.connect(func(): _pick(what))
 		b.focus_entered.connect(func():
-			if what in ["log", "gear", "renown", "medals", "settings", "controls"]:
+			if what in ["log", "gear", "errands", "renown", "medals", "settings", "controls"]:
 				show_page(what))
 		list.add_child(b)
 		buttons[what] = b

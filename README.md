@@ -41,6 +41,8 @@ Download the zip for your system from the
 | Aim gun (hold), then fire | Right click or V, then left click | Left trigger, then X |
 | Switch gun | 1-6 | D-pad right |
 | Gale Boomerang (once found) | Q | LB |
+| Change blade (once you have more than one) | R | Left stick click |
+| Eat a packed meal | T | D-pad up |
 | Sail (in boat) | W / S to raise or lower the sail, A/D to turn the wheel | Left stick |
 | Drop / weigh anchor | R | RB |
 | Fire swivel gun (in boat) | Left click | X |
@@ -66,6 +68,12 @@ Download the zip for your system from the
 - The **hunt board** by the forge has fourteen named beasts on it. Each fights differently: some burn, some freeze, some call their young, some go off when they die. You can't take one that's two dangers over your head.
 - Under Emberwick the **Underforge** is still running. The iron door round the back of the volcano is too hot without a Mail-lined Coat. Mind the hammers, turn the right wheels, and if you must argue with the Foreman, do it near a quench tank. Beat him and your charged spin throws a ring of fire.
 - The storm round Storm Isle comes down once you have all three Lodestones and have beaten **five great foes**, in any order you like. Brine will suggest who's next.
+- **Cooking:** any pot over a fire will do; there's one by the well at home. Fish, toad legs, crab claws, eggs, puffcaps, marrow bones and hardtack make ten different meals. Pack up to three, and press T on foot to eat one before a fight. They mend you, toughen you, sharpen your blade, speed your guns or your boat, or get you up again when you fall.
+- **Favours:** once you've met somebody, a mark over their head means they want something: supper, a bone, or a few of whatever's been keeping them up. There are twenty. The Errands page in the pause menu keeps track of what you've promised and what's in your larder.
+- **Three things to swing.** The cutlass is quick and its third swing goes all the way round. Bosun Blunt, on the hunt board, has a **Boarding Axe**: slow, but it splits shields and shells and wears guards down twice as fast. Once you've landed a big fish, Grett sells the **Whale Lance**, which reaches twice as far. Press R to change. Ma Clinker's work on your blade counts for all three.
+- A **Spinejack** hurts your hand if you hit it while its spines are out: shoot it, use the lance, or let it roll past and go soft. A **Burrowmaw** is a hump in the ground coming your way; when it stops, move. A **Hushlight** lets go of lights that follow you: bat them back, or wait until it has to rest. A **Powder Monkey** throws bombs you can bat back too.
+- Far to the south, past Ruin Isle, a warning buoy marks **the Long Dark**. What lives there is called Old Many. Shoot its arms down from the boat (keep out of the shadows on the water) and it comes up to see who's doing it. Bring a good cannon and plenty of planks.
+- *Blows you take* in the settings can be Gentle, Fair or Cruel.
 - After the Squall King, ask Brine about **storm signals**. Each one puts everything up a danger, fills the hunt board again and pays better. Marlo also starts getting letters from great foes who want a **grudge match**, and they come back worse every time you win.
 - Far north, past Storm Isle, the sea freezes. At **Rimehold**, Halla the Harpooner will tell you about the Rime Jarl. Break the ice off three rune stones (one there, one on Wolf Skerry, one on top of the Calving) to bring him out. Sail slowly through drift ice, or it will hole you.
 - The Rime Jarl: block his sweeps, and step aside when the axe goes over his head. Hit him while it's stuck. Fire hurts him most, and Halla's campfire will light a crossbow bolt. He guards the **Rimelock**, a gun that freezes foes, or freezes the sea into rafts of ice you can stand on.
@@ -77,7 +85,7 @@ Download the zip for your system from the
 - On clear nights **stars fall into the sea**. Sail to the shafts of light and scoop them up. Fitch at Driftmarket carves them into figureheads, each with its own knack.
 - Zuzu sells the **Starburst**, a hand mortar that fires fireworks. Bo the otter will play you at dice. He's lost his hat before.
 - A wreck with its lamps lit sits in the far north-east. That's **Old Shipback**. Hook the iron plates off its hull with the harpoon, then use the cannon. Beat it for a **broadside**: Q fires both sides at once.
-- Everything you do earns **renown**. Each new rank gives you a knot to tie on one of three ropes: Blade, Powder or Sea. Press K to choose. There are 40 medals too. An old save gets credit for what you've already done.
+- Everything you do earns **renown**. Each new rank gives you a knot to tie on one of three ropes: Blade, Powder or Sea. Press K to choose. There are 45 medals too. An old save gets credit for what you've already done.
 - West of the Coilwater, in the far north-west, a barge called the **Kettle** lowers you to **the Quiet**, a drowned town. Watch your air: vents, the bell and some of the houses fill it up. Guns won't fire wet, but a crossbow will. Ring the three lost handbells to open the churchyard.
 - The church down there is called the Sexton. Your sword bounces off it until you ring a churchyard bell while it's close.
 - Once Redsail Fort is free, look down its well. **The Stair** never ends. Clear a floor, take one thing from the ledge, then go deeper or climb out with the pot. Fall and you keep half. It gets a danger worse every four floors, every fifth has a keeper, and there are prizes at floors 5, 10, 15 and 20.

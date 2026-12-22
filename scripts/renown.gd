@@ -34,7 +34,7 @@ const WORTH := {
 	"pearls": [40, "Lodestone"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "feathers": [5, "Sky Feather"], "bottles": [5, "letter"],
 	"salvage": [8, "sunken treasure"], "fish": [6, "new fish"], "game": [15, "big fish"], "castaways": [15, "castaway"], "cargo": [12, "cargo run"],
 	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "signal flag"],
-	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "foes": [2, ""], "medals": [15, ""],
+	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "favours": [15, "favour"], "foes": [2, ""], "medals": [15, ""],
 }
 # id, name, how. The test for each is in _earned().
 const MEDALS := [
@@ -80,6 +80,8 @@ const MEDALS := [
 	["best", "Nothing Left to Sharpen", "Take a blade and a coat as far as they'll go."],
 	["signal", "What Was That Noise", "Fly three storm signals."],
 	["supper", "Something Smells Good", "Cook five different meals."],
+	["kind", "Ask Me Another", "Do five favours."],
+	["saint", "Good Neighbour", "Do every favour there is."],
 	["cook", "My Compliments", "Cook everything there is to cook."],
 ]
 
@@ -151,7 +153,7 @@ func _tally() -> Dictionary:
 		bosses += 1 if b else 0
 	return {"pearls": m.pearls, "chests": m.opened_chests.size(), "isles": m.visited.size(), "feathers": m.feathers.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
-		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "foes": int(counts.get("foes", 0)), "medals": medals.size()}
 
 
 func _forged() -> int:
@@ -203,6 +205,8 @@ func _earned(id: String) -> bool:
 		"smith": return _forged() >= 6
 		"best": return m.might.grade("blade") >= m.might.MAX_GRADE and m.might.grade("coat") >= m.might.MAX_GRADE
 		"signal": return m.might.highest >= 3
+		"kind": return m.favours.done.size() >= 5
+		"saint": return m.favours.done.size() >= m.favours.LIST.size()
 		"supper": return m.galley.cooked.size() >= 5
 		"cook": return m.galley.cooked.size() >= m.galley.MENU.size()
 	return false

@@ -28,6 +28,7 @@ func _ready():
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
+	main.favours.process_mode = Node.PROCESS_MODE_DISABLED    # nobody asks for soup
 	if not OS.get_cmdline_user_args().has("pics"):
 		get_viewport().scaling_3d_scale = 0.3
 	await hold(1.0)

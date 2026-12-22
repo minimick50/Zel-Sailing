@@ -96,6 +96,7 @@ const SmithyScript = preload("res://scripts/smithy.gd")
 const HuntsScript = preload("res://scripts/hunts.gd")
 const UnderforgeScript = preload("res://scripts/underforge.gd")
 const GalleyScript = preload("res://scripts/galley.gd")
+const FavoursScript = preload("res://scripts/favours.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
 const STRAYS := [
@@ -188,6 +189,7 @@ var might: Node
 var smithy: Node3D
 var hunts: Node
 var galley: Node
+var favours: Node
 var underforge: Node3D
 var forge_beaten := false
 var many_beaten := false
@@ -533,6 +535,9 @@ func _ready() -> void:
 	galley = GalleyScript.new()
 	galley.main = self
 	add_child(galley)
+	favours = FavoursScript.new()
+	favours.main = self
+	add_child(favours)
 	hunts = HuntsScript.new()
 	hunts.main = self
 	add_child(hunts)
@@ -4930,9 +4935,10 @@ func _npc(style: String, pos: Vector3, npc_name: String, talk: Callable) -> void
 	var n := NpcScript.new()
 	n.main = self
 	n.style = style
+	n.who = npc_name
 	n.position = pos
 	add_child(n)
-	add_interactable(pos, 2.8, "E  Talk to " + npc_name, talk)
+	add_interactable(pos, 2.8, "E  Talk to " + npc_name, func(): favours.talk(npc_name, talk))
 
 
 func _chest(pos: Vector3, id: String, contents: String, amount: int, locked := Callable()) -> Node3D:
@@ -5887,6 +5893,8 @@ func apply_sail() -> void:
 		boat.set_sail(CASTAWAY_DYE[0], CASTAWAY_DYE[1])
 	elif sail_dye == "Deepwell":
 		boat.set_sail(DEEP_DYE[0], DEEP_DYE[1])
+	elif sail_dye == "Good Neighbour":
+		boat.set_sail(Color(0.96, 0.80, 0.52), Color(0.80, 0.34, 0.36))
 	elif sail_dye == "White Ensign":
 		boat.set_sail(ENSIGN_DYE[0], ENSIGN_DYE[1])
 	elif sail_dye == "Lifeline" and castaways_saved >= 3:
@@ -5915,8 +5923,10 @@ func _dye_menu(row := -1) -> void:
 		names.append("White Ensign")
 	if stair.best >= 15:
 		names.append("Deepwell")
+	if favours.done.size() >= FavoursScript.LIST.size():
+		names.append("Good Neighbour")
 	for n in names:
-		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or n == "White Ensign" or sail_dyes.has(n):
+		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or n == "White Ensign" or n == "Good Neighbour" or sail_dyes.has(n):
 			options.append(("Use %s" % n) + ("  (now)" if n == sail_dye else ""))
 			actions.append(["use", n])
 		else:
@@ -6204,7 +6214,7 @@ func completion() -> float:
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
-		[galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
+		[favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
 		[might.TRACKS.map(func(k): return might.grade(k)).reduce(func(a, b): return a + b, 0), might.TRACKS.size() * might.MAX_GRADE],
 	]
 	var got := 0.0
@@ -6277,6 +6287,7 @@ func progress_rows() -> Array:
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
 		["Collections", "Meals cooked", "%d / %d" % [galley.cooked.size(), GalleyScript.MENU.size()], not galley.cooked.is_empty()],
+		["Collections", "Favours done", "%d / %d" % [favours.done.size(), FavoursScript.LIST.size()], not favours.done.is_empty() or not favours.active.is_empty()],
 		["Foes", "Grudges settled", "%d" % arena.wins.values().reduce(func(a, b): return int(a) + int(b), 0), not arena.wins.is_empty()],
 		["Foes", "Great foes", "%d / %d" % [might.beaten(), might.GREAT.size()], might.beaten() > 0],
 		["Foes", "Hunts", "%d" % hunts.total if hunts.total >= HuntsScript.LIST.size() else "%d / %d" % [hunts.total, HuntsScript.LIST.size()], hunts.total > 0 or visited.has("Clinker's Rock")],
@@ -6357,7 +6368,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6471,6 +6482,8 @@ func _load_game() -> void:
 	hunts.unpack(papers_up if typeof(papers_up) == TYPE_DICTIONARY else {})
 	var meals: Variant = data.get("galley", {})
 	galley.unpack(meals if typeof(meals) == TYPE_DICTIONARY else {})
+	var asks: Variant = data.get("favours", {})
+	favours.unpack(asks if typeof(asks) == TYPE_DICTIONARY else {})
 	var grudges: Variant = data.get("grudges", {})
 	grudge_wins = grudges if typeof(grudges) == TYPE_DICTIONARY else {}
 	fleet_saved = data.get("fleet", {})

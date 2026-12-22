@@ -183,7 +183,7 @@ func _show() -> void:
 		if lean < 0.0:
 			bend = -lean * (0.24 - 0.42 * f)
 		else:
-			bend = -lean * (0.62 if i < 2 else 0.055 - 0.10 * f)
+			bend = -lean * (0.72 if i < 2 else 0.035 - 0.08 * f)
 		var wave := (0.035 + 0.10 * f) * sin(t * 1.7 - i * 0.75) * (1.0 - 0.7 * absf(lean))
 		var side := (0.03 + 0.08 * f) * sin(t * 1.2 - i * 0.6)
 		rig.joint("seg%d" % i).rotation = Vector3(bend + wave + (0.16 * f if hurt > 0.0 else 0.0), 0, side)
