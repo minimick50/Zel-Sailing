@@ -24,7 +24,7 @@ func active() -> bool:
 
 
 func destinations(origin: String) -> Array:
-	var names := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Emberwick Isle", "Hookspire"]
+	var names := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Emberwick Isle", "Hookspire", "Driftmarket"]
 	if main.fort_freed:
 		names.append("Redsail Fort")
 	if main.reach_cleared:

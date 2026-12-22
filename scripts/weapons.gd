@@ -10,14 +10,16 @@ const SPECS := {
 	"Blunderbuss": {"reload": 2.0, "speed": 70.0, "gravity": 0.0, "life": 0.2, "kind": "pellet", "desc": "A fistful of shot. Hits everything in a short cone and shoves it back."},
 	"Gale Blaster": {"reload": 0.8, "speed": 40.0, "gravity": 0.0, "life": 1.2, "kind": "gale", "desc": "A Windsmith relic. Fires a bolt of bottled storm that bursts on impact."},
 	"Rimelock": {"reload": 1.5, "speed": 46.0, "gravity": 3.0, "life": 1.4, "kind": "rime", "damage": 1, "chill": 2.6, "desc": "The Jarl's own cold. Freezes a foe solid, or a patch of sea."},
+	"Starburst": {"reload": 2.3, "speed": 30.0, "gravity": 7.0, "life": 1.5, "kind": "rocket", "damage": 3, "blast": 3.6, "desc": "Zuzu's hand mortar. Lobs a firework that bursts over everything nearby. Mind your eyebrows."},
 }
-const ORDER := ["Flintlock", "Crossbow", "Blunderbuss", "Gale Blaster", "Rimelock"]
+const ORDER := ["Flintlock", "Crossbow", "Blunderbuss", "Gale Blaster", "Rimelock", "Starburst"]
 const UPGRADES := {
 	"Flintlock": {"name": "Rifled Barrel", "price": 100, "desc": "hits harder and flies faster", "mods": {"damage": 3, "speed": 130.0, "life": 0.55}},
 	"Crossbow": {"name": "Repeater Crank", "price": 140, "desc": "reloads far faster, bolts pierce two foes", "mods": {"reload": 0.8, "pierce": 2}},
 	"Blunderbuss": {"name": "Bell Mouth", "price": 160, "desc": "a longer, wider blast and a quicker reload", "mods": {"reload": 1.6, "range": 17.0, "cone": 0.8}},
 	"Gale Blaster": {"name": "Overcharge", "price": 180, "desc": "fires almost twice as fast", "mods": {"reload": 0.45}},
 	"Rimelock": {"name": "Deep Freeze", "price": 200, "desc": "freezes everything near the hit, and for longer", "mods": {"chill": 3.8, "spread": 3.2}},
+	"Starburst": {"name": "Grand Finale", "price": 220, "desc": "scatters three more bangs round the first", "mods": {"finale": 3}},
 }
 
 var main: Node
@@ -141,6 +143,10 @@ func fire() -> bool:
 			main.play_sfx("whirr")
 			main.play_sfx("chime")
 			main.shake_camera(0.08)
+		"Starburst":
+			main.play_sfx("pop")
+			main.play_sfx("whirr")
+			main.shake_camera(0.18)
 	match current:
 		"Flintlock":
 			FX.muzzle(main, muzzle, dir, Color(1.0, 0.72, 0.30), 0.75)
@@ -150,6 +156,8 @@ func fire() -> bool:
 			FX.muzzle(main, muzzle, dir, Color(0.45, 0.92, 1.0), 0.85, 0)
 		"Rimelock":
 			FX.muzzle(main, muzzle, dir, Color(0.72, 0.93, 1.0), 0.85, 6)
+		"Starburst":
+			FX.muzzle(main, muzzle, dir, Color(1.0, 0.58, 0.72), 1.1, 9)
 	return true
 
 
@@ -164,6 +172,8 @@ func _spawn(sp: Dictionary, muzzle: Vector3, dir: Vector3) -> Node3D:
 	s.damage = int(sp.get("damage", 2))
 	s.chill = float(sp.get("chill", 0.0))
 	s.spread = float(sp.get("spread", 0.0))
+	s.blast = float(sp.get("blast", 0.0))
+	s.finale = int(sp.get("finale", 0))
 	main.add_child(s)
 	s.global_position = muzzle
 	return s

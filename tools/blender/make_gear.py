@@ -465,11 +465,24 @@ def wolf_hood():
     m.bake(reach=0.2).save()
 
 
+def bowler():
+    """Won off an otter. Small, round and far too smart."""
+    m = _hat("hat_bowler")
+    y = 1.885
+    crown = U(both(ell((0, y + 0.030, 0.012), (0.232, 0.225, 0.236)), above(y), k=0.012), rev((0, y, 0.012), [(0, -0.008), (0.226, -0.008), (0.226, 0.020), (0, 0.020)], 0.004), k=0.012)
+    m.add(cut(crown, ell((0, y - 0.02, 0.012), (0.205, 0.205, 0.210))), CLOTH, vox=0.0092, tris=1100, tone=tone_(0.82, 1.12, y, y + 0.25))
+    brim = rev((0, y, 0.012), [(0.205, -0.008), (0.330, 0.012), (0.356, 0.040), (0.348, 0.054), (0.322, 0.030), (0.205, 0.014)], 0.004)
+    m.add(brim, CLOTH, vox=0.0092, tris=1000, tone=lambda p: 0.92 + 0 * p[:, 0])
+    m.add(rev((0, y, 0.012), [(0.21, 0.014), (0.240, 0.014), (0.240, 0.066), (0.21, 0.066)], 0.003), ACCENT, vox=0.0080, tris=620)
+    m.add(U(ell((0.236, y + 0.042, -0.02), (0.018, 0.030, 0.036)), ell((0.240, y + 0.040, 0.045), (0.016, 0.024, 0.032)), ell((0.246, y + 0.041, 0.012), 0.014)), ACCENT, vox=0.0070, tris=260)
+    m.bake(reach=0.2).save()
+
+
 def tone_(lo, hi, y0, y1):
     return lambda p: lo + (hi - lo) * sm(y0, y1, p[:, 1])
 
 
-GEAR = (horned_helm, wolf_hood, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
+GEAR = (horned_helm, wolf_hood, bowler, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -56,6 +56,19 @@ def voice(kind, f, length, vel=1.0):
         bright = np.clip(t / 0.35, 0, 1)
         y = np.sin(ph) + 0.55 * np.sin(2 * ph) + (0.18 + 0.27 * bright) * np.sin(3 * ph) + 0.20 * bright * np.sin(4 * ph) + 0.12 * bright * np.sin(5 * ph)
         y *= env(n, 0.14, 0.25, 0.8, 0.22, length)
+    elif kind == "reed":
+        # Squeezebox: two reeds a hair apart, with a push of the bellows.
+        y = np.zeros(n)
+        for d, g in ((0.9965, 0.5), (1.0035, 0.5), (0.5, 0.16)):
+            ph = f * d * t
+            y += g * sum(np.sin(2 * np.pi * k * ph) / k ** 1.25 for k in (1, 2, 3, 4, 5, 6, 7))
+        y *= env(n, 0.018, 0.10, 0.82, 0.045, length) * (1 + 0.05 * np.sin(2 * np.pi * 5.0 * t))
+    elif kind == "fiddle":
+        vib = 1 + 0.005 * np.sin(2 * np.pi * 6.0 * t) * np.clip((t - 0.08) / 0.2, 0, 1)
+        ph = np.cumsum(f * vib) / SR
+        y = sum(np.sin(2 * np.pi * k * ph) * a for k, a in ((1, 0.7), (2, 0.5), (3, 0.42), (4, 0.22), (5, 0.18), (6, 0.10)))
+        y += np.convolve(np.random.uniform(-1, 1, n), np.ones(6) / 6, "same") * 0.05
+        y *= env(n, 0.030, 0.10, 0.85, 0.05, length)
     elif kind == "lyre":
         # Plucked gut string (Karplus-Strong).
         N = max(int(SR / f), 2)
@@ -98,6 +111,43 @@ def write(name, y):
         w.setframerate(SR)
         w.writeframes(data.tobytes())
     print(name, len(y) / SR, "s")
+
+
+def market_theme():
+    """Driftmarket: a jig in six for squeezebox and fiddle, with everybody stamping."""
+    e = 0.158
+    A = [("D", [(74, 1), (78, 1), (81, 1), (81, 2), (78, 1)]), ("D", [(79, 1), (78, 1), (76, 1), (74, 2), (69, 1)]),
+         ("G", [(71, 1), (74, 1), (79, 1), (83, 2), (79, 1)]), ("A", [(81, 1), (79, 1), (78, 1), (76, 3)]),
+         ("D", [(74, 1), (78, 1), (81, 1), (81, 2), (78, 1)]), ("Bm", [(83, 1), (81, 1), (78, 1), (74, 2), (78, 1)]),
+         ("G", [(79, 1), (78, 1), (76, 1), (74, 1), (73, 1), (71, 1)]), ("A", [(73, 2), (76, 1), (74, 3)])]
+    B = [("Bm", [(78, 2), (78, 1), (78, 1), (76, 1), (74, 1)]), ("Bm", [(78, 1), (81, 1), (83, 1), (81, 3)]),
+         ("G", [(79, 2), (79, 1), (79, 1), (78, 1), (76, 1)]), ("D", [(78, 1), (76, 1), (74, 1), (69, 3)]),
+         ("Em", [(71, 1), (76, 1), (79, 1), (83, 2), (79, 1)]), ("A", [(81, 1), (79, 1), (76, 1), (73, 2), (76, 1)]),
+         ("D", [(74, 1), (76, 1), (78, 1), (79, 1), (76, 1), (73, 1)]), ("D", [(74, 3), (-1, 3)])]
+    root = {"D": 38, "G": 43, "A": 45, "Bm": 47, "Em": 40}
+    chord = {"D": (62, 66, 69), "G": (62, 67, 71), "A": (61, 64, 69), "Bm": (62, 66, 71), "Em": (64, 67, 71)}
+    ev = []
+    for b, (ch, notes) in enumerate(A + A + B + B + A + B):
+        t0, pos = b * 6 * e, 0
+        lead = "reed" if (b // 8) % 2 == 0 else "fiddle"
+        both_ = b >= 32
+        for m, ln in notes:
+            if m > 0:
+                ev.append((t0 + pos * e, lead, mtof(m), ln * e * 0.88, 0.17 if lead == "reed" else 0.15))
+                if both_:
+                    ev.append((t0 + pos * e, "fiddle" if lead == "reed" else "reed", mtof(m - (12 if b % 16 < 8 else 5)), ln * e * 0.85, 0.075))
+            pos += ln
+        for k in (0, 3):
+            ev.append((t0 + k * e, "bass", mtof(root[ch] + (7 if k else 0)), 1.6 * e, 0.34))
+            ev.append((t0 + k * e, "kick", 0, 0.2, 0.30 if b >= 8 else 0.14))
+        for k in (2, 5):
+            for m in chord[ch]:
+                ev.append((t0 + k * e, "lyre", mtof(m), e * 1.2, 0.085))
+            if b >= 16:
+                ev.append((t0 + k * e, "snare", 0, 0.1, 0.055))
+        for k in range(6):
+            ev.append((t0 + k * e, "hat", 0, 0.05, 0.06 if k % 3 else 0.10))
+    return render(ev, 48 * 6 * e)
 
 
 def mire_theme():
@@ -297,7 +347,7 @@ def sky_theme():
     return render(ev, len(prog) * 8 * e8)
 
 
-THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme}
+THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

@@ -246,6 +246,7 @@ func _build_guns() -> void:
 		"Blunderbuss": ["blunderbuss", Vector3(0, 0.092, -0.60), Vector3(0, 0.040, -0.260)],
 		"Gale Blaster": ["gale_blaster", Vector3(0, 0.098, -0.42), Vector3(-0.035, -0.060, 0.030)],
 		"Rimelock": ["rimelock", Vector3(0, 0.092, -0.48), Vector3(0, 0.036, -0.235)],
+		"Starburst": ["starburst", Vector3(0, 0.108, -0.40), Vector3(0, 0.030, -0.215)],
 	}
 	for n in specs:
 		var g := Node3D.new()
@@ -280,7 +281,7 @@ func recoil() -> void:
 
 const HAT_MODELS := {"Straw Hat": "hat_straw", "Sailor Cap": "hat_sailor", "Tricorn": "hat_tricorn",
 	"Ember Circlet": "hat_ember", "Gale Crown": "hat_gale",
-	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf"}
+	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler"}
 
 
 func set_hat(hat_name: String) -> void:
@@ -296,7 +297,7 @@ func set_hat(hat_name: String) -> void:
 			# Crowns sit over the hair rather than hiding it.
 			hat_node.scale = Vector3.ONE * 1.12
 			hat_node.position = Vector3(0, -0.034, -0.002)
-		elif hat_name in ["Horned Helm", "Wolf Hood"]:
+		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler"]:
 			hat_node.scale = Vector3.ONE * 1.085
 			hat_node.position = Vector3(0, -0.030, -0.004)
 	# Under a hat the wind-blown crest gives way to a shorter cut.

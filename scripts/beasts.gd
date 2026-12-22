@@ -32,6 +32,12 @@ const LOOKS := {
 	"dummy": {0: Color(0.30, 0.42, 0.52), 1: Color(0.84, 0.70, 0.40), 3: Color(0.86, 0.76, 0.56), 4: Color(0.74, 0.22, 0.18), 7: Color(0.46, 0.30, 0.18), 9: Color(0.20, 0.17, 0.22)},
 	"sporeling": {2: Color(0.80, 0.30, 0.22), 3: Color(0.97, 0.92, 0.82), 4: Color(0.98, 0.80, 0.42, 1.4), 5: Color(0.92, 0.84, 0.72), 10: Color(0.12, 0.08, 0.10)},
 	"gulper": {0: Color(0.21, 0.30, 0.31), 1: Color(0.68, 0.66, 0.52), 2: Color(0.15, 0.21, 0.24), 3: Color(0.80, 0.77, 0.66), 4: Color(0.55, 0.20, 0.34), 5: Color(0.45, 1.0, 0.85, 2.3), 9: Color(0.80, 0.36, 0.44)},
+	"otter": {0: Color(0.44, 0.29, 0.20), 1: Color(0.88, 0.78, 0.63), 2: Color(0.30, 0.19, 0.14), 4: Color(0.17, 0.40, 0.36), 9: Color(0.84, 0.24, 0.20), 10: Color(0.12, 0.10, 0.13)},
+	"gildfin": {0: Color(0.13, 0.30, 0.48), 1: Color(0.92, 0.90, 0.84), 4: Color(0.98, 0.70, 0.18), 5: Color(0.97, 0.93, 0.80), 8: Color(1.0, 0.80, 0.30)},
+	"marlin": {0: Color(0.12, 0.24, 0.52), 1: Color(0.86, 0.90, 0.93), 2: Color(0.10, 0.17, 0.36), 4: Color(0.30, 0.42, 0.86), 5: Color(0.97, 0.93, 0.80), 8: Color(0.52, 0.80, 0.95)},
+	"moonfish": {0: Color(0.52, 0.42, 0.66), 1: Color(0.93, 0.84, 0.88), 2: Color(0.88, 0.40, 0.42), 5: Color(0.99, 0.95, 0.84), 8: Color(0.92, 0.88, 0.98)},
+	"hermit": {0: Color(0.80, 0.34, 0.22), 1: Color(0.94, 0.78, 0.58), 2: Color(0.44, 0.19, 0.18), 3: Color(0.80, 0.76, 0.66), 4: Color(0.24, 0.44, 0.30), 5: Color(1.0, 0.86, 0.36, 1.6), 7: Color(0.44, 0.33, 0.26), 8: Color(1.0, 0.76, 0.34, 1.35), 9: Color(0.20, 0.42, 0.46), 15: Color(0.84, 0.80, 0.70)},
+	"fallen_star": {9: Color(1.0, 0.76, 0.26, 1.25), 10: Color(0.35, 0.22, 0.12)},
 	"rimewolf": {0: Color(0.72, 0.78, 0.85), 1: Color(0.93, 0.95, 0.96), 2: Color(0.50, 0.57, 0.68), 4: Color(0.55, 0.85, 1.0, 1.25), 5: Color(0.40, 0.92, 1.0, 2.0)},
 }
 # Rimehold's scenery (tools/blender/make_frost.py): 0 ice, 1 deep ice, 2 snow,
@@ -51,7 +57,17 @@ const MIRE := {
 	12: Color(0.43, 0.44, 0.48), 13: Color(1, 1, 1), 14: Color(1, 1, 1), 15: Color(0.95, 0.94, 0.90),
 }
 const MIRE_MODELS := ["shroom_tall", "shroom_wide", "shroom_cluster", "mangrove", "great_lantern", "wisp_flame", "lily"]
-const STILL := ["dummy", "toad_crown", "storm_crown", "barnacle_plate", "moss_shield", "tidecoil_neck", "tidecoil_hump"]
+# Driftmarket's scenery (tools/blender/make_drift.py): 0 wood, 1 dark wood, 2 canvas,
+# 3 stripe, 4 rope, 5 lamplight, 6 silver, 7 red, 8 brass, 9 paint, 10 ink, 11 iron,
+# 12 pale wood, 13 fruit, 14 weed.
+const DRIFT := {
+	0: Color(0.58, 0.41, 0.27), 1: Color(0.33, 0.22, 0.16), 2: Color(0.88, 0.32, 0.24), 3: Color(0.95, 0.90, 0.78),
+	4: Color(0.76, 0.62, 0.42), 5: Color(1.0, 0.80, 0.42, 1.7), 6: Color(0.62, 0.74, 0.82), 7: Color(0.86, 0.34, 0.26),
+	8: Color(0.95, 0.74, 0.34), 9: Color(0.16, 0.44, 0.48), 10: Color(0.10, 0.08, 0.11), 11: Color(0.28, 0.28, 0.33),
+	12: Color(0.74, 0.58, 0.40), 13: Color(0.98, 0.64, 0.18), 14: Color(0.42, 0.62, 0.28), 15: Color(0.95, 0.94, 0.90),
+}
+const DRIFT_MODELS := ["hull_house", "stall_fish", "stall_goods", "scale_crane", "tavern_sign"]
+const STILL := ["fallen_star", "dummy", "toad_crown", "storm_crown", "barnacle_plate", "moss_shield", "tidecoil_neck", "tidecoil_hump"]
 
 
 static func colors(beast: String, over := {}) -> Array:
@@ -80,6 +96,10 @@ static func mire(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw :=
 	return _scenery(parent, "mire", MIRE, model_name, pos, yaw, scl, over)
 
 
+static func drift(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0, over := {}) -> MeshInstance3D:
+	return _scenery(parent, "drift", DRIFT, model_name, pos, yaw, scl, over)
+
+
 static func _scenery(parent: Node3D, place: String, base: Dictionary, model_name: String, pos: Vector3, yaw: float, scl: float, over: Dictionary) -> MeshInstance3D:
 	## Pieces painted alike share one material.
 	var key := place + str(over)
@@ -102,6 +122,8 @@ static var _mats := {}
 
 
 static func show(parent: Node3D, beast: String) -> Node3D:
+	if beast in DRIFT_MODELS:
+		return drift(parent, beast)
 	if not LOOKS.has(beast) and not beast in STILL:
 		return mire(parent, beast) if beast in MIRE_MODELS else frost(parent, beast)
 	return piece(parent, beast) if beast in STILL else make(parent, beast)

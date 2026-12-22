@@ -69,6 +69,10 @@ const SquallScript = preload("res://scripts/squall.gd")
 const CaptainShipScript = preload("res://scripts/captain_ship.gd")
 const RimeholdScript = preload("res://scripts/rimehold.gd")
 const LanternmireScript = preload("res://scripts/lanternmire.gd")
+const DriftmarketScript = preload("res://scripts/driftmarket.gd")
+const DeepScript = preload("res://scripts/deep.gd")
+const HarpoonScript = preload("res://scripts/harpoon.gd")
+const BigGameScript = preload("res://scripts/biggame.gd")
 const CastawaysScript = preload("res://scripts/castaways.gd")
 const SAVE_PATH := "user://gale_isles_save.json"
 const STORM_CENTER := Vector3(0, 0, -215)
@@ -198,7 +202,7 @@ var has_conch := false
 var visited: Array = []
 var visit_tick := 0.0
 var quill_paid := false
-const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire"]
+const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire", "Driftmarket"]
 var spawn_records: Array = []
 var recording_spawns := false
 var respawn_tick := 0.0
@@ -251,6 +255,23 @@ var lanternmire: Node3D
 var mire_lamps: Array = []
 var gulper_beaten := false
 var has_ram := false
+var driftmarket: Node3D
+var deep: Node3D
+var harpoon: Node3D
+var has_harpoon := false
+var game_catch: Array = []
+var game_best := {}
+var game_sold := 0
+var angler_paid := false
+var star_iron := 0
+var stars_total := 0
+var figures: Array = []
+var figure := "Seabird"
+var shipback_beaten := false
+var has_broadside := false
+var broadside_cool := 0.0
+var dice_wins := 0
+const BROADSIDE_TIME := 6.0
 var ram_cool := 0.0
 var castaways: Node3D
 var castaways_saved := 0
@@ -306,7 +327,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 31
+const CHEST_TOTAL := 33
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
 	[Vector3(-110, 0, -40), 200.0, 11.0, "perch_stone", "heart_container", 0],
@@ -356,6 +377,7 @@ var music_cave: AudioStreamPlayer
 var music_sky: AudioStreamPlayer
 var music_frost: AudioStreamPlayer
 var music_mire: AudioStreamPlayer
+var music_market: AudioStreamPlayer
 const PALETTES := {
 	"day": {"top": Color(0.13, 0.42, 0.86), "hor": Color(0.72, 0.86, 0.95), "light": Color(1.0, 0.95, 0.82), "energy": 0.95,
 		"amb": Color(0.58, 0.68, 0.9), "amb_e": 0.3, "deep": Color(0.02, 0.2, 0.42), "crest": Color(0.06, 0.48, 0.62), "foam": Color(0.95, 0.98, 1.0), "shallow": Color(0.22, 0.76, 0.74)},
@@ -423,8 +445,18 @@ func _ready() -> void:
 	lanternmire.main = self
 	add_child(lanternmire)
 	lanternmire.build()
+	driftmarket = DriftmarketScript.new()
+	driftmarket.main = self
+	add_child(driftmarket)
+	driftmarket.build()
 	rng.state = dice
 	_send_isles_to_ocean()
+	harpoon = HarpoonScript.new()
+	harpoon.main = self
+	add_child(harpoon)
+	deep = DeepScript.new()
+	deep.main = self
+	add_child(deep)
 	castaways = CastawaysScript.new()
 	castaways.main = self
 	add_child(castaways)
@@ -485,6 +517,10 @@ func _ready() -> void:
 	boat.set_jib(has_jib)
 	boat.set_deckhand(has_deckhand)
 	boat.set_ram(has_ram)
+	boat.set_harpoon(has_harpoon)
+	boat.set_figure(figure)
+	boat.set_broadside(has_broadside)
+	boat.show_catch(game_catch)
 	apply_sail()
 	apply_hat()
 	player.show_gun(weapons.current)
@@ -502,7 +538,7 @@ func _setup_input() -> void:
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "attack": [KEY_J], "roll": [KEY_SHIFT],
 		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X],
-		"repair": [KEY_H], "ammo": [KEY_B], "aim": [KEY_V], "weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_5], "weapon_next": [],
+		"repair": [KEY_H], "ammo": [KEY_B], "aim": [KEY_V], "weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_5], "weapon_6": [KEY_6], "weapon_next": [],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
 	for action in keys:
@@ -1543,6 +1579,11 @@ func sea_bite(dir: Vector3) -> void:
 			return
 		# Hits on the water hole the hull instead of hurting you.
 		player.invuln = 1.0
+		if figure == "Turtle" and randf() < 0.34:
+			play_sfx("clang")
+			spawn_burst(boat.global_position + Vector3.UP, Color(0.6, 0.9, 0.6), 14, 0.14)
+			hud.show_message("The Turtle shrugs it off!", 1.4)
+			return
 		boat.punch_hole(dir)
 		cargo.on_hit()
 		boat.speed *= 0.65
@@ -1656,7 +1697,7 @@ func cycle_ammo() -> void:
 
 
 func _fire_cannon() -> void:
-	cannon_cooldown = 0.5 if tide_slain else 0.7
+	cannon_cooldown = (0.5 if tide_slain else 0.7) * (0.65 if figure == "Dragon" else 1.0)
 	if ammo != "round" and ammo_count(ammo) <= 0:
 		ammo = "round"
 	var kind := ammo
@@ -1682,6 +1723,87 @@ func _fire_cannon() -> void:
 	FX.muzzle(self, boat.cannon.global_position + Vector3.UP * 0.35 + dir * 0.9, (dir + Vector3.UP * 0.1).normalized(), Color(1.0, 0.70, 0.30), 1.4, 9)
 	play_sfx("boom")
 	shake_camera(0.15)
+
+
+func _fire_broadside() -> void:
+	broadside_cool = BROADSIDE_TIME
+	var f: Vector3 = boat.forward()
+	for g in boat.side_guns:
+		var side: float = g.get_meta("side")
+		var out := Vector3(-f.z, 0, f.x) * side
+		for sp in [-0.05, 0.05]:
+			var d := out.rotated(Vector3.UP, sp + randf_range(-0.02, 0.02))
+			var c := CannonballScript.new()
+			c.main = self
+			c.velocity = d * 33.0 + Vector3.UP * 3.6 + boat.velocity
+			add_child(c)
+			c.global_position = g.global_position + Vector3.UP * 0.25 + d * 1.0
+		FX.muzzle(self, g.global_position + Vector3.UP * 0.25 + out * 1.0, (out + Vector3.UP * 0.1).normalized(), Color(1.0, 0.70, 0.30), 1.6, 9)
+	play_sfx("boom")
+	play_sfx("thunder")
+	shake_camera(0.45)
+
+
+func on_big_fish(kind: String, weight: int) -> void:
+	var sp: Dictionary = BigGameScript.KINDS[kind]
+	play_sfx("pearl")
+	shake_camera(0.15)
+	if game_catch.size() >= DeepScript.DECK_FISH:
+		glass += 15
+		hud.show_message("A %d lb %s! But the deck's full, so you trade it to a passing gull-boat.\n+15 doubloons. Sell your catch at Driftmarket." % [weight, sp.name], 4.0)
+	else:
+		game_catch.append([kind, weight])
+		boat.show_catch(game_catch)
+		var best := weight > int(game_best.get(kind, 0))
+		hud.show_message("Landed a %d lb %s!%s\nGrett at Driftmarket buys big fish. (%d of %d aboard)" % [weight, sp.name, "  Your best yet!" if best and game_best.has(kind) else "", game_catch.size(), DeepScript.DECK_FISH], 4.0)
+	save_game()
+
+
+func on_flotsam(pos: Vector3) -> void:
+	spawn_burst(pos + Vector3.UP, Color(0.68, 0.48, 0.30), 18, 0.16)
+	play_sfx("hit")
+	play_sfx("chime")
+	var roll := randf()
+	if roll < 0.24 and planks < PLANK_CAP:
+		planks = mini(planks + 3, PLANK_CAP)
+		hud.show_message("A drifting crate: 3 planks", 2.0)
+	elif roll < 0.40 and chain_shot < AMMO_CAP:
+		chain_shot = mini(chain_shot + 3, AMMO_CAP)
+		hud.show_message("A drifting crate: 3 chain shot (B to switch)", 2.4)
+	elif roll < 0.52 and fire_shot < AMMO_CAP:
+		fire_shot = mini(fire_shot + 2, AMMO_CAP)
+		hud.show_message("A drifting crate: 2 fire shot (B to switch)", 2.4)
+	elif roll < 0.62 and has_bombs and bombs < bomb_cap():
+		bombs = mini(bombs + 3, bomb_cap())
+		hud.show_message("A drifting crate: 3 bombs", 2.0)
+	else:
+		var n := 10 + randi() % 4 * 5
+		glass += n
+		hud.show_message("A drifting crate: %d doubloons" % n, 2.0)
+
+
+func on_star_caught(pos: Vector3) -> void:
+	star_iron += 1
+	stars_total += 1
+	spawn_burst(pos + Vector3.UP, Color(1.0, 0.88, 0.5), 30, 0.14)
+	play_sfx("heart")
+	hud.show_message("You caught a fallen star!  (%d)%s" % [star_iron, "\nFitch at Driftmarket carves figureheads with star-iron." if stars_total <= 3 else ""], 3.0)
+	save_game()
+
+
+func on_shipback_beaten(pos: Vector3) -> void:
+	shipback_beaten = true
+	has_broadside = true
+	boat.set_broadside(true)
+	glass += 300
+	play_sfx("pearl")
+	hud.flash(Color(1, 1, 1, 0.5), 0.8)
+	for i in 8:
+		spawn_pickup("glass", 10, pos + Vector3(randf_range(-6, 6), 0.5, randf_range(-6, 6)), false, true)
+	open_dialog("", ["Old Shipback goes down with all lamps burning. 300 doubloons bob up out of the hold!",
+		"Four good guns are still bolted to a floating length of deck. You haul them aboard and mount two on each side.",
+		"You have a BROADSIDE! In the boat, press Q to fire both sides at once. Get alongside something that deserves it."])
+	save_game()
 
 
 func _cloud_material(col: Color) -> StandardMaterial3D:
@@ -3338,6 +3460,18 @@ func _board_boat() -> void:
 
 func _leave_boat() -> void:
 	var out: Vector3 = boat.global_position + boat.forward() * 4.6 + Vector3.UP * 1.5
+	# Step onto a deck, quay or beach if there is one on any side, bow first.
+	var fwd: Vector3 = boat.forward()
+	var starboard := Vector3(-fwd.z, 0, fwd.x)
+	for way in [fwd * 4.6, fwd * 5.6, starboard * 3.0, -starboard * 3.0, starboard * 4.0, -starboard * 4.0, -fwd * 4.4]:
+		var top: Vector3 = boat.global_position + way
+		var probe := PhysicsRayQueryParameters3D.create(Vector3(top.x, 3.4, top.z), Vector3(top.x, 0.45, top.z), 1)
+		var ledge := get_world_3d().direct_space_state.intersect_ray(probe)
+		if not ledge.is_empty() and ledge.normal.y > 0.7:
+			out = Vector3(top.x, maxf(ledge.position.y + 0.25, boat.global_position.y + 1.5 if way == fwd * 4.6 else 0.0), top.z)
+			break
+	if harpoon.busy():
+		harpoon.let_go()
 	player.reparent(self, false)
 	player.global_position = out
 	player.rotation = Vector3.ZERO
@@ -3414,6 +3548,7 @@ func _process(delta: float) -> void:
 	if player.in_boat:
 		boat.aim_cannon(cam_rig.yaw)
 	cannon_cooldown = maxf(cannon_cooldown - delta, 0.0)
+	broadside_cool = maxf(broadside_cool - delta, 0.0)
 	for room in [dungeon, vault, hold]:
 		if room.visible != in_cave:
 			room.visible = in_cave
@@ -3491,6 +3626,12 @@ func _update_interaction() -> void:
 			prompt += "      B  Shot"
 		if Input.is_action_just_pressed("ammo"):
 			cycle_ammo()
+		if has_harpoon:
+			if Input.is_action_just_pressed("grapple") and not harpoon.busy():
+				harpoon.fire()
+		if has_broadside:
+			if Input.is_action_just_pressed("boomerang") and broadside_cool <= 0.0:
+				_fire_broadside()
 		if has_conch:
 			prompt += "      T  Tide Conch"
 			if Input.is_action_just_pressed("warp"):
@@ -4243,6 +4384,12 @@ func captain_tips() -> Array:
 		tips.append("Pell has a crossbow for sale. A bolt shot through a fire catches alight, and burns whatever it hits next.")
 	if not reach_cleared and pearls >= 1:
 		tips.append("Wreckers have dug in on a beached hulk far to the north, east of Storm Isle: Wreckers' Reach. Their muskets punch holes in hulls. Go ashore and clear them out, and the shipwright there will owe you.")
+	if not has_harpoon:
+		tips.append("Far to the SOUTH-WEST, out past Gull Rock, there's a whole town with no land under it. Driftmarket! Grett there fits harpoons. You'll want one: there's fish out there bigger than your boat.")
+	elif not shipback_beaten:
+		tips.append("There's a wreck in the far NORTH-EAST corner, beyond Redsail Fort, that moves about when nobody's looking. If you go near it, take your harpoon.")
+	if stars_total == 0:
+		tips.append("On clear nights the stars fall right into the sea. Sail to the shafts of light and scoop them up. A carver at Driftmarket wants them.")
 	if not gulper_beaten:
 		tips.append("There's a drowned forest out past Stone Isle, due west: Lanternmire. The mushrooms grow taller than masts and the lamplighter's lost his lights. Watch the small ones, they bite. Well, burst.")
 	if pearls >= 1 and not jarl_beaten:
@@ -4557,7 +4704,7 @@ func apply_hat() -> void:
 func _hat_menu() -> void:
 	var options: Array = []
 	var actions: Array = []
-	for n in ["Straw Hat", "Sailor Cap", "Ember Circlet", "Tricorn", "Horned Helm", "Wolf Hood", "Gale Crown"]:
+	for n in ["Straw Hat", "Sailor Cap", "Ember Circlet", "Tricorn", "Horned Helm", "Wolf Hood", "Bo's Bowler", "Gale Crown"]:
 		if hat_unlocked(n):
 			options.append(("Wear the %s" % n) + ("  (now)" if n == hat else ""))
 			actions.append(["use", n])
@@ -4590,7 +4737,7 @@ func _hat_pick(choice: int, actions: Array) -> void:
 
 func _gun_bought(gun: String) -> void:
 	weapons.give(gun)
-	hud.show_message("You got the %s!\n%s\nHold right click to aim, 1-5 to switch guns." % [gun.to_upper(), WeaponsScript.SPECS[gun].desc], 4.5)
+	hud.show_message("You got the %s!\n%s\nHold right click to aim, 1-6 to switch guns." % [gun.to_upper(), WeaponsScript.SPECS[gun].desc], 4.5)
 
 
 func _tonic_bought() -> void:
@@ -4689,6 +4836,8 @@ func objective_text() -> String:
 		return castaways.hud_text()
 	if lanternmire and lanternmire.near > 0.4 and not gulper_beaten and (mire_lamps.size() > 0 or lanternmire.carried):
 		return "Relight the great lanterns (%d/4)" % mire_lamps.size() if mire_lamps.size() < 4 else "Something stirs in the lantern pool..."
+	if player.in_boat and game_catch.size() >= DeepScript.DECK_FISH:
+		return "Deck's full of fish: sell them to Grett at Driftmarket"
 	if rimehold and rimehold.near > 0.55 and not jarl_beaten and rime_seals.size() > 0:
 		return "Free the rune stones (%d/3)" % rime_seals.size() if rime_seals.size() < 3 else "Face the Rime Jarl at the barrow"
 	if boss_defeated:
@@ -4799,7 +4948,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 	]
 	var got := 0.0
@@ -4849,6 +4998,8 @@ func progress_text() -> String:
 		"Wreckers' Reach  %s" % ("cleared" if reach_cleared else "--"),
 		"Rimehold  %s" % ("the Jarl is beaten" if jarl_beaten else "%d / 3 stones freed" % rime_seals.size()),
 		"Lanternmire  %s" % ("Old Gulper is beaten" if gulper_beaten else "%d / 4 lanterns lit" % mire_lamps.size()),
+		"Driftmarket  %s" % ("%d / 4 figureheads, %d / 3 big fish" % [figures.size(), game_best.size()] if has_harpoon else "--"),
+		"Old Shipback  %s" % ("sunk" if shipback_beaten else "--"),
 		"Castaways rescued  %d%s" % [castaways_saved, "" if castaways_saved >= 3 else "  / 3"],
 		"Wanted captains sunk  %d / %d" % [wanted_done.size(), WANTED.size()],
 		"Cargo voyages  %d%s" % [voyages_done, "  (trusted hauler)" if voyages_done >= VOYAGE_GOAL else "  / %d" % VOYAGE_GOAL],
@@ -4902,7 +5053,7 @@ func save_game() -> void:
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
 		"salvaged": salvaged, "playtime": playtime, "credits_shown": credits_shown,
 		"race_best": race_best, "race_won": race_won,
-		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
+		"fish_log": fish_log, "fish_reward": fish_reward, "has_boomerang": has_boomerang, "has_grapple": has_grapple, "phantom_sunk": phantom_sunk, "tide_slain": tide_slain, "vault_open": vault_open, "vault_wall_open": vault_wall_open, "vault_bridge": vault_bridge, "vault_key": vault_key, "vault_door_open": vault_door_open, "vault_cleared": vault_cleared, "hold_key": hold_key, "hold_door_open": hold_door_open, "hold_cleared": hold_cleared, "sloops_sunk": sloops_sunk, "bounty_claimed": bounty_claimed, "merchant_rescues": merchant_rescues, "flagship_beaten": flagship_beaten, "ember_solved": ember_solved, "reach_cleared": reach_cleared, "rime_seals": rime_seals, "jarl_beaten": jarl_beaten, "has_ram": has_ram, "gauntlet_won": gauntlet_won, "mire_lamps": mire_lamps, "gulper_beaten": gulper_beaten, "has_harpoon": has_harpoon, "game_catch": game_catch, "game_best": game_best, "game_sold": game_sold, "angler_paid": angler_paid, "star_iron": star_iron, "stars_total": stars_total, "figures": figures, "figure": figure, "shipback_beaten": shipback_beaten, "has_broadside": has_broadside, "dice_wins": dice_wins, "castaways_saved": castaways_saved, "voyages_done": voyages_done, "wanted_done": wanted_done, "wanted_active": wanted_active, "cargo_rolls": cargo_rolls, "cargo_job": cargo.job if cargo else {}, "caches_dug": caches_dug, "cache_dig": caches.dig if caches else {}, "brambles_burnt": brambles_burnt, "hats_owned": hats_owned, "guns": weapons.owned, "gun_upgrades": weapons.upgraded, "gun": weapons.current, "tonics": tonics, "planks": planks, "chain_shot": chain_shot, "fire_shot": fire_shot, "ironbound": ironbound, "has_jib": has_jib, "has_pump": has_pump, "deep_hold": deep_hold, "has_deckhand": has_deckhand, "hat": hat, "moon_charm": moon_charm, "treasure_chart": treasure_chart, "nyx_heart": nyx_heart, "big_bag": big_bag, "fort_towers": fort_towers, "fort_freed": fort_freed, "gallery_best": gallery_best, "gallery_won": gallery_won, "raid_done": raid_done, "sail_dyes": sail_dyes, "sail_dye": sail_dye, "has_small_key": has_small_key, "cave_door_open": cave_door_open, "cave_cleared": cave_cleared, "feathers": feathers, "feathers_known": feathers_known, "wren_paid": wren_paid, "has_glider": has_glider, "stacks_broken": stacks_broken, "has_bombs": has_bombs, "bombs": bombs, "rocks_broken": rocks_broken, "arena_won": arena_won, "sky_cleared": sky_cleared, "golden": golden, "has_conch": has_conch, "quill_paid": quill_paid, "visited": visited, "sword_level": sword_level,
 		"boss_defeated": boss_defeated, "settings": settings,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -4953,6 +5104,14 @@ func _load_game() -> void:
 	gauntlet_won = bool(data.get("gauntlet_won", false))
 	mire_lamps = data.get("mire_lamps", [])
 	gulper_beaten = bool(data.get("gulper_beaten", false))
+	for k in ["has_harpoon", "angler_paid", "shipback_beaten", "has_broadside"]:
+		set(k, bool(data.get(k, false)))
+	for k in ["game_sold", "star_iron", "stars_total", "dice_wins"]:
+		set(k, int(data.get(k, 0)))
+	game_catch = data.get("game_catch", [])
+	game_best = data.get("game_best", {})
+	figures = data.get("figures", [])
+	figure = str(data.get("figure", "Seabird"))
 	castaways_saved = int(data.get("castaways_saved", 0))
 	brambles_burnt = data.get("brambles_burnt", [])
 	hats_owned = data.get("hats_owned", [])
@@ -5212,6 +5371,11 @@ func _build_audio() -> void:
 	music_sky.volume_db = -80.0
 	music_sky.bus = "Music"
 	add_child(music_sky)
+	music_market = AudioStreamPlayer.new()
+	music_market.stream = load("res://audio/market_theme.wav")
+	music_market.volume_db = -80.0
+	music_market.bus = "Music"
+	add_child(music_market)
 	music_mire = AudioStreamPlayer.new()
 	music_mire.stream = load("res://audio/mire_theme.wav")
 	music_mire.volume_db = -80.0
@@ -5252,12 +5416,18 @@ func _update_music(delta: float) -> void:
 	music_mire.volume_db = lerpf(music_mire.volume_db, -10.5 if mire_on else -80.0, k)
 	if not mire_on and music_mire.playing and music_mire.volume_db < -60.0:
 		music_mire.stop()
+	var market_on: bool = not boss_on and not in_cave and state != "title" and driftmarket.near > 0.3
+	if market_on and not music_market.playing:
+		music_market.play()
+	music_market.volume_db = lerpf(music_market.volume_db, -11.0 if market_on else -80.0, k)
+	if not market_on and music_market.playing and music_market.volume_db < -60.0:
+		music_market.stop()
 	music_frost.volume_db = lerpf(music_frost.volume_db, -10.0 if frost_on else -80.0, k)
 	if not frost_on and music_frost.playing and music_frost.volume_db < -60.0:
 		music_frost.stop()
 	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if boss_on else -80.0, k)
 	music_cave.volume_db = lerpf(music_cave.volume_db, -11.0 if cave_on else -80.0, k)
-	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on else -12.0, k)
+	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on else -12.0, k)
 	if not cave_on and music_cave.playing and music_cave.volume_db < -60.0:
 		music_cave.stop()
 	if not boss_on and music_boss.playing and music_boss.volume_db < -60.0:

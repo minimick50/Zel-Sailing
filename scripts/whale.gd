@@ -25,6 +25,7 @@ func _ready() -> void:
 	spout = CPUParticles3D.new()
 	spout.emitting = false
 	spout.one_shot = true
+	spout.emitting = false
 	spout.amount = 60
 	spout.lifetime = 1.6
 	spout.explosiveness = 0.8

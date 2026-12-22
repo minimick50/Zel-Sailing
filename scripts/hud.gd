@@ -96,7 +96,7 @@ func _ready() -> void:
 	controls_label.offset_top = -225
 	controls_label.offset_right = 520
 	controls_label.offset_bottom = -16
-	controls_label.text = "WASD move   Mouse look   Space jump\nLeft click / J  sword (3-hit combo, hold to charge a spin)\nShift  roll   F  shield (hold)   C  lock on   E  talk / interact / board boat\nRight click / V  aim gun, then click to fire   1-5  switch guns\nQ  boomerang   G  bomb   Z  spyglass   X  grapple\nIn the boat: W/S raise / lower sail, A/D wheel, R anchor, Click swivel gun, B shot type, T conch, H patch hole\nM  sea chart\nEsc  pause menu      F1  show / hide this list"
+	controls_label.text = "WASD move   Mouse look   Space jump\nLeft click / J  sword (3-hit combo, hold to charge a spin)\nShift  roll   F  shield (hold)   C  lock on   E  talk / interact / board boat\nRight click / V  aim gun, then click to fire   1-6  switch guns\nQ  boomerang   G  bomb   Z  spyglass   X  grapple\nIn the boat: W/S raise / lower sail, A/D wheel, R anchor, Click swivel gun, B shot type, X harpoon, Q broadside, T conch, H patch hole\nM  sea chart\nEsc  pause menu      F1  show / hide this list"
 	controls_label.visible = false
 	root.add_child(controls_label)
 
@@ -518,7 +518,7 @@ func _draw_map() -> void:
 		var c: Vector2 = to_map.call(isl.pos)
 		draw_layer.draw_circle(c, isl.r * sc * 1.15 + 2.0, Color(0.55, 0.42, 0.25))
 		draw_layer.draw_circle(c, isl.r * sc * 1.15, Color(0.97, 0.9, 0.65))
-		draw_layer.draw_circle(c, isl.r * sc * 0.75, Color(0.93, 0.96, 1.0) if isl.name in ["Rimehold", "Wolf Skerry", "The Calving"] else (Color(0.42, 0.44, 0.62) if isl.name == "Lanternmire" else Color(0.5, 0.72, 0.35)))
+		draw_layer.draw_circle(c, isl.r * sc * 0.75, Color(0.93, 0.96, 1.0) if isl.name in ["Rimehold", "Wolf Skerry", "The Calving"] else (Color(0.42, 0.44, 0.62) if isl.name == "Lanternmire" else Color(0.72, 0.52, 0.34) if isl.name == "Driftmarket" else Color(0.5, 0.72, 0.35)))
 		if isl.name != "":
 			var under: float = isl.r * sc + 18.0 if not isl.name in ["Wolf Skerry", "The Calving"] else -isl.r * sc - 8.0
 			draw_layer.draw_string(font, c + Vector2(-60, under), isl.name, HORIZONTAL_ALIGNMENT_CENTER, 120, 15, Color(0.3, 0.2, 0.1))
@@ -590,6 +590,10 @@ func _draw_map() -> void:
 		draw_layer.draw_line(xc + Vector2(-5, -5), xc + Vector2(5, 5), Color(0.95, 0.35, 0.2), 3.0)
 		draw_layer.draw_line(xc + Vector2(-5, 5), xc + Vector2(5, -5), Color(0.95, 0.35, 0.2), 3.0)
 		draw_layer.draw_string(font, xc + Vector2(-60, -12), "Cache", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color(0.5, 0.18, 0.08))
+	for fs in get_tree().get_nodes_in_group("fallen_stars"):
+		var fsc: Vector2 = to_map.call(fs.global_position)
+		draw_layer.draw_circle(fsc, 6.0 + sin(Time.get_ticks_msec() * 0.01) * 1.5, Color(0.80, 0.55, 0.10))
+		draw_layer.draw_circle(fsc, 3.5, Color(1.0, 0.95, 0.65))
 	if main.castaways and main.castaways.active():
 		var pc: Vector2 = to_map.call(main.castaways.target_pos())
 		draw_layer.draw_arc(pc, 12.0 + sin(Time.get_ticks_msec() * 0.007) * 2.0, 0.0, TAU, 24, Color(0.93, 0.42, 0.16), 4.0)
@@ -664,6 +668,7 @@ func _draw_hud() -> void:
 		_hud_text(bc + Vector2(22, 8), str(main.bombs), 20, PARCH if main.bombs > 0 else Color(1.0, 0.5, 0.45))
 	if main.state == "play" and not map_open:
 		_draw_item_bar()
+		_draw_line_gauge()
 		if not p.in_boat:
 			_draw_weapon(p)
 	var lt: Node3D = main.lock_target
@@ -879,12 +884,36 @@ func _draw_weapon(p) -> void:
 		_hud_text(box.position + Vector2(0, -8), "Right click: aim", 13, Color(PARCH.r, PARCH.g, PARCH.b, 0.55))
 
 
+func _draw_line_gauge() -> void:
+	## How close the harpoon line is to parting, and how the fight is going.
+	var h = main.harpoon
+	if h == null or h.mode != "hooked" or h.kind == "reel":
+		return
+	var c := Vector2(draw_layer.size.x * 0.5, draw_layer.size.y - 128.0)
+	var w := 260.0
+	var box := Rect2(c - Vector2(w * 0.5 + 12, 34), Vector2(w + 24, 62))
+	draw_layer.draw_rect(box, Color(INK.r, INK.g, INK.b, 0.78))
+	draw_layer.draw_rect(box, BRASS.darkened(0.3), false, 2.0)
+	var say := "It's running! Ease off!" if h.running else ("Heave!" if h.kind == "tear" else "It's tiring. Reel it in!")
+	_hud_text(c + Vector2(-w * 0.5, -14), say, 17, Color(1.0, 0.55, 0.40) if h.running else PARCH)
+	_hud_text(c + Vector2(w * 0.5 - 64, -14), "Hold X", 15, BRASS)
+	draw_layer.draw_rect(Rect2(c + Vector2(-w * 0.5, -5), Vector2(w, 9)), Color(0.2, 0.18, 0.15))
+	draw_layer.draw_rect(Rect2(c + Vector2(-w * 0.5, -5), Vector2(w * clampf(h.strain, 0.0, 1.0), 9)), Color(0.45, 0.78, 0.45).lerp(Color(0.95, 0.30, 0.22), clampf(h.strain * 1.2, 0.0, 1.0)))
+	var done: float = h.tear if h.kind == "tear" else 1.0 - clampf((h.dist - 5.0) / 45.0, 0.0, 1.0)
+	draw_layer.draw_rect(Rect2(c + Vector2(-w * 0.5, 10), Vector2(w, 5)), Color(0.2, 0.18, 0.15))
+	draw_layer.draw_rect(Rect2(c + Vector2(-w * 0.5, 10), Vector2(w * done, 5)), BRASS)
+
+
 func _draw_item_bar() -> void:
 	var p = main.player
 	var items: Array = []
-	if main.has_boomerang:
+	if main.has_harpoon and p.in_boat:
+		items.append(["harpoon", "X", not main.harpoon.busy()])
+	if main.has_broadside and p.in_boat:
+		items.append(["broadside", "Q", main.broadside_cool <= 0.0])
+	if main.has_boomerang and not p.in_boat:
 		items.append(["boomerang", "Q", not p.in_boat and main.boomerang_node == null])
-	if main.has_grapple:
+	if main.has_grapple and not p.in_boat:
 		items.append(["grapple", "X", not p.in_boat and not main.grapple.busy()])
 	if main.fort_freed:
 		items.append(["spyglass", "Z", true])
@@ -898,6 +927,10 @@ func _draw_item_bar() -> void:
 	var font: Font = BODY_FONT
 	var x := vp.x - 380.0 - (items.size() - 1) * 62.0
 	var y := vp.y - 70.0
+	if p.in_boat:
+		# Aboard, they stack up beside the hull panel, clear of the prompt.
+		x = vp.x - 288.0
+		y = vp.y - 150.0
 	for it in items:
 		var c := Vector2(x, y)
 		var ready: bool = it[2]
@@ -916,6 +949,15 @@ func _draw_item_bar() -> void:
 				draw_layer.draw_arc(c + Vector2(0, 6), 7.0, 0.0, PI, 10, col, 4.0)
 				draw_layer.draw_line(c + Vector2(-7, 6), c + Vector2(-9, 1), col, 4.0)
 				draw_layer.draw_arc(c + Vector2(0, -14), 3.5, 0.0, TAU, 10, Color(0.95, 0.75, 0.3, a), 2.5)
+			"harpoon":
+				draw_layer.draw_line(c + Vector2(-13, 13), c + Vector2(8, -8), Color(0.45, 0.3, 0.15, a), 3.5)
+				draw_layer.draw_colored_polygon(PackedVector2Array([c + Vector2(15, -15), c + Vector2(1, -9), c + Vector2(6, -6), c + Vector2(9, -1)]), Color(0.42, 0.45, 0.52, a))
+				draw_layer.draw_arc(c + Vector2(-8, 8), 6.0, 0.6, 4.4, 12, Color(0.72, 0.56, 0.34, a), 2.0)
+			"broadside":
+				for k in 2:
+					var o := c + Vector2(-9, -6 + k * 13)
+					draw_layer.draw_rect(Rect2(o, Vector2(15, 7)), Color(0.24, 0.24, 0.29, a))
+					draw_layer.draw_circle(o + Vector2(21, 3.5), 3.2, Color(0.95, 0.55, 0.2, a))
 			"spyglass":
 				var tube := PackedVector2Array([c + Vector2(-13, 7), c + Vector2(9, -9), c + Vector2(12, -4), c + Vector2(-10, 12)])
 				draw_layer.draw_colored_polygon(tube, Color(0.8, 0.6, 0.25, a))
@@ -935,7 +977,10 @@ func _draw_item_bar() -> void:
 		var kp := c + Vector2(-6, 42)
 		draw_layer.draw_string_outline(font, kp, key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 6, INK)
 		draw_layer.draw_string(font, kp, key, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, a))
-		x += 62.0
+		if p.in_boat:
+			y -= 80.0
+		else:
+			x += 62.0
 
 
 func vp_center() -> Vector2:

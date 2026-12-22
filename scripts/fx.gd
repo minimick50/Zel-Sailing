@@ -66,6 +66,7 @@ static func splash(root: Node3D, pos: Vector3, s: float, count: int) -> void:
 	rt.tween_callback(ring.queue_free)
 	var p := CPUParticles3D.new()
 	p.one_shot = true
+	p.emitting = false
 	p.explosiveness = 0.92
 	p.amount = maxi(count, 6)
 	p.lifetime = 0.75
@@ -119,6 +120,7 @@ static func muzzle(root: Node3D, pos: Vector3, dir: Vector3, color: Color, s: fl
 		return
 	var p := CPUParticles3D.new()
 	p.one_shot = true
+	p.emitting = false
 	p.explosiveness = 0.95
 	p.amount = smoke_n
 	p.lifetime = 0.9
@@ -243,6 +245,7 @@ static func flash(root: Node3D, pos: Vector3, color: Color, s: float) -> void:
 static func sparks(root: Node3D, pos: Vector3, color: Color, count: int, size: float) -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
+	p.emitting = false
 	p.explosiveness = 1.0
 	p.amount = count
 	p.lifetime = 0.6

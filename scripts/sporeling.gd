@@ -144,6 +144,7 @@ static func puff_cloud(root: Node, at: Vector3) -> void:
 	root.spawn_burst(at, Color(0.98, 0.80, 0.42), 14, 0.12)
 	var p := CPUParticles3D.new()
 	p.one_shot = true
+	p.emitting = false
 	p.explosiveness = 0.9
 	p.amount = 16
 	p.lifetime = 1.5

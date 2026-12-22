@@ -5,6 +5,7 @@ extends CharacterBody3D
 const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Gear = preload("res://scripts/gear.gd")
+const Beasts = preload("res://scripts/beasts.gd")
 const WakeTrail = preload("res://scripts/wake_trail.gd")
 
 const MAX_SPEED := 19.0
@@ -51,6 +52,14 @@ var anchor_node: Node3D
 var anchor_rode: MeshInstance3D
 
 const MAX_HOLES := 6
+var tow := Vector3.ZERO
+var harpoon_gun: Node3D
+var harpoon_kick := 0.0
+var figure := "Seabird"
+var fig_node: Node3D
+var bird_parts: Array = []
+var side_guns: Array = []
+var catch_nodes: Array = []
 
 
 func _ready() -> void:
@@ -190,11 +199,11 @@ func _build_model() -> void:
 	Toon.part(visual, "skiff_balusters", cream, Vector3.ZERO, -1, false)
 	Toon.part(visual, "skiff_handrail", trim, Vector3.ZERO, 4)
 	# Seabird figurehead under the bowsprit.
-	Toon.part(visual, "figure_bird", Color(0.96, 0.95, 0.9))
-	Toon.part(visual, "figure_beak", Color(0.96, 0.62, 0.2), Vector3.ZERO, -1, false)
-	Toon.part(visual, "figure_tips", Color(0.28, 0.33, 0.42), Vector3.ZERO, -1, false)
+	bird_parts.append(Toon.part(visual, "figure_bird", Color(0.96, 0.95, 0.9)))
+	bird_parts.append(Toon.part(visual, "figure_beak", Color(0.96, 0.62, 0.2), Vector3.ZERO, -1, false))
+	bird_parts.append(Toon.part(visual, "figure_tips", Color(0.28, 0.33, 0.42), Vector3.ZERO, -1, false))
 	for side in [-1, 1]:
-		Toon.add(visual, Toon.sphere(0.035, 8, 4), Toon.EYE, Vector3(0.105 * side, 1.38, -3.93), Vector3(0, -62 * side, 0), Vector3.ONE, false)
+		bird_parts.append(Toon.add(visual, Toon.sphere(0.035, 8, 4), Toon.EYE, Vector3(0.105 * side, 1.38, -3.93), Vector3(0, -62 * side, 0), Vector3.ONE, false))
 	# Rudder: swings with the helm.
 	rudder_node = Node3D.new()
 	rudder_node.position = Vector3(0, 0.5, 2.84)
@@ -378,6 +387,8 @@ func point_of_sail() -> float:
 func sail_efficiency() -> float:
 	var c := point_of_sail()
 	if c < -0.2:
+		if figure == "Narwhal":
+			return lerpf(0.2, 0.92, smoothstep(-0.97, -0.62, c))
 		return lerpf(0.1, 0.85, smoothstep(-0.82, -0.4, c))
 	if c < 0.3:
 		return lerpf(0.85, 1.0, smoothstep(-0.2, 0.1, c))
@@ -446,7 +457,7 @@ func _physics_process(delta: float) -> void:
 		rudder = move_toward(rudder, steer, 2.2 * delta)
 	else:
 		rudder = move_toward(rudder, 0.0, 1.4 * delta)
-	var turn := rudder * (0.32 + 0.75 * clampf(absf(speed) / 12.0, 0.0, 1.0)) * (1.35 if jib else 1.0)
+	var turn := rudder * (0.32 + 0.75 * clampf(absf(speed) / 12.0, 0.0, 1.0)) * (1.35 if jib else 1.0) * (1.25 if figure == "Stag" else 1.0)
 	if anchored:
 		turn *= 0.5
 	heading += turn * delta * signf(speed + 0.01)
@@ -459,7 +470,13 @@ func _physics_process(delta: float) -> void:
 			wp.check_bite(self)
 	if drift.length() > 0.1:
 		heading += drift.normalized().cross(forward()).y * -0.6 * delta
-	velocity = forward() * speed + drift
+	if tow.length() > 0.1:
+		# A big fish on the line swings the bow round after it.
+		heading += tow.normalized().cross(forward()).y * -0.35 * delta
+	harpoon_kick = maxf(harpoon_kick - delta, 0.0)
+	if harpoon_gun:
+		harpoon_gun.position.z = -1.75 + 0.25 * harpoon_kick / 0.25
+	velocity = forward() * speed + drift + tow
 	move_and_slide()
 	if get_slide_collision_count() > 0:
 		speed *= 0.6
@@ -575,6 +592,75 @@ func recoil() -> void:
 
 func aim_cannon(yaw_world: float) -> void:
 	cannon.rotation.y = clampf(wrapf(yaw_world - heading, -PI, PI), -1.3, 1.3)
+	if harpoon_gun:
+		var want := wrapf(yaw_world - heading, -PI, PI)
+		if main.harpoon.mode == "hooked" and is_instance_valid(main.harpoon.target):
+			var d: Vector3 = main.harpoon.spear.global_position - harpoon_gun.global_position
+			want = wrapf(atan2(-d.x, -d.z) - heading, -PI, PI)
+		harpoon_gun.rotation.y = lerp_angle(harpoon_gun.rotation.y, want, 0.25)
+
+
+func set_harpoon(on: bool) -> void:
+	if harpoon_gun:
+		harpoon_gun.queue_free()
+		harpoon_gun = null
+	if not on:
+		return
+	harpoon_gun = Node3D.new()
+	harpoon_gun.position = Vector3(-(_half_width(-1.75) - 0.10), _sheer(-1.75) + 0.24, -1.75)
+	visual.add_child(harpoon_gun)
+	Gear.make(harpoon_gun, "bow_harpoon")
+	harpoon_gun.scale = Vector3.ONE * 1.15
+
+
+func set_figure(f: String) -> void:
+	figure = f
+	if fig_node:
+		fig_node.queue_free()
+		fig_node = null
+	var model: String = main.driftmarket.FIGURES.get(f, {}).get("model", "")
+	for b in bird_parts:
+		b.visible = model == ""
+	if model == "":
+		return
+	fig_node = Gear.make(visual, model)
+	fig_node.position = Vector3(0, 1.22, -3.50)
+	fig_node.scale = Vector3.ONE * 1.22
+
+
+func set_broadside(on: bool) -> void:
+	for g in side_guns:
+		g.queue_free()
+	side_guns.clear()
+	if not on:
+		return
+	for side in [-1.0, 1.0]:
+		for z in [0.35, 1.15]:
+			var g := Node3D.new()
+			g.position = Vector3(side * (_half_width(z) - 0.04), _sheer(z) - 0.02, z)
+			g.rotation.y = -side * PI * 0.5
+			visual.add_child(g)
+			Toon.part(g, "swivel_yoke", Color(0.2, 0.2, 0.23), Vector3(0, 0.20, 0), -1, false)
+			Toon.part(g, "swivel_barrel", Color(0.2, 0.2, 0.23), Vector3(0, 0.20, -0.1))
+			Toon.add(g, Toon.torus(0.11, 0.15, 12, 4), Color(0.86, 0.66, 0.3), Vector3(0, 0.20, -0.72), Vector3(90, 0, 0), Vector3.ONE, false)
+			g.scale = Vector3.ONE * 0.86
+			g.set_meta("side", side)
+			side_guns.append(g)
+
+
+func show_catch(fish: Array) -> void:
+	## The day's catch, laid out on deck.
+	for n in catch_nodes:
+		n.queue_free()
+	catch_nodes.clear()
+	for i in fish.size():
+		var n := Node3D.new()
+		n.position = Vector3(-0.15 + 0.30 * i, DECK_Y + 0.22 + 0.10 * i, -1.15 + 0.25 * i)
+		n.rotation = Vector3(0, 0.35 - 0.3 * i, PI * 0.5)
+		n.scale = Vector3.ONE * 0.82
+		visual.add_child(n)
+		Beasts.make(n, str(fish[i][0]))
+		catch_nodes.append(n)
 
 
 func set_golden(on: bool) -> void:
@@ -614,9 +700,9 @@ func set_ram(on: bool) -> void:
 		ram = null
 	if on:
 		ram = Gear.make(visual, "ram_prow")
-		var z := -3.55
-		ram.position = Vector3(0, lerpf(_keel(z), _sheer(z), 0.30), z - 0.35)
-		ram.scale = Vector3.ONE * 1.25
+		ram.position = Vector3(0, 0.02, -2.62)
+		ram.rotation.x = 0.10
+		ram.scale = Vector3.ONE * 1.12
 
 
 func set_deckhand(on: bool) -> void:

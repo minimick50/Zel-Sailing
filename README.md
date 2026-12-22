@@ -35,11 +35,13 @@ Download the zip for your system from the
 | Grapple Hook (once found, aim at a brass ring) | X | D-pad left |
 | Talk / interact / board boat / fish | E | Y |
 | Aim gun (hold), then fire | Right click or V, then left click | Left trigger, then X |
-| Switch gun | 1-5 | D-pad right |
+| Switch gun | 1-6 | D-pad right |
 | Gale Boomerang (once found) | Q | LB |
 | Sail (in boat) | W / S to raise or lower the sail, A/D to turn the wheel | Left stick |
 | Drop / weigh anchor | R | RB |
 | Fire swivel gun (in boat) | Left click | X |
+| Harpoon (in boat, once fitted): fire, then hold to reel | X | D-pad left |
+| Broadside (in boat, once won) | Q | LB |
 | Patch a hull hole (in boat, hold) | H | Left stick click |
 | Switch cannon shot (in boat) | B | D-pad right |
 | Sea chart | M / Tab | Back |
@@ -55,6 +57,11 @@ Download the zip for your system from the
 - Halla fits an **Ice Ram** to your bow once the Jarl is beaten. At speed it smashes drift ice and pirate ships.
 - Due west past Stone Isle lies **Lanternmire**. Four wisps have fled their lanterns: corner one, or stun it with a hit, then carry it to a dark lantern without getting hurt. Then mind the pool. When Old Gulper breathes in, run, and let it swallow its own sporelings.
 - Beat Old Gulper and a **wisp companion** joins you. Every few moments it darts toward the nearest chest, feather, bottle or sunken treasure you haven't found.
+- Far to the south-west floats **Driftmarket**, a town of old ships lashed together. Grett fits a **bow harpoon**: fire with X, hold X to reel while a fish is tired, and let go when it runs or the line snaps. She buys whatever you land, up to three fish at a time.
+- The harpoon also hauls in drifting crates and rips planks off pirate ships.
+- On clear nights **stars fall into the sea**. Sail to the shafts of light and scoop them up. Fitch at Driftmarket carves them into figureheads, each with its own knack.
+- Zuzu sells the **Starburst**, a hand mortar that fires fireworks. Bo the otter will play you at dice. He's lost his hat before.
+- A wreck with its lamps lit sits in the far north-east. That's **Old Shipback**. Hook the iron plates off its hull with the harpoon, then use the cannon. Beat it for a **broadside**: Q fires both sides at once.
 - Red flares at sea mean someone's adrift on a raft. Slow down beside them to haul them aboard, then take them to the isle they ask for. Save three for a new sail.
 - Once you've won the Brawler's Ring, Marlo offers the **Gauntlet**: seven harder waves for a big purse and the Wolf Hood.
 - The wind shifts every minute or two. Watch the pennant on the compass. Sailing with the wind on your side (a beam reach) is fastest; you can't sail straight into it, so zig-zag.

@@ -6,6 +6,7 @@ const Toon = preload("res://scripts/toon.gd")
 const Chill = preload("res://scripts/chill.gd")
 const FloeScript = preload("res://scripts/floe.gd")
 const Beasts = preload("res://scripts/beasts.gd")
+const Fireworks = preload("res://scripts/fireworks.gd")
 
 var main: Node
 var kind := "ball"
@@ -17,6 +18,8 @@ var pierce := 0
 var aflame := false
 var chill := 0.0
 var spread := 0.0
+var blast := 0.0
+var finale := 0
 var hit_list: Array = []
 var model: Node3D
 var trail: CPUParticles3D
@@ -43,23 +46,29 @@ func _ready() -> void:
 			shard.rotation.x = -PI * 0.5
 			var haze := Toon.add(model, Toon.sphere(0.26, 10, 5), Color(0.6, 0.9, 1.0), Vector3.ZERO, Vector3.ZERO, Vector3(1, 1, 1.8), false)
 			haze.material_override = Toon.unshaded(Color(0.6, 0.92, 1.0, 0.3), true)
+		"rocket":
+			Toon.add(model, Toon.cyl(0.075, 0.075, 0.34, 10), Color(0.86, 0.22, 0.24), Vector3.ZERO, Vector3(90, 0, 0), Vector3.ONE, false)
+			Toon.add(model, Toon.cyl(0.0, 0.11, 0.18, 10), Color(0.98, 0.78, 0.30), Vector3(0, 0, -0.26), Vector3(-90, 0, 0), Vector3.ONE, false)
+			Toon.add(model, Toon.cyl(0.012, 0.012, 0.7, 4), Color(0.70, 0.55, 0.36), Vector3(0, -0.08, 0.35), Vector3(90, 0, 0), Vector3.ONE, false)
 		_:
 			var ball := Toon.add(model, Toon.sphere(0.06 if kind == "pellet" else 0.08, 6, 3), Color(0.25, 0.25, 0.28), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 			ball.material_override = Toon.unshaded(Color(1.0, 0.85, 0.5))
 	trail = CPUParticles3D.new()
 	trail.amount = 24 if kind != "pellet" else 8
-	trail.lifetime = 0.45 if kind in ["gale", "rime"] else 0.3
+	trail.lifetime = 0.45 if kind in ["gale", "rime", "rocket"] else 0.3
 	trail.local_coords = false
 	trail.gravity = Vector3.ZERO
 	trail.initial_velocity_min = 0.0
 	trail.initial_velocity_max = 0.2
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.4, 0.4) if kind in ["gale", "rime"] else Vector2(0.14, 0.14)
+	qm.size = Vector2(0.4, 0.4) if kind in ["gale", "rime", "rocket"] else Vector2(0.14, 0.14)
 	var col := Color(0.85, 0.85, 0.82, 0.5)
 	if kind == "gale":
 		col = Color(0.55, 0.9, 1.0, 0.7)
 	elif kind == "rime":
 		col = Color(0.85, 0.96, 1.0, 0.7)
+	elif kind == "rocket":
+		col = Color(1.0, 0.80, 0.42, 0.85)
 	qm.material = Toon.soft(col)
 	trail.mesh = qm
 	add_child(trail)
@@ -93,6 +102,9 @@ func set_aflame() -> void:
 func _physics_process(delta: float) -> void:
 	life -= delta
 	if life <= 0.0:
+		if kind == "rocket":
+			_boom(global_position)
+			return
 		_end(global_position, false)
 		return
 	velocity.y -= gravity * delta
@@ -136,6 +148,9 @@ func _physics_process(delta: float) -> void:
 		var e: Node = h[1]
 		if not is_instance_valid(e) or h[0] > wall_at:
 			continue
+		if kind == "rocket":
+			_boom(from + seg_dir * h[0])
+			return
 		hit_list.append(e)
 		var dir := Vector3(seg_dir.x, 0, seg_dir.z).normalized()
 		main.hitting_shot = self
@@ -162,6 +177,9 @@ func _physics_process(delta: float) -> void:
 		_end(from + seg_dir * h[0], false)
 		return
 	if not res.is_empty():
+		if kind == "rocket":
+			_boom(res.position)
+			return
 		if kind == "rime":
 			_freeze(null, res.position)
 			return
@@ -169,12 +187,39 @@ func _physics_process(delta: float) -> void:
 		return
 	if to.y < main.wave_height(to.x, to.z) - 0.2:
 		main.spawn_burst(to, Color(0.9, 0.97, 1.0), 8, 0.12)
+		if kind == "rocket":
+			_boom(to + Vector3.UP * 0.3)
+			return
 		if kind == "rime":
 			_freeze_sea(to)
 		_end(to, false)
 		return
 	global_position = to
 	_face()
+
+
+func _boom(at: Vector3) -> void:
+	bang(main, at, blast, damage, self)
+	for k in finale:
+		var a := TAU * k / finale + randf() * 0.8
+		var p := at + Vector3(cos(a) * 2.4, 0.5, sin(a) * 2.4)
+		main.get_tree().create_timer(0.18 + 0.13 * k).timeout.connect(func(): bang(main, p, 2.4, 2, null))
+	queue_free()
+
+
+static func bang(root: Node, at: Vector3, r: float, dmg: int, shot: Node) -> void:
+	Fireworks.burst(root, at + Vector3.UP * 0.4, 0.42 if r > 3.0 else 0.28)
+	root.shake_camera(0.25)
+	for e in root.get_tree().get_nodes_in_group("hittable"):
+		if not is_instance_valid(e) or e.is_queued_for_deletion():
+			continue
+		var size: float = e.size if "size" in e else 1.0
+		var d: Vector3 = e.global_position + Vector3.UP * float(e.get_meta("hit_offset", 0.6 * size)) - at
+		if d.length() < r + size * 0.5:
+			var dir := Vector3(d.x, 0, d.z)
+			root.hitting_shot = shot
+			e.hit(dir.normalized() if dir.length() > 0.05 else Vector3.FORWARD, dmg)
+			root.hitting_shot = null
 
 
 func _freeze(target: Node3D, at: Vector3) -> void:
