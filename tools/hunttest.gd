@@ -159,6 +159,8 @@ func quirks(h, m):
 	# wild ones
 	main.playtime = 200.0
 	var tough := 0
+	main.player.global_position = Vector3(-205, 3, 54)     # close enough that they're awake
+	safe()
 	for i in 60:
 		var w: Node3D = main.spawn_enemy(Vector3(-205, 4, 48), Vector3(-205, 2, 48), 5.0, Color.WHITE, 1.0)
 		w.set_meta("danger", 4)
@@ -167,8 +169,11 @@ func quirks(h, m):
 	for w in get_tree().get_nodes_in_group("enemies"):
 		if w.has_meta("wild"): tough += 1
 	ok("one in seven or so of the rougher foes has something wrong with it", tough >= 2 and tough <= 20, "%d of 60 or so" % tough)
+	await hold(1.0)     # the game looks round now and then for who should be awake
 	for w in get_tree().get_nodes_in_group("enemies"):
 		if w.has_meta("wild"):
+			var off: float = w.global_position.distance_to(main.player.global_position)
+			if off > 25.0 or not w.can_process(): continue
 			var had: int = m.iron
 			if w.has_method("die"): w.die(false)
 			else: w._die(false)
@@ -254,6 +259,7 @@ func signals(h, m):
 
 func keepers(m):
 	gear(6)
+	m.raised = 0
 	var st = main.stair
 	st.best = 24
 	var seen := []

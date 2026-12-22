@@ -767,7 +767,7 @@ func _watch(delta: float) -> void:
 		t["in"] = minf(t["in"] + delta * 4.0, 1.0)
 	while not _toasts.is_empty() and _toasts[0].t <= 0.0:
 		_toasts.pop_front()
-	if _card.is_empty() and not _cards.is_empty() and not dialog_open and banner_time < 0.6:
+	if _card.is_empty() and not _cards.is_empty() and not dialog_open and banner_time < 0.6 and boss_name == "":
 		_card = _cards.pop_front()
 		main.play_sfx("chime")
 	if not _card.is_empty() and not dialog_open:

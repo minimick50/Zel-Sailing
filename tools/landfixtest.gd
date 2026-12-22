@@ -56,6 +56,7 @@ func tap(a: String) -> void:
 func die() -> void:
 	p.invuln = 0.0
 	p.roll_timer = 0.0
+	p.health = 1     # no single blow can finish you from full health any more
 	p.take_damage(99, Vector3.FORWARD, true)
 	var t := 0.0
 	while main.died_timer >= 0.0 and t < 12.0:
@@ -369,7 +370,7 @@ func part_small() -> void:
 			ids[c.chest_id] = true
 	for spot in main.ROCK_SPOTS:
 		ids["rock_" + spot.id] = true
-	for id in ["cave_prize", "vault_prize", "hold_prize", "sky_prize", "flagship", "quiet"]:
+	for id in ["cave_prize", "vault_prize", "hold_prize", "forge_prize", "sky_prize", "flagship", "quiet"]:
 		ids[id] = true
 	ids.erase("storm")
 	ok("chests: %d in the world, %d in the log" % [ids.size(), main.CHEST_TOTAL], ids.size() == main.CHEST_TOTAL)

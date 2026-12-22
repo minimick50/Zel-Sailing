@@ -143,7 +143,7 @@ func _ready():
 	s._next()
 	var g: int = main.glass
 	await wait_for(func(): return s.phase == "fight", 4.0)
-	check("floor five has something big", s.foes.any(func(f): return is_instance_valid(f) and f.size > 2.0))
+	check("floor five has something big", is_instance_valid(s.keeper) and s.keeper.scale.x > 1.3 and s.keeper.has_node("Guard"))
 	await hold(0.5)
 	await pic("five")
 	await clear()

@@ -99,4 +99,23 @@ func _ready():
 			await pic("ring%d" % i)
 			main.player.global_position = Vector3(0, 3, 4)
 			await hold(0.4)
+	if "stair" in which:
+		for k in main.might.TRACKS: main.might.grades[k] = 4
+		main.might.dress()
+		for n in [5, 15]:
+			main.stair.inside = true
+			main.in_cave = true
+			main.stair.floor_n = n - 1
+			main.stair._next()
+			main.player.invuln = 60.0
+			await hold(3.4)
+			if is_instance_valid(main.stair.keeper): look(main.stair.keeper.global_position, Vector3(1.0, 0.2, 5.0))
+			await hold(0.4)
+			await pic("stair%d" % n)
+	if "chart" in which:
+		main.visited = ["Home Isle", "Clinker's Rock", "Stone Isle", "Breezy Isle"]
+		main.hunts.active = "pinch"
+		main.hud.map_open = true
+		await hold(1.0)
+		await pic("chart")
 	get_tree().quit()

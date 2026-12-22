@@ -412,8 +412,8 @@ func _spawn(kind: String, at: Vector3) -> Node3D:
 		keeper = _spawn(k[1], to_global(Vector3(0, 0.9, -5.0)))
 		keeper_top = k[3]
 		keeper.health = keeper_top
-		if k[1] == "tin":
-			keeper.scale *= 1.7
+		# Whoever has the keys is always a good deal bigger than the rest.
+		keeper.scale *= {"moss": 1.4, "tin": 1.7}.get(k[1], 1.0)
 		var bad: Array = k[2].duplicate()
 		if floor_n > 20:
 			bad.append(["swift", "frost", "leech"][floor_n / 5 % 3])

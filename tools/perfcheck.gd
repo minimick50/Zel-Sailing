@@ -10,7 +10,7 @@ func _ready():
 	main.weather_timer = 9999.0
 	main.tod = 0.42
 	await get_tree().create_timer(1.0).timeout
-	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["quiet", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false]]:
+	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["quiet", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false], ["underforge", Vector3.ZERO, false]]:
 		if q[2]:
 			main._board_boat()
 			main.boat.global_position = q[1]
@@ -28,6 +28,7 @@ func _ready():
 					main.stair.leave()
 					main.enter_cave()
 				"vault": main.enter_vault()
+				"underforge": main.enter_forge()
 		main.cam_rig.snap()
 		await get_tree().create_timer(0.8).timeout
 		var pr := 0.0
