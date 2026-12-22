@@ -7,6 +7,7 @@ func draws() -> int:
 func _ready():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
 	var main = load("res://main.tscn").instantiate()
+	main.set("warming", false)
 	add_child(main)
 	main.start_game()
 	main.tod = 0.42

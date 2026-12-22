@@ -2,6 +2,7 @@ extends Node
 ## Dev-only: what is still drawn piece by piece under some places. Args: isle names, or "boat".
 func _ready():
 	var main = load("res://main.tscn").instantiate()
+	main.set("warming", false)
 	add_child(main)
 	main.start_game()
 	await get_tree().create_timer(0.6).timeout

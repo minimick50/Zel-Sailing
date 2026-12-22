@@ -42,6 +42,7 @@ func _ready():
 	var fight := "fight" in want
 	var hud := "hud" in want
 	var main = load("res://main.tscn").instantiate()
+	main.set("warming", false)
 	add_child(main)
 	main.start_game()
 	main.hud.visible = hud

@@ -4,6 +4,7 @@ func _ready():
 	var t := Time.get_ticks_msec()
 	var main = load("res://main.tscn").instantiate()
 	var a := Time.get_ticks_msec()
+	main.set("warming", false)
 	add_child(main)
 	var b := Time.get_ticks_msec()
 	await get_tree().process_frame

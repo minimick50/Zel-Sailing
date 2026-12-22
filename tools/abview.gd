@@ -4,6 +4,7 @@ func _ready():
 	seed(7)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
 	var main = load("res://main.tscn").instantiate()
+	main.set("warming", false)
 	add_child(main)
 	main.start_game()
 	main.hud.visible = false

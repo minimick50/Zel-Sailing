@@ -4,6 +4,7 @@ const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
 	var main = load("res://main.tscn").instantiate()
+	main.set("warming", false)
 	add_child(main)
 	main.start_game()
 	main.hud.visible = false

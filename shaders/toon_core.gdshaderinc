@@ -27,6 +27,7 @@ uniform bool laid = false;
 // Joined pieces carry their own paint on their points instead of in albedo.
 uniform bool tinted = false;
 varying flat vec3 tint;
+varying flat int surf;
 
 #include "res://shaders/occlude.gdshaderinc"
 #include "res://shaders/face.gdshaderinc"
@@ -59,6 +60,8 @@ uniform float flutter = 0.0;
 
 void vertex() {
 	tint = COLOR.rgb;
+	// Joined scenery also says on its points what it is made of.
+	surf = surface < 0 ? int(COLOR.a * 8.0 + 0.5) : surface;
 	if (laid) {
 		COLOR.gb *= UV2;
 	}
@@ -165,13 +168,13 @@ vec3 grass_paint(vec3 col, vec3 p, float up, float near) {
 vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 	// Fine detail fades out with distance so far isles stay clean, not noisy.
 	float near = 1.0 - smoothstep(25.0, 70.0, dist);
-	float gr = surface == 4 ? grain * 0.5 : grain;
+	float gr = surf == 4 ? grain * 0.5 : grain;
 	float n = gr > 0.0 ? vnoise(p * 0.35) * 0.65 + vnoise(p * vec3(2.2, 0.7, 2.2)) * 0.35 : 0.5;
 	vec3 col = base * (1.0 - gr * 0.5 + gr * n);
 	float up = clamp(nrm.y, 0.0, 1.0);
-	if (surface == 1) {
+	if (surf == 1) {
 		col = grass_paint(col, p, up, near);
-	} else if (surface == 2) {
+	} else if (surf == 2) {
 		// Sand: wind ripples, speckles, and a darker wet band at the waterline.
 		float rip = sin(p.x * 2.6 + p.z * 1.1 + vnoise(p * 0.8) * 4.0) * 0.5 + 0.5;
 		col *= 1.0 + (rip - 0.5) * 0.07 * up * near;
@@ -181,7 +184,7 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 		col *= 1.0 - step(0.88, spk) * dot_ * 0.14 * near + step(0.97, spk) * dot_ * 0.14 * near;
 		float wet = 1.0 - smoothstep(0.35, 0.95, p.y);
 		col = mix(col, col * vec3(0.68, 0.72, 0.78), wet * 0.8);
-	} else if (surface == 3) {
+	} else if (surf == 3) {
 		// Stone: soft strata and cracks; tops catch moss-green light.
 		float strata = sin(p.y * 3.2 + vnoise(p * 0.6) * 3.0) * 0.5 + 0.5;
 		col *= 0.93 + strata * 0.1;
@@ -189,7 +192,7 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 		crack *= smoothstep(0.45, 0.7, vnoise(p * 0.7 + 5.0));
 		col *= 1.0 - crack * 0.25 * near;
 		col = mix(col, col * vec3(0.86, 1.05, 0.8), smoothstep(0.7, 0.95, up) * smoothstep(0.45, 0.7, vnoise(p * 0.9)) * 0.7);
-	} else if (surface == 6) {
+	} else if (surf == 6) {
 		// A grassy lip with ragged drips over a bank of layered earth and stone.
 		vec3 flat_p = vec3(p.x, 0.0, p.z);
 		float line = grass_line + (vnoise(flat_p * 0.8) - 0.5) * 0.45 + (vnoise(flat_p * 3.2 + 4.0) - 0.5) * 0.18;
@@ -204,7 +207,7 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 			col = mix(col, col * vec3(0.95, 0.97, 1.04) * 1.12, stone * 0.6);
 			col *= mix(0.62, 1.0, smoothstep(0.0, 0.22, line - p.y));
 		}
-	} else if (surface == 4) {
+	} else if (surf == 4) {
 		// Wood: long grain streaks.
 		vec3 an = abs(nrm);
 		vec2 q = an.y > 0.6 ? p.xz : (an.x > an.z ? p.zy : p.xy);
@@ -233,7 +236,7 @@ void fragment() {
 		shine = max(slot.a - 1.0, 0.0);
 	}
 	vec3 col = painted(base, world_pos, world_nrm, dist);
-	if (surface == 5) {
+	if (surf == 5) {
 		col = cloth(albedo.rgb, UV);
 	}
 	float lit_up = 0.0;
@@ -260,7 +263,7 @@ void light() {
 		// Back rim of light on silhouettes so characters pop off the background.
 		float rim = smoothstep(0.6, 0.85, 1.0 - dot(NORMAL, VIEW)) * smoothstep(-0.2, 0.3, ndl) * rim_strength;
 		DIFFUSE_LIGHT += vec3(rim) * LIGHT_COLOR / PI;
-		if (surface == 5) {
+		if (surf == 5) {
 			// Sun through the cloth: the shaded side of a sail glows warm.
 			DIFFUSE_LIGHT += smoothstep(0.0, -0.5, ndl) * 0.45 * vec3(1.0, 0.95, 0.85) * LIGHT_COLOR / PI;
 		}

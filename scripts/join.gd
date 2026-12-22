@@ -48,10 +48,11 @@ static func run(root: Node3D, keep: Array = [], cell := 16.0, small := SMALL, ow
 		var reach := 0 if range_ == 0.0 else (1 if range_ > 260.0 else (2 if range_ > 130.0 else 3))
 		if plain and not bends and surface != 6 and _triangles(n.mesh) < small and xf.basis.determinant() > 0.0:
 			var at := (xf.origin / cell).round()
-			var key := [surface, n.cast_shadow, reach, at.x, at.z]
+			var key := [n.cast_shadow, reach, at.x, at.z]
 			if not melt.has(key):
 				melt[key] = []
-			melt[key].append([n, xf, m.get_shader_parameter("albedo")])
+			# Its colour, and what it is made of where the alpha would be.
+			melt[key].append([n, xf, Color(m.get_shader_parameter("albedo"), surface / 8.0)])
 		else:
 			# Same shape, any colour, if the paint is plain; otherwise the very same paint.
 			var many: bool = plain and surface != 6 and not (n.mesh is ArrayMesh and n.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
@@ -64,7 +65,7 @@ static func run(root: Node3D, keep: Array = [], cell := 16.0, small := SMALL, ow
 			batch[key].append([n, xf, m, many, c])
 	for key in melt:
 		if melt[key].size() > 1:
-			_melt(root, key, melt[key], paints)
+			_melt(root, melt[key], paints)
 	for key in batch:
 		if batch[key].size() > 2:
 			_batch(root, batch[key], paints)
@@ -115,7 +116,7 @@ static func _paint(paints: Dictionary, surface: int, bends := false, floor_y: Va
 	return paints[key]
 
 
-static func _melt(root: Node3D, key: Array, list: Array, paints: Dictionary) -> void:
+static func _melt(root: Node3D, list: Array, paints: Dictionary) -> void:
 	var pts := PackedVector3Array()
 	var nrm := PackedVector3Array()
 	var col := PackedColorArray()
@@ -152,7 +153,7 @@ static func _melt(root: Node3D, key: Array, list: Array, paints: Dictionary) -> 
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = _paint(paints, key[0])
+	mi.material_override = _paint(paints, -1)
 	_settle(root, mi, list, far)
 
 
