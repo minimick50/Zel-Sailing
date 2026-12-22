@@ -19,7 +19,7 @@ const GROUND := {
 	"Emberwick Isle": {"sand": Color(0.25, 0.23, 0.26), "earth": Color(0.30, 0.22, 0.21), "grass": Color(0.38, 0.33, 0.31), "rock": Color(0.23, 0.21, 0.24), "leaf": Color(0.56, 0.26, 0.13), "tuft": Color(0.58, 0.34, 0.18)},
 	"Wreckers' Reach": {"sand": Color(0.64, 0.60, 0.53), "earth": Color(0.37, 0.33, 0.30), "grass": Color(0.45, 0.50, 0.33), "rock": Color(0.40, 0.39, 0.39), "leaf": Color(0.32, 0.42, 0.28)},
 	"The Plot": {"sand": Color(0.94, 0.84, 0.62), "earth": Color(0.56, 0.42, 0.28), "grass": Color(0.44, 0.62, 0.26), "leaf": Color(0.36, 0.56, 0.24)},
-	"Lenswick": {"sand": Color(0.90, 0.88, 0.90), "earth": Color(0.55, 0.50, 0.58), "grass": Color(0.40, 0.56, 0.44), "rock": Color(0.62, 0.60, 0.70), "leaf": Color(0.70, 0.62, 0.78)},
+	"Lenswick": {"sand": Color(0.74, 0.70, 0.75), "earth": Color(0.55, 0.50, 0.58), "grass": Color(0.40, 0.56, 0.44), "rock": Color(0.62, 0.60, 0.70), "leaf": Color(0.60, 0.36, 0.86)},
 	"Clinker's Rock": {"sand": Color(0.52, 0.49, 0.47), "earth": Color(0.36, 0.30, 0.27), "grass": Color(0.42, 0.50, 0.30), "rock": Color(0.36, 0.35, 0.37), "leaf": Color(0.44, 0.46, 0.24)},
 	"Storm Isle": {"sand": Color(0.40, 0.42, 0.46), "sand_s": 3, "earth": Color(0.27, 0.28, 0.33), "grass": Color(0.27, 0.36, 0.38), "rock": Color(0.31, 0.32, 0.37), "leaf": Color(0.20, 0.32, 0.32), "tuft": Color(0.30, 0.46, 0.48)},
 }

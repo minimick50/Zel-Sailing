@@ -71,6 +71,7 @@ func build() -> void:
 		body.add_child(l)
 		gems.append([g, l, stone])
 	_tower(stone)
+	_garden(stone)
 	for i in 8:
 		var b := MeshInstance3D.new()
 		b.mesh = Toon.cyl(0.06, 0.06, 1.0, 8)
@@ -95,6 +96,22 @@ func build() -> void:
 		frames[i].rotation.y = turns[i] * PI / 4.0
 	if main.lens_lit.size() >= 3:
 		door.position.y = -3.1
+
+
+func _garden(stone: Dictionary) -> void:
+	## What Ada left out on the grass: the heavens in brass on a round of paving, telescopes
+	## still pointed at things, and the one that broke.
+	var mid := Vector2(-3.4, -3.2)
+	_put("lw_paving", mid, 0.4, 1.0, stone)
+	_put("lw_armillary", mid, 0.4, 1.0, stone)
+	main._collider(body, Vector3(mid.x, Y + 0.6, mid.y), main._cyl_shape(1.1, 1.2))
+	for q in [[Vector2(-13.2, 5.4), 1.2, 1.0], [Vector2(5.8, 8.6), -2.3, 1.1], [Vector2(-2.4, -13.4), 0.2, 1.0], [Vector2(13.6, 4.2), -1.4, 0.9]]:
+		_put("lw_telescope", q[0], q[1], q[2], stone)
+		main._collider(body, Vector3(q[0].x, Y + 0.7, q[0].y), main._cyl_shape(0.45, 1.4))
+	_put("lw_shard", Vector2(-9.6, 9.8), -0.78, 1.15, stone)
+	main._collider(body, Vector3(-9.6, Y + 1.0, 9.8), main._box_shape(Vector3(3.2, 2.0, 0.7)), Vector3(0, rad_to_deg(-0.78), 0))
+	for p in [Vector3(-5.2, 1.6, 13.4), Vector3(-13.6, 1.5, -5.4), Vector3(7.6, 1.6, -13.0), Vector3(14.2, 1.5, 8.6), Vector3(-7.4, 1.6, -13.2)]:
+		main._palm(body, p, main.rng.randf_range(4.0, 5.6))
 
 
 func _put(model: String, p: Vector2, yaw: float, s: float, over: Dictionary) -> MeshInstance3D:

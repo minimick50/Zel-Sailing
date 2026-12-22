@@ -189,6 +189,18 @@ func _build_skerry(rng: RandomNumberGenerator) -> void:
 		_pine(b, p[0], p[1], rng)
 	for p in [[Vector3(2.6, 1.7, -5.0), 1.2], [Vector3(-2.4, 1.7, -5.2), 1.0]]:
 		Beasts.frost(b, "ice_spikes", p[0], rng.randf() * TAU, p[1])
+	# Where they sleep, what they've had, and the stone they sing at.
+	var rock := {0: Color(0.42, 0.39, 0.38), 1: Color(0.30, 0.28, 0.29), 5: Color(0.74, 0.92, 1.0, 1.9), 9: Color(0.74, 0.91, 1.0), 10: Color(0.05, 0.05, 0.08), 15: Color(0.96, 0.97, 1.0)}
+	Beasts.frost(b, "ws_den", Vector3(0.3, 1.62, 6.1), 0.0, 0.92, rock)
+	_solid(b, Vector3(-1.5, 2.6, 6.2), main._box_shape(Vector3(1.7, 2.4, 3.0)))
+	_solid(b, Vector3(2.05, 2.5, 6.3), main._box_shape(Vector3(1.7, 2.2, 2.8)))
+	_solid(b, Vector3(0.3, 2.8, 7.4), main._box_shape(Vector3(3.2, 2.6, 1.6)))
+	_solid(b, Vector3(0.3, 3.7, 6.0), main._box_shape(Vector3(4.4, 0.7, 3.2)))
+	for q in [[Vector3(-7.0, 1.66, 0.9), 1.0], [Vector3(6.9, 1.62, -0.6), 0.72]]:
+		Beasts.frost(b, "ws_stone", q[0], atan2(q[0].x, q[0].z), q[1], rock)
+		_solid(b, q[0] + Vector3(0, 1.8 * q[1], 0), main._box_shape(Vector3(1.2, 3.6, 0.7) * q[1]))
+	Beasts.frost(b, "ws_bones", Vector3(-5.4, 1.70, -5.3), 2.3, 0.95, {15: Color(0.90, 0.86, 0.75), 10: Color(0.12, 0.10, 0.10)})
+	Beasts.frost(b, "ws_bones", Vector3(3.2, 1.55, 2.2), -0.7, 0.42, {15: Color(0.90, 0.86, 0.75), 10: Color(0.12, 0.10, 0.10)})
 	if not main.rime_seals.has("skerry"):
 		for k in 3:
 			var a := k * TAU / 3.0 + 0.5

@@ -113,10 +113,10 @@ const STRAYS := [
 	["monkey", "Hookspire", Vector3(7, 3, -3), 7.0, "", "!has_grapple"], ["spine", "Hookspire", Vector3(-7, 3, 7), 5.0, "", ""],
 	["monkey", "Redsail Fort", Vector3(6, 3, 4), 5.0, "", "!fort_freed"], ["monkey", "Redsail Fort", Vector3(-6, 3, -3), 5.0, "", "!fort_freed"],
 	["monkey", "Wreckers' Reach", Vector3(-7, 3, 7), 6.0, "", "!reach_cleared"], ["maw", "Wreckers' Reach", Vector3(9, 3, 7), 6.0, "sand", ""],
-	["hush", "Lenswick", Vector3(-3, 3, -3), 6.5, "", ""], ["spine", "Lenswick", Vector3(6, 3, 8), 5.0, "", ""],
+	["hush", "Lenswick", Vector3(-6.5, 3, -5), 6.5, "", ""], ["spine", "Lenswick", Vector3(6, 3, 8), 5.0, "", ""],
 	["hush", "Lanternmire", Vector3(-10, 3, -6), 6.0, "", ""], ["hush", "Lanternmire", Vector3(10.5, 3, 4), 6.0, "", ""],
 	["maw", "Rimehold", Vector3(12, 3, 1.5), 4.5, "snow", ""], ["maw", "Rimehold", Vector3(-6, 3, 8.5), 5.0, "snow", ""], ["hush", "Rimehold", Vector3(8, 3, 12), 5.5, "cold", ""],
-	["maw", "Wolf Skerry", Vector3(3, 3, 4), 6.0, "snow", ""], ["hush", "The Calving", Vector3(5, 3, 5), 6.0, "cold", ""], ["hush", "The Calving", Vector3(-5, 3, 3), 6.0, "cold", ""],
+	["maw", "Wolf Skerry", Vector3(3.6, 3, -0.4), 6.0, "snow", ""], ["hush", "The Calving", Vector3(5, 3, 5), 6.0, "cold", ""], ["hush", "The Calving", Vector3(-5, 3, 3), 6.0, "cold", ""],
 ]
 const KeyNames = preload("res://scripts/key_names.gd")
 const WarmupScript = preload("res://scripts/warmup.gd")
