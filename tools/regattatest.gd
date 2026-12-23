@@ -62,6 +62,7 @@ func lap(R, secs: float, wide: float) -> void:
 
 func echo(R):
 	main.player.in_boat = true
+	R.unpack({})     # nobody's raced yet, whatever the rules part got up to
 	var c: Dictionary = R.COURSES[0]
 	R.start(c)
 	ok("nothing to chase the first time", R.echo == null)

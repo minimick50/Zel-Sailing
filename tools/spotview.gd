@@ -13,6 +13,9 @@ func _ready():
 	main.start_game()
 	main.hud.visible = false
 	main.tod = float(OS.get_environment("TOD")) if OS.get_environment("TOD") != "" else 0.42
+	if OS.get_environment("LAMPS") != "":
+		for f in main.bell.FOES: main.bell.wins[f.id] = 1
+		main.bell._light_up()
 	main.weather_timer = 999.0
 	main.player.set_physics_process(false)
 	await get_tree().create_timer(0.4).timeout

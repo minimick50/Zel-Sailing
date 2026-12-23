@@ -100,7 +100,8 @@ func _ready():
 		sail(sea, 0.0)
 		var f = main.deep.spawn_fish(sea + Vector3(2, 0, -22), kind)
 		await hold(0.3)
-		main.cam_rig.yaw = main.boat.heading
+		var to: Vector3 = f.global_position - main.boat.global_position     # they dart about: look at it first
+		main.cam_rig.yaw = atan2(-to.x, -to.z)
 		h.cool = 0.0
 		h.fire()
 		var g := 0
@@ -125,6 +126,9 @@ func _ready():
 	main.game_catch.pop_back()
 	var f2 = main.deep.spawn_fish(main.boat.global_position + Vector3(0, 0, -20), "marlin")
 	main.cam_rig.yaw = 0.0
+	for i in 240:
+		if h.mode == "ready": break
+		await get_tree().physics_frame
 	h.cool = 0.0
 	h.fire()
 	h.hold_test = true
@@ -157,6 +161,7 @@ func _ready():
 	await pic("stars")
 	await hold(2.6)
 	for s in get_tree().get_nodes_in_group("fallen_stars"):
+		if not is_instance_valid(s): continue     # two close together get caught at once
 		sail(s.spot + Vector3(0, 0, 2.0), 0.0)
 		await hold(0.2)
 	check("stars caught", main.star_iron >= 2, str(main.star_iron))
