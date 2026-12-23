@@ -159,6 +159,10 @@ func _ready():
 	main.warming = false
 	add_child(main)
 	main.start_game()
+	if OS.get_environment("SCENES") != "":
+		main.scenes.enabled = true
+		main.sendoff.enabled = true
+		main.entrance.enabled = true
 	await hold(0.8)
 	p = main.player
 	main.sail_lesson = 9

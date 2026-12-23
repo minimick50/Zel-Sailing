@@ -42,6 +42,7 @@ func _ready() -> void:
 	var coats: Array = k.get("coats", [{}])
 	rig = Beasts.make(look, kind, coats[h % coats.size()])
 	rig.scale = Vector3.ONE * float(k.get("size", 1.0)) * (0.90 + 0.20 * float(h % 17) / 16.0)
+	rig.mesh.visibility_range_end = 48.0 + 70.0 * float(k.stand)
 	t = float(h % 100) * 0.7
 	call_t = randf_range(2.0, float(k.every))
 	timer = randf_range(1.0, 6.0)
@@ -129,6 +130,9 @@ func _process(delta: float) -> void:
 	look.rotation.y = lerp_angle(look.rotation.y, atan2(-face.x, -face.z), clampf(8.0 * delta, 0.0, 1.0))
 	# Further off, less often. Nobody can tell.
 	var every := 1 if d < 18.0 else 2 if d < 34.0 else 4
+	if frame % 20 == 0:
+		# No use a small thing throwing a shadow where nobody'd see it.
+		rig.mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if d < 13.0 + 22.0 * float(k.stand) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if frame % every == 0:
 		_pose(delta * every, d, off)
 

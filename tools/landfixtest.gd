@@ -417,7 +417,7 @@ func part_spots() -> void:
 			var gap: float = it.pos.y - ground.call(it.pos + Vector3(0.5, 0, 0.5), [] as Array[RID])
 			if absf(gap) > 0.7:
 				bad_spots.append("sign is %.2f off the ground at %s" % [gap, it.pos])
-		if it.prompt in ["E  Climb out", "E  Bucket on, and down"]: continue     # you swim to these
+		if it.prompt in ["E  Climb out", "E  Bucket on, and down", "E  Pat"]: continue     # you swim to these, or it walks to you
 		if it.prompt in ["E  Climb up", "Light all 4 wind crystals with your sword!"] or shut.any(func(v): return v.distance_to(it.pos) < 0.5):
 			continue
 		var open := 0

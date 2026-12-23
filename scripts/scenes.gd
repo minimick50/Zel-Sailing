@@ -54,7 +54,7 @@ func wanted() -> bool:
 func quiet_moment() -> bool:
 	var p: Node3D = main.player
 	return main.state == "play" and not get_tree().paused and p.health > 0 and main.hud.boss_name == "" and main.race_state == "" and main.died_timer < 0.0 and p.cart == null and not p.riding \
-		and not main.in_cave and not main.sea_fight() and main.raid_state != "on" and not main.theatre.on and (p.is_on_floor() or p.in_boat) and main.lock_target == null and not main.entrance.on \
+		and not main.in_cave and not main.sea_fight() and main.raid_state != "on" and not main.theatre.on and (p.is_on_floor() or p.in_boat) and main.lock_target == null and not main.entrance.on and not main.sendoff.on \
 		and (main.gallery == null or main.gallery.state == "") and not main.mainland.rent.on and (main.regatta.state == "" or main.regatta.state == "idle") and main.airship.phase != "raid"
 
 

@@ -121,6 +121,7 @@ const AtticScript = preload("res://scripts/attic.gd")
 const ReefScript = preload("res://scripts/reef.gd")
 const FaunaScript = preload("res://scripts/fauna.gd")
 const ScenesScript = preload("res://scripts/scenes.gd")
+const SendoffScript = preload("res://scripts/sendoff.gd")
 const BenchesScript = preload("res://scripts/benches.gd")
 const SoundscapeScript = preload("res://scripts/soundscape.gd")
 const OpeningScript = preload("res://scripts/opening.gd")
@@ -154,13 +155,13 @@ const STRAYS := [
 	["spine", "Clinker's Rock", Vector3(-8, 0, 18), 4.0, "", ""],
 	["maw", "Rimehold", Vector3(-6, 0, -26), 5.0, "snow", ""], ["hush", "Rimehold", Vector3(-30, 0, -30), 5.0, "cold", ""], ["hush", "Rimehold", Vector3(-15, 0, -40), 3.6, "cold", ""],
 	["maw", "Wolf Skerry", Vector3(22, 0, -13), 3.6, "snow", ""], ["hush", "The Calving", Vector3(-16, 0, -12), 5.0, "cold", ""],
-	["daw", "Breezy Isle", Vector3(-12, 0, 13), 9.0, "", ""], ["daw", "Stone Isle", Vector3(14, 0, 14), 9.0, "", ""], ["daw", "Ruin Isle", Vector3(16, 0, -14), 9.0, "", ""], ["daw", "Gull Rock", Vector3(-15, 0, 12), 9.0, "", ""],
-	["daw", "Lenswick", Vector3(-10, 0, 14), 9.0, "", ""], ["daw", "The Mainland", Vector3(14, 0, 22), 10.0, "", ""], ["daw", "The Mainland", Vector3(-38, 0, -14), 10.0, "", ""],
-	["wasps", "Breezy Isle", Vector3(22, 0, 8), 8.0, "", ""], ["wasps", "Stone Isle", Vector3(-20, 0, 8), 8.0, "", ""], ["wasps", "Ruin Isle", Vector3(-17, 0, 16), 8.0, "", ""], ["wasps", "Lenswick", Vector3(12, 0, -12), 8.0, "", ""],
-	["wasps", "The Mainland", Vector3(30, 0, -6), 9.0, "", ""], ["wasps", "The Mainland", Vector3(-22, 0, 30), 9.0, "", ""],
-	["drum", "Redsail Fort", Vector3(9, 0, -8), 9.0, "", "!fort_freed"], ["drum", "Hookspire", Vector3(12, 0, 6), 8.0, "", "!has_grapple"], ["drum", "Wreckers' Reach", Vector3(6, 0, 10), 9.0, "", "!reach_cleared"],
-	["snow", "Rimehold", Vector3(14, 0, -14), 15.0, "", ""], ["snow", "Rimehold", Vector3(17, 0, -10), 15.0, "", ""], ["snow", "Rimehold", Vector3(11, 0, -18), 15.0, "", ""], ["snow", "Rimehold", Vector3(-20, 0, 6), 13.0, "", ""], ["snow", "Rimehold", Vector3(-23, 0, 2), 13.0, "", ""],
-	["snow", "Wolf Skerry", Vector3(12, 0, 6), 11.0, "", ""], ["snow", "Wolf Skerry", Vector3(15, 0, 2), 11.0, "", ""], ["snow", "The Calving", Vector3(10, 0, -8), 11.0, "", ""], ["snow", "The Calving", Vector3(7, 0, -12), 11.0, "", ""],
+	["daw", "Breezy Isle", Vector3(-12, 0, 9), 9.0, "", ""], ["daw", "Stone Isle", Vector3(12, 0, 4), 9.0, "", ""], ["daw", "Ruin Isle", Vector3(10, 0, -13), 9.0, "", ""], ["daw", "Gull Rock", Vector3(-13, 0, 12), 9.0, "", ""],
+	["daw", "Lenswick", Vector3(-9, 0, 14), 9.0, "", ""], ["daw", "The Mainland", Vector3(14, 0, 22), 10.0, "", ""], ["daw", "The Mainland", Vector3(-18, 0, -33), 10.0, "", ""],
+	["wasps", "Breezy Isle", Vector3(14, 0, 0), 8.0, "", ""], ["wasps", "Stone Isle", Vector3(-8, 0, 8), 8.0, "", ""], ["wasps", "Ruin Isle", Vector3(-13, 0, 9), 8.0, "", ""], ["wasps", "Lenswick", Vector3(11, 0, -9), 8.0, "", ""],
+	["wasps", "The Mainland", Vector3(12, 0, -12), 9.0, "", ""], ["wasps", "The Mainland", Vector3(-16, 0, 30), 9.0, "", ""],
+	["drum", "Redsail Fort", Vector3(9, 0, -8), 9.0, "", "!fort_freed"], ["drum", "Hookspire", Vector3(9, 0, 4), 8.0, "", "!has_grapple"], ["drum", "Wreckers' Reach", Vector3(4, 0, 8), 9.0, "", "!reach_cleared"],
+	["snow", "Rimehold", Vector3(18, 0, -12), 15.0, "", ""], ["snow", "Rimehold", Vector3(14, 0, -7), 15.0, "", ""], ["snow", "Rimehold", Vector3(20, 0, -6), 15.0, "", ""], ["snow", "Rimehold", Vector3(-17, 0, 6), 13.0, "", ""], ["snow", "Rimehold", Vector3(-20, 0, 0), 13.0, "", ""],
+	["snow", "Wolf Skerry", Vector3(5, 0, 3), 11.0, "", ""], ["snow", "Wolf Skerry", Vector3(-2, 0, 6), 11.0, "", ""], ["snow", "The Calving", Vector3(2, 0, -4), 11.0, "", ""], ["snow", "The Calving", Vector3(-5, 0, -3), 11.0, "", ""],
 	["maw", "Wolf Skerry", Vector3(3.6, 3, -0.4), 6.0, "snow", ""], ["hush", "The Calving", Vector3(5, 3, 5), 6.0, "cold", ""], ["hush", "The Calving", Vector3(-5, 3, 3), 6.0, "cold", ""],
 ]
 const KeyNames = preload("res://scripts/key_names.gd")
@@ -255,6 +256,7 @@ var reef: Node3D
 var fauna: Node3D
 var sounds: Node3D
 var scenes: CanvasLayer
+var sendoff: CanvasLayer
 var benches: CanvasLayer
 var haste := 1.0               # how quickly the day goes by
 var has_silk := false          # sewn into the cape
@@ -642,6 +644,9 @@ func _ready() -> void:
 	scenes = ScenesScript.new()
 	scenes.main = self
 	add_child(scenes)
+	sendoff = SendoffScript.new()
+	sendoff.main = self
+	add_child(sendoff)
 	photo = PhotoScript.new()
 	photo.main = self
 	add_child(photo)
@@ -6719,9 +6724,9 @@ func progress_rows() -> Array:
 		["Voyage", "Rigger's Hold", "cleared" if hold_cleared else "open", has_grapple],
 		["Voyage", "Lenswick's lights", "%d / 3" % lens_lit.size(), visited.has("Lenswick")],
 		["Voyage", "Ishbel's goats", "%d / 6 home" % mainland.home.size(), mainland.met],
-		["Collections", "Acquaintances, of the four-legged sort and otherwise", "%d / %d" % [fauna.met.size(), fauna.total], fauna.met.size() > 0],
+		["Collections", "Acquaintances", "%d / %d" % [fauna.met.size(), fauna.total], fauna.met.size() > 0],
 		["Collections", "Benches sat on", "%d / %d" % [benches.sat.size(), BenchesScript.LIST.size()], benches.sat.size() > 0],
-		["Collections", "What's Down There, by Nettie", "%d / %d" % [reef.book.size(), ReefScript.BOOK.size()], reef.bucket > 0],
+		["Collections", "Nettie's book", "%d / %d" % [reef.book.size(), ReefScript.BOOK.size()], reef.bucket > 0],
 		["Collections", "Nettie's marbles", "%d / 15" % reef.marbles.size(), reef.bucket > 0],
 		["Voyage", "Things out of the Attic", "%d / %d given back" % [attic.given.size(), AtticScript.LOST.size()], attic.seen],
 		["Voyage", "Muckle's Mine", "closed for good" if mine_beaten else "under new management", mine_beaten or mine_engine],

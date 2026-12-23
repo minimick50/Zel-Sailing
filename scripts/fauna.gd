@@ -83,6 +83,7 @@ const NAMES := ["Gerald", "Susan", "Other Gerald", "Brenda", "Keith", "Marjorie"
 	"Freda", "Lionel", "Pearl (No Relation)", "Douglas", "Betty", "Hubert", "Irene", "Sir", "Nancy", "Rodney", "Poppy", "Vincent", "Daphne", "Bramwell", "Connie", "Oswald", "Millicent", "Basil", "Joan",
 	"Rupert", "Tilly", "Angus", "Prudence", "Jim", "Dilys", "Fergus", "Nan", "Hamish", "Moira", "Bill", "Agatha", "Lesley", "Quentin", "Gwen", "Monty", "Kevin's Mum", "Sprout", "Todd", "Ursula", "Half a Dozen", "Bob"]
 const NEAR := 62.0
+const NOWHERE := Vector3(9000, 0, 9000)
 const HAT := "Woolly Hat"
 
 var main: Node
@@ -118,7 +119,7 @@ func build() -> void:
 				names["%s:%s:%d" % [isle, q[0], n]] = deck[i % deck.size()]
 				i += 1
 	total = i
-	main.add_interactable(Vector3(0, -99, 0), 2.1, "E  Pat", _pat, func(): return near != null and is_instance_valid(near) and near.visible)
+	main.add_interactable(NOWHERE, 2.1, "E  Pat", _pat, func(): return near != null and is_instance_valid(near) and near.visible)
 	ask = main.interactables.back()
 
 
@@ -151,7 +152,7 @@ func _process(delta: float) -> void:
 		ask.pos = near.global_position
 		ask.prompt = "E  Say hello to %s" % near.title if met.has(near.id) else "E  Pat the %s" % near.k.name
 	else:
-		ask.pos = Vector3(0, -99, 0)
+		ask.pos = NOWHERE
 
 
 func _who_is_about(p: Vector3) -> void:

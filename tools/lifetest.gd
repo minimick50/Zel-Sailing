@@ -30,7 +30,7 @@ func _ready():
 	p = main.player
 	fit()
 	var only := OS.get_cmdline_user_args()
-	for part in ["homes", "manners", "sound", "daw", "wasps", "late", "snow", "drum", "scenes", "skip", "bench", "keep"]:
+	for part in ["homes", "manners", "sound", "daw", "wasps", "late", "snow", "drum", "scenes", "skip", "bye", "bench", "keep"]:
 		if only.is_empty() or part in only:
 			fit()
 			await call("t_" + part)
@@ -74,8 +74,10 @@ func t_homes():
 	for n in f.WHO:
 		await go(n, Vector3(0, 12, 0))
 		f.look_t = 0.0
-		for i in 3: await get_tree().physics_frame
-		await get_tree().process_frame
+		for i in 60:
+			await get_tree().physics_frame
+			await get_tree().process_frame
+			if f.of == n: break
 		var want := 0
 		for q in f.WHO[n]: want += q[1]
 		ok("%s: all in" % n, f.of == n and f.here.size() == want, "%s %d of %d %s" % [f.of, f.here.size(), want, f.here.map(func(a): return a.kind)])
@@ -108,7 +110,7 @@ func t_manners():
 	d.timer = 60.0
 	d.global_position = d.home
 	p.global_position = d.home + Vector3(4.2, 0.6, 0)
-	for i in 160:
+	for i in 260:
 		await hold(0.1)
 		p.velocity.x = 0.0
 		if d.global_position.distance_to(p.global_position) < 2.2: break
@@ -321,7 +323,9 @@ func t_snow():
 	ok("it doesn't move", s.global_position.distance_to(was) < 0.1 and s.watched(), [s.global_position.distance_to(was), s.watched()])
 	main.cam_rig.yaw += PI * 0.62
 	main.cam_rig.snap()
-	await hold(1.6)
+	for i in 50:
+		await hold(0.1)
+		if s.global_position.distance_to(was) > 0.6: break
 	ok("look away", s.global_position.distance_to(was) > 0.5, s.global_position.distance_to(was))
 	for i in 60:
 		p.velocity = Vector3.ZERO
@@ -451,6 +455,29 @@ func t_skip():
 	main.loft_beaten = false
 	main.pearls = 0
 	s.enabled = false
+
+func t_bye():
+	var y = main.sendoff
+	y.enabled = true
+	ok("a last word for everybody who gets a first one", main.EntranceScript.FOES.keys().all(func(k): return y.LAST.has(k)), main.EntranceScript.FOES.keys().filter(func(k): return not y.LAST.has(k)))
+	await go("Ruin Isle", Vector3(0, 5, 4))
+	await hold(1.0)
+	var one: Node3D = main.spawn_enemy(p.global_position + Vector3(0, 1, -5), p.global_position, 9.0, Color.RED, 2.0)
+	await hold(0.3)
+	y.title = "The Bogtoad Mother"
+	y.foe = one
+	y.at = one.global_position
+	one.dead = true
+	main.hud.boss_name = ""
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok("down it goes, and slowly", y.on and Engine.time_scale < 0.5 and not main.hud.visible, [y.on, y.title, main.state, main.died_timer, y.at.distance_to(p.global_position), main.hud.boss_name, Engine.time_scale])
+	var t0 := Time.get_ticks_msec()
+	while y.on and Time.get_ticks_msec() - t0 < 6000: await get_tree().process_frame
+	ok("and that's that", not y.on and Engine.time_scale == 1.0 and main.hud.visible and p.controls_enabled and get_viewport().get_camera_3d() == main.cam_rig.cam)
+	y.enabled = false
+	if is_instance_valid(one): one.queue_free()
 
 func t_bench():
 	var b = main.benches

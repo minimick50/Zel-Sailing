@@ -49,6 +49,7 @@ func build() -> void:
 	# Once there's something to stand on. The ground knows better than the map does where it is.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	await get_tree().physics_frame      # and once the benches are down
 	if not is_inside_tree():
 		return
 	var busy: Array = []

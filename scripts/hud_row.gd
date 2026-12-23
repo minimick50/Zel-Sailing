@@ -22,7 +22,7 @@ func _init(what := "", now := 0.0, lo := 0.0, hi := 1.0, words: Array = []) -> v
 	low = lo
 	high = hi
 	choices = words
-	custom_minimum_size = Vector2(700, 46)
+	custom_minimum_size = Vector2(700, 41)
 	focus_mode = Control.FOCUS_ALL
 	mouse_entered.connect(grab_focus)
 	focus_entered.connect(queue_redraw)

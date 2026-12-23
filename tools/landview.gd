@@ -6,6 +6,7 @@ func snap(what: String) -> void:
 	for i in 2: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), what])
 func _ready():
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
@@ -95,6 +96,39 @@ func _ready():
 					await get_tree().create_timer(float(q[1])).timeout
 					await snap("sit_" + q[0])
 					main.benches.get_up()
+			continue
+		if w.begins_with("late="):
+			# late=Isle_Name:round:how far   one of the Late Shift, at night, from his front
+			var q := w.get_slice("=", 1).split(":")
+			main.tod = 0.95
+			for isl in main.islands:
+				if isl.name == q[0].replace("_", " "):
+					main.player.global_position = isl.pos + Vector3(0, 9, 0)
+			await get_tree().create_timer(0.8).timeout
+			for e in main.get_children():
+				if main.might._kind(e) == "lateshift" and e.home.distance_to(main.player.global_position) < 90.0:
+					var in_: Vector3 = ((main.player.global_position - e.home) * Vector3(1, 0, 1)).normalized()
+					main.player.max_health = 60
+					main.player.health = 60
+					main.player.global_position = e.home + in_ * 6.0 + Vector3.UP * 1.5
+					await get_tree().create_timer(4.0).timeout
+					var cam := Camera3D.new()
+					add_child(cam)
+					cam.fov = 48
+					cam.current = true
+					var a := deg_to_rad(float(q[1]))
+					cam.look_at_from_position(e.global_position + in_.rotated(Vector3.UP, a) * float(q[2]) + Vector3.UP * 1.5, e.global_position + Vector3.UP * 1.0)
+					await get_tree().process_frame
+					await get_tree().process_frame
+					await snap("late_" + q[0])
+					cam.queue_free()
+					break
+			continue
+		if w.begins_with("menu="):
+			main.set_paused(true, w.get_slice("=", 1))
+			for i in 12: await get_tree().process_frame
+			await snap("menu_" + w.get_slice("=", 1))
+			main.set_paused(false)
 			continue
 		if w == "nettie":
 			# Her longest speech, and the fullest page of her book.

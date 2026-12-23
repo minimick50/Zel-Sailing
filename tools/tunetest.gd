@@ -36,7 +36,15 @@ func _ready():
 	p = main.player
 	p.max_health = 60
 	p.health = 60
-	await at("home", "sea")
+	main.tod = 0.36
+	await at("home", "home")
+	for q in [["the Fort", "Redsail Fort", "fort"], ["Emberwick", "Emberwick Isle", "ember"], ["Stone Isle", "Stone Isle", "sea"]]:
+		for i in main.islands:
+			if i.name == q[1]: p.global_position = i.pos + Vector3(2, 5, 6)
+		await at(q[0], q[2])
+	main.tod = 0.95
+	await at("after dark", "night")
+	main.tod = 0.36
 	p.global_position = main.mainland.POS + Vector3(0, 2.4, 4)
 	await at("the Mainland", "land")
 	main.mainland.rent.on = true

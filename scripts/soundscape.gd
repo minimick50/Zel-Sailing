@@ -136,7 +136,7 @@ const LOW := ["Brine", "Marlo", "Redmane", "Toby", "Laird", "Bo", "Muckle"]
 
 func speak(who: String, said: String) -> void:
 	## Nobody on the Isles moves their mouth and nothing comes out. It isn't words. It's near enough.
-	if who == "" or said == "" or said.begins_with("(") or who.begins_with("~") or ["Board", "Poster", "Notice", "Sign", "Down There", "Log", "Plaque"].any(func(w): return who.contains(w)):
+	if float(main.settings.get("voices", 1.0)) < 0.5 or who == "" or said == "" or said.begins_with("(") or who.begins_with("~") or ["Board", "Poster", "Notice", "Sign", "Down There", "Log", "Plaque"].any(func(w): return who.contains(w)):
 		words = 0
 		return
 	var h := absi(who.hash())

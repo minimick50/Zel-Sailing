@@ -51,7 +51,7 @@ func _ready() -> void:
 
 func build() -> void:
 	# When there's a floor to put them on.
-	for i in 3:
+	for i in 2:
 		await get_tree().physics_frame
 	if not is_inside_tree():
 		return

@@ -13,6 +13,10 @@ func _load():
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
+	if OS.get_environment("SCENES") != "":
+		main.scenes.enabled = true
+		main.sendoff.enabled = true
+		main.entrance.enabled = true
 func say(s): print("[e2e] ", s)
 func _physics_process(d):
 	t += d

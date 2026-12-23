@@ -42,14 +42,14 @@ func _ready() -> void:
 	sheet.draw.connect(_draw_sheet)
 	add_child(sheet)
 	rows = VBoxContainer.new()
-	rows.position = Vector2(76, 126)
-	rows.add_theme_constant_override("separation", 6)
+	rows.position = Vector2(76, 119)
+	rows.add_theme_constant_override("separation", 3)
 	sheet.add_child(rows)
 	papers = Papers.new()
 	papers.main = main
 	sheet.add_child(papers)
 	for q in [["Mouse and stick speed", "sens", 0.2, 3.0, [], 1.0], ["Music", "Music", 0.0, 1.0, [], 0.8], ["Sounds", "SFX", 0.0, 1.0, [], 0.8],
-			["Look up and down", "invert_y", 0.0, 1.0, ["Normal", "Inverted"], 0.0], ["Blows you take", "toughness", 0.0, 2.0, ["Gentle", "Fair", "Cruel"], 1.0], ["Damage numbers", "numbers", 0.0, 1.0, ["Off", "On"], 1.0], ["Cutscenes", "scenes", 0.0, 1.0, ["Off", "On"], 1.0], ["Graphics", "gfx", 0.0, 2.0, GFX, 1.0], ["Window", "full", 0.0, 1.0, ["Window", "Full screen"], 0.0]]:
+			["Look up and down", "invert_y", 0.0, 1.0, ["Normal", "Inverted"], 0.0], ["Blows you take", "toughness", 0.0, 2.0, ["Gentle", "Fair", "Cruel"], 1.0], ["Damage numbers", "numbers", 0.0, 1.0, ["Off", "On"], 1.0], ["Cutscenes", "scenes", 0.0, 1.0, ["Off", "On"], 1.0], ["Voices", "voices", 0.0, 1.0, ["Off", "On"], 1.0], ["Graphics", "gfx", 0.0, 2.0, GFX, 1.0], ["Window", "full", 0.0, 1.0, ["Window", "Full screen"], 0.0]]:
 		var r := Row.new(q[0], float(main.settings.get(q[1], q[5])), q[2], q[3], q[4])
 		r.percent = q[1] != "sens"
 		if q[1] == "full":
@@ -168,7 +168,7 @@ func _draw_sheet() -> void:
 		"settings":
 			_heading("Settings")
 			var g := clampi(int(main.settings.get("gfx", 1.0)), 0, 2)
-			Kit.text(sheet, Vector2(114, 572), GFX_SAY[g], 17, Kit.FADED)
+			Kit.text(sheet, Vector2(114, 590), GFX_SAY[g], 17, Kit.FADED)
 		"controls":
 			_draw_controls()
 
