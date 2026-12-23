@@ -562,6 +562,10 @@ func _burst_out() -> void:
 				"(MUCKLE'S RIFLING! Every gun you own hits a quarter harder. +320 doubloons. And you never did see what was round the back of that pit.)"]))
 
 
+func inside() -> bool:
+	return kit.bounds.grow(10.0).has_point(to_local(main.player.global_position))
+
+
 func abandon_fight() -> void:
 	if riding == "" and fight != "on":
 		return

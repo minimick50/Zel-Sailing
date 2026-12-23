@@ -356,6 +356,13 @@ func _wilds() -> void:
 	main.rng.state = dice
 
 
+func near() -> bool:
+	## On it, or as good as: tied up at the dock, or halfway off a cliff.
+	var p: Vector3 = main.player.global_position
+	var off := p - POS
+	return off.x > -118.0 and off.x < 62.0 and off.z > -66.0 and off.z < 84.0 and p.y < 90.0 and (not main.player.in_boat or Land.ground({"land": land, "pos": POS}, p) > -4.0)
+
+
 func adit() -> Vector3:
 	## The door in the side of the tunnel.
 	return POS + _inside(Vector3(-60.8, 0, -20.4))

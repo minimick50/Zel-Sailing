@@ -109,6 +109,22 @@ def voice(kind, f, length, vel=1.0):
         fr = 46 + 38 * np.exp(-t * 22)
         y = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-t * 5.0)
         y += np.convolve(np.random.uniform(-1, 1, n), np.ones(24) / 24, "same") * np.exp(-t * 26) * 1.6
+    elif kind == "anvil":
+        # A pick on rock, or near enough: none of it in tune with the rest of it.
+        y = sum(np.sin(2 * np.pi * f * k * t) * a * np.exp(-t * d) for k, a, d in ((1.0, 0.5, 9), (2.76, 0.5, 14), (5.40, 0.35, 22), (8.93, 0.2, 34)))
+        y += np.random.uniform(-1, 1, n) * np.exp(-t * 90) * 0.4
+    elif kind == "tuba":
+        ph = 2 * np.pi * f * np.cumsum(1 - 0.03 * np.exp(-t * 26)) / SR
+        y = np.sin(ph) + 0.55 * np.sin(2 * ph) + 0.28 * np.sin(3 * ph) + 0.10 * np.sin(4 * ph)
+        y *= env(n, 0.016, 0.10, 0.62, 0.05, length)
+    elif kind == "clarinet":
+        # Odd ones out: mostly odd harmonics, and a bit of a wobble once it's settled.
+        vib = 1 + 0.003 * np.sin(2 * np.pi * 5.2 * t) * np.clip((t - 0.15) / 0.2, 0, 1)
+        ph = 2 * np.pi * f * np.cumsum(vib) / SR
+        y = np.sin(ph) + 0.07 * np.sin(2 * ph) + 0.42 * np.sin(3 * ph) + 0.20 * np.sin(5 * ph) + 0.08 * np.sin(7 * ph)
+        y *= 0.8 * env(n, 0.018, 0.06, 0.85, 0.05, length)
+    elif kind == "block":
+        y = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.51 * t)) * np.exp(-t * 55)
     else:
         raise ValueError(kind)
     return y * vel
@@ -277,6 +293,123 @@ def market_theme():
         for k in range(6):
             ev.append((t0 + k * e, "hat", 0, 0.05, 0.06 if k % 3 else 0.10))
     return render(ev, 48 * 6 * e)
+
+
+def land_theme():
+    """The Mainland: an air in three over a drone, for a fiddle that's walked up from the harbour."""
+    q = 0.46
+    A = [("G", [(74, 2), (71, 1)]), ("G", [(67, 1.5), (69, .5), (71, 1)]), ("C", [(72, 2), (76, 1)]), ("G", [(74, 3)]),
+         ("F", [(72, 1.5), (69, .5), (72, 1)]), ("C", [(76, 2), (74, 1)]), ("D", [(69, 1.5), (71, .5), (69, 1)]), ("G", [(67, 3)])]
+    B = [("G", [(79, 2), (78, 1)]), ("Em", [(76, 1.5), (74, .5), (71, 1)]), ("C", [(72, 1), (76, 1), (79, 1)]), ("G", [(74, 3)]),
+         ("F", [(77, 1.5), (76, .5), (72, 1)]), ("C", [(76, 1), (74, 1), (72, 1)]), ("D", [(74, 1), (69, 1), (66, 1)]), ("G", [(67, 3)])]
+    C = [("Em", [(71, 3)]), ("C", [(72, 2), (74, 1)]), ("G", [(71, 3)]), ("D", [(69, 3)]),
+         ("Em", [(67, 1), (71, 1), (76, 1)]), ("C", [(76, 2), (72, 1)]), ("D", [(74, 1.5), (72, .5), (69, 1)]), ("G", [(67, 3)])]
+    root = {"G": 43, "C": 48, "F": 41, "D": 38, "Em": 40}
+    arp = {"G": (55, 59, 62), "C": (55, 60, 64), "F": (57, 60, 65), "D": (57, 62, 66), "Em": (55, 59, 64)}
+    ev = []
+    for b, (ch, notes) in enumerate(A + A + B + A + C + B):
+        t0, pos, part = b * 3 * q, 0, b // 8
+        lead = "flute" if part in (0, 4) else "fiddle"
+        for m, ln in notes:
+            ev.append((t0 + pos * q, lead, mtof(m), ln * q * 0.94, 0.20 if lead == "flute" else 0.15))
+            if part in (2, 5):
+                ev.append((t0 + pos * q, "flute", mtof(m - 12), ln * q * 0.92, 0.10))
+            # A grace note, off the beat, where a fiddle would.
+            if lead == "fiddle" and ln >= 2:
+                ev.append((t0 + pos * q - 0.055, "fiddle", mtof(m + 2), 0.05, 0.07))
+            pos += ln
+        for k, m in enumerate(arp[ch]):
+            ev.append((t0 + k * q, "lyre", mtof(m), q * 1.7, 0.16 if k == 0 else 0.11))
+            ev.append((t0 + (k + 0.5) * q, "lyre", mtof(arp[ch][(k + 1) % 3] + 12), q * 0.9, 0.06))
+        ev.append((t0, "bass", mtof(root[ch]), 2.4 * q, 0.22))
+        # The pipes, over the hill.
+        for m in (43, 50):
+            ev.append((t0, "pad", mtof(m), 3 * q, 0.07))
+        if part >= 1:
+            ev.append((t0, "drum", 0, 0.4, 0.20))
+            ev.append((t0 + 2 * q, "drum", 0, 0.3, 0.10))
+    return render(ev, 48 * 3 * q)
+
+
+def mine_theme():
+    """Muckle's Mine: wheels on rails, somebody else's pick, and brass that thinks it's in charge."""
+    s = 0.112
+    A = [("Dm", [(62, 3), (65, 1), (69, 2), (68, 2), (69, 4), (-1, 4)]), ("Dm", [(62, 3), (65, 1), (69, 2), (72, 2), (70, 4), (-1, 4)]),
+         ("Gm", [(67, 3), (70, 1), (74, 2), (73, 2), (74, 4), (70, 4)]), ("A", [(69, 2), (73, 2), (76, 2), (73, 2), (69, 4), (-1, 4)])]
+    B = [("Bb", [(74, 4), (77, 4), (74, 4), (70, 4)]), ("F", [(72, 4), (77, 4), (76, 2), (74, 2), (72, 4)]),
+         ("Gm", [(70, 2), (74, 2), (79, 4), (77, 4), (74, 4)]), ("A", [(76, 6), (73, 2), (69, 8)])]
+    root = {"Dm": 38, "Gm": 43, "A": 45, "Bb": 46, "F": 41}
+    chord = {"Dm": (57, 62, 65), "Gm": (58, 62, 67), "A": (57, 61, 64), "Bb": (58, 62, 65), "F": (57, 60, 65)}
+    ev = []
+    order = A + A + B + A + B + A
+    for b, (ch, notes) in enumerate(order):
+        t0, pos, part = b * 16 * s, 0, b // 4
+        lead = {0: "brass", 1: "reed", 2: "reed", 3: "brass", 4: "brass", 5: "reed"}[part]
+        for m, ln in notes:
+            if m > 0:
+                ev.append((t0 + pos * s, lead, mtof(m), ln * s * 0.80, 0.17))
+                if part in (3, 4):
+                    ev.append((t0 + pos * s, "reed", mtof(m - 12), ln * s * 0.78, 0.09))
+            pos += ln
+        # Clickety, clack. Clickety, clack.
+        for k in range(16):
+            ev.append((t0 + k * s, "hat", 0, 0.05, (0.13, 0.05, 0.08, 0.05)[k % 4]))
+        for k in (0, 1, 8, 9):
+            ev.append((t0 + k * s, "stomp", 0, 0.1, 0.16 if k % 8 else 0.26))
+        r = root[ch]
+        for k, m in ((0, r), (3, r), (6, r + 7), (8, r), (11, r), (14, r + (3 if ch in ("Dm", "Gm") else 4))):
+            ev.append((t0 + k * s, "bass", mtof(m), 1.7 * s, 0.32))
+        for k in (4, 12):
+            for m in chord[ch]:
+                ev.append((t0 + k * s, "lyre", mtof(m), 2 * s, 0.09))
+            ev.append((t0 + k * s, "snare", 0, 0.1, 0.10))
+        for m in chord[ch]:
+            ev.append((t0, "pad", mtof(m - 12), 16 * s, 0.035))
+        if b % 2:
+            ev.append((t0 + 6 * s, "anvil", 1180, 0.4, 0.075))
+            ev.append((t0 + 10 * s, "anvil", 1180, 0.4, 0.055))
+        if b % 4 == 3:
+            for k in range(4):
+                ev.append((t0 + (12 + k) * s, "drum", 0, 0.2, 0.12 + 0.05 * k))
+    return render(ev, len(order) * 16 * s)
+
+
+def show_theme():
+    """The Driftmarket Players: the band's three people. One of them is the tuba."""
+    e = 0.20
+    A = [("C", [(76, 1), (77, 1), (79, 2), (76, 2), (72, 2)]), ("G7", [(74, 1), (76, 1), (77, 2), (74, 2), (71, 2)]),
+         ("G7", [(71, 1), (72, 1), (74, 2), (77, 2), (76, 1), (74, 1)]), ("C", [(76, 2), (72, 2), (67, 2), (-1, 2)]),
+         ("C", [(76, 1), (77, 1), (79, 2), (84, 2), (82, 2)]), ("F", [(81, 2), (77, 2), (81, 2), (84, 2)]),
+         ("G7", [(83, 1), (81, 1), (79, 2), (77, 2), (74, 2)]), ("C", [(72, 2), (76, 1), (74, 1), (72, 2), (-1, 2)])]
+    B = [("Am", [(76, 2), (81, 2), (80, 1), (81, 1), (76, 2)]), ("E7", [(74, 2), (71, 2), (68, 2), (71, 2)]),
+         ("Am", [(72, 2), (76, 2), (75, 1), (76, 1), (72, 2)]), ("E7", [(71, 4), (-1, 4)]),
+         ("F", [(77, 2), (81, 2), (84, 2), (81, 2)]), ("C", [(79, 2), (76, 2), (72, 2), (76, 2)]),
+         ("D7", [(78, 2), (81, 2), (78, 1), (76, 1), (74, 2)]), ("G7", [(79, 1), (77, 1), (74, 1), (71, 1), (67, 2), (-1, 2)])]
+    root = {"C": (36, 43), "G7": (43, 38), "F": (41, 36), "Am": (45, 40), "E7": (40, 47), "D7": (38, 45)}
+    chord = {"C": (64, 67, 72), "G7": (65, 67, 71), "F": (65, 69, 72), "Am": (64, 69, 72), "E7": (62, 68, 71), "D7": (66, 69, 72)}
+    ev = []
+    for b, (ch, notes) in enumerate(A + B + A):
+        t0, pos = b * 8 * e, 0
+        for m, ln in notes:
+            if m > 0:
+                ev.append((t0 + pos * e, "clarinet", mtof(m), ln * e * (0.62 if ln <= 2 else 0.9), 0.20))
+                if b >= 16:
+                    ev.append((t0 + pos * e, "reed", mtof(m - 12), ln * e * 0.6, 0.08))
+            pos += ln
+        # Oom. Pah. Oom. Pah.
+        for k, m in ((0, root[ch][0]), (4, root[ch][1])):
+            ev.append((t0 + k * e, "tuba", mtof(m), 1.5 * e, 0.34))
+        for k in (2, 6):
+            for m in chord[ch]:
+                ev.append((t0 + k * e, "reed", mtof(m), 0.7 * e, 0.075))
+            ev.append((t0 + k * e, "snare", 0, 0.1, 0.07))
+        ev.append((t0, "kick", 0, 0.2, 0.20))
+        ev.append((t0 + 4 * e, "kick", 0, 0.2, 0.14))
+        for k in ((3, 7) if b % 2 else (5, 6, 7)):
+            ev.append((t0 + k * e, "block", 980 if k != 7 else 760, 0.1, 0.13))
+        if b % 8 == 7:
+            ev.append((t0 + 7 * e, "hat", 0, 0.3, 0.4))
+    return render(ev, 24 * 8 * e)
 
 
 def mire_theme():
@@ -476,7 +609,7 @@ def sky_theme():
     return render(ev, len(prog) * 8 * e8)
 
 
-THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
+THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

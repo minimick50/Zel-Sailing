@@ -559,6 +559,7 @@ var music_sky: AudioStreamPlayer
 var music_frost: AudioStreamPlayer
 var music_mire: AudioStreamPlayer
 var music_market: AudioStreamPlayer
+var tunes := {}                # the rest, by name
 const PALETTES := {
 	"day": {"top": Color(0.09, 0.34, 0.80), "mid": Color(0.30, 0.62, 0.95), "hor": Color(0.74, 0.88, 0.96), "glow": Color(1.0, 0.97, 0.86, 0.35), "light": Color(1.0, 0.95, 0.82), "energy": 0.95,
 		"amb": Color(0.58, 0.68, 0.9), "amb_e": 0.3, "deep": Color(0.02, 0.21, 0.45), "crest": Color(0.05, 0.50, 0.68), "foam": Color(0.95, 0.98, 1.0), "shallow": Color(0.20, 0.78, 0.76),
@@ -7182,6 +7183,13 @@ func _build_audio() -> void:
 	music_market.volume_db = -80.0
 	music_market.bus = "Music"
 	add_child(music_market)
+	for id in ["land", "mine", "show"]:
+		var tune := AudioStreamPlayer.new()
+		tune.stream = load("res://audio/%s_theme.wav" % id)
+		tune.volume_db = -80.0
+		tune.bus = "Music"
+		add_child(tune)
+		tunes[id] = tune
 	music_mire = AudioStreamPlayer.new()
 	music_mire.stream = load("res://audio/mire_theme.wav")
 	music_mire.volume_db = -80.0
@@ -7204,10 +7212,17 @@ func _update_music(delta: float) -> void:
 	if boss_on and not music_boss.playing:
 		music_boss.play()
 	var k := clampf(delta * 1.5, 0.0, 1.0)
-	var cave_on: bool = in_cave and not boss_on and not (quiet and quiet.inside)
+	var show_on: bool = theatre.on
+	var mine_on: bool = in_cave and not boss_on and mine.inside()
+	var land_on: bool = not boss_on and not in_cave and state != "title" and mainland.near() and not mainland.rent.on
+	_tune("show", show_on, -9.5, k)
+	_tune("mine", mine_on, -11.0, k)
+	_tune("land", land_on, -11.0, k)
+	tunes.mine.pitch_scale = move_toward(tunes.mine.pitch_scale, 1.14 if mine.riding == "out" else 1.0, delta * 0.2)
+	var cave_on: bool = in_cave and not boss_on and not mine_on and not (quiet and quiet.inside)
 	if cave_on and not music_cave.playing:
 		music_cave.play()
-	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0
+	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0 and not land_on
 	if sky_on and not music_sky.playing:
 		music_sky.play()
 	music_sky.volume_db = lerpf(music_sky.volume_db, -11.0 if sky_on else -80.0, k)
@@ -7222,14 +7237,14 @@ func _update_music(delta: float) -> void:
 	music_mire.volume_db = lerpf(music_mire.volume_db, -10.5 if mire_on else -80.0, k)
 	if not mire_on and music_mire.playing and music_mire.volume_db < -60.0:
 		music_mire.stop()
-	var fight_on: bool = not boss_on and not in_cave and state != "title" and (sea_fight() or regatta.state == "race" or lodger.fight != "")
+	var fight_on: bool = not boss_on and not in_cave and state != "title" and (sea_fight() or regatta.state == "race" or lodger.fight != "" or mainland.rent.on)
 	if fight_on and not music_fight.playing:
 		music_fight.play()
 	music_fight.volume_db = lerpf(music_fight.volume_db, -9.5 if fight_on else -80.0, k * (1.0 if fight_on else 0.35))
 	if not fight_on and music_fight.playing and music_fight.volume_db < -60.0:
 		music_fight.stop()
 	var singing: bool = shanty != null and shanty.on
-	var market_on: bool = not boss_on and not in_cave and state != "title" and driftmarket.near > 0.3
+	var market_on: bool = not boss_on and not in_cave and state != "title" and driftmarket.near > 0.3 and not show_on
 	if market_on and not music_market.playing:
 		music_market.play()
 	music_market.volume_db = lerpf(music_market.volume_db, -11.0 if market_on else -80.0, k)
@@ -7240,11 +7255,20 @@ func _update_music(delta: float) -> void:
 		music_frost.stop()
 	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if boss_on else -80.0, k)
 	music_cave.volume_db = lerpf(music_cave.volume_db, -11.0 if cave_on else -80.0, k)
-	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing else -12.0, k)
+	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing or show_on or land_on else -12.0, k)
 	if not cave_on and music_cave.playing and music_cave.volume_db < -60.0:
 		music_cave.stop()
 	if not boss_on and music_boss.playing and music_boss.volume_db < -60.0:
 		music_boss.stop()
+
+
+func _tune(n: String, playing: bool, loud: float, k: float) -> void:
+	var p: AudioStreamPlayer = tunes[n]
+	if playing and not p.playing:
+		p.play()
+	p.volume_db = lerpf(p.volume_db, loud if playing else -80.0, k)
+	if not playing and p.playing and p.volume_db < -60.0:
+		p.stop()
 
 
 func _wav(samples: PackedFloat32Array, rate: int, loop := false) -> AudioStreamWAV:
