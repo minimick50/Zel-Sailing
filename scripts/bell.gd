@@ -12,13 +12,13 @@ const KrakenScript = preload("res://scripts/kraken.gd")
 
 const POS := Vector3(170, 0, 190)
 const FOES := [
-	{"id": "phantom", "name": "The Phantom Ship", "pair": "The Phantom Ship, and Company", "danger": 4, "where": "astern of you", "glow": Color(0.45, 1.0, 0.66),
+	{"id": "phantom", "name": "The Phantom Ship", "pair": "The Phantom Ship, and Company", "danger": 4, "tough": 2.0, "where": "astern of you", "glow": Color(0.45, 1.0, 0.66),
 		"cry": "She was only supposed to come out at night. She's had a word with somebody.", "again": "She isn't coming on her own this time."},
-	{"id": "coil", "name": "The Tidecoil", "pair": "Both Tidecoils", "danger": 5, "where": "the Coilwater, a long way north-west", "glow": Color(0.35, 0.86, 1.0),
+	{"id": "coil", "name": "The Tidecoil", "pair": "Both Tidecoils", "danger": 5, "tough": 1.6, "where": "the Coilwater, a long way north-west", "glow": Color(0.35, 0.86, 1.0),
 		"cry": "It's been sulking at the bottom, thinking of things to do to you.", "again": "There are two of them. There have always been two of them."},
-	{"id": "shipback", "name": "Old Shipback", "pair": "", "danger": 6, "where": "the wreck, far to the north-east", "glow": Color(1.0, 0.72, 0.30),
+	{"id": "shipback", "name": "Old Shipback", "pair": "", "danger": 6, "tough": 1.25, "where": "the wreck, far to the north-east", "glow": Color(1.0, 0.72, 0.30),
 		"cry": "It's been round the scrapyards. New plates. Bring the harpoon.", "again": "It's found out how to put the plates back on."},
-	{"id": "many", "name": "Old Many", "pair": "", "danger": 7, "where": "the Long Dark, to the south-west", "glow": Color(0.80, 0.52, 1.0),
+	{"id": "many", "name": "Old Many", "pair": "", "danger": 7, "tough": 1.25, "where": "the Long Dark, to the south-west", "glow": Color(0.80, 0.52, 1.0),
 		"cry": "It has counted again, and it still makes it one short.", "again": "Some of the arms stay up this time."},
 ]
 const PAINT := {1: Color(0.36, 0.62, 0.54), 2: Color(0.74, 0.62, 0.42), 3: Color(0.52, 0.41, 0.30), 5: Color(1.0, 0.84, 0.46, 1.8), 6: Color(0.24, 0.40, 0.22), 7: Color(0.62, 0.20, 0.17),
@@ -106,8 +106,13 @@ func times(id: String) -> int:
 	return int(wins.get(id, 0))
 
 
+func standing(f: Dictionary) -> int:
+	## They've heard about your cannon. Nobody comes up who isn't a match for it.
+	return maxi(int(f.danger), main.might.grade("cannon") + 1) + times(f.id)
+
+
 func level(f: Dictionary) -> int:
-	return int(f.danger) + times(f.id) + main.might.raised
+	return standing(f) + main.might.raised
 
 
 func worth(f: Dictionary) -> Dictionary:
@@ -165,7 +170,7 @@ static func info(id: String) -> Dictionary:
 func call_up(f: Dictionary) -> void:
 	send_home()
 	called = f.id
-	foe = _make(f.id, 1.2)
+	foe = _make(f.id, float(f.tough))
 	fulls = [foe.full, 0]
 	main.play_sfx("eerie")
 	main.shake_camera(0.4)
@@ -186,6 +191,9 @@ func _make(id: String, size: float) -> Node3D:
 			most = GhostshipScript.MAX_HP
 			var p = main._open_sea_spot(52.0, 72.0, 1.6, 18.0)
 			n.position = p if p != null else POS + Vector3(0, 0, 45)
+			# If she's out tonight anyway, she goes round the back and comes in again.
+			if is_instance_valid(main.phantom) and main.phantom.bell == null:
+				main.phantom.leaving = true
 			main.phantom = n
 		"coil":
 			n = TidecoilScript.new()
@@ -205,7 +213,7 @@ func _make(id: String, size: float) -> Node3D:
 	n.full = ceili(most * size / 3.0) * 3
 	n.health = n.full
 	main.add_child(n)
-	n.set_meta("danger", int(info(id).danger) + times(id))
+	n.set_meta("danger", standing(info(id)))
 	n.set_meta("grudge", true)
 	return n
 
@@ -244,7 +252,7 @@ func half(who: Node3D) -> void:
 	## Whoever it is has been knocked down to half. From the second time, that's when the other one turns up.
 	if who != foe or fulls[1] > 0 or times(called) < 1 or str(info(called).pair) == "":
 		return
-	mate = _make(called, 0.6)
+	mate = _make(called, float(info(called).tough) * 0.5)
 	fulls[1] = mate.full
 	main.play_sfx("roar")
 	main.shake_camera(0.6)

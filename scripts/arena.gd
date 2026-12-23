@@ -151,14 +151,19 @@ func worth(g: Dictionary) -> Dictionary:
 	return {"iron": 1 + d / 2 + main.might.raised, "coin": 40 + 25 * d}
 
 
+func standing(g: Dictionary) -> int:
+	## Nobody answers a letter unless they fancy their chances: at least a match for your blade and coat.
+	return maxi(int(g.danger), main.might.ready_for()) + int(wins.get(g.id, 0))
+
+
 func level(g: Dictionary) -> int:
-	return int(g.danger) + int(wins.get(g.id, 0)) + main.might.raised
+	return standing(g) + main.might.raised
 
 
 func danger() -> int:
 	## How bad it is inside the ropes while a match is on, before any storm signals.
 	if not grudge.is_empty():
-		return int(grudge.danger) + int(wins.get(grudge.id, 0))
+		return standing(grudge)
 	return 5 if hard else 2
 
 

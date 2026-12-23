@@ -225,7 +225,12 @@ func ring(m):
 		if a.active:
 			main.player.global_position = Vector3(0, 3, 4)
 			await hold(0.3)
-	ok("the next one's a danger worse", a.level(a.GRUDGES[0]) == 3 and a.level(a.GRUDGES[-1]) == 8)
+	var had: Dictionary = m.grades.duplicate()
+	for k in m.TRACKS: m.grades[k] = 0
+	ok("the next one's a danger worse", a.level(a.GRUDGES[0]) == 3 and a.level(a.GRUDGES[-1]) == 8, "%d and %d" % [a.level(a.GRUDGES[0]), a.level(a.GRUDGES[-1])])
+	for k in m.TRACKS: m.grades[k] = m.MAX_GRADE
+	ok("and none of them's ever a pushover", a.level(a.GRUDGES[0]) == m.MAX_GRADE + 2, "danger %d for the best gear there is" % a.level(a.GRUDGES[0]))
+	m.grades = had
 	ok("none of that ended the game twice", not main.has_node("nothing") and main.boss_defeated)
 	# leaving
 	a.call_out(a.GRUDGES[3])

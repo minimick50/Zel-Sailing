@@ -94,10 +94,33 @@ func rules(B) -> void:
 	await close(1)
 	await get_tree().process_frame
 	ok("and you can ring them off", B.called == "" and not is_instance_valid(main.kraken))
+	# Calling her on a night she's out already.
+	var haunt: Node3D = B.GhostshipScript.new()
+	haunt.main = main
+	haunt.position = B.POS + Vector3(-90, 0, 40)
+	main.add_child(haunt)
+	main.phantom = haunt
+	B.call_up(B.FOES[0])
+	ok("there's only ever one of her", haunt.leaving and main.phantom == B.foe and not B.foe.leaving)
+	B.send_home()
+	haunt.queue_free()
+	await get_tree().process_frame
 	# Over the side, and what it pays.
 	var w: Dictionary = B.worth(B.FOES[1])
 	B.wins = {"coil": 2}
 	ok("pays more each time", B.worth(B.FOES[1]).coin > w.coin and B.level(B.FOES[1]) == int(B.FOES[1].danger) + 2)
+	# However good your cannon's got, it's never the same few shots.
+	B.wins = {}
+	for f in B.FOES:
+		var hp: int = {"phantom": B.GhostshipScript, "coil": B.TidecoilScript, "shipback": B.ShipbackScript, "many": B.KrakenScript}[f.id].MAX_HP
+		var first := hp / 3.0
+		var least := 999.0
+		for g in main.might.MAX_GRADE + 1:
+			main.might.grades.cannon = g
+			least = minf(least, hp * f.tough / 3.0 / main.might.bite("cannon", B.standing(f)))
+		ok("%s always takes longer than it did" % f.name, least >= first * 1.24, "%.0f shots, was %.0f" % [least, first])
+	main.might.grades.cannon = 0
+	B.wins = {"coil": 2}
 	B.plated = true
 	main.figure = ""
 	var rung := 0
@@ -246,7 +269,7 @@ func fight(B, f: Dictionary) -> void:
 		B.call_up(f)
 		await get_tree().process_frame
 		var full0: int = B.foe.full
-		ok("%s, %d: comes up stronger" % [f.name, n + 1], full0 > B.foe.MAX_HP and full0 % 3 == 0 and B.foe.anger == n and main.might.danger_of(B.foe) == int(f.danger) + n, "%d health, danger %d" % [full0, main.might.danger_of(B.foe)])
+		ok("%s, %d: comes up stronger" % [f.name, n + 1], full0 > B.foe.MAX_HP and full0 % 3 == 0 and B.foe.anger == n and main.might.danger_of(B.foe) == B.level(f) and B.level(f) == maxi(int(f.danger), 6) + n, "%d health, danger %d" % [full0, main.might.danger_of(B.foe)])
 		if "LAIR" in B.foe: sail(B.foe.LAIR + Vector3(0, 0, 16))
 		var saw: Dictionary = await beat(B, f.id, 75.0)
 		ok("%s, %d: goes down and pays" % [f.name, n + 1], B.times(f.id) == n + 1 and B.called == "" and main.might.iron == iron0 + int(w.iron) and main.glass >= coin0 + int(w.coin), "%.0f s, %d iron, %d doubloons" % [saw.t, main.might.iron - iron0, main.glass - coin0])

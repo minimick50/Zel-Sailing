@@ -28,7 +28,7 @@ The latest things to go and find. An old save picks all of these up where it lef
 
 - **The Lodger:** an isle with a blue lighthouse that's never in the same place two mornings running.
 - **The Regatta:** six boat races against three rivals. Look for the boat with all the flags, north-east of home. Finish a course and next time a ghost of your own best run sails it with you.
-- **The Grudge Bell:** a bell on a buoy, straight out from the Brawler's Ring. Ring it to call back the great foes of the sea: the Phantom Ship, the Tidecoil, Old Shipback and Old Many. They're stronger every time, and from the second time on each of them has learned something new. Settle all four for bronze plates on your hull.
+- **The Grudge Bell:** a bell on a buoy, straight out from the Brawler's Ring. Ring it to call back the great foes of the sea: the Phantom Ship, the Tidecoil, Old Shipback and Old Many. They always come up at least a match for your cannon, they're stronger every time, and from the second time on each of them has learned something new. Settle all four for bronze plates on your hull.
 - **The Plot:** an empty isle for sale, south-east of home, with eight things to build on it.
 - **Lenswick:** a light-and-mirrors puzzle to the south-east, with a gun that fires sunlight at the end of it.
 - **The Windsmiths' daybook:** twelve torn pages on twelve isles, and boots that jump twice for finding them all.
