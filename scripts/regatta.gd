@@ -180,6 +180,10 @@ func hail() -> void:
 
 func start(c: Dictionary) -> void:
 	stop()
+	# Anything that was after you is told to wait.
+	for g in ["sloops", "mines"]:
+		for s in get_tree().get_nodes_in_group(g):
+			s.queue_free()
 	course = c
 	state = "line"
 	main.race_state = "regatta"

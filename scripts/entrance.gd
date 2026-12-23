@@ -53,7 +53,8 @@ func _process(_delta: float) -> void:
 	var now: String = main.hud.boss_name
 	if now == "":
 		seen_title = ""
-	elif now != seen_title and main.state == "play" and not get_tree().paused:
+	elif now != seen_title and main.state == "play" and not get_tree().paused and (main.player.is_on_floor() or main.player.in_boat):
+		# Feet on the ground first. Nobody wants to be stopped half way through a glide.
 		seen_title = now
 		if FOES.has(now) and not main.player.in_boat and main.player.health > 0:
 			_find(now)
@@ -124,6 +125,11 @@ func _play() -> void:
 	cam.global_transform = was.global_transform.interpolate_with(there, k)
 	cam.fov = lerpf(was.fov, 52.0, k)
 	board.queue_redraw()
+
+
+func _exit_tree() -> void:
+	if on:
+		Engine.time_scale = 1.0
 
 
 func _turn_to_you() -> void:

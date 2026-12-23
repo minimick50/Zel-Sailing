@@ -31,6 +31,7 @@ var leap_from := Vector3.ZERO
 var leap_to := Vector3.ZERO
 var leap_k := 0.0
 var winded := false
+var pond: Node                 # where it's been moved to, if it isn't in its own pool
 var bounces := 0               # flops still to come before it needs a lie down
 var hints := {}
 var squash := 0.0
@@ -98,7 +99,7 @@ func _physics_process(delta: float) -> void:
 	var off: Vector3 = player.global_position - home
 	off.y = 0.0
 	var fury := health <= MAX_HP / 2
-	if mode != "rise" and (player.health <= 0 or player.in_boat or off.length() > 24.0):
+	if pond == null and mode != "rise" and (player.health <= 0 or player.in_boat or off.length() > 24.0):
 		main.hud.set_boss("", 0.0)
 		_clear_spawn()
 		main.lanternmire.gulper_rest()
@@ -373,7 +374,7 @@ func _die() -> void:
 		main.spawn_burst(at + Vector3.UP * 1.5, Color(0.6, 1.0, 0.88), 60, 0.35)
 		main.play_sfx("boom")
 		main.shake_camera(0.7)
-		main.lanternmire.on_gulper_beaten(at)
+		(pond if pond != null else main.lanternmire).on_gulper_beaten(at)
 		queue_free())
 
 

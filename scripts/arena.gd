@@ -33,6 +33,8 @@ const GRUDGES := [
 	{"id": "ironshell", "name": "The Ironshell", "danger": 3, "cry": "It's been polished. That's not a good sign."},
 	{"id": "barnacle", "name": "The Barnacle King", "danger": 3, "cry": "New barnacles. Same king. Bring your hook."},
 	{"id": "redmane", "name": "Captain Redmane", "danger": 4, "cry": "\"I slipped. LAST time, I slipped.\""},
+	{"id": "gulper", "name": "Old Gulper", "danger": 4, "cry": "They had to bring the pool as well."},
+	{"id": "hawk", "name": "The Thunderhawk", "danger": 4, "cry": "Nobody's sure how they got it into the envelope."},
 	{"id": "jarl", "name": "The Rime Jarl", "danger": 5, "cry": "It is a great deal warmer here than he'd like."},
 	{"id": "foreman", "name": "The Foreman", "danger": 5, "cry": "\"YOU ARE STILL LATE.\""},
 	{"id": "king", "name": "The Squall King", "danger": 6, "cry": "He's brought his own weather."},
@@ -40,6 +42,8 @@ const GRUDGES := [
 ]
 
 const BossScript = preload("res://scripts/boss.gd")
+const HawkScript = preload("res://scripts/thunderhawk.gd")
+const GulperScript = preload("res://scripts/gulper.gd")
 const QueenScript = preload("res://scripts/queen.gd")
 const IronshellScript = preload("res://scripts/ironshell.gd")
 const BarnacleScript = preload("res://scripts/barnacle.gd")
@@ -207,6 +211,16 @@ func call_out(g: Dictionary) -> void:
 			rival.ship = self
 			rival.area_center = ground
 			rival.area_half = Vector2(6.8, 6.8)
+		"gulper":
+			rival = GulperScript.new()
+			rival.pond = self
+			rival.home = ground
+			rival.home_radius = R - 2.0
+		"hawk":
+			rival = HawkScript.new()
+			rival.nest = self
+			rival.arena_center = ground
+			rival.arena_r = R - 0.5
 		"jarl":
 			rival = JarlScript.new()
 			rival.lair = self
@@ -293,6 +307,14 @@ func _helper(foe: Node3D, x: float) -> void:
 	foe.set_meta("danger", maxi(danger() - 1, 1))
 	foe.set_meta("looked", true)
 	_enter(foe, CENTER + Vector3(x, 2.6, randf_range(-3.0, 3.0)))
+
+
+func on_hawk_defeated() -> void:
+	pass
+
+
+func on_gulper_beaten(_at: Vector3) -> void:
+	pass
 
 
 func jarl_rest() -> void:

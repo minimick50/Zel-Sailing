@@ -18,6 +18,7 @@ const MAX_HP := 30
 var main: Node
 var arena_center := Vector3.ZERO
 var arena_r := 12.0
+var nest: Node                 # who wants to know when it's beaten, if not the Sky Temple
 var health := MAX_HP
 var size := 2.2
 var dead := false
@@ -419,7 +420,7 @@ func _die() -> void:
 	main.spawn_burst(global_position, Color(1.0, 0.85, 0.3), 40, 0.25)
 	main.play_sfx("thunder")
 	main.shake_camera(0.6)
-	main.on_hawk_defeated()
+	(nest if nest != null else main).on_hawk_defeated()
 	var tw := create_tween()
 	tw.tween_property(visual, "scale", Vector3(1.8, 0.05, 1.8), 0.25)
 	tw.tween_callback(queue_free)
