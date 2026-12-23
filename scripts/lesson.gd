@@ -32,14 +32,14 @@ func _process(delta: float) -> void:
 		line = ""
 		tack = 0
 		irons_t = 0.0
-		if main.sail_lesson == 3 and main.state == "play" and _isle_near(main.boat.global_position, 45.0) != from_isle:
+		if main.sail_lesson == 3 and main.state == "play" and _isle_near(main.boat.global_position, 25.0) != from_isle:
 			_reach(4)
 		return
 	if main.state != "play":
 		return
 	var b: Node3D = main.boat
-	if b.anchored and main.sail_lesson < 3:
-		var here := _isle_near(b.global_position, 45.0)
+	if b.anchored and main.sail_lesson < 2:
+		var here := _isle_near(b.global_position, 25.0)
 		if here != "":
 			from_isle = here
 	match main.sail_lesson:
@@ -50,13 +50,16 @@ func _process(delta: float) -> void:
 			if b.sail_level == 2 and b.speed > 8.0:
 				_reach(2)
 		2:
-			var isle := _isle_near(b.global_position, 45.0)
-			if isle != "" and isle != from_isle and b.speed > 6.0:
-				_reach(3)
+			var isle := _isle_near(b.global_position, 25.0)
+			if isle != "" and isle != from_isle:
+				if b.anchored:
+					_reach(4)
+				elif b.speed > 6.0:
+					_reach(3)
 		3:
 			if b.anchored:
 				_reach(4)
-			elif _isle_near(b.global_position, 60.0) == "":
+			elif _isle_near(b.global_position, 40.0) == "":
 				_reach(2)
 		4:
 			if tacked:
@@ -75,9 +78,10 @@ func _finish() -> void:
 	main.save_game()
 
 
-func _isle_near(p: Vector3, d: float) -> String:
+func _isle_near(p: Vector3, off: float) -> String:
+	## The isle whose shore is within that many metres.
 	for isl in main.islands:
-		if isl.name != "" and Vector2(isl.pos.x - p.x, isl.pos.z - p.z).length() < d:
+		if isl.name != "" and Vector2(isl.pos.x - p.x, isl.pos.z - p.z).length() < main.Land.reach(isl, p) + off:
 			return isl.name
 	return ""
 
@@ -85,7 +89,7 @@ func _isle_near(p: Vector3, d: float) -> String:
 func _voyage_line(b: Node3D) -> String:
 	if main.sail_lesson >= 4:
 		return ""
-	if b.sail_level == 0 and main.sail_lesson < 3:
+	if (b.sail_level == 0 or b.anchored) and main.sail_lesson < 3:
 		return "W  Raise the sail      E  Leave boat"
 	match main.sail_lesson:
 		1:

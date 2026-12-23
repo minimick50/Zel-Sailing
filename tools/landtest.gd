@@ -24,10 +24,10 @@ func _ready():
 	var which := OS.get_cmdline_user_args()
 	if which.is_empty() or "things" in which: things()
 	if which.is_empty() or "hull" in which: await hull()
-	if which.is_empty() or "late" in which: await late()
 	for w in which:
 		if w.begins_with("climb="): await climb(w.get_slice("=", 1).split(","))
 	if which.is_empty(): await climb(PackedStringArray(["home", "stone", "gull"]))
+	if which.is_empty() or "late" in which: await late()
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)
 
@@ -143,6 +143,7 @@ func late() -> void:
 
 func climb(keys: PackedStringArray) -> void:
 	var p: Node3D = main.player
+	if p.in_boat: main._leave_boat()
 	for key in keys:
 		var isl := {}
 		for i in main.islands:

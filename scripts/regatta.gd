@@ -23,8 +23,8 @@ const COURSES := [
 		"gusts": [[1, 0.5, 4.0], [4, 0.5, -4.0]]},
 	{"id": "eight", "name": "The Figure of Eight", "laps": 1, "pace": 0.84, "beats": [], "coin": 120, "iron": 2,
 		"about": "Round Breezy, across your own wake, and round Home the other way. Somebody always meets somebody in the middle.",
-		"gates": [Vector2(62, -29), Vector2(82, -104), Vector2(136, -102), Vector2(143, -45), Vector2(114, -11), Vector2(68, -8), Vector2(30, 36), Vector2(-10, 60), Vector2(-52, 26), Vector2(-59, -45), Vector2(-14, -68)],
-		"gusts": [[1, 0.5, 5.0], [4, 0.6, -4.0], [8, 0.5, 5.0]]},
+		"gates": [Vector2(62, -29), Vector2(82, -104), Vector2(136, -102), Vector2(168, -74), Vector2(163, -32), Vector2(118, -8), Vector2(68, -8), Vector2(30, 36), Vector2(-10, 60), Vector2(-52, 26), Vector2(-59, -45), Vector2(-14, -68)],
+		"gusts": [[1, 0.5, 5.0], [5, 0.6, -4.0], [9, 0.5, 5.0]]},
 	{"id": "needle", "name": "The Needle", "laps": 2, "pace": 0.92, "beats": [6], "coin": 170, "iron": 2,
 		"about": "In and out of the water between here and Breezy. It's all corners. If you like corners, you'll be sick of them.",
 		"gates": [Vector2(66, -20), Vector2(96, -4), Vector2(122, -18), Vector2(147, 6), Vector2(124, 30), Vector2(100, 14), Vector2(84, 18), Vector2(50, 14), Vector2(45, -7)],
@@ -39,7 +39,7 @@ const COURSES := [
 		"gusts": [[1, 0.5, 5.0], [3, 0.4, -5.0], [7, 0.5, 5.0]]},
 	{"id": "long", "name": "The Long Way Round", "laps": 1, "pace": 1.22, "beats": [6, 15], "coin": 400, "iron": 6, "needs": "fort_freed",
 		"about": "All of it. Every isle with a kettle on. My predecessor designed it. We found his hat.",
-		"gates": [Vector2(64, -39), Vector2(82, -95), Vector2(123, -105), Vector2(176, -84), Vector2(184, -34), Vector2(188, 30), Vector2(195, 92), Vector2(143, 113), Vector2(110, 151), Vector2(62, 191), Vector2(2, 184), Vector2(-20, 124), Vector2(-60, 107), Vector2(-98, 105), Vector2(-142, 0), Vector2(-149, -11), Vector2(-154, -38), Vector2(-133, -88), Vector2(-68, -78), Vector2(-4, -60)],
+		"gates": [Vector2(64, -39), Vector2(82, -95), Vector2(123, -105), Vector2(176, -84), Vector2(184, -34), Vector2(188, 30), Vector2(195, 92), Vector2(145, 115), Vector2(110, 151), Vector2(62, 191), Vector2(2, 184), Vector2(-20, 124), Vector2(-60, 111), Vector2(-98, 109), Vector2(-142, 0), Vector2(-149, -11), Vector2(-154, -38), Vector2(-133, -88), Vector2(-68, -78), Vector2(-4, -60)],
 		"gusts": [[1, 0.5, 5.0], [4, 0.5, 6.0], [7, 0.5, -5.0], [9, 0.5, 5.0], [14, 0.5, 6.0], [18, 0.5, -5.0]], "gift": "wax"},
 ]
 const RIVALS := [

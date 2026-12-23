@@ -41,7 +41,7 @@ var clock := 0.0
 
 func build() -> void:
 	var body: StaticBody3D = main._island(BASE, 10.0, false, "Windspire Islet")
-	main._sign(body, Vector3(3.5, 1.85, 6.5), "\"Windspire\"\nThe great wind rises to the Sky Temple.\nOnly those with wings can cross between the sky isles.\n(Hold Jump in the air to glide.)")
+	main._sign(body, Vector3(3.0, 1.85, 5.0), "\"Windspire\"\nThe great wind rises to the Sky Temple.\nOnly those with wings can cross between the sky isles.\n(Hold Jump in the air to glide.)")
 	_vent(BASE + Vector3(0, 1.85, 0), 54.0)
 	for k in 4:
 		var a := k * TAU / 4.0 + 0.4

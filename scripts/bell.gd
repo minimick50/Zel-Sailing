@@ -307,6 +307,9 @@ func _down(pos: Vector3) -> void:
 
 
 func _plate() -> void:
+	# Not in the middle of somebody else's sentence.
+	while main.state != "play":
+		await get_tree().create_timer(0.5).timeout
 	main.open_dialog("", ["Far away, a bell rings four times, and there's nobody near it.",
 		"There's something in the bilge that wasn't there this morning: a stack of bronze plates, each with a face on. They fit your hull as if they'd been measured.",
 		"(BELL-BRONZE PLATES! One hit in four on your boat now rings, and does nothing else at all.)"])

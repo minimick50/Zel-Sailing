@@ -66,11 +66,11 @@ func places():
 		var hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(e.global_position + Vector3.UP * 0.8, e.global_position + Vector3.DOWN * 3.0, 1))
 		var isl := ""
 		for i in main.islands:
-			if i.name != "" and Vector2(i.pos.x - e.global_position.x, i.pos.z - e.global_position.z).length() < i.r * 1.15: isl = i.name
-		var fine: bool = isl != "" and not hit.is_empty() and e.global_position.y > 0.4 and e.global_position.y < 4.5
-		if not fine or e.global_position.y > 2.8:
+			if i.name != "" and Vector2(i.pos.x - e.global_position.x, i.pos.z - e.global_position.z).length() < main.Land.reach(i, e.global_position) * 1.15: isl = i.name
+		var fine: bool = isl != "" and not hit.is_empty() and e.global_position.y > 0.4
+		if not fine:
 			ok("%s on %s" % [main.might._kind(e), isl], fine, "%s, %.1f from home" % [str(e.global_position.round()), Vector2(e.global_position.x - e.home.x, e.global_position.z - e.home.z).length()])
-	ok("every one has ground under it", all.all(func(e): return is_instance_valid(e) and e.global_position.y > 0.4 and e.global_position.y < 4.5))
+	ok("every one has ground under it", all.all(func(e): return is_instance_valid(e) and e.global_position.y > 0.4))
 
 func spine():
 	put(Vector3(0, 2.2, 4))

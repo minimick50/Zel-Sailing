@@ -26,6 +26,9 @@ Download the zip for your system from the
 
 The latest things to go and find. An old save picks all of these up where it left off.
 
+- **Real islands:** every isle has its own shape, size and height now, with hills, cliffs, bays, reefs, sea stacks and arches, and paths up to the tops of them. The chart draws them as they are. Some of them take a while to walk round, so bring your boots.
+- **Cairns:** there's a pile of stones on twenty of those tops. Add yours to it. Six make you quicker on your feet, twelve let you glide further, and all twenty are worth the walk.
+- **Sixteen new chests**, wrecks, camps and trouble, out on the new headlands and reefs.
 - **The Lodger:** an isle with a blue lighthouse that's never in the same place two mornings running.
 - **The Regatta:** six boat races against three rivals. Look for the boat with all the flags, north-east of home. Finish a course and next time a ghost of your own best run sails it with you.
 - **The Grudge Bell:** a bell on a buoy, straight out from the Brawler's Ring. Ring it to call back the great foes of the sea: the Phantom Ship, the Tidecoil, Old Shipback and Old Many. They always come up at least a match for your cannon, they're stronger every time, and from the second time on each of them has learned something new. Settle all four for bronze plates on your hull.

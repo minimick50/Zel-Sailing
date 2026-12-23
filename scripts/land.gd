@@ -16,6 +16,7 @@ const BEACH := 4
 static var _book := {}
 static var _raw := PackedByteArray()
 static var _base := 0
+static var _shapes := {}       # what each isle is to stand on: worked out once, kept for next time
 
 
 static func _open() -> void:
@@ -163,10 +164,12 @@ static func raise_(main: Node, body: StaticBody3D, land: Dictionary, paint: Dict
 	mi.set_meta("loose", true)
 	body.add_child(mi)
 	var cs := CollisionShape3D.new()
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	shape.set_faces(Msh.faces("land_" + land.key))
-	cs.shape = shape
+	if not _shapes.has(land.key):
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(Msh.faces("land_" + land.key))
+		_shapes[land.key] = shape
+	cs.shape = _shapes[land.key]
 	body.add_child(cs)
 	# What a hull bumps into: posts and rails, just off the shore.
 	var wall := StaticBody3D.new()

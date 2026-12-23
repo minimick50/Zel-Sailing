@@ -34,7 +34,7 @@ const TOPS := {
 const CHESTS := [
 	["home", Vector2(-24.0, 25.0), "glass", 40], ["breezy", Vector2(-20.6, 9.4), "glass", 50], ["stone", Vector2(21.6, -11.4), "glass", 70],
 	["ruin", Vector2(32.4, 7.6), "iron", 2], ["gull", Vector2(11.6, -25.6), "glass", 80], ["lenswick", Vector2(10.6, 37.0), "iron", 2],
-	["plot", Vector2(-16.0, 22.6), "glass", 50], ["hookspire", Vector2(12.6, 26.0), "glass", 110], ["fort", Vector2(-12.6, -24.4), "iron", 3],
+	["plot", Vector2(-16.0, 22.6), "glass", 50], ["hookspire", Vector2(14.6, 30.5), "glass", 110], ["fort", Vector2(-12.6, -24.4), "iron", 3],
 	["reach", Vector2(66.8, -14.0), "glass", 140], ["ember", Vector2(16.4, -25.4), "iron", 3], ["mire", Vector2(-48.0, -28.0), "iron", 3],
 	["rimehold", Vector2(-31.6, -29.4), "glass", 120], ["skerry", Vector2(7.0, -28.4), "iron", 3], ["islet_0", Vector2(-17.6, -2.4), "glass", 40],
 	["islet_4", Vector2(-20.8, 9.0), "glass", 60],
