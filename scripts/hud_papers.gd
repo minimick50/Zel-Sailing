@@ -171,6 +171,8 @@ func _draw_errands() -> void:
 	if main.hunts.active != "":
 		var h: Dictionary = main.hunts.info(main.hunts.active)
 		jobs.append(["c_hunt", "Hunt %s" % h.name, "%s, danger %d" % [h.isle, main.hunts.danger(h)], false])
+	if main.mainland.met and not main.mainland.beaten:
+		jobs.append(["quest", "Ishbel's goats, on the Mainland", main.mainland.errand(), main.mainland.called])
 	for f in main.favours.LIST:
 		if main.favours.active.has(f.id):
 			var fit: bool = main.favours.ready(f)

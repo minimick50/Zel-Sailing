@@ -40,6 +40,8 @@ func sunk(p: Vector3, slack: float) -> String:
 	var isl := isle_of(p)
 	if isl.is_empty(): return ""
 	var g: float = Land.ground(isl, p)
+	# The way through the tor's got a hill on top of it.
+	if isl.land.key == "mainland" and absf(main.mainland._inside(p - isl.pos).y - p.y) < 1.7 and g > p.y + 4.0: return ""
 	if g > p.y + slack: return "%s local (%.1f, %.1f): it's at %.1f, the ground's at %.1f" % [isl.land.key, p.x - isl.pos.x, p.z - isl.pos.z, p.y, g]
 	return ""
 

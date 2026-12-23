@@ -311,7 +311,7 @@ func _wilds() -> void:
 	for q in [["glass", 160, Vector2(-96.5, 70.5)], ["iron", 4, Vector2(-61.4, -20.0)], ["glass", 180, Vector2(-88.4, -13.0)], ["iron", 3, Vector2(-7.5, -19.5)], ["glass", 120, Vector2(37.0, -42.0)]]:
 		main._chest(_dry(q[2]), "main_%d" % int(absf(q[2].x)), q[0], q[1])
 	# Lamps in the tunnel. Somebody trims them. Nobody's asked who.
-	for q in [Vector3(-66.2, 0, -16.6), Vector3(-57.6, 0, -18.7), Vector3(-49.4, 0, -12.4)]:
+	for q in [Vector3(-66.2, 0, -16.6), Vector3(-57.6, 0, -18.7), Vector3(-51.4, 0, -13.4)]:
 		var hit := _inside(q)
 		Toon.add(body, Toon.model("lantern_frame"), Color(0.2, 0.2, 0.22), hit + Vector3(0, 2.3, 0), Vector3.ZERO, Vector3.ONE * 1.5)
 		Toon.add(body, Toon.model("lantern_glass"), Color(1.0, 0.8, 0.45), hit + Vector3(0, 2.3, 0), Vector3.ZERO, Vector3.ONE * 1.5).material_override = Toon.unshaded(Color(1.0, 0.82, 0.48))
@@ -347,7 +347,7 @@ func _dry(at: Vector2) -> Vector3:
 
 func _inside(at: Vector3) -> Vector3:
 	## The tunnel's floor at that spot. It's under the ground, so the height of the ground's no help.
-	var line := [Vector3(-73.0, 8.4, -8.0), Vector3(-66.0, 9.6, -17.0), Vector3(-56.0, 11.8, -19.0), Vector3(-49.0, 14.6, -12.0), Vector3(-44.0, 15.6, -7.0)]
+	var line := [Vector3(-73.0, 8.4, -8.0), Vector3(-66.0, 9.6, -17.0), Vector3(-56.0, 11.8, -19.0), Vector3(-51.0, 14.0, -12.8), Vector3(-47.0, 15.3, -8.4)]
 	var best := 1e9
 	var out := at
 	for i in line.size() - 1:
@@ -409,6 +409,13 @@ func _in_you_go(g: Node3D) -> void:
 
 
 # ---------------------------------------------------------------- the shepherd
+
+func errand() -> String:
+	if called:
+		return "All home. Now have it out with the Laird, on the moor."
+	var out: Array = HERD.filter(func(h): return not home.has(h.id)).map(func(h): return h.name)
+	return "%d of %d home. Still out: %s" % [home.size(), HERD.size(), ", ".join(out.slice(0, 3)) + (" and %d more" % (out.size() - 3) if out.size() > 3 else "")]
+
 
 func talk() -> void:
 	if not met:

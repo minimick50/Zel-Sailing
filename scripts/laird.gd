@@ -30,6 +30,7 @@ var hurt := 0.0
 var t := 0.0
 var stride := 0.0
 var struck := false
+var dazed := 0.0               # the guard sets this when it goes
 var run_dir := Vector3.ZERO
 var runs := 0
 var second := false
@@ -97,6 +98,12 @@ func _physics_process(delta: float) -> void:
 	if player.health <= 0 or player.in_boat or Vector2(player.global_position.x - home.x, player.global_position.z - home.z).length() > home_radius + 12.0:
 		den.laird_rest()
 		return
+	if dazed > 0.0:
+		if mode != "daze":
+			dust.emitting = false
+			runs = 0
+			_begin("daze", dazed)
+		dazed = 0.0
 	var to_p := (player.global_position - global_position) * Vector3(1, 0, 1)
 	var dist := to_p.length()
 	var dirp := to_p / maxf(dist, 0.01)
