@@ -535,20 +535,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if get_slide_collision_count() > 0:
 		speed *= 0.6
-
-	var x := global_position.x
-	var z := global_position.z
-	global_position.y = main.wave_height(x, z) - 0.25
-	var f := forward()
-	var r := f.cross(Vector3.UP)
-	var pitch: float = (main.wave_height(x + f.x * 3.0, z + f.z * 3.0) - main.wave_height(x - f.x * 3.0, z - f.z * 3.0)) * 0.16
-	var roll: float = (main.wave_height(x + r.x * 1.2, z + r.z * 1.2) - main.wave_height(x - r.x * 1.2, z - r.z * 1.2)) * 0.3
-	# Heel away from a wind on the beam.
-	var local_wind: Vector3 = global_transform.basis.inverse() * main.wind_dir
-	var heel := -local_wind.x * fill * 0.14
-	visual.rotation = Vector3(pitch + speed * 0.003, 0, lerp_angle(visual.rotation.z, -roll + heel, clampf(3.0 * delta, 0.0, 1.0)))
+	ride(delta)
 
 	# The yard swings square to the wind; the sail fills or luffs.
+	var local_wind: Vector3 = global_transform.basis.inverse() * main.wind_dir
 	var wind_ang := atan2(-local_wind.x, -local_wind.z)
 	flag.rotation.y = lerp_angle(flag.rotation.y, wind_ang + PI, clampf(5.0 * delta, 0.0, 1.0))
 	var yard := clampf(wind_ang, -1.05, 1.05)
@@ -571,6 +561,21 @@ func _physics_process(delta: float) -> void:
 	wake.emitting = absf(speed) > 3.0
 	spray.emitting = speed > 11.0
 	churn.emitting = backing and speed > 2.0
+
+
+func ride(delta: float) -> void:
+	## Up one side of a wave and down the other.
+	var x := global_position.x
+	var z := global_position.z
+	global_position.y = main.wave_height(x, z) - 0.25
+	var f := forward()
+	var r := f.cross(Vector3.UP)
+	var pitch: float = (main.wave_height(x + f.x * 3.0, z + f.z * 3.0) - main.wave_height(x - f.x * 3.0, z - f.z * 3.0)) * 0.16
+	var roll: float = (main.wave_height(x + r.x * 1.2, z + r.z * 1.2) - main.wave_height(x - r.x * 1.2, z - r.z * 1.2)) * 0.3
+	# Heel away from a wind on the beam.
+	var local_wind: Vector3 = global_transform.basis.inverse() * main.wind_dir
+	var heel := -local_wind.x * fill * 0.14
+	visual.rotation = Vector3(pitch + speed * 0.003, 0, lerp_angle(visual.rotation.z, -roll + heel, clampf(3.0 * delta, 0.0, 1.0)))
 
 
 # ------------------------------------------------------------------ hull damage

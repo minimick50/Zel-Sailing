@@ -38,7 +38,7 @@ func seen() -> Array:
 
 
 func landings() -> Array:
-	return main.islands.filter(func(i): return i.name != "" and main.might.lessons.has("arrived_" + i.name))
+	return main.islands.filter(func(i): return i.name != "" and i.name in main.visited and not i.name in s.NO_ARRIVAL)
 
 
 func due() -> Dictionary:
@@ -65,6 +65,8 @@ func due() -> Dictionary:
 			m.might.told("scene_night")
 	if H.partied:
 		m.might.told("scene_party")
+	if m.credits_shown:
+		m.might.told("scene_ending")
 	return all
 
 
@@ -110,6 +112,8 @@ func _in_the_way(eye: Vector3, at: Vector3, who := "") -> float:
 	for n in main.get_children():
 		if n is StaticBody3D and "who" in n:
 			crowd.append([n, 0.40])
+	if not s.no_hero and not main.player.in_boat:
+		crowd.append([main.player.visual, 0.44])
 	if main.indoors.inside != "":
 		for one in main.indoors.folk:
 			if is_instance_valid(one.f) and not s.cast.values().any(func(c): return c.n == one.f):
@@ -305,15 +309,15 @@ func _at_breezy_isle() -> Array:
 
 func _at_stone_isle() -> Array:
 	var mouth: Vector3 = main.CAVE_MOUTH
-	var toad: Dictionary = s.beast("toad", "toad", s.ground(mouth + Vector3(0, 2, 0.6)), 0.0, "stand", {}, 0.9)
+	var toad: Dictionary = s.beast("toad", "toad", s.ground(mouth + Vector3(0, 2, 0.6)), 0.0, "stand", {}, 0.62)
 	var hid: Vector3 = toad.n.position + Vector3(0, 0, 1.2)
 	var out: Vector3 = s.ground(mouth + Vector3(0.2, 2, -2.6))
-	var eye: Vector3 = s.clear(out + Vector3(1.5, 1.0, -5.0), out + Vector3.UP * 0.7)
+	var eye: Vector3 = s.clear(out + Vector3(-1.6, 1.3, -5.6), out + Vector3.UP * 0.7)
 	return [{"t": 5.6, "from": eye, "to": eye + Vector3(-0.3, -0.1, 0.7), "look": out + Vector3(0, 0.75, 0.4), "fov": 42.0, "say": "(It thought you'd be somebody else.)", "sfx": [[0.7, "ribbit"], [3.1, "ribbit"]],
 		"each": func(u: float, _d: float):
 			var k := smoothstep(0.4, 1.3, u) - smoothstep(3.5, 4.3, u)
 			toad.n.position = hid.lerp(out, k) + Vector3.UP * 0.7 * sin(k * PI)
-			toad.n.scale = Vector3(0.9, 0.9 * (1.0 + 0.06 * sin(u * 5.0)), 0.9)}]
+			toad.n.scale = Vector3(0.62, 0.62 * (1.0 + 0.06 * sin(u * 5.0)), 0.62)}]
 
 
 func _at_ruin_isle() -> Array:
@@ -344,7 +348,7 @@ func _at_gull_rock() -> Array:
 	for k in 3:
 		birds.append(s.beast("bird%d" % k, "puffin", s.ground(c + Vector3(-0.8 + k * 0.8, 3, 0.25 * float(k % 2))), PI, "stand", {}, 1.5))
 	var bun := Node3D.new()
-	bun.position = Vector3(0, 0.02, -0.34)
+	bun.position = Vector3(0.02, 0.16, -0.30)
 	birds[1].n.add_child(bun)
 	Beasts._scenery(bun, "room", main.indoors.PAINT, "rm_loaf", Vector3.ZERO, 0.0, 0.55, {})
 	var eye: Vector3 = c + Vector3(0.2, 0.75, 3.2)
@@ -448,7 +452,7 @@ func _at_lanternmire() -> Array:
 	var fwd := Basis(Vector3.UP, yaw) * Vector3(0, 0, -1)
 	var a: Vector3 = s.ground(door + fwd * 2.3 + Vector3.UP * 2.0)
 	var c: Dictionary = s.actor("Auntie Blewit", "wren", a, yaw, "wave", BLEWIT, 0.94)
-	var eye: Vector3 = s.clear(a + fwd.rotated(Vector3.UP, -0.30) * 4.0 + Vector3.UP * 1.5, a + Vector3.UP * 1.2)
+	var eye: Vector3 = s.clear(a + fwd.rotated(Vector3.UP, 0.50) * 3.7 + Vector3.UP * 1.5, a + Vector3.UP * 1.2)
 	return [{"t": 4.2, "from": eye, "to": eye - fwd * 0.5, "look": a + Vector3.UP * 1.25, "fov": 50.0, "who": "Auntie Blewit", "say": "Are you the one about the lamps? Morel! There's one here about the LAMPS!", "acts": {"Auntie Blewit": {"act": "wave"}}},
 		{"t": 3.2, "from": eye - fwd * 0.5, "look": a + Vector3.UP * 1.25, "fov": 50.0, "say": "(She goes back in. It's a mushroom.)", "acts": {"Auntie Blewit": {"act": "idle", "to": door + fwd * 1.0, "pace": 1.4}}, "sfx": [[1.5, "door_shut", a]],
 			"each": func(u: float, _d: float): c.n.visible = u < 1.45}]
@@ -456,14 +460,14 @@ func _at_lanternmire() -> Array:
 
 func _at_driftmarket() -> Array:
 	var P: Vector3 = isle("Driftmarket").pos + Vector3(1.0, 1.40, 3.2)
-	var c: Dictionary = s.actor("A man selling something", "pell", P, PI + 0.25, "idle", {0: Color(0.93, 0.74, 0.62), 1: Color(0.24, 0.17, 0.12), 12: Color(0.24, 0.17, 0.12), 2: Color(0.42, 0.26, 0.40)})
+	var c: Dictionary = s.actor("Somebody selling something", "pell", P, PI + 0.25, "idle", {0: Color(0.93, 0.74, 0.62), 1: Color(0.24, 0.17, 0.12), 12: Color(0.24, 0.17, 0.12), 2: Color(0.42, 0.26, 0.40)})
 	var toy := Node3D.new()
 	toy.position = Vector3(0.10, 1.12, -0.42)
 	toy.rotation.y = 1.2
 	c.n.add_child(toy)
 	main.indoors.houses._toy(toy, Color(0.10, 0.45, 0.60), 0.34)
-	return [near("A man selling something", "This one's very like yours. Look at that. Same colour and everything.", 0.35, 2.5, {"acts": {"A man selling something": {"mood": "smug"}}}),
-		near("A man selling something", "I'd not leave yours there, by the way.", 0.1, 1.9, {"acts": {"A man selling something": {"mood": "happy"}}})]
+	return [near("Somebody selling something", "This one's very like yours. Look at that. Same colour and everything.", 0.35, 2.5, {"acts": {"Somebody selling something": {"mood": "smug"}}}),
+		near("Somebody selling something", "I'd not leave yours there, by the way.", 0.1, 1.9, {"acts": {"Somebody selling something": {"mood": "happy"}}})]
 
 
 func _at_lenswick() -> Array:
@@ -473,8 +477,8 @@ func _at_lenswick() -> Array:
 	s.stage().add_child(n)
 	var tube := Beasts._scenery(n, "isle", preload("res://scripts/dress.gd").BASE, "lw_telescope", Vector3.ZERO, 0.0, 1.25, {})
 	var eye: Vector3 = s.clear(c + Vector3(1.4, 1.5, 4.8), c + Vector3.UP)
-	return [{"t": 5.0, "from": eye, "to": eye + Vector3(-0.5, 0, -0.6), "look": c + Vector3.UP * 1.2, "fov": 44.0, "say": "(There's nobody at the telescope. It's nearly finished looking at you.)", "sfx": [[1.0, "creak1"], [2.4, "creak0"]],
-		"each": func(u: float, _d: float): tube.rotation.y = lerpf(2.6, 0.35, smoothstep(0.8, 3.0, u)) + 0.02 * sin(u * 8.0)}]
+	return [wide("(There's nobody at the telescope. It's nearly finished looking at you.)", eye, c + Vector3.UP * 1.2, {"t": 5.0, "fov": 44.0, "sfx": [[1.0, "creak1"], [2.4, "creak0"]],
+		"each": func(u: float, _d: float): tube.rotation.y = lerpf(2.6, 0.35, smoothstep(0.8, 3.0, u)) + 0.02 * sin(u * 8.0)})]
 
 
 func _at_the_mainland() -> Array:
@@ -485,7 +489,7 @@ func _at_the_mainland() -> Array:
 		if is_instance_valid(g) and g.global_position.distance_to(top) < 3.0:
 			s.hidden.append([g, g.visible])
 			g.visible = false
-	s.beast("goat", "goat", top, 1.9, "stand", {}, 1.0)
+	s.beast("goat", "goat", top, -2.2, "stand", {}, 1.0)
 	var eye: Vector3 = top + Vector3(4.6, 0.9, 4.2)
 	return [{"t": 4.8, "from": eye, "to": eye + Vector3(-0.8, 0.3, -0.8), "look": top + Vector3.UP * 0.7, "fov": 42.0, "say": "(You've been noticed.)", "sfx": [[1.0, "baa"]]},
 		{"t": 2.8, "from": top + Vector3(2.1, 0.9, 1.0), "to": top + Vector3(1.8, 0.88, 0.8), "look": top + Vector3.UP * 0.75, "fov": 34.0, "say": "(You've been thought about.)"}]
@@ -494,7 +498,7 @@ func _at_the_mainland() -> Array:
 func _at_the_plot() -> Array:
 	var c := on("The Plot", 0.0, 0.0)
 	s.beast("heron", "heron", c, 0.6, "stand", {}, 1.2)
-	return [{"t": 5.4, "from": c + Vector3(1.4, 1.2, 2.4), "to": c + Vector3(9.0, 7.0, 15.0), "look": c + Vector3.UP * 0.7, "fov": 44.0, "fov2": 56.0, "say": "(The present tenant's a heron. He's not on the lease.)" if not main.homestead.owned else "(The heron would like a word about the noise.)", "sfx": [[1.2, "kraak"]]}]
+	return [{"t": 5.4, "from": c + Vector3(1.4, 1.2, 2.4), "to": c + Vector3(3.2, 2.6, 5.6), "look": c + Vector3.UP * 0.7, "fov": 44.0, "fov2": 56.0, "say": "(The present tenant's a heron. He's not on the lease.)" if not main.homestead.owned else "(The heron would like a word about the noise.)", "sfx": [[1.2, "kraak"]]}]
 
 
 func _at_clinkers_rock() -> Array:
@@ -505,7 +509,7 @@ func _at_clinkers_rock() -> Array:
 			at = n.global_position
 	var yaw := atan2(-(main.player.global_position - at).x, -(main.player.global_position - at).z)
 	s.actor("Ma Clinker", "clinker", at, yaw, "hammer")
-	return [near("Ma Clinker", "", 0.4, 3.0, {"t": 2.4, "sfx": [[0.3, "clang"], [0.9, "clang"], [1.5, "clang"]], "acts": {"Ma Clinker": {"mood": "cross"}}}), near("Ma Clinker", "WHAT?", 0.1, 2.0, {"t": 2.0, "acts": {"Ma Clinker": {"act": "idle"}}}),
+	return [near("Ma Clinker", "", 0.1, 2.6, {"t": 2.4, "high": 1.25, "sfx": [[0.3, "clang"], [0.9, "clang"], [1.5, "clang"]], "acts": {"Ma Clinker": {"mood": "cross"}}}), near("Ma Clinker", "WHAT?", 0.1, 2.0, {"t": 2.0, "acts": {"Ma Clinker": {"act": "idle"}}}),
 		near("Ma Clinker", "SPEAK UP. SOMEBODY'S HAMMERING.", 0.1, 2.0, {"acts": {"Ma Clinker": {"act": "hammer"}}, "sfx": [[0.8, "clang"], [1.6, "clang"]]})]
 
 
@@ -520,20 +524,34 @@ func _at_wolf_skerry() -> Array:
 
 
 func _at_the_calving() -> Array:
+	# Along whichever bit of the shore you can see all of.
 	var a := on("The Calving", -4.0, 4.0)
 	var b := on("The Calving", 4.5, 4.5)
+	for k in 12:
+		var turn := k * TAU / 12.0
+		var p := on("The Calving", sin(turn - 0.42) * 9.0, cos(turn - 0.42) * 9.0)
+		var q := on("The Calving", sin(turn + 0.42) * 9.0, cos(turn + 0.42) * 9.0)
+		var from := (p + q) * 0.5 + Vector3(sin(turn), 0, cos(turn)) * 5.2 + Vector3.UP * 1.0
+		if p.y < 0.4 or q.y < 0.4 or p.y > 3.0 or absf(p.y - q.y) > 0.7:
+			continue
+		if [0.0, 0.25, 0.5, 0.75, 1.0].all(func(u): return s.clear(from, p.lerp(q, u) + Vector3.UP * 0.5) == from):
+			a = p
+			b = q
+			break
 	for k in 4:
-		var way := (b - a).normalized()
-		s.beast("bird%d" % k, "penguin", s.ground(a - way * k * 0.9 + Vector3.UP * 3.0), atan2(-way.x, -way.z), "stand", {}, 1.35)
+		var on_: Vector3 = (b - a).normalized()
+		s.beast("bird%d" % k, "penguin", s.ground(a + on_ * (1.6 - k * 0.8) + Vector3.UP * 3.0), atan2(-on_.x, -on_.z), "stand", {}, 1.35)
 	var mid := (a + b) * 0.5
-	var eye: Vector3 = s.clear(mid + Vector3(0, 1.0, 5.2), mid + Vector3.UP * 0.5)
+	var out: Vector3 = (mid - isle("The Calving").pos) * Vector3(1, 0, 1)
+	var eye: Vector3 = s.clear(mid + out.normalized() * 5.2 + Vector3.UP, mid + Vector3.UP * 0.5)
+	var way := (b - a).normalized()
 	var go := {}
 	var stop := {}
 	for k in 4:
 		go["bird%d" % k] = {"to": b, "pace": 1.0}
 		stop["bird%d" % k] = {"pace": 0.0}
-	return [{"t": 3.0, "from": eye, "look": mid + Vector3(-0.8, 0.4, 0), "look2": mid + Vector3(0, 0.4, 0), "fov": 46.0, "acts": go}, {"t": 3.4, "from": eye, "look": mid + Vector3(0, 0.4, 0), "fov": 46.0, "acts": stop, "say": "(Everybody's trying to look light.)", "sfx": [[0.05, "icegroan"]]},
-		{"t": 2.6, "from": eye, "look": mid + Vector3(0, 0.4, 0), "look2": mid + Vector3(1.0, 0.4, 0), "fov": 46.0, "acts": go}]
+	return [{"t": 3.0, "from": eye, "look": mid - way * 0.8 + Vector3.UP * 0.4, "look2": mid + Vector3.UP * 0.4, "fov": 46.0, "acts": go}, {"t": 3.4, "from": eye, "look": mid + Vector3(0, 0.4, 0), "fov": 46.0, "acts": stop, "say": "(Everybody's trying to look light.)", "sfx": [[0.05, "icegroan"]]},
+		{"t": 2.6, "from": eye, "look": mid + Vector3.UP * 0.4, "look2": mid + way + Vector3.UP * 0.4, "fov": 46.0, "acts": go}]
 
 
 # ---------------------------------------------------------------- firsts
@@ -553,14 +571,19 @@ func sail() -> void:
 	fwd = fwd.normalized()
 	var side := fwd.cross(Vector3.UP)
 	var mid := was + Vector3.UP * 1.6
-	# Whichever side there's room on, and no rocks.
-	if s.clear(mid + fwd * 9.0 - side * 4.0, mid).distance_to(mid) > s.clear(mid + fwd * 9.0 + side * 4.0, mid).distance_to(mid) + 0.5:
-		side = -side
+	# From wherever there's room, and no rocks.
+	var way := fwd.rotated(Vector3.UP, 0.33)
+	for q in [0.33, -0.33, 0.8, -0.8, 1.4, -1.4, 2.1, -2.1, 2.8]:
+		var to: Vector3 = mid + fwd.rotated(Vector3.UP, q) * 10.5
+		if s.clear(to, mid) == to:
+			way = fwd.rotated(Vector3.UP, q)
+			break
 	var on_we_go := func(_u: float, d: float): b.global_position += fwd * 2.6 * d
-	s.play([{"t": 4.6, "from": s.clear(mid + fwd * 7.5 + side * 2.6 - Vector3.UP * 0.6, mid), "to": s.clear(mid + fwd * 8.8 + side * 3.2 - Vector3.UP * 0.4, mid), "look": mid + Vector3.UP * 0.4, "look2": mid + fwd * 1.4 + Vector3.UP * 0.4, "fov": 44.0, "cue": "after", "say": "It's a very big sea.", "each": on_we_go, "sfx": [[0.5, "gull"], [2.0, "flap0"]]},
-		{"t": 5.0, "from": mid - fwd * 16.0 + side * 9.0 + Vector3.UP * 11.0, "to": mid - fwd * 30.0 + side * 17.0 + Vector3.UP * 34.0, "look": mid + fwd * 2.0, "fov": 50.0, "say": "It's a very small boat.", "each": on_we_go},
-		{"t": 5.0, "from": mid - fwd * 6.0 + side * 1.8 + Vector3.UP * 1.6, "to": mid - fwd * 6.8 + side * 1.2 + Vector3.UP * 2.2, "look": mid + fwd * 20.0 + Vector3.UP * 1.0, "fov": 58.0, "say": "One of them's going to have to get used to the other.", "each": on_we_go, "sfx": [[1.4, "gull"]]}],
-		func(): b.global_position = was)
+	var list := [{"t": 4.6, "from": s.clear(mid + way * 7.9 - Vector3.UP * 0.5, mid), "to": s.clear(mid + way * 9.4 - Vector3.UP * 0.3, mid), "look": mid + Vector3.UP * 0.4, "fov": 44.0, "cue": "after", "say": "It's a very big sea.", "each": on_we_go, "sfx": [[0.5, "gull"], [2.0, "flap0"]]},
+		{"t": 5.0, "from": mid - fwd * 16.0 + side * 9.0 + Vector3.UP * 11.0, "to": mid - fwd * 30.0 + side * 17.0 + Vector3.UP * 34.0, "look": mid, "fov": 50.0, "say": "It's a very small boat.", "each": on_we_go},
+		{"t": 5.0, "from": mid - fwd * 6.0 + side * 1.8 + Vector3.UP * 1.6, "to": mid - fwd * 6.8 + side * 1.2 + Vector3.UP * 2.2, "look": mid + fwd * 20.0 + Vector3.UP * 1.0, "fov": 58.0, "say": "One of them's going to have to get used to the other.", "each": on_we_go, "sfx": [[1.4, "gull"]]}]
+	s.aboard([], list, false)
+	s.play(list, func(): b.global_position = was)
 
 
 func night() -> void:
@@ -616,7 +639,7 @@ func lamps() -> void:
 	var at := on("Lanternmire", 8.6, -4.6)
 	s.actor("Morel", "morel", at, 1.1, "idle")
 	s.play([wide("Four lanterns. You can see right across the mire.", c + Vector3(19, 17.0, 23), c + Vector3(0, 1.6, 0), {"to": c + Vector3(16, 14.0, 20), "tod": 0.86, "rain": 0.0, "cue": "after", "t": 5.0}), near("Morel", "Four! That's all of them! That's the first time since my... why's it gone quiet?", 0.3, 2.4, {"acts": {"Morel": {"mood": "joy"}}}),
-		{"t": 4.2, "from": c + Vector3(5.0, 3.6, 4.6), "to": c + Vector3(3.6, 3.0, 3.4), "look": c + Vector3(0, 1.8, 0), "fov": 46.0, "say": "(One bubble.)", "cue": "", "sfx": [[1.2, "gurgle"]], "each": func(u: float, d: float):
+		{"t": 4.2, "from": c + Vector3(5.0, 3.6, 4.6), "to": c + Vector3(3.6, 3.0, 3.4), "look": c + Vector3(0, 1.8, 0), "fov": 46.0, "lamp": 9.0, "say": "(One bubble.)", "cue": "", "sfx": [[1.2, "gurgle"]], "each": func(u: float, d: float):
 			if u > 1.2 and u - d <= 1.2: main.spawn_burst(c + Vector3(0, 1.2, 0), Color(0.5, 0.8, 0.6), 14, 0.2)},
 		near("Morel", "Oh, I don't like ONE.", 0.1, 1.9, {"acts": {"Morel": {"mood": "shock"}}}), home_again()])
 
@@ -627,7 +650,7 @@ func mire() -> void:
 	var a := on("Lanternmire", 7.2, 1.0)
 	s.actor("Morel", "morel", a, PI * 0.5, "idle")
 	s.actor("Auntie Blewit", "wren", s.ground(a + Vector3(0.1, 2, 1.3)), PI * 0.5 - 0.1, "idle", BLEWIT, 0.94)
-	s.play([wide("The pool at Lanternmire's gone still. There are lilies on it. There've always been lilies. They were being sat on.", c + Vector3(4.2, 3.0, 5.4), c + Vector3(-1.5, 1.5, -1.0), {"to": c + Vector3(2.4, 2.6, 5.8), "tod": 0.88, "rain": 0.0, "cue": "after"}),
+	s.play([wide("The pool at Lanternmire's gone still. There are lilies on it. There've always been lilies. They were being sat on.", c + Vector3(4.2, 3.0, 5.4), c + Vector3(-1.5, 1.5, -1.0), {"to": c + Vector3(2.4, 2.6, 5.8), "lamp": 11.0, "tod": 0.88, "rain": 0.0, "cue": "after"}),
 		near("Morel", "It's bonny. I'd forgotten it was bonny.", 0.35, 2.4, {"acts": {"Morel": {"mood": "happy"}}}), near("Auntie Blewit", "You'd forgotten it was WET. You're standing in it.", -0.3, 2.3, {"acts": {"Auntie Blewit": {"mood": "smug"}}}),
 		near("Morel", "...Aye. It's lovely.", 0.35, 2.2), home_again()])
 
@@ -680,7 +703,7 @@ func dark() -> void:
 	var ahead := Vector3(-sin(2.6), 0, -cos(2.6))
 	var left := ahead.rotated(Vector3.UP, PI * 0.5)
 	s.play([wide("Nobody's fished the Long Dark in living memory. That was rather the trouble with it.", L + Vector3(24, 7, 40), L + Vector3(0, 1, 10), {"tod": 0.255, "rain": 0.0, "cue": "after", "each": sway}),
-		{"t": 5.6, "from": P + ahead * 4.0 + left * 1.3 + Vector3.UP * 2.1, "to": P + ahead * 3.7 + left * 0.9 + Vector3.UP * 2.1, "look": P + ahead * 0.9 + Vector3.UP * 1.75, "fov": 40.0, "who": "An old fisherman", "say": "My grandad wouldn't have his soup facing this way. It's just SEA. Look at it. It's just sea.",
+		{"t": 5.6, "from": P + ahead * 4.3 + left * 1.3 + Vector3.UP * 2.5, "to": P + ahead * 4.0 + left * 0.9 + Vector3.UP * 2.45, "look": P + ahead * 0.9 + Vector3.UP * 2.12, "fov": 40.0, "who": "An old fisherman", "say": "My grandad wouldn't have his soup facing this way. It's just SEA. Look at it. It's just sea.",
 			"do": func(): fleet[0].position = P, "acts": {"An old fisherman": {"act": "idle", "mood": "happy"}}, "each": bob(fleet, 0.0)},
 		{"t": 4.6, "from": P + ahead * 7.5 + left * 5.5 + Vector3.UP * 2.4, "to": P + ahead * 9.5 + left * 8.0 + Vector3.UP * 3.4, "look": P + Vector3.UP * 1.4, "fov": 48.0, "say": "(He has his soup, facing that way. Nothing takes it.)", "acts": {"An old fisherman": {"act": "drink"}}, "each": bob(fleet, 0.0), "sfx": [[1.0, "gull"]]}, home_again()])
 
@@ -803,11 +826,13 @@ func crewnight() -> void:
 			s.hidden.append([d, d.visible])
 			d.visible = false
 	var turn: float = T.basis.get_euler().y
-	for q in [["Mags", "mags", Vector3(-0.62, 0.62, -1.15), -PI * 0.5 - 0.3, "idle"], ["Pike", "pike", Vector3(0.45, 0.62, -1.85), PI, "sit"], ["Bex", "bex", Vector3(0.62, 0.62, -0.75), PI * 0.5 + 0.2, "idle"], ["Pudding", "pudding", Vector3(-0.50, 0.62, 0.15), PI * 0.2, "stir"], ["Ines", "ines", Vector3(0.60, 0.62, 0.35), PI * 0.5 - 0.4, "idle"]]:
+	# All along one side, so you can get them all in. They think it's for the breeze.
+	for q in [["Pike", "pike", Vector3(-0.30, 0.62, -2.30), -PI * 0.5 - 0.35, "idle"], ["Mags", "mags", Vector3(-0.50, 0.62, -1.66), -PI * 0.5 - 0.20, "idle"], ["Pudding", "pudding", Vector3(-0.32, 0.62, -1.00), -PI * 0.5, "stir"], ["Bex", "bex", Vector3(-0.20, 0.62, 0.22), -PI * 0.5 + 0.25, "idle"], ["Ines", "ines", Vector3(0.02, 0.62, 1.00), -PI * 0.5 + 0.35, "idle"]]:
 		s.actor(q[0], q[1], T * (q[2] as Vector3), turn + q[3], q[4], {}, 0.92)
 	var pot := Node3D.new()
-	pot.transform = T * Transform3D(Basis(), Vector3(-0.15, 0.62, -0.45))
-	s.stage().add_child(pot)
+	pot.position = Vector3(0.36, 0.62, -1.02)
+	b.add_child(pot)
+	s.props.append(pot)
 	Beasts._scenery(pot, "isle", preload("res://scripts/dress.gd").BASE, "cook_pot", Vector3.ZERO, 0.0, 0.62, {})
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.66, 0.32)
@@ -817,11 +842,13 @@ func crewnight() -> void:
 	pot.add_child(l)
 	var glow := func(u: float, _d: float): l.light_energy = 1.25 + 0.15 * sin(u * 9.0) + 0.10 * sin(u * 15.0)
 	var mid := T * Vector3(0, 1.4, -0.5)
-	s.play([wide("All five of them, for once, and nobody's shooting at anybody.", T * Vector3(6.4, 3.0, -4.0), mid, {"tod": 0.90, "rain": 0.0, "cue": "after", "each": glow, "t": 5.0}),
-		near("Pudding", "It's my mam's. I've got it right this time. It's got a boot in it.", 0.5, 2.2, {"each": glow, "acts": {"Pudding": {"mood": "happy"}}}), near("Pike", "Mine's moving.", 0.3, 2.1, {"each": glow, "high": 0.95, "acts": {"Pike": {"mood": "shock"}}}),
+	var list := [wide("All five of them, for once, and nobody's shooting at anybody.", T * Vector3(6.4, 3.0, -4.0), mid, {"tod": 0.90, "rain": 0.0, "cue": "after", "each": glow, "t": 5.0}),
+		near("Pudding", "It's my mam's. I've got it right this time. It's got a boot in it.", -0.35, 2.2, {"high": 1.55, "each": glow, "acts": {"Pudding": {"mood": "happy"}}}), near("Pike", "Mine's moving.", 0.3, 2.1, {"each": glow, "high": 1.72, "acts": {"Pike": {"mood": "shock"}}}),
 		near("Mags", "Then it's fresh.", 0.4, 2.2, {"each": glow, "acts": {"Mags": {"mood": "smug"}}}), near("Ines", "I've counted us. We're all here. I just like counting.", 0.3, 2.2, {"each": glow, "acts": {"Ines": {"mood": "happy"}}}),
 		near("Bex", "...It's good, this. Don't tell him.", 0.4, 2.1, {"each": glow, "acts": {"Bex": {"mood": "happy"}, "Pudding": {"mood": "joy"}}}),
-		{"t": 5.6, "from": mid + Vector3(5, 3, 5), "to": mid + Vector3(9, 12, 10), "look": mid, "look2": mid + Vector3(0, 6, 0), "fov": 50.0, "say": "(He can hear you, Bex. He's washing the same bowl for the third time.)", "each": glow}, home_again()])
+		{"t": 5.6, "from": mid + Vector3(5, 3, 5), "to": mid + Vector3(9, 12, 10), "look": mid, "look2": mid + Vector3(0, 6, 0), "fov": 50.0, "say": "(He can hear you, Bex. He's washing the same bowl for the third time.)", "each": glow}]
+	s.aboard(["Pike", "Mags", "Pudding", "Bex", "Ines"], list)
+	s.play(list + [home_again()])
 
 
 func crake() -> void:
@@ -839,9 +866,9 @@ func crake() -> void:
 		s.actor("Bex", "bex", o + Vector3(0.7, 0, 3.4), 0.15, "idle", {}, 0.94)
 	# A heap of flour, and something white next to it.
 	var heap := Node3D.new()
-	heap.position = o + Vector3(1.75, 0, -0.55)
+	heap.position = o + Vector3(0.95, 0, 0.20)
 	s.stage().add_child(heap)
-	var flour := Color(0.97, 0.95, 0.90)
+	var flour := Color(0.86, 0.83, 0.76)
 	for q in [[0.50, 0.30, Vector3(0, 0.02, 0)], [0.34, 0.20, Vector3(0.38, 0.0, 0.16)], [0.30, 0.16, Vector3(-0.36, 0.0, -0.10)]]:
 		Toon.add(heap, Toon.sphere(q[0], 16, 9), flour, q[2], Vector3.ZERO, Vector3(1.0, q[1] / q[0], 0.9))
 	var eyes: Array = []
@@ -853,9 +880,9 @@ func crake() -> void:
 		eyes.append(e)
 	s.beast("cat", "cat", heap.position + Vector3(-0.55, 0, 0.30), PI - 0.5, "sit", {0: Color(0.95, 0.93, 0.88), 2: Color(0.45, 0.72, 0.95)}, 1.25)
 	var list := [wide("Breezy Isle. A Tuesday.", o + Vector3(2.4, 2.2, 4.0), o + Vector3(-0.8, 1.1, 0.2), {"tod": 0.34, "rain": 0.0, "cue": "after", "t": 4.4}),
-		near("Mrs Crake", "Forty-one buns out. Forty buns paid for. Explain, Hobb.", 0.35, 2.4, {"acts": {"Mrs Crake": {"mood": "cross"}}}), near("Hobb", "I gave one to a lad. He looked hungry.", 0.5, 2.3, {"acts": {"Hobb": {"act": "idle", "mood": "sad"}}}),
-		near("Mrs Crake", "I see. ...I'll put it under Defence.", 0.35, 2.2, {"acts": {"Mrs Crake": {"mood": "smug"}}}), near("Pimm", "Permission to say it smells nice in here, ma'am?", 0.3, 2.3, {"acts": {"Pimm": {"mood": "happy"}}}),
-		near("Mrs Crake", "Granted, Pimm.", 0.35, 2.1, {"t": 2.6, "acts": {"Mrs Crake": {"mood": "happy"}}})]
+		near("Mrs Crake", "Forty-one buns out. Forty buns paid for. Explain, Hobb.", 0.35, 2.5, {"high": 1.62, "acts": {"Mrs Crake": {"mood": "cross"}}}), near("Hobb", "I gave one to a lad. He looked hungry.", 0.5, 2.3, {"acts": {"Hobb": {"act": "idle", "mood": "sad"}}}),
+		near("Mrs Crake", "I see. ...I'll put it under Defence.", 0.35, 2.5, {"high": 1.62, "acts": {"Mrs Crake": {"mood": "smug"}}}), near("Pimm", "Permission to say it smells nice in here, ma'am?", 0.3, 2.3, {"acts": {"Pimm": {"mood": "happy"}}}),
+		near("Mrs Crake", "Granted, Pimm.", 0.35, 2.5, {"high": 1.62, "t": 2.6, "acts": {"Mrs Crake": {"mood": "happy"}}})]
 	if bex:
 		list.append(near("Bex", "Morning, Mum. ...Is it Thursday? Is it currant?", 0.3, 2.3, {"acts": {"Bex": {"mood": "happy"}, "Mrs Crake": {"yaw": PI - 0.2, "mood": "joy"}}}))
 	list.append_array([{"t": 5.6, "from": heap.position + Vector3(0.3, 0.75, 2.3), "to": heap.position + Vector3(0.1, 0.62, 1.8), "look": heap.position + Vector3(-0.05, 0.22, 0), "fov": 40.0, "say": "(The cat's found the flour. The cat's gone.)", "sfx": [[1.9, "thump"]], "each": func(u: float, d: float):
@@ -877,11 +904,14 @@ func cat() -> void:
 	var c: Dictionary = s.beast("cat", "cat", from, turn - 0.35, "stand", {0: Color(0.95, 0.93, 0.88), 2: Color(0.45, 0.72, 0.95)}, 1.25)
 	c["air"] = true
 	c.act = "sit"
-	s.play([wide("", T * Vector3(-1.2, 2.5, -3.6), T * Vector3(0.0, 1.5, 0.8), {"to": T * Vector3(-1.3, 2.4, -3.3), "cue": "after", "t": 4.4, "sfx": [[2.0, "thump"], [3.2, "miaow"]], "each": func(u: float, _d: float):
+	var leap := Vector3(2.6, 1.5, 0.4)
+	var list := [wide("", T * Vector3(-1.2, 2.5, -3.6), T * Vector3(0.0, 1.5, 0.8), {"to": T * Vector3(-1.3, 2.4, -3.3), "cue": "after", "t": 4.4, "sfx": [[2.0, "thump"], [3.2, "miaow"]], "each": func(u: float, _d: float):
 			var k := smoothstep(1.2, 2.0, u)
-			c.n.position = from.lerp(at, k) + Vector3.UP * 0.9 * sin(k * PI)}),
-		{"t": 4.8, "from": at + T.basis * Vector3(0.95, 0.45, -1.7), "to": at + T.basis * Vector3(0.75, 0.42, -1.5), "look": at + Vector3.UP * 0.30, "fov": 40.0, "say": "(She's been in the navy nineteen years. She's looking for something with better cushions.)", "each": func(_u: float, _d: float): c.n.position = at},
-		{"t": 4.4, "from": at + T.basis * Vector3(0.45, 0.40, -1.5), "look": at + Vector3.UP * 0.32, "fov": 34.0, "say": "(You haven't GOT any cushions. She's decided to overlook it.)", "sfx": [[1.4, "purr"]], "each": func(_u: float, _d: float): c.n.position = at}], func():
+			c.n.position = leap.lerp(CUSHION, k) + Vector3.UP * 0.9 * sin(k * PI)}),
+		{"t": 4.8, "from": at + T.basis * Vector3(-0.30, 0.50, -1.55), "to": at + T.basis * Vector3(-0.12, 0.45, -1.45), "look": at + Vector3.UP * 0.30, "fov": 40.0, "say": "(She's been in the navy nineteen years. She's looking for something with better cushions.)", "each": func(_u: float, _d: float): c.n.position = CUSHION},
+		{"t": 4.4, "from": at + T.basis * Vector3(0.45, 0.40, -1.5), "look": at + Vector3.UP * 0.32, "fov": 34.0, "say": "(You haven't GOT any cushions. She's decided to overlook it.)", "sfx": [[1.4, "purr"]], "each": func(_u: float, _d: float): c.n.position = CUSHION}]
+	s.aboard(["cat"], list)
+	s.play(list, func():
 			if main.might.lessons.has("ships_cat"):
 				return
 			sign_on()
@@ -965,13 +995,14 @@ func cellar() -> void:
 		main.indoors.folk.erase(c.lent)
 		c.erase("lent")
 		c["own"] = true
-	c.n.position = Vector3(0, 0, 1.3) if not c.n.get_parent() == s.stage() else o + Vector3(0, 0, 1.3)
+		c.n.reparent(s.stage())
+	c.n.position = o + Vector3(0, 0, 1.3)
 	c.yaw = PI
 	var foot: Vector3 = c.n.position
 	s.play([wide("", o + Vector3(1.9, 1.7, -1.4), o + Vector3(-0.1, 0.9, 1.6), {"tod": 0.90, "cue": "hearth", "top": "Meanwhile, in a cellar", "t": 3.6}),
-		near("Mr Loft", "\"One rung. That's all. Just to see. Everybody else does it.\"", PI - 0.7, 2.3, {"at": o + Vector3(0, 0, 1.3), "acts": {"Mr Loft": {"mood": "shock"}}}),
-		{"t": 5.0, "from": o + Vector3(1.6, 1.3, -0.4), "look": o + Vector3(0, 1.1, 1.6), "fov": 48.0, "say": "(He goes up one rung.)", "sfx": [[1.2, "wood1"], [3.4, "creak1"]], "each": func(u: float, _d: float): c.n.position = foot + Vector3(0, 0.30 * smoothstep(1.0, 1.6, u), 0.12 * smoothstep(1.0, 1.6, u))},
-		near("Mr Loft", "\"I can see grass.\"", PI - 0.7, 2.0, {"at": o + Vector3(0, 0.30, 1.42), "acts": {"Mr Loft": {"mood": "happy"}}}),
+		near("Mr Loft", "\"One rung. That's all. Just to see. Everybody else does it.\"", 0.3, 2.2, {"at": o + Vector3(0, 0, 1.0), "yaw": 0.15, "acts": {"Mr Loft": {"yaw": 0.15, "at": o + Vector3(0, 0, 1.0), "mood": "shock"}}}),
+		{"t": 5.0, "from": o + Vector3(1.6, 1.3, -0.4), "look": o + Vector3(0, 1.1, 1.6), "fov": 48.0, "say": "(He goes up one rung.)", "acts": {"Mr Loft": {"yaw": PI}}, "sfx": [[1.2, "wood1"], [3.4, "creak1"]], "each": func(u: float, _d: float): c.n.position = foot + Vector3(0, 0.30 * smoothstep(1.0, 1.6, u), 0.12 * smoothstep(1.0, 1.6, u))},
+		{"t": 3.6, "who": "Mr Loft", "say": "\"I can see grass.\"", "from": o + Vector3(0.52, 2.12, 2.28), "to": o + Vector3(0.44, 2.14, 2.30), "look": o + Vector3(0.0, 1.74, 1.42), "fov": 64.0, "acts": {"Mr Loft": {"mood": "happy"}}},
 		{"t": 4.2, "from": o + Vector3(1.6, 1.3, -0.4), "look": o + Vector3(0, 1.0, 1.6), "fov": 48.0, "say": "(He comes down again. He puts a tick on the wall. There are eleven ticks.)", "sfx": [[0.8, "wood0"]], "each": func(u: float, _d: float): c.n.position = foot + Vector3(0, 0.30 * (1.0 - smoothstep(0.5, 1.0, u)), 0)}, home_again()])
 
 
@@ -1003,7 +1034,7 @@ func party() -> void:
 	s.play([wide("", o + Vector3(0.4, 1.9, 3.2), o + Vector3(0.2, 1.2, 0.0), {"t": 3.6, "who": "Everybody", "say": "SURPRISE!", "each": pop, "sfx": [[0.1, "cheer"], [0.4, "pop"]], "cue": "pub"}),
 		near("Auntie Blewit", "It's not a surprise, it's a housewarming.", 0.4, 2.4), near("Big Inga", "It's THEIR house, and WE'RE in it, and they WEREN'T. That is a surprise.", 0.4, 2.6),
 		near("Mr Loft, retired", "\"I came up a STEP.\"", 0.3, 2.4, {"acts": {"Mr Loft, retired": {"mood": "joy"}}}), near("Wee Hamish", "They've put my PICTURE up!", 0.3, 2.4, {"high": 1.35}),
-		near("Old Mrs Brine", "Every one of us you did a kindness for, love. We talked about it. We thought you should have some of it back.", 0.4, 2.3, {"high": 1.1}),
+		near("Old Mrs Brine", "Every one of us you did a kindness for, love. We talked about it. We thought you should have some of it back.", -0.5, 2.1, {"high": 1.1}),
 		{"t": 5.4, "arc": {"mid": o + Vector3(0, 1.0, 0.2), "r": 4.6, "r2": 5.4, "a": 0.9, "a2": -0.5, "y": 2.4, "y2": 3.4}, "look": o + Vector3(0, 1.1, 0.2), "fov": 56.0, "say": "(They've brought a hat. It's paper. You find you don't mind.)", "each": pop, "sfx": [[0.6, "cheer"], [2.6, "pop"], [3.8, "pop"]]}], func(): main.indoors.houses.hat_on())
 
 
@@ -1018,13 +1049,20 @@ func golden() -> void:
 		s.actor("p%d" % k, who[k][0], at, -PI * 0.5 + randf_range(-0.2, 0.2), ["wave", "dance", "roar"][k % 3] if k % 4 else "wave", who[k][1], who[k][2])
 		s._face(s.cast["p%d" % k], "joy")
 	s.hero(Vector3(15.6, 0.78, 0.0), PI * 0.5, "idle")
+	for q in [Vector3(12.6, 4.2, 3.2), Vector3(12.8, 4.2, -3.6), Vector3(9.4, 4.8, 0.0)]:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.78, 0.50)
+		l.omni_range = 7.0
+		l.light_energy = 1.3
+		l.position = q
+		s.stage().add_child(l)
 	var bang := func(u: float, d: float):
 		if fmod(u, 0.42) < d:
 			var at := Vector3(randf_range(-4, 40), randf_range(16, 30), randf_range(-26, 22))
 			main.spawn_burst(at, Color.from_hsv(randf(), 0.6, 1.0), 46, 0.5)
 			main.sounds.at("boom", at, -6.0, 200.0)
-	s.play([wide("They'd all come down to the dock. Nobody had organised it.", Vector3(27, 4.4, 8.5), Vector3(11, 2.8, 0), {"tod": 0.87, "rain": 0.0, "cue": "after", "each": bang, "t": 5.4, "sfx": [[0.4, "cheer"]]}),
-		{"t": 5.6, "from": Vector3(18.6, 2.5, -1.5), "to": Vector3(18.0, 2.4, -1.0), "look": Vector3(12.0, 2.4, 0.4), "fov": 48.0, "say": "Every stone, and every feather, and every goat. There wasn't a thing on the Isles you hadn't picked up and asked about.", "each": bang},
+	s.play([wide("They'd all come down to the dock. Nobody had organised it.", Vector3(27, 4.4, 8.5), Vector3(11, 2.8, 0), {"tod": 0.87, "rain": 0.0, "cue": "after", "each": bang, "t": 5.4, "lamp": 14.0, "sfx": [[0.4, "cheer"]]}),
+		{"t": 5.6, "from": Vector3(18.6, 2.5, -1.5), "to": Vector3(18.0, 2.4, -1.0), "look": Vector3(12.0, 2.4, 0.4), "fov": 48.0, "say": "Every stone, and every feather, and every goat. There wasn't a thing on the Isles you hadn't picked up and asked about.", "each": bang, "lamp": 14.0},
 		{"t": 6.4, "from": Vector3(24, 3.0, 1.0), "to": Vector3(52, 24, 26), "look": Vector3(12, 3, 0), "look2": Vector3(4, 8, -2), "fov": 50.0, "say": "And somebody at the back, very quietly, said: \"So what'll they do TOMORROW?\"", "each": bang, "sfx": [[4.8, "cheer"]]}, home_again()])
 
 

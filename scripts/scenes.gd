@@ -48,6 +48,7 @@ var set_: Node3D               # what's been put up out of doors
 var hidden: Array = []         # who's been asked to stand out of shot
 var no_hero := false
 var lamp: OmniLight3D
+var deck := Vector3.ZERO       # where the boat was when everybody took their places on it
 var score: AudioStreamPlayer
 var cue := ""
 var encore := Callable()       # where to put you back, if this is a repeat
@@ -112,6 +113,9 @@ func _process(delta: float) -> void:
 		calm = 0.0
 		return
 	if not wanted():
+		# It still happened. It's in the picture box, if you change your mind.
+		for id in waiting:
+			main.might.told("scene_" + id)
 		waiting.clear()
 		return
 	calm = calm + delta if quiet_moment() else 0.0
@@ -124,7 +128,7 @@ func _process(delta: float) -> void:
 
 func _what_has_happened() -> void:
 	var since: Dictionary = reels.due()
-	since.merge({"meanwhile2": main.fort_freed, "meanwhile3": main.flagship_beaten, "meanwhile4": main.loft_beaten, "meanwhile5": main.boss_defeated and main.credits_shown})
+	since.merge({"meanwhile1": main.might.lessons.has("scene_stone1"), "meanwhile2": main.fort_freed, "meanwhile3": main.flagship_beaten, "meanwhile4": main.loft_beaten, "meanwhile5": main.boss_defeated and main.credits_shown})
 	if main.might.told("scenes_begun"):
 		# Whatever was over and done with before there were any of these stays that way.
 		for id in since:
@@ -225,6 +229,12 @@ func _aim(k: float) -> void:
 		var j: float = s.shake
 		eye += Vector3(sin(t * 2.1) + 0.5 * sin(t * 5.3), sin(t * 1.7 + 1.0) + 0.5 * sin(t * 4.1), 0.0) * j
 		at += Vector3(sin(t * 1.3 + 2.0), sin(t * 1.9), cos(t * 1.1)) * j * 1.5
+	if s.has("aboard"):
+		var gone: Vector3 = main.boat.global_position - deck
+		if not s.aboard:
+			gone.y = 0.0
+		eye += gone
+		at += gone
 	if eye.distance_to(at) > 0.05:
 		cam.global_transform = Transform3D(Basis.IDENTITY, eye).looking_at(at, Vector3.UP)
 	cam.fov = lerpf(s.get("fov", 55.0), s.get("fov2", s.get("fov", 55.0)), e)
@@ -241,8 +251,11 @@ func _play(delta: float) -> void:
 	RenderingServer.global_shader_parameter_set("player_pos", cam.global_position - Vector3.UP)
 	board.queue_redraw()
 	main.weather_timer = maxf(main.weather_timer, 6.0)
+	if main.indoors.inside == "" and cabin == null:
+		main.boat.ride(delta)
 	var s: Dictionary = shots[shot]
-	lamp.light_energy = 0.85 * smoothstep(0.35, 0.9, main.night) if main.indoors.inside == "" and s.get("who", "") != "" else 0.0
+	lamp.light_energy = 0.85 * smoothstep(0.35, 0.9, main.night) if main.indoors.inside == "" and (s.get("who", "") != "" or s.has("lamp")) else 0.0
+	lamp.omni_range = s.get("lamp", 6.5)
 	if t > 0.3 and ["roll", "pause"].any(func(a): return InputMap.has_action(a) and Input.is_action_just_pressed(a)):
 		_end()
 		return
@@ -403,6 +416,20 @@ func beast(who: String, kind: String, at: Vector3, yaw := 0.0, act := "stand", o
 	return cast[who]
 
 
+func aboard(names: Array, list: Array, on_deck := true) -> void:
+	## Everybody who's stood on the boat goes up and down with it, and so does whoever's filming.
+	## (Or they're keeping alongside, in something steadier.)
+	var b: Node3D = main.boat.visual
+	deck = main.boat.global_position
+	for who in names:
+		var c: Dictionary = cast[who]
+		c.n.reparent(b)
+		c.yaw = c.n.rotation.y
+		props.append(c.n)
+	for shot_ in list:
+		shot_["aboard"] = on_deck
+
+
 func aside(names: Array) -> void:
 	## The real ones, while somebody else is being them.
 	for n in main.get_children():
@@ -517,7 +544,6 @@ func arrive(isl: Dictionary, note: String) -> bool:
 		return false
 	if get_tree().get_nodes_in_group("enemies").any(func(e): return e.global_position.distance_to(main.player.global_position) < 11.0):
 		return false
-	main.might.told("arrived_" + isl.name)
 	landing(isl, note)
 	rest = 8.0
 	return true
@@ -542,25 +568,40 @@ func landing(isl: Dictionary, note := "") -> void:
 	var far_b := Land.reach(isl, c + b * 50.0) + 15.0
 	var up := clampf(high * 0.75, 6.0, 26.0)
 	# Not from behind a tower. Round a bit, or up a bit, until you can see the place.
-	var mid := c + Vector3.UP * high * 0.45
-	for q in [[0.0, 0.0], [0.0, 5.0], [0.35, 0.0], [-0.35, 0.0], [0.35, 5.0], [-0.35, 5.0], [0.0, 11.0]]:
-		var ea: Vector3 = c + a.rotated(Vector3.UP, q[0]) * far_a + Vector3.UP * (up + q[1])
-		var eb: Vector3 = c + b.rotated(Vector3.UP, q[0]) * far_b + Vector3.UP * (up * 0.62 + 1.0 + q[1])
-		if _far_enough(ea, mid) and _far_enough(eb, mid) and _far_enough(ea.lerp(eb, 0.5), mid):
-			a = a.rotated(Vector3.UP, q[0])
-			b = b.rotated(Vector3.UP, q[0])
-			up += q[1]
-			break
-	play([{"t": 5.2, "from": c + a * far_a + Vector3.UP * up, "to": c + b * far_b + Vector3.UP * (up * 0.62 + 1.0), "look": c + Vector3.UP * high * 0.45, "look2": c + Vector3.UP * high * 0.50,
+	var mid := c + Vector3.UP * high * 0.47
+	var best := 999
+	var turn := 0.0
+	var lift := 0.0
+	for q in [0.0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]:
+		for more in [0.0, 4.0, 9.0]:
+			var ea: Vector3 = c + a.rotated(Vector3.UP, q) * far_a + Vector3.UP * (up + more)
+			var eb: Vector3 = c + b.rotated(Vector3.UP, q) * far_b + Vector3.UP * (up * 0.62 + 1.0 + more)
+			var hits := 0
+			for e in [0.0, 0.25, 0.5, 0.75, 1.0]:
+				hits += _too_close(ea.lerp(eb, e), mid)
+			if hits < best:
+				best = hits
+				turn = q
+				lift = more
+	a = a.rotated(Vector3.UP, turn)
+	b = b.rotated(Vector3.UP, turn)
+	up += lift
+	var low := up * 0.62 + 1.0 + lift * 0.38
+	play([{"t": 5.2, "from": c + a * far_a + Vector3.UP * up, "to": c + b * far_b + Vector3.UP * low, "look": c + Vector3.UP * high * 0.45, "look2": c + Vector3.UP * high * 0.50,
 		"title": isl.name, "line": Lore.LINES.get(isl.name, ""), "fov": 58.0, "fov2": 50.0}] + _second_look(isl.name), func():
 			if note != "":
 				main.hud.toast(note, "flag", 5.0))
 
 
-func _far_enough(eye: Vector3, at: Vector3) -> bool:
-	## Nothing in the first stretch in front of the camera.
-	var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, at, 1))
-	return hit.is_empty() or (hit.position as Vector3).distance_to(eye) > minf(14.0, eye.distance_to(at) * 0.45)
+func _too_close(eye: Vector3, at: Vector3) -> int:
+	## How much of the view has something in the first stretch of it.
+	var n := 0
+	for x in [-0.25, 0.0, 0.25]:
+		var to := eye + (at - eye).rotated(Vector3.UP, x)
+		var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, to, 1))
+		if not hit.is_empty() and (hit.position as Vector3).distance_to(eye) < 13.0:
+			n += 1
+	return n
 
 
 func _second_look(n: String) -> Array:
@@ -592,8 +633,6 @@ func _stone(at: Vector3) -> Node3D:
 
 
 func stone(n: int) -> void:
-	if not wanted():
-		return
 	later("stone%d" % n)
 
 

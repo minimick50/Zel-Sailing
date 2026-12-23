@@ -8,6 +8,7 @@ var S
 var R
 var bad := 0
 var good := 0
+var setup := 0                 # ms to get everybody in their places
 func ok(what: String, yes: bool, note = "") -> void:
 	print("[%s] %s  %s" % ["ok" if yes else "FAIL", what, note])
 	if yes: good += 1
@@ -87,7 +88,9 @@ func mine_again() -> String:
 func run(id: String, how: Callable) -> Array:
 	## [how many shots, how long, what's wrong with them]
 	var wrong: Array = []
+	var began := Time.get_ticks_msec()
 	how.call()
+	setup = Time.get_ticks_msec() - began
 	await get_tree().process_frame
 	if not S.on: return [0, 0.0, ["it never started"]]
 	var many: int = S.shots.size()
@@ -138,7 +141,7 @@ func some(ids: Array):
 		var r: Array = await run(id, func(): S.show_(id))
 		await get_tree().physics_frame
 		var left := mine_again()
-		ok("%s: %d shots, %.0f s" % [R.TITLES[id], r[0], r[1]], r[2].is_empty() and left == "" and r[0] >= 2 and r[1] < 75.0, "%s %s" % [r[2] if not r[2].is_empty() else "", left])
+		ok("%s: %d shots, %.0f s, set up in %d ms" % [R.TITLES[id], r[0], r[1], setup], r[2].is_empty() and left == "" and r[0] >= 2 and r[1] < 75.0, "%s %s" % [r[2] if not r[2].is_empty() else "", left])
 		S.waiting.clear()
 		if main.state == "dialog": main.hud.dialog_open = false
 	S.enabled = false
@@ -220,15 +223,21 @@ func say_all(pick := -1) -> void:
 
 func t_box():
 	S.enabled = false        # it works even if you've turned them off
+	main.might.lessons.erase("scene_bell")
+	S.waiting = ["bell"]
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok("turned off, it's still on the roll", not S.on and S.waiting.is_empty() and R.seen().has("bell"))
 	var I = main.indoors
-	main.might.lessons = main.might.lessons.filter(func(l): return not str(l).begins_with("scene_") and not str(l).begins_with("arrived_"))
+	main.might.lessons = main.might.lessons.filter(func(l): return not str(l).begins_with("scene_"))
+	main.visited = ["Home Isle"]
 	I.enter("pub")
 	await get_tree().physics_frame
 	I.houses._pictures(0)
 	ok("nothing on the roll yet", main.state == "dialog" and main.hud.dialog_options.is_empty())
 	await say_all()
 	for id in R.TITLES: main.might.told("scene_" + id)
-	main.might.told("arrived_Gull Rock")
+	main.visited = ["Home Isle", "Gull Rock"]
 	I.houses._pictures(0)
 	ok("eight to a page, and a handle", main.hud.dialog_options.size() == 11, main.hud.dialog_options.size())
 	await say_all(8)
