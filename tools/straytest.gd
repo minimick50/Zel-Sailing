@@ -56,7 +56,7 @@ func _ready():
 	get_tree().quit(1 if bad else 0)
 
 func places():
-	var all := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.get_script() in main.STRAY_SCRIPTS.values())
+	var all := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.get_script() in main.STRAY_SCRIPTS.values() and e.global_position.distance_to(main.mine.global_position) > 330.0)
 	ok("they're all out there", all.size() == main.STRAYS.size() + 12, str(all.size()))
 	for e in all: e.process_mode = Node.PROCESS_MODE_ALWAYS
 	await hold(1.6)
