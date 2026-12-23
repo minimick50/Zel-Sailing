@@ -163,12 +163,12 @@ vec3 cloth(vec3 col, vec2 uv) {
 vec3 grass_paint(vec3 col, vec3 p, float up, float near) {
 	// Sunny and shady patches, then little painted blade flecks.
 	float patch = vnoise(p * vec3(0.13, 0.0, 0.13) + 3.1);
-	col = mix(col * vec3(0.84, 0.9, 0.9), col * vec3(1.08, 1.06, 0.88), smoothstep(0.3, 0.7, patch));
+	col = mix(col * vec3(0.84, 0.9, 0.9), col * vec3(1.02, 1.01, 0.90), smoothstep(0.3, 0.7, patch));
 	if (near <= 0.0) {
 		return col;
 	}
 	float fleck = vnoise(p * vec3(6.0, 1.0, 1.6)) * vnoise(p * vec3(1.4, 1.0, 5.0) + 7.0);
-	col = mix(col, col * vec3(1.14, 1.13, 0.96), smoothstep(0.42, 0.6, fleck) * up * near * 0.75);
+	col = mix(col, col * vec3(1.10, 1.09, 0.98), smoothstep(0.42, 0.6, fleck) * up * near * 0.75);
 	col = mix(col, col * vec3(0.8, 0.86, 0.9), smoothstep(0.5, 0.75, vnoise(p * 3.3 + 11.0)) * up * near * 0.4);
 	return col;
 }
@@ -186,13 +186,21 @@ vec3 sand_paint(vec3 col, vec3 p, float up, float near) {
 	return col;
 }
 
+float joints(vec3 p, float near) {
+	// Joints down the face, and blocks between them a shade lighter or darker.
+	vec3 at = vec3(p.x * 0.42 + p.y * 0.06, p.y * 0.57, p.z * 0.42 - p.y * 0.06) + (vnoise(p * 0.45) - 0.5) * 0.9;
+	at.xz += 0.37 * floor(at.y);
+	float tone = 0.93 + 0.13 * hash3(floor(at) + 3.0);
+	vec3 gapd = min(fract(at), 1.0 - fract(at)) / vec3(0.42, 0.57, 0.42);
+	float joint = 1.0 - smoothstep(0.02, 0.07, min(gapd.y, min(gapd.x, gapd.z)));
+	return tone * (1.0 - 0.20 * joint * near * smoothstep(0.40, 0.62, vnoise(p * 0.6 + 3.0)));
+}
+
 vec3 stone_paint(vec3 col, vec3 p, float up, float near) {
 	// Stone: soft strata and cracks; tops catch moss-green light.
 	float strata = sin(p.y * 3.2 + vnoise(p * 0.6) * 3.0) * 0.5 + 0.5;
 	col *= 0.93 + strata * 0.1;
-	float crack = smoothstep(0.018, 0.0, abs(vnoise(p * vec3(2.8, 5.5, 2.8)) - 0.5));
-	crack *= smoothstep(0.45, 0.7, vnoise(p * 0.7 + 5.0));
-	col *= 1.0 - crack * 0.25 * near;
+	col *= joints(p, near);
 	col = mix(col, col * vec3(0.86, 1.05, 0.8), smoothstep(0.7, 0.95, up) * smoothstep(0.45, 0.7, vnoise(p * 0.9)) * 0.7);
 	return col;
 }
@@ -232,13 +240,7 @@ vec3 land_paint(vec3 rock, vec3 p, float up, float near, float k) {
 	float bed = p.y * 0.36 + vnoise(p * vec3(0.10, 0.22, 0.10)) * 1.5;
 	float f = fract(bed);
 	float tone = mix(0.91, 1.04, smoothstep(0.05, 0.14, f) * (1.0 - smoothstep(0.58, 0.72, f)));
-	// Joints down the face, and blocks between them a shade lighter or darker.
-	vec3 at = vec3(p.x * 0.42 + p.y * 0.06, p.y * 0.57, p.z * 0.42 - p.y * 0.06) + (vnoise(p * 0.45) - 0.5) * 0.9;
-	at.xz += 0.37 * floor(at.y);
-	tone *= 0.93 + 0.13 * hash3(floor(at) + 3.0);
-	vec3 gapd = min(fract(at), 1.0 - fract(at)) / vec3(0.42, 0.57, 0.42);
-	float joint = 1.0 - smoothstep(0.02, 0.07, min(gapd.y, min(gapd.x, gapd.z)));
-	tone *= 1.0 - 0.20 * joint * near * smoothstep(0.40, 0.62, vnoise(p * 0.6 + 3.0));
+	tone *= joints(p, near);
 	vec3 col = rock * k * tone;
 	// Moss where the wet sits.
 	col = mix(col, col * vec3(0.84, 1.04, 0.76), smoothstep(0.35, 0.6, up) * smoothstep(0.45, 0.7, vnoise(p * 0.9)) * 0.6);
@@ -313,7 +315,9 @@ void fragment() {
 	if (has_face && abs(UV.x) < 1.0) {
 		col = face_paint(col, UV, TIME, lit_up);
 	}
-	ALBEDO = tinted ? col : col * mix(vec3(0.34, 0.31, 0.46), vec3(1.0), COLOR.g);
+	// Where new land runs in under an old beach it was baked in the dark. Down there it isn't.
+	float shade = surf == 7 ? max(COLOR.g, 0.85 * (1.0 - smoothstep(1.4, 2.3, world_pos.y))) : COLOR.g;
+	ALBEDO = tinted ? col : col * mix(vec3(0.34, 0.31, 0.46), vec3(1.0), shade);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = emission_color.rgb * emission_color.a + flash.rgb * flash.a + ALBEDO * (lit_up + shine);

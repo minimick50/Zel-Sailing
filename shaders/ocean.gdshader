@@ -148,15 +148,15 @@ void fragment() {
 		float thread = texture(noise_tex, p * 0.070 + vec2(t * 0.008, -t * 0.006)).b * 0.7 + texture(noise_tex, p * 0.032 - t * 0.004).g * 0.3;
 		vec4 bits = texture(noise_tex, p * 0.21 + fuzz * 0.2 - vec2(t * 0.012, -t * 0.009));
 		thread += ((bits.b * 0.65 + bits.r * 0.35) - 0.56) * 0.62 * near;
-		white = max(white, smoothstep(1.0 - hem * 0.66, 1.07 - hem * 0.66, thread) * 0.84);
+		white = max(white, smoothstep(1.0 - hem * 0.62, 1.09 - hem * 0.62, thread) * 0.76);
 	}
 	if (s > 0.02) {
 		float roll = fract(s * 3.1 - t * 0.11 + (patches.r - 0.5) * 0.5 + (chop.r - 0.5) * 0.35);
 		float front = smoothstep(0.62, 0.90, roll) * (1.0 - smoothstep(0.93, 1.0, roll));
-		float surf = smoothstep(1.0 - front * 0.66, 1.07 - front * 0.66, lace * 0.56 + suds * 0.24 + ripple.g * 0.2) * smoothstep(0.10, 0.75, s);
+		float surf = smoothstep(1.0 - front * 0.60, 1.08 - front * 0.60, lace * 0.56 + suds * 0.24 + ripple.g * 0.2) * smoothstep(0.18, 0.80, s);
 		// Up close a sheet of foam is mostly holes.
 		float holes = smoothstep(0.40, 0.56, texture(noise_tex, p * 0.115 + fuzz * 0.25 - vec2(t * 0.010, t * 0.006)).b * 0.6 + fine.r * 0.4);
-		white = max(white, surf * mix(1.0, 0.10 + 0.90 * holes, near) * 0.86);
+		white = max(white, surf * mix(1.0, 0.06 + 0.72 * holes, near) * 0.86);
 	}
 	col = mix(col, foam.rgb, white);
 	col += foam.rgb * wet * 0.16;

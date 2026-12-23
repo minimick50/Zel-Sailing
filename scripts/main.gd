@@ -1219,7 +1219,7 @@ func _mix_palette() -> void:
 	haze_now = haze.lerp(pal.mid, 0.8).darkened(0.18)
 	env.fog_light_color = haze_now
 	env.fog_density = 0.0045 + 0.0022 * overcast
-	env.adjustment_saturation = lerpf(1.12, 1.04, night)
+	env.adjustment_saturation = lerpf(1.06, 1.04, night)
 	env.ambient_light_color = pal.amb
 	sky_mat.set_shader_parameter("top", pal.top)
 	sky_mat.set_shader_parameter("mid", pal.mid)
