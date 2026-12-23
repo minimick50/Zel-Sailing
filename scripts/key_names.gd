@@ -8,7 +8,7 @@ const PAD := {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTO
 	JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down", JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right"}
 const AXIS := {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT", JOY_AXIS_LEFT_X: "Left stick", JOY_AXIS_LEFT_Y: "Left stick", JOY_AXIS_RIGHT_X: "Right stick", JOY_AXIS_RIGHT_Y: "Right stick"}
 const ACTION := {"E": "interact", "Space": "jump", "Shift": "roll", "F": "shield", "C": "lock", "J": "attack", "Click": "attack", "Left click": "attack", "Right click": "aim", "V": "aim",
-	"Q": "boomerang", "G": "bomb", "Z": "spyglass", "R": "anchor", "T": "warp", "H": "repair", "B": "ammo", "M": "map", "Esc": "pause", "Tab": "map", "K": "papers"}
+	"Q": "boomerang", "G": "bomb", "Z": "spyglass", "R": "anchor", "T": "warp", "H": "repair", "B": "ammo", "M": "map", "Esc": "pause", "Tab": "map", "K": "papers", "Y": "whistle"}
 
 static var pad := false
 static var _press: RegEx
@@ -63,7 +63,7 @@ static func line(s: String, aboard := false) -> String:
 		return s
 	if _press == null:
 		_press = RegEx.new()
-		_press.compile("\\b([Pp]ress|[Hh]old|[Tt]ap|in with|[Bb]oard with|shield \\(hold|bucket \\() (E|F|Q|G|Z|R|T|H|B|M|X|C|J|[1-7])\\b")
+		_press.compile("\\b([Pp]ress|[Hh]old|[Tt]ap|in with|[Bb]oard with|shield \\(hold|bucket \\() (E|F|Q|G|Z|R|T|H|B|M|X|C|J|Y|[1-7])\\b")
 		for p in [["hold W to sail, A and D to steer", "push the left stick up to sail, left and right to steer"], ["Raise the sail with W", "Raise the sail with the left stick"],
 				["W raises the sail a notch, S lowers it, A/D turn the wheel", "The left stick raises and lowers the sail and turns the wheel"],
 				["W raises the sail", "The left stick raises the sail"], ["(S lowers the sail)", "(pull the stick back to lower the sail)"],

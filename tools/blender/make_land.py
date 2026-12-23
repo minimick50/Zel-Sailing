@@ -51,9 +51,22 @@ def carve(key):
             d = np.minimum(d, q)
         for k, (a, b, h, w) in enumerate(i.arches):
             d = mix_min(d, arch(i, k + i.seed, a, b, h, w)(p), 0.35)
+        for pts, r in i.tunnels:
+            hole = np.full(len(p), 1e9)
+            for a, b in zip(pts[:-1], pts[1:]):
+                # Flat underfoot, round overhead.
+                q0, q1 = np.array((a[0], a[2], a[1])), np.array((b[0], b[2], b[1]))
+                v = q1 - q0
+                t = np.clip(((p - q0) @ v) / (v @ v), 0, 1)
+                c = q0 + t[:, None] * v
+                up = p[:, 1] - c[:, 1]
+                side = np.hypot(p[:, 0] - c[:, 0], p[:, 2] - c[:, 2]) + 0.25 * n2(p[:, 0], p[:, 2] + p[:, 1], 0.12, i.seed + 18.0)
+                tube = np.hypot(side, np.maximum(up - r * 0.45, 0.0)) - r
+                hole = np.minimum(hole, np.maximum(tube, -up))
+            d = -mix_min(-d, hole, 0.3)
         return d
     f = F(ground)
-    vox = 0.62 if i.r > 7 else 0.42
+    vox = i.vox
     P, Q = net(f, (x0, -4.7, z0), (x1, tall + 0.8, z1), vox, 2)
     # Only what shows: not under the green, nor where the old beach is already there on top.
     M = P[Q].mean(1)
@@ -65,12 +78,17 @@ def carve(key):
     back[keep] = np.arange(len(keep))
     P, Q = P[keep], back[Q]
     area = 0.5 * np.linalg.norm(np.cross(P[Q[:, 2]] - P[Q[:, 0]], P[Q[:, 3]] - P[Q[:, 1]]), axis=1).sum()
-    want = int(np.clip(area * 2.6, 1200, 11500))
+    want = int(np.clip(area * 2.6, 1200, i.most))
     P, T = thin(P, Q, want)
     P, N, T = shade(f, P, T, 46.0)
     m = Model("land_" + key)
     W, Y = i.way(P[:, 0], P[:, 2])
     trod = (W > 0.55) & (np.abs(P[:, 1] - Y) < 0.6) & (N[:, 1] > 0.6)
+    for pts, r in i.tunnels:
+        for a, b in zip(pts[:-1], pts[1:]):
+            t = np.clip(((P[:, 0] - a[0]) * (b[0] - a[0]) + (P[:, 2] - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), 0, 1)
+            off = np.hypot(P[:, 0] - a[0] - t * (b[0] - a[0]), P[:, 2] - a[1] - t * (b[1] - a[1]))
+            trod |= (off < r + 0.6) & (np.abs(P[:, 1] - a[2] - t * (b[2] - a[2])) < 0.7) & (N[:, 1] > 0.6)
     m.raw(P, N, T, trod.astype(np.uint8))
     m.bake(rays=40, reach=5.0, strength=0.85).save()
 

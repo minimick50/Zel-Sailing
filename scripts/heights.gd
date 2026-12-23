@@ -27,6 +27,7 @@ const TOPS := {
 	"rimehold": ["The Long Stair", "You can see all of the Gale Isles from here. You can see the cold, as well."],
 	"skerry": ["The Barb", "The wolves have been sitting here. It's still warm."],
 	"calving": ["Blue Table", "It creaks. It's thinking about leaving."],
+	"mainland": ["The Tor", "Thirty-seven metres. You can see the whole of the Mainland from here. That's the trouble with it."],
 	"islet_2": ["The Stub", "Room for one. Two, if you're friends."],
 	"islet_3": ["Tide's End", "You walked here. Check you can walk back."],
 }

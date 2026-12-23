@@ -29,6 +29,10 @@ const COATS := [
 	{2: Color(0.13, 0.15, 0.21), 3: Color(0.46, 0.92, 1.0, 1.6), 4: Color(0.36, 0.40, 0.48), 9: Color(0.30, 0.76, 0.88)},
 	{2: Color(0.08, 0.26, 0.20), 3: Color(1.0, 0.80, 0.34, 1.35), 4: Color(0.16, 0.18, 0.18), 9: Color(0.95, 0.72, 0.26)},
 ]
+const SteedScript = preload("res://scripts/steed.gd")
+const RIDE_PACE := 1.75
+const RIDE_JUMP := 1.3
+const SADDLE := 0.78
 const WALK_SPEED := 7.5
 const SWIM_SPEED := 4.5
 const ACCEL := 45.0
@@ -61,6 +65,11 @@ var input_lock := 0.0
 var diving := false
 var stroke := 0.0
 var gliding := false
+var riding := false             # up on the Laird
+var steed: Node3D
+var butt_t := 0.0               # his head's down
+var butt_cool := 0.0
+var butted: Array = []
 var grappling := false
 var countering := 0.0
 var counter_from := Vector3.ZERO
@@ -538,7 +547,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, target.x, ACCEL * 0.5 * delta)
 		velocity.z = move_toward(velocity.z, target.z, ACCEL * 0.5 * delta)
 	else:
-		var speed: float = WALK_SPEED * (0.6 if slowed > 0.0 else 1.0) * main.heights.legs()
+		var speed: float = WALK_SPEED * (0.6 if slowed > 0.0 else 1.0) * main.heights.legs() * (RIDE_PACE if riding else 1.0)
 		var grip := 1.0
 		speed *= main.stair.pace()
 		if diving:
@@ -553,12 +562,15 @@ func _physics_process(delta: float) -> void:
 		if attack_timer > 0.0:
 			speed *= 0.25
 		var target := dir * speed
+		if butt_t > 0.0:
+			target = facing * 21.0
+			grip = 3.0
 		velocity.x = move_toward(velocity.x, target.x, ACCEL * grip * delta)
 		velocity.z = move_toward(velocity.z, target.z, ACCEL * grip * delta)
 
 	aiming = controls_enabled and Input.is_action_pressed("aim") and not swimming and roll_timer <= 0.0 \
 		and not gliding and main.weapons.has_any() and input_lock <= 0.0
-	blocking = controls_enabled and Input.is_action_pressed("shield") and not swimming \
+	blocking = controls_enabled and Input.is_action_pressed("shield") and not swimming and not riding \
 		and roll_timer <= 0.0 and attack_timer <= 0.0 and not gliding and not aiming
 	block_flash = maxf(block_flash - delta, 0.0)
 	if blocking or aiming:
@@ -581,7 +593,9 @@ func _physics_process(delta: float) -> void:
 			velocity.y = minf(velocity.y, 0.0)
 	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	gliding = main.has_glider and controls_enabled and not swimming and not diving and not is_on_floor() and velocity.y < 0.0 \
+	if riding:
+		_ride(delta)
+	gliding = main.has_glider and controls_enabled and not riding and not swimming and not diving and not is_on_floor() and velocity.y < 0.0 \
 		and roll_timer <= 0.0 and Input.is_action_pressed("jump")
 	if gliding:
 		velocity.y = maxf(velocity.y, -2.2 * main.heights.wings())
@@ -608,7 +622,7 @@ func _physics_process(delta: float) -> void:
 			FX.shock_ring(main, global_position + Vector3.UP * 0.1, 0.9)
 			main.spawn_burst(global_position + Vector3.UP * 0.1, Color(0.85, 0.97, 1.0), 12, 0.12)
 		elif buf_jump > 0.0 and coyote > 0.0 and roll_timer <= 0.0:
-			velocity.y = JUMP_VELOCITY
+			velocity.y = JUMP_VELOCITY * (RIDE_JUMP if riding else 1.0)
 			buf_jump = 0.0
 			coyote = 0.0
 			hop_t = 0.001
@@ -617,6 +631,7 @@ func _physics_process(delta: float) -> void:
 			# The blow has already landed, so a roll may cut the recovery short.
 			attack_timer = 0.0
 			buf_roll = 0.0
+			get_down()
 			roll_timer = ROLL_TIME
 			main.renown.on_roll()
 			roll_dir = dir.normalized() if dir.length() > 0.1 else facing
@@ -626,6 +641,14 @@ func _physics_process(delta: float) -> void:
 				main.weapons.fire()
 			buf_attack = 0.0
 			charge = 0.0
+		elif riding:
+			charge = 0.0
+			if buf_attack > 0.0 and butt_cool <= 0.0:
+				buf_attack = 0.0
+				butt_t = 0.36
+				butt_cool = 1.0
+				butted.clear()
+				main.play_sfx("snarl")
 		elif buf_attack > 0.0 and attack_timer <= 0.05 and roll_timer <= 0.0 and not swimming:
 			buf_attack = 0.0
 			_attack()
@@ -681,6 +704,52 @@ func clear_buffers() -> void:
 	buf_attack = 0.0
 	buf_roll = 0.0
 	buf_jump = 0.0
+
+
+func get_up_on() -> void:
+	riding = true
+	butt_t = 0.0
+	attack_timer = 0.0
+	charge = 0.0
+	steed = SteedScript.new()
+	visual.add_child(steed)
+	main.spawn_burst(global_position + Vector3.UP * 0.6, Color(0.86, 0.82, 0.72), 22, 0.2)
+	cam_rig.distance = 11.5
+	cam_rig.height = 2.6
+
+
+func get_down() -> void:
+	if not riding:
+		return
+	riding = false
+	butt_t = 0.0
+	if is_instance_valid(steed):
+		steed.queue_free()
+	steed = null
+	body_root.position = Vector3.ZERO
+	main.spawn_burst(global_position + Vector3.UP * 0.6, Color(0.86, 0.82, 0.72), 16, 0.18)
+	if not in_boat:
+		cam_rig.distance = 9.0
+		cam_rig.height = 1.6
+
+
+func _ride(delta: float) -> void:
+	butt_cool = maxf(butt_cool - delta, 0.0)
+	if butt_t <= 0.0:
+		return
+	butt_t -= delta
+	invuln = maxf(invuln, 0.12)
+	for e in get_tree().get_nodes_in_group("hittable"):
+		var d: Vector3 = e.global_position - global_position
+		if butted.has(e) or absf(d.y) > 2.5 * e.size:
+			continue
+		d.y = 0.0
+		if d.length() < 2.3 + e.size * 0.6 and (d.length() < 0.8 or facing.dot(d.normalized()) > 0.3):
+			butted.append(e)
+			main.might.strike(e, facing, 4.0 * main.renown.blade_mult(), "charged")
+			if e.is_in_group("enemies"):
+				main.play_sfx("boom")
+				main.shake_camera(0.3)
 
 
 func _attack(charged := false) -> void:
@@ -851,6 +920,8 @@ func _animate(delta: float, hspeed: float) -> void:
 			trail.visible = false
 	var grounded := is_on_floor()
 	dust.emitting = grounded and hspeed > 5.5 and not swimming
+	if riding:
+		armed = 0.0
 	var walk := clampf(hspeed / WALK_SPEED, 0.0, 1.0)
 	stride += delta * (3.2 + hspeed * 1.32) if walk > 0.03 else 0.0
 	if walk <= 0.03:
@@ -884,7 +955,15 @@ func _animate(delta: float, hspeed: float) -> void:
 	var mode := "ground"
 	var s := sin(stride)
 	var c := cos(stride)
-	if swimming:
+	if riding:
+		mode = "ride"
+		_set_goal("hips", Vector3(0.10, 0, 0))
+		_set_goal("leg_l", Vector3(1.05, 0, -0.62))
+		_set_goal("leg_r", Vector3(1.05, 0, 0.62))
+		_set_goal("shin_l", Vector3(-1.35, 0, 0.30))
+		_set_goal("shin_r", Vector3(-1.35, 0, -0.30))
+		lean = -0.10 * walk - (0.30 if butt_t > 0.0 else 0.0)
+	elif swimming:
 		mode = "swim"
 		var kick := idle_t * (6.5 + walk * 3.0)
 		_set_goal("hips", Vector3.ZERO)
@@ -978,7 +1057,10 @@ func _animate(delta: float, hspeed: float) -> void:
 		var off := Vector3(0, pivot, 0) - Basis.from_euler(up_vec) * Vector3(0, pivot, 0)
 		body_root.position = body_root.position.lerp(off + Vector3(0, y + (0.05 + sin(idle_t * 2.6) * 0.04 if swimming else 0.0), 0), 1.0 if grounded and low_mix >= 1.0 else soft)
 
-	_animate_upper(delta, walk, s, c)
+	if riding:
+		body_root.position = Vector3(0, SADDLE + steed.bob(), 0.12)
+		steed.ride(delta, hspeed, grounded, butt_t > 0.0)
+	_animate_upper(delta, 0.0 if riding else walk, s, c)
 	_swing_cloth(delta, walk)
 
 	shield_arm.visible = blocking

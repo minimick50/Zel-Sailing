@@ -37,6 +37,10 @@ const LIST := [
 		"paper": "TOAD, ELDERLY. Very fond of family. Fonder of blood.", "cry": "Auntie Croak wants to know if you've eaten. She hasn't."},
 	{"id": "undertaker", "name": "The Undertaker", "what": "maw", "isle": "Wreckers' Reach", "at": Vector3(-6, 3, 5), "danger": 4, "traits": ["giant", "leech"], "size": 1.0, "color": Color.WHITE, "iron": 5, "pay": 180,
 		"paper": "BURROWMAW. Comes up underneath you. We're not burying them, he's doing it himself.", "cry": "A long heap of sand shifts over, politely, to let you stand on it."},
+	{"id": "maggie", "name": "Gravel Maggie", "what": "moss", "isle": "The Mainland", "at": Vector3(-34, 11.6, 38), "danger": 4, "traits": ["giant", "iron"], "size": 1.0, "color": Color.WHITE, "iron": 5, "pay": 190,
+		"paper": "STANDING STONE. Go up on the moor and count them. Nine? There's meant to be nine. Now count them again.", "cry": "One of the stones wasn't a stone."},
+	{"id": "trimmer", "name": "The Lamp Trimmer", "what": "hush", "isle": "The Mainland", "at": Vector3(-41, 16.2, -13), "danger": 5, "traits": ["swift", "leech"], "size": 1.0, "color": Color.WHITE, "iron": 6, "pay": 220,
+		"paper": "HUSHLIGHT. Somebody keeps the lamps lit in that tunnel under the tor. Nobody's asked who. I asked.", "cry": "The lamps lean over, all together, to have a look at you."},
 	{"id": "nightlight", "name": "Nightlight", "what": "hush", "isle": "Lenswick", "at": Vector3(-4, 3, 8), "danger": 5, "traits": ["warded", "storm"], "size": 1.0, "color": Color.WHITE, "iron": 6, "pay": 210,
 		"paper": "HUSHLIGHT. Pretty thing. Everyone who's said so has stopped saying anything.", "cry": "It goes very quiet, and very bright."},
 	{"id": "landlord", "name": "The Landlord", "what": "spine", "isle": "The Plot", "at": Vector3(4, 3, -3), "danger": 5, "traits": ["giant", "iron"], "size": 1.0, "color": Color.WHITE, "iron": 6, "pay": 230, "needs": "plot_owned",
@@ -198,7 +202,8 @@ func _process(delta: float) -> void:
 
 func _raise(h: Dictionary, at: Vector3) -> void:
 	var isl: Vector3 = at - h.at
-	var home := isl + Vector3(0, 1.85, 0)
+	# Out past the green, home is where you found it.
+	var home := isl + Vector3(0, 1.85, 0) if Vector2(h.at.x, h.at.z).length() < 16.0 else at - Vector3(0, 0.9, 0)
 	var r := 9.0
 	for i in main.islands:
 		if i.name == h.isle:

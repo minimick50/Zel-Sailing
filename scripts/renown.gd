@@ -76,6 +76,8 @@ const MEDALS := [
 	["cup", "The Gale Cup", "Come first on every course in the Regatta."],
 	["bell", "Ask Not for Whom", "Settle all four scores at the Grudge Bell."],
 	["heights", "Head for Heights", "Put a stone on every cairn."],
+	["goats", "Herd Instinct", "Bring all six of Ishbel's goats home."],
+	["laird", "Tenancy Dispute", "Make the Laird sit down."],
 	["podium", "First Loser", "Finish second in a race. Somebody has to."],
 	["snap", "Say Cheese", "Take five pictures."],
 	["plot", "Location, Location", "Put up everything there is to put up on the Plot."],
@@ -210,6 +212,8 @@ func _earned(id: String) -> bool:
 		"lodger": return m.lodger != null and m.lodger.saved
 		"cup": return m.regatta != null and m.regatta.won_all()
 		"bell": return m.bell != null and m.bell.settled() >= 4
+		"goats": return m.mainland != null and m.mainland.home.size() >= 6
+		"laird": return m.laird_beaten
 		"heights": return m.heights != null and m.heights.done.size() >= m.HeightsScript.TOPS.size()
 		"podium": return m.regatta != null and m.regatta.second
 		"snap": return int(counts.get("pictures", 0)) >= 5

@@ -26,8 +26,10 @@ Download the zip for your system from the
 
 The latest things to go and find. An old save picks all of these up where it left off.
 
+- **The Mainland:** it isn't, but nobody's had the heart. By far the biggest isle in the game, south-west past Windspire, with a harbour, a tor you can climb, a tarn, a waterfall, woods, a tunnel through the rock, a moor with a ring of standing stones, and a tower you walk out to. Ishbel Muckle has lost six goats on it. Bring them home and something up on the moor will want a word: the Laird, a ram the size of a cart. Beat him and you can ride him.
+- **Two more hunts** on the board, both on the Mainland, and five more chests.
 - **Real islands:** every isle has its own shape, size and height now, with hills, cliffs, bays, reefs, sea stacks and arches, and paths up to the tops of them. The chart draws them as they are. Some of them take a while to walk round, so bring your boots.
-- **Cairns:** there's a pile of stones on twenty of those tops. Add yours to it. Six make you quicker on your feet, twelve let you glide further, and all twenty are worth the walk.
+- **Cairns:** there's a pile of stones on twenty-one of those tops. Add yours to it. Six make you quicker on your feet, twelve let you glide further, and the whole lot is worth the walk.
 - **Sixteen new chests**, wrecks, camps and trouble, out on the new headlands and reefs.
 - **The Lodger:** an isle with a blue lighthouse that's never in the same place two mornings running.
 - **The Regatta:** six boat races against three rivals. Look for the boat with all the flags, north-east of home. Finish a course and next time a ghost of your own best run sails it with you.
@@ -62,6 +64,7 @@ The latest things to go and find. An old save picks all of these up where it lef
 | Gale Boomerang (once found) | Q | LB |
 | Change blade (once you have more than one) | R | Left stick click |
 | Eat a packed meal | T | D-pad up |
+| Whistle for the Laird, or get down (once you've beaten him) | Y | From the pause menu |
 | Sail (in boat) | W / S to raise or lower the sail, A/D to turn the wheel | Left stick |
 | Drop / weigh anchor | R | RB |
 | Fire swivel gun (in boat) | Left click | X |

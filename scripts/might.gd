@@ -32,7 +32,7 @@ const PROOF := [0, 1, 2, 4, 6, 9]
 
 const ISLE_DANGER := {
 	"Home Isle": 1, "Breezy Isle": 1, "Stone Isle": 1, "Clinker's Rock": 1, "Driftmarket": 1, "Gull Rock": 2, "Ruin Isle": 2, "Brawler's Ring": 2,
-	"Windspire Islet": 3, "Hookspire": 3, "Emberwick Isle": 3, "Redsail Fort": 3, "The Kettle": 3, "Wreckers' Reach": 4, "Lanternmire": 4, "Lenswick": 4, "The Plot": 1, "The Lodger": 1,
+	"Windspire Islet": 3, "Hookspire": 3, "Emberwick Isle": 3, "Redsail Fort": 3, "The Kettle": 3, "Wreckers' Reach": 4, "Lanternmire": 4, "Lenswick": 4, "The Mainland": 3, "The Plot": 1, "The Lodger": 1,
 	"Rimehold": 5, "Wolf Skerry": 5, "The Calving": 5, "Storm Isle": 6,
 }
 const SHIPS := {"ghostship": 3, "flaggun": 4, "tidecoil": 4, "shipback": 5}     # the rest go by how far you've come
@@ -51,6 +51,7 @@ const GREAT := {
 	"jarl": ["jarl_beaten", "The Rime Jarl", 5, Vector3(-95, 0, -305), "the barrow at Rimehold", true],
 	"sexton": ["quiet_beaten", "The Sexton", 5, Vector3(-218, 0, -152), "the Quiet, under the Kettle", true],
 	"foreman": ["forge_beaten", "The Foreman", 5, Vector3(-205, 0, 35), "the Underforge, beneath Emberwick", true],
+	"laird": ["laird_beaten", "The Laird", 5, Vector3(-205, 0, 292), "the ring of stones on the Mainland, south-west past Windspire", true],
 	"many": ["many_beaten", "Old Many", 6, Vector3(-60, 0, 236), "the Long Dark, far to the south", true],
 	"king": ["boss_defeated", "The Squall King", 6, Vector3(0, 0, -215), "Storm Isle", false],
 	"crake": ["tide_beaten", "Admiral Crake", 7, Vector3(236, 0, 206), "the Red Meridian", false],

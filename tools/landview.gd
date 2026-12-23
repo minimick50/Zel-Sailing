@@ -12,7 +12,7 @@ func _ready():
 	add_child(main)
 	main.start_game()
 	await get_tree().create_timer(0.6).timeout
-	main.tod = 0.36
+	main.tod = float(OS.get_environment("TOD")) if OS.get_environment("TOD") != "" else 0.36
 	main.hud.banner_time = 0.0
 	for w in OS.get_cmdline_user_args():
 		if w == "chart":
@@ -23,18 +23,33 @@ func _ready():
 			await snap("chart")
 			main.hud.map_open = false
 			continue
-		# key/x,z/yaw in degrees
+		if w == "ride":
+			main.mainland.beaten = true
+			main.player.get_up_on()
+			continue
+		if w == "laird":
+			main.mainland.called = true
+			main.player.max_health = 90
+			main.player.health = 90
+			continue
+		if w == "still":
+			for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()
+			main.hud.visible = false
+			continue
+		# key/x,z/yaw in degrees/how high, if it's not on the ground/seconds to wait
 		var bits := w.split("/")
 		for isl in main.islands:
 			if isl.get("land", {}).get("key", "") == bits[0]:
 				var q := bits[1].split(",")
 				var p: Vector3 = isl.pos + Vector3(float(q[0]), 0, float(q[1]))
-				p.y = Land.ground(isl, p) + 0.1
+				p.y = Land.ground(isl, p) + 0.1 if bits.size() < 4 or bits[3] == "" else float(bits[3])
 				main.player.global_position = p
 				main.player.velocity = Vector3.ZERO
 				main.cam_rig.yaw = deg_to_rad(float(bits[2]))
 				main.cam_rig.snap()
 				for i in 6: await get_tree().physics_frame
+				if bits.size() > 4:
+					await get_tree().create_timer(float(bits[4])).timeout
 				main.cam_rig.snap()
 				await snap("%s_%s" % [bits[0], bits[1].replace(",", "_")])
 	get_tree().quit()

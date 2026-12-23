@@ -45,6 +45,8 @@ class Isle:
         self.masses, self.cuts, self.hills, self.cliffs, self.paths, self.stacks, self.arches = [], [], [], [], [], [], []
         self.wood, self.meadow, self.steps, self.low = 1.0, 1.0, 0.0, 0.0
         self.look = (0.0, 0.0)
+        self.pools, self.rivers, self.tunnels, self.forests = [], [], [], []
+        self.vox, self.most = (0.62, 11500) if r > 7 else (0.42, 11500)
         self.keep = []                # bearings left as they were: (degrees, how far either side)
         self.skirt = 7.5 if r > 11 else (5.0 if r > 7 else 1.6)
 
@@ -83,6 +85,25 @@ class Isle:
                 on += [tuple(a * 0.75 + b * 0.25 for a, b in zip(p, q)), tuple(a * 0.25 + b * 0.75 for a, b in zip(p, q))]
             pts = on + [pts[-1]]
         self.paths.append((pts, w))
+        return self
+
+    def pool(self, x, z, r, y, deep=1.0):
+        """Still water, r across the middle to the edge, its top at y."""
+        self.pools.append((x, z, r, y, deep))
+        return self
+
+    def river(self, pts, w=2.0):
+        """(x, z, y) points, y being the top of the water. Where it's steep it falls."""
+        self.rivers.append((pts, w))
+        return self
+
+    def tunnel(self, pts, r=3.0):
+        """Right through the rock. (x, z, y) points along the floor."""
+        self.tunnels.append((pts, r))
+        return self
+
+    def forest(self, x, z, r):
+        self.forests.append((x, z, r))
         return self
 
     def stack(self, x, z, r, h, grass=True):
@@ -205,6 +226,22 @@ class Isle:
         h = lo + (hi - lo) * c
         W, Y = self.way(x, z)
         h = h + (Y - h) * W * sm(0.4, 1.6, s)
+        for px, pz, pr, py, deep in self.pools:
+            q = np.hypot(x - px, z - pz) + 0.7 * n2(x, z, 0.10, self.seed + 16.0)
+            bed = py - deep + (deep + 0.45) * sm(pr * 0.62, pr * 1.08, q)
+            k = 1.0 - sm(pr * 1.05, pr * 1.45, q)
+            h = h + (bed - h) * k
+        for pts, w in self.rivers:
+            best, y = np.full_like(x, 1e9), np.zeros_like(x)
+            for p, q_ in zip(pts[:-1], pts[1:]):
+                d, t = seg(x, z, p, q_)
+                near = d < best
+                best = np.where(near, d, best)
+                y = np.where(near, p[2] + (q_[2] - p[2]) * t, y)
+            best = best + 0.35 * n2(x, z, 0.14, self.seed + 17.0)
+            bed = y - 0.55 + 0.95 * sm(w * 0.45, w * 1.0, best) + np.maximum(best - w, 0.0) * 1.1
+            k = 1.0 - sm(w * 1.0, w * 1.0 + 3.2, best)
+            h = np.where(k > 0, h + (np.minimum(h, bed) - h) * k, h)
         # Under the edge of the green, and out from under the old beach where there's nothing new.
         h = np.where(old < self.r * 0.745, np.minimum(h, 1.80), h)
         return h - 0.55 * (1.0 - new)

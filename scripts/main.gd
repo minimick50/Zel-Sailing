@@ -107,6 +107,7 @@ const RaiderScript = preload("res://scripts/raider.gd")
 const EntranceScript = preload("res://scripts/entrance.gd")
 const BellScript = preload("res://scripts/bell.gd")
 const Land = preload("res://scripts/land.gd")
+const MainlandScript = preload("res://scripts/mainland.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -212,6 +213,8 @@ var stair: Node3D
 var might: Node
 var smithy: Node3D
 var lenswick: Node3D
+var mainland: Node3D
+var laird_beaten := false
 var lens_lit: Array = []
 var hunts: Node
 var galley: Node
@@ -312,7 +315,7 @@ var visited: Array = []
 var rumours: Array = []
 var visit_tick := 0.0
 var quill_paid := false
-const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire", "Driftmarket", "Clinker's Rock", "Lenswick"]
+const CHART_ISLES := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Brawler's Ring", "Windspire Islet", "Redsail Fort", "Hookspire", "Storm Isle", "Emberwick Isle", "Wreckers' Reach", "Rimehold", "Lanternmire", "Driftmarket", "Clinker's Rock", "Lenswick", "The Mainland"]
 var spawn_records: Array = []
 var recording_spawns := false
 var respawn_tick := 0.0
@@ -455,7 +458,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 56
+const CHEST_TOTAL := 61
 const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -598,6 +601,9 @@ func _ready() -> void:
 	bell = BellScript.new()
 	bell.main = self
 	add_child(bell)
+	mainland = MainlandScript.new()
+	mainland.main = self
+	add_child(mainland)
 	favours = FavoursScript.new()
 	favours.main = self
 	add_child(favours)
@@ -669,11 +675,13 @@ func _ready() -> void:
 	homestead.build()
 	regatta.build()
 	bell.build()
+	mainland.build()
 	var dress := DressScript.new()
 	dress.main = self
 	add_child(dress)
 	dressing = dress
 	dress.build()
+	mainland.furnish()
 	heights.build()
 	rng.state = dice
 	daybook = DaybookScript.new()
@@ -900,7 +908,7 @@ const SLEEP_AT := 80.0
 const WAKE_AT := 68.0
 const BOB_AT := 140.0
 # Boss fights look after themselves.
-const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "shipback", "thunderhawk", "boss"]
+const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "laird", "shipback", "thunderhawk", "boss"]
 var nap_t := 0.0
 
 
@@ -926,7 +934,7 @@ func _setup_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "attack": [KEY_J], "roll": [KEY_SHIFT],
-		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X], "harpoon": [KEY_X], "pause": [KEY_ESCAPE], "papers": [KEY_K], "swap_arm": [KEY_R],
+		"interact": [KEY_E], "anchor": [KEY_R], "map": [KEY_M, KEY_TAB], "boomerang": [KEY_Q], "bomb": [KEY_G], "lock": [KEY_C], "warp": [KEY_T], "shield": [KEY_F], "spyglass": [KEY_Z], "grapple": [KEY_X], "harpoon": [KEY_X], "pause": [KEY_ESCAPE], "papers": [KEY_K], "swap_arm": [KEY_R], "whistle": [KEY_Y],
 		"repair": [KEY_H], "ammo": [KEY_B], "aim": [KEY_V], "weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3], "weapon_4": [KEY_4], "weapon_5": [KEY_5], "weapon_6": [KEY_6], "weapon_7": [KEY_7], "weapon_next": [],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
@@ -5599,6 +5607,10 @@ func _all_tips() -> Array:
 		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
 	if not weapons.owned.has("Burning Glass") and pearls >= 1:
 		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
+	if not mainland.met and pearls >= 1:
+		tips.append([3, "Ever been to the Mainland? Go SOUTH-WEST, past Windspire, and don't stop. It's not the mainland. It's big, though. There's a woman there who's lost six goats, and I've never known anybody so calm about it.", true])
+	elif mainland.called and not mainland.beaten:
+		tips.append([4, "They say something's pacing about in the ring of stones on the Mainland. When it charges you, stand in front of a STONE. Then stand somewhere else.", false])
 	if not lodger.met and pearls >= 2:
 		tips.append([3, "I saw a lighthouse off the west side yesterday. Blue one. Today it's gone, and there's one just like it to the south. I've stopped having the strong rum.", true])
 	if bell.settled() < bell.owed().size():
@@ -6412,7 +6424,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [1 if laird_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6465,6 +6477,7 @@ func progress_rows() -> Array:
 		["Voyage", "Tidewell Vault", "cleared" if vault_cleared else "open", vault_cleared or vault_open],
 		["Voyage", "Rigger's Hold", "cleared" if hold_cleared else "open", has_grapple],
 		["Voyage", "Lenswick's lights", "%d / 3" % lens_lit.size(), visited.has("Lenswick")],
+		["Voyage", "Ishbel's goats", "%d / 6 home" % mainland.home.size(), mainland.met],
 		["Voyage", "The Underforge", "shut down" if forge_beaten else "still running", forge_beaten or forge_bridge or visited.has("Emberwick Isle")],
 		["Voyage", "Redsail Fort", "freed" if fort_freed else "%d / 3 towers" % fort_towers.size(), fort_freed or fort_towers.size() > 0 or been.call("Redsail Fort")],
 		["Voyage", "Wreckers' Reach", "cleared" if reach_cleared else "held by wreckers", reach_cleared or visited.has("Wreckers' Reach")],
@@ -6488,6 +6501,7 @@ func progress_rows() -> Array:
 		["Foes", "The Rime Jarl", "beaten", jarl_beaten],
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
+		["Foes", "The Laird", "sat down", laird_beaten],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
 		["Collections", "Built on the Plot", "%d / %d" % [homestead.built.size(), HomesteadScript.PLANS.size()], homestead.owned],
 		["Collections", "Daybook pages", "%d / %d" % [pages.size(), DaybookScript.PAGES.size()], not pages.is_empty()],
@@ -6577,7 +6591,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6702,6 +6716,8 @@ func _load_game() -> void:
 	regatta.unpack(cups if typeof(cups) == TYPE_DICTIONARY else {})
 	var knells: Variant = data.get("bell", {})
 	bell.unpack(knells if typeof(knells) == TYPE_DICTIONARY else {})
+	var moor: Variant = data.get("mainland", {})
+	mainland.unpack(moor if typeof(moor) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
 	heights.unpack(tops if typeof(tops) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})
@@ -6963,6 +6979,20 @@ func _build_audio() -> void:
 		var rasp := (fmod(t * f, 1.0) * 2.0 - 1.0) * (0.55 + 0.45 * sin(TAU * 31.0 * t))
 		snarl.append((rasp * 0.30 + ny * 1.1) * sin(PI * t / 0.5))
 	sfx["snarl"] = _wav(snarl, rate)
+	# Goats, and the one in charge of them: a reedy buzz that shakes, high and short or low and long.
+	for q in [["bleat", 430.0, 0.62, 13.0, 0.34], ["bellow", 118.0, 1.25, 8.0, 0.62]]:
+		var cry := PackedFloat32Array()
+		var turn := 0.0
+		for i in int(rate * q[2]):
+			var t := float(i) / rate
+			var u: float = t / q[2]
+			turn += q[1] * (1.0 + 0.10 * sin(PI * u) - 0.16 * u + 0.025 * sin(TAU * q[3] * t)) / rate
+			var v := 0.0
+			for h in 7:
+				v += sin(TAU * turn * (h + 1)) * [0.5, 1.0, 0.85, 0.5, 0.42, 0.25, 0.16][h]
+			v *= 0.62 + 0.38 * sin(TAU * q[3] * t)
+			cry.append((v * 0.34 + randf_range(-0.05, 0.05)) * minf(t * 26.0, 1.0) * pow(1.0 - u, 0.7) * q[4])
+		sfx[q[0]] = _wav(cry, rate)
 	# Ice: a dry crack, then a scatter of glassy pings.
 	var ice := PackedFloat32Array()
 	var pings := [[2637.0, 0.00], [3520.0, 0.03], [3136.0, 0.07], [4186.0, 0.10], [2349.0, 0.15], [3951.0, 0.21], [2960.0, 0.28]]

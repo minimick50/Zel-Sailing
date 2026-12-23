@@ -4,6 +4,8 @@ Writes land/isles.dat: deflated, holding a u32 length, a JSON table, then raw nu
 its coastlines, a wall for boats, how far the shore is at each bearing, the height of the ground
 every metre, and where things grow. Then one map of how far every bit of sea is from a beach.
 """
+import hashlib
+import inspect
 import json
 import math
 import os
@@ -103,13 +105,22 @@ def out_all(i, X, Z):
     return D
 
 
+def _line(x, z, pts):
+    best = 1e9
+    for p, q in zip(pts[:-1], pts[1:]):
+        dx, dz = q[0] - p[0], q[1] - p[1]
+        t = min(max(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0), 1)
+        best = min(best, math.hypot(x - p[0] - t * dx, z - p[1] - t * dz))
+    return best
+
+
 def grow(i, g):
     """Where the trees, stones, grass, flowers and beach odds and ends go: [kind, x, y, z, turn, size]."""
     x0, z0, x1, z1 = i.box(1.0)
     got, what = [], []
     big = i.r > 7
 
-    def try_(n, kind, gap, ok, size):
+    def try_(n, kind, gap, ok, size, x0=x0, z0=z0, x1=x1, z1=z1):
         made = 0
         for _ in range(n * 14):
             if made >= n:
@@ -134,10 +145,14 @@ def grow(i, g):
     near_top = lambda x, z: i.look != (0.0, 0.0) and math.hypot(x - i.look[0], z - i.look[1]) < 3.4
     flat = lambda h, s, d, x, z: h > 1.5 and s < 0.42 and d > 3.6 and not near_top(x, z)
     trees = int(area / 105 * i.wood)
-    try_(trees, 0, 2.3, lambda h, s, d, x, z: flat(h, s, d, x, z) and groves(x, z) > -0.15, lambda q: q.uniform(4.2, 7.4))
+    dry = lambda x, z: all(math.hypot(x - a, z - b) > r * 1.25 for a, b, r, y, deep in i.pools) and all(_line(x, z, pts) > w + 1.2 for pts, w in i.rivers) and all(min(math.hypot(x - q[0], z - q[1]) for q in (pts[0], pts[-1])) > r + 2.5 for pts, r in i.tunnels)
+    deep_in = lambda x, z: any(math.hypot(x - a, z - b) < r for a, b, r in i.forests)
+    try_(trees, 0, 2.3, lambda h, s, d, x, z: flat(h, s, d, x, z) and dry(x, z) and not deep_in(x, z) and groves(x, z) > -0.15, lambda q: q.uniform(4.2, 7.4))
+    for a, b, r in i.forests:
+        try_(int(r * r * 0.15), 0, 1.6, lambda h, s, d, x, z: flat(h, s, d, x, z) and dry(x, z) and math.hypot(x - a, z - b) < r, lambda q: q.uniform(5.6, 9.5), a - r, b - r, a + r, b + r)
     try_(int(area / 85), 1, 1.5, lambda h, s, d, x, z: d > 0.8 and h > 0.3 and (s > 0.25 or q_() < 0.3) and not near_top(x, z), lambda q: 0.45 + 1.15 * q.random() ** 2)
-    try_(int(area / (17 if big else 14) * min(i.meadow, 1.5)), 2, 0.7, lambda h, s, d, x, z: flat(h, s, d, x, z), lambda q: 1.0)
-    try_(int(area / 40 * i.meadow), 3, 0.7, lambda h, s, d, x, z: flat(h, s, d, x, z) and groves(z, x) > 0.0, lambda q: q.uniform(1.0, 1.4))
+    try_(int(area / (17 if big else 14) * min(i.meadow, 1.5)), 2, 0.7, lambda h, s, d, x, z: flat(h, s, d, x, z) and dry(x, z), lambda q: 1.0)
+    try_(int(area / 40 * i.meadow), 3, 0.7, lambda h, s, d, x, z: flat(h, s, d, x, z) and dry(x, z) and groves(z, x) > 0.0, lambda q: q.uniform(1.0, 1.4))
     try_(int(area / 48), 4, 0.9, lambda h, s, d, x, z: 0.45 < h < 1.25 and s < 0.4 and 0.8 < d < 3.4, lambda q: q.uniform(0.8, 1.25))
     return what
 
@@ -146,7 +161,18 @@ q_ = np.random.default_rng(3).random
 
 
 def sow(key):
-    return grow(ISLES[key], np.random.default_rng(int(ISLES[key].seed * 77)))
+    """Slow, so what comes out is kept in build/sown until the recipe or this file changes."""
+    i = ISLES[key]
+    mark = hashlib.md5((repr(sorted(vars(i).items())) + inspect.getsource(grow) + inspect.getsource(sys.modules[type(i).__module__])).encode()).hexdigest()[:12]
+    kept = os.path.join(ROOT, "build", "sown", "%s_%s.json" % (key, mark))
+    if os.path.exists(kept):
+        with open(kept) as f:
+            return json.load(f)
+    what = grow(i, np.random.default_rng(int(i.seed * 77)))
+    os.makedirs(os.path.dirname(kept), exist_ok=True)
+    with open(kept, "w") as f:
+        json.dump(what, f)
+    return what
 
 
 if __name__ == "__main__":
@@ -178,7 +204,7 @@ if __name__ == "__main__":
         h16 = np.round(np.clip(H, DEEP, 60) * 100).astype("<i2")
         things = grown[key]
         table[key] = {"at": list(i.at), "r": i.r, "shore": [np.round(p, 2).ravel().tolist() for p in shore], "wall": [np.round(p, 2).ravel().tolist() for p in wall],
-                      "far": np.round(far, 1).tolist(), "grid": [x0, z0, GX.shape[1], GX.shape[0]], "from": len(raw), "grow": things, "look": list(i.look), "path": [[round(v, 2) for q in pts[::2] + pts[-1:] for v in q] for pts, w in i.paths]}
+                      "far": np.round(far, 1).tolist(), "grid": [x0, z0, GX.shape[1], GX.shape[0]], "from": len(raw), "grow": things, "look": list(i.look), "path": [[round(v, 2) for q in pts[::2] + pts[-1:] for v in q] for pts, w in i.paths], "pools": [list(p) for p in i.pools], "rivers": [[w] + [v for q in pts for v in q] for pts, w in i.rivers]}
         raw += h16.tobytes()
         if key == "storm":
             table[key]["late"] = True      # not there till it's wanted

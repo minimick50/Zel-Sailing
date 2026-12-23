@@ -18,11 +18,12 @@ const FISH := {
 	"lampfish": {"name": "Lampfish", "glass": 26, "color": Color(0.62, 1.0, 0.80), "size": 1.0, "say": "You could read by it. It would rather you didn't."},
 	"icepike": {"name": "Icicle Pike", "glass": 28, "color": Color(0.70, 0.90, 1.0), "size": 1.3, "say": "Mind the point. Mind the other point."},
 	"glasseel": {"name": "Glass Eel", "glass": 32, "color": Color(0.84, 0.94, 1.0), "size": 1.4, "say": "You can see straight through it. It's had soup."},
+	"trout": {"name": "Burn Trout", "glass": 30, "color": Color(0.74, 0.52, 0.26), "size": 1.1, "say": "Came down off the tor by the waterfall. Would like to speak to somebody."},
 }
-const ORDER := ["sardine", "snapper", "moonfish", "galefish", "slatefin", "kitefish", "perch", "wrasse", "hookjaw", "emberjack", "lampfish", "icepike", "glasseel"]
+const ORDER := ["sardine", "snapper", "moonfish", "galefish", "slatefin", "kitefish", "perch", "wrasse", "hookjaw", "emberjack", "lampfish", "icepike", "glasseel", "trout"]
 const DOCK := ["sardine", "snapper", "moonfish", "galefish"]     # what Pell wants to see
 # isle: what lives there and nowhere else, and roughly which way round the shore to stand
-const SPOTS := {"Stone Isle": ["slatefin", 60.0], "Breezy Isle": ["kitefish", 100.0], "Ruin Isle": ["perch", 200.0], "Gull Rock": ["wrasse", 70.0], "Hookspire": ["hookjaw", 150.0], "Emberwick Isle": ["emberjack", 80.0], "Lanternmire": ["lampfish", 60.0], "Rimehold": ["icepike", 60.0], "Lenswick": ["glasseel", 170.0]}
+const SPOTS := {"Stone Isle": ["slatefin", 60.0], "Breezy Isle": ["kitefish", 100.0], "Ruin Isle": ["perch", 200.0], "Gull Rock": ["wrasse", 70.0], "Hookspire": ["hookjaw", 150.0], "Emberwick Isle": ["emberjack", 80.0], "Lanternmire": ["lampfish", 60.0], "Rimehold": ["icepike", 60.0], "Lenswick": ["glasseel", 170.0], "The Mainland": ["trout", 16.0]}
 const LOCAL := 0.36
 
 var main: Node

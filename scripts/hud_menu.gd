@@ -75,6 +75,8 @@ func open(title_side: bool, first := "log") -> void:
 		else [["Resume", "back"], ["Captain's Log", "log"], ["Gear", "gear"], ["Errands", "errands"], ["Renown", "renown"], ["Medals", "medals"], ["Take a Picture", "photo"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
 	if not title_side and not main.pages.is_empty():
 		entries.insert(4, ["Daybook", "daybook"])
+	if not title_side and main.mainland.can_call(true):
+		entries.insert(entries.size() - 3, ["Get Down Off the Laird" if main.player.riding else "Whistle for the Laird", "whistle"])
 	for e in entries:
 		var b: Button = hud.menu_button(e[0], 28)
 		var what: String = e[1]
@@ -110,6 +112,9 @@ func _pick(what: String) -> void:
 				main.set_paused(false)
 		"quit":
 			main.save_and_quit()
+		"whistle":
+			main.set_paused(false)
+			main.mainland.whistle.call_deferred()
 		"photo":
 			main.set_paused(false)
 			if main.photo.can_open():
