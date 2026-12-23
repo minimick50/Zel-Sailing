@@ -172,7 +172,8 @@ func boss():
 	var most := 0
 	var t := 0.0
 	var vented := false
-	while t < 26.0 and is_instance_valid(b):
+	# He picks as he likes, so give him long enough to have liked everything.
+	while is_instance_valid(b) and (t < 26.0 or t < 75.0 and not ["walk", "slam", "sweep", "toss", "charge", "vent"].all(func(k): return modes.has(k))):
 		await get_tree().physics_frame
 		t += 1.0 / 60.0
 		safe()

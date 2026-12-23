@@ -259,7 +259,7 @@ func t_bites():
 		if "id" in n and n.id == "mouth": mouth = n
 	put(him.position + Vector3(0, -0.8, 5.0))
 	var hp: int = p.health
-	for i in 80:
+	for i in 240:
 		r.air = 80.0
 		if him.mode == "about": put(him.position + Vector3(0, -0.8, 4.0))
 		await hold(0.05)
