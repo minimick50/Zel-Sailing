@@ -105,6 +105,7 @@ const PhotoScript = preload("res://scripts/photo.gd")
 const LodgerScript = preload("res://scripts/lodger.gd")
 const RaiderScript = preload("res://scripts/raider.gd")
 const EntranceScript = preload("res://scripts/entrance.gd")
+const BellScript = preload("res://scripts/bell.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
@@ -206,6 +207,7 @@ var favours: Node
 var daybook: Node
 var homestead: Node3D
 var regatta: Node3D
+var bell: Node3D
 var photo: CanvasLayer
 var entrance: CanvasLayer
 var lodger: Node3D
@@ -578,6 +580,9 @@ func _ready() -> void:
 	regatta = RegattaScript.new()
 	regatta.main = self
 	add_child(regatta)
+	bell = BellScript.new()
+	bell.main = self
+	add_child(bell)
 	favours = FavoursScript.new()
 	favours.main = self
 	add_child(favours)
@@ -648,6 +653,7 @@ func _ready() -> void:
 	lenswick.build()
 	homestead.build()
 	regatta.build()
+	bell.build()
 	var dress := DressScript.new()
 	dress.main = self
 	add_child(dress)
@@ -2229,6 +2235,12 @@ func sea_bite(dir: Vector3) -> void:
 			play_sfx("clang")
 			spawn_burst(boat.global_position + Vector3.UP, Color(0.6, 0.9, 0.6), 14, 0.14)
 			hud.show_message("The Turtle shrugs it off!", 1.4)
+			return
+		if bell.plated and randf() < 0.25:
+			play_sfx("clang")
+			bell.swing = 2.0
+			spawn_burst(boat.global_position + Vector3.UP, Color(1.0, 0.80, 0.42), 14, 0.14)
+			hud.show_message("It rings off the bronze!", 1.4)
 			return
 		boat.punch_hole(dir)
 		cargo.on_hit()
@@ -4631,6 +4643,9 @@ func _update_interaction() -> void:
 		var tibbs: bool = ship == null and regatta.can_hail()
 		if tibbs:
 			prompt = "E  Hail the committee boat"
+		var knell: bool = ship == null and not tibbs and bell.can_ring()
+		if knell:
+			prompt = "E  Ring the bell"
 		var maw = null
 		if is_instance_valid(flagship) and flagship.can_board():
 			var fd: Vector3 = flagship.global_position - boat.global_position
@@ -4652,6 +4667,9 @@ func _update_interaction() -> void:
 		elif Input.is_action_just_pressed("interact") and tibbs:
 			boat.speed = 0.0
 			regatta.hail()
+		elif Input.is_action_just_pressed("interact") and knell:
+			boat.speed = 0.0
+			bell.ring()
 		elif Input.is_action_just_pressed("interact") and spot != null:
 			boat.speed = 0.0
 			spot.haul()
@@ -5548,6 +5566,8 @@ func _all_tips() -> Array:
 		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
 	if not lodger.met and pearls >= 2:
 		tips.append([3, "I saw a lighthouse off the west side yesterday. Blue one. Today it's gone, and there's one just like it to the south. I've stopped having the strong rum.", true])
+	if bell.settled() < bell.owed().size():
+		tips.append([3, "There's a bell out past Marlo's ring, straight off the landing. The Grudge Bell. You ring it and say a name, and whoever it was you sank comes back up to argue. I rang it once for my brother-in-law. Nothing. He was in the pub.", true])
 	if regatta.best.is_empty() and pearls >= 1:
 		tips.append([3, "Seen the boat with all the flags on, out north-east? That's the race committee. Commodore Tibbs. He's got a cannon and nobody to stop him. Pull up alongside and he'll sign you on.", true])
 	elif not regatta.won_all() and randf() < 0.5:
@@ -6435,6 +6455,7 @@ func progress_rows() -> Array:
 		["Collections", "Meals cooked", "%d / %d" % [galley.cooked.size(), GalleyScript.MENU.size()], not galley.cooked.is_empty()],
 		["Collections", "Favours done", "%d / %d" % [favours.done.size(), FavoursScript.LIST.size()], not favours.done.is_empty() or not favours.active.is_empty()],
 		["Foes", "Grudges settled", "%d" % arena.wins.values().reduce(func(a, b): return int(a) + int(b), 0), not arena.wins.is_empty()],
+		["Foes", "Scores settled at sea", "%d / %d" % [bell.settled(), BellScript.FOES.size()], bell.seen or bell.settled() > 0],
 		["Foes", "Great foes", "%d / %d" % [might.beaten(), might.GREAT.size()], might.beaten() > 0],
 		["Foes", "Hunts", "%d" % hunts.total if hunts.total >= HuntsScript.LIST.size() else "%d / %d" % [hunts.total, HuntsScript.LIST.size()], hunts.total > 0 or visited.has("Clinker's Rock")],
 		["Collections", "Pearls from the Quiet", "%d / 3" % quiet_pearls.size(), not quiet_pearls.is_empty()],
@@ -6516,7 +6537,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6639,6 +6660,8 @@ func _load_game() -> void:
 	lodger.unpack(crab if typeof(crab) == TYPE_DICTIONARY else {})
 	var cups: Variant = data.get("regatta", {})
 	regatta.unpack(cups if typeof(cups) == TYPE_DICTIONARY else {})
+	var knells: Variant = data.get("bell", {})
+	bell.unpack(knells if typeof(knells) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})
 	favours.unpack(asks if typeof(asks) == TYPE_DICTIONARY else {})
 	var grudges: Variant = data.get("grudges", {})
@@ -6847,6 +6870,15 @@ func _build_audio() -> void:
 		var v := sin(TAU * 523.0 * t) * 0.5 + sin(TAU * 1307.0 * t) * 0.3 + sin(TAU * 2213.0 * t) * 0.2
 		clang.append(v * 0.4 * exp(-t * 11.0) + randf_range(-1, 1) * 0.25 * exp(-t * 60.0))
 	sfx["clang"] = _wav(clang, rate)
+	# A big bell that's been under water: the hum's an octave down, and the third in the middle is a sad one.
+	var toll := PackedFloat32Array()
+	for i in int(rate * 0.5 * 3.2):
+		var t := float(i) / (rate * 0.5)
+		var v := 0.0
+		for q in [[49.0, 0.50, 0.8], [98.0, 0.42, 1.3], [117.6, 0.36, 1.7], [147.0, 0.20, 2.2], [196.0, 0.34, 2.6], [294.0, 0.14, 4.2], [398.0, 0.10, 6.0], [612.0, 0.07, 9.0]]:
+			v += sin(TAU * q[0] * t) * q[1] * exp(-t * q[2])
+		toll.append((v * 0.46 + randf_range(-1, 1) * 0.16 * exp(-t * 70.0)) * minf(t * 400.0, 1.0) * clampf((3.2 - t) * 2.0, 0.0, 1.0))
+	sfx["toll"] = _wav(toll, rate / 2)
 	var squawk := PackedFloat32Array()
 	for i in int(rate * 0.35):
 		var t := float(i) / rate

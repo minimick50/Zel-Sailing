@@ -14,7 +14,11 @@ signal sunk
 var main: Node
 var status: Node3D
 var size := 3.6
+var full := MAX_HP
 var health := MAX_HP
+var bell: Node                 # who called it up, if it's a rematch
+var anger := 0                 # how many of those it's lost
+var told_half := false
 var dead := false
 var heading := 0.0
 var rise := 0.0
@@ -57,7 +61,10 @@ func _physics_process(delta: float) -> void:
 	shrug_t = maxf(shrug_t - delta, 0.0)
 	var t := Time.get_ticks_msec() * 0.001
 	# Rise out of the sea at nightfall, sink away at dawn.
-	if main.night < 0.3:
+	if bell == null:
+		if main.night < 0.3:
+			leaving = true
+	elif main.player.health <= 0 or global_position.distance_to(main.boat.global_position) > 230.0:
 		leaving = true
 	rise = move_toward(rise, 0.0 if leaving else 1.0, delta * 0.25)
 	visual.position.y = lerpf(UNDER, 0.0, rise)
@@ -69,7 +76,7 @@ func _physics_process(delta: float) -> void:
 	var to_t: Vector3 = tgt.global_position - global_position
 	to_t.y = 0.0
 	var dist := to_t.length()
-	_set_engaged(rise > 0.8 and dist < 70.0 and main.player.in_boat and main.state == "play" and main.player.health > 0)
+	_set_engaged(rise > 0.8 and dist < (70.0 if bell == null else 100.0) and main.player.in_boat and main.state == "play" and main.player.health > 0)
 	var dir: Vector3
 	if engaged:
 		# Circle the boat at cannon range, broadside on.
@@ -78,15 +85,23 @@ func _physics_process(delta: float) -> void:
 		dir = (tangent + radial * clampf((dist - 22.0) / 10.0, -1.0, 1.0)).normalized()
 		fire_timer -= delta
 		if fire_timer <= 0.0:
-			fire_timer = randf_range(2.2, 3.2) if health > MAX_HP / 2 else randf_range(1.4, 2.2)
-			_fire(tgt)
+			fire_timer = (randf_range(2.2, 3.2) if health > full / 2 else randf_range(1.4, 2.2)) / (1.0 + 0.08 * anger)
+			if bell == null:
+				_fire(tgt)
+			else:
+				# A whole side of her at once: one at you, and the rest where you might go instead.
+				for i in 2 + mini(anger, 2):
+					_fire(tgt, [0.0, 7.0, -7.0, 13.0][i])
+	elif bell != null and not leaving:
+		# You asked. She's on her way.
+		dir = to_t / maxf(dist, 0.01)
 	else:
 		dir = Vector3(sin(t * 0.05), 0, cos(t * 0.05))
 	dir = _avoid_islands(dir)
 	heading = lerp_angle(heading, atan2(-dir.x, -dir.z), clampf(delta * 1.2, 0.0, 1.0))
 	rotation.y = heading
 	var fwd := Vector3(-sin(heading), 0, -cos(heading))
-	global_position += fwd * (9.0 if engaged else 5.0) * status.speed_mult() * delta
+	global_position += fwd * (9.0 if engaged or bell != null else 5.0) * status.speed_mult() * delta
 	global_position.y = main.wave_height(global_position.x, global_position.z) - 0.4
 	visual.rotation.z = sin(t * 0.9) * 0.06
 	visual.rotation.x = sin(t * 0.7) * 0.04
@@ -97,7 +112,10 @@ func _physics_process(delta: float) -> void:
 		m.set_shader_parameter("flash", Color(1, 1, 1, flash))
 	light.light_energy = 1.1 * rise + sin(t * 3.0) * 0.25
 	if engaged:
-		main.hud.set_boss("The Phantom Ship", float(health) / MAX_HP)
+		if bell != null:
+			bell.bar()
+		else:
+			main.hud.set_boss("The Phantom Ship", float(health) / full)
 
 
 func _avoid_islands(dir: Vector3) -> Vector3:
@@ -113,13 +131,13 @@ func _set_engaged(on: bool) -> void:
 	if engaged == on:
 		return
 	engaged = on
-	if on:
+	if on and bell == null:
 		main.hud.show_message("The Phantom Ship!\nFire your cannon (click) to sink it!", 3.5)
-	else:
+	elif not on:
 		main.hud.set_boss("", 0.0)
 
 
-func _fire(tgt: Node3D) -> void:
+func _fire(tgt: Node3D, wide := 0.0) -> void:
 	var b := GhostballScript.new()
 	b.main = main
 	main.add_child(b)
@@ -130,6 +148,7 @@ func _fire(tgt: Node3D) -> void:
 		lead += main.boat.velocity * 1.2
 	var d := lead - from
 	d.y = 0.0
+	d += d.cross(Vector3.UP).normalized() * wide
 	var flight := clampf(d.length() / 18.0, 0.8, 2.2)
 	b.velocity = d / flight + Vector3.UP * (11.0 * flight * 0.5 - 1.5 / flight)
 	main.play_sfx("boom")
@@ -150,6 +169,9 @@ func hit(_dir: Vector3, dmg: int) -> void:
 	main.shake_camera(0.2)
 	if health <= 0:
 		_sink()
+	elif bell != null and not told_half and health <= full / 2:
+		told_half = true
+		bell.half(self)
 
 
 func _sink() -> void:
@@ -157,7 +179,7 @@ func _sink() -> void:
 	remove_from_group("hittable")
 	main.hud.set_boss("", 0.0)
 	sunk.emit()
-	main.on_phantom_sunk(global_position)
+	(bell if bell != null else main).on_phantom_sunk(global_position)
 	var tw := create_tween()
 	tw.tween_property(visual, "rotation:x", 0.5, 2.5)
 	tw.parallel().tween_property(visual, "position:y", UNDER - 2.0, 3.4).set_ease(Tween.EASE_IN)

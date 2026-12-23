@@ -16,7 +16,11 @@ const RISEN := 0.7
 
 var main: Node
 var size := 4.2
+var full := MAX_HP
 var health := MAX_HP
+var bell: Node                 # who called it up, if it's a rematch
+var anger := 0                 # how many of those it's lost
+var regrown := false
 var dead := false
 var mode := "wreck"
 var timer := 0.0
@@ -192,7 +196,7 @@ func _physics_process(delta: float) -> void:
 			raise.r = move_toward(raise.r, 0.7, delta * 2.0)
 			raise.l = move_toward(raise.l, 0.7, delta * 2.0)
 			if timer <= 0.0:
-				for k in (4 if fury() else 3):
+				for k in (4 if fury() else 3) + (0 if bell == null else 1):
 					_lob(boat, k)
 				raise.r = -0.3
 				raise.l = -0.3
@@ -216,7 +220,7 @@ func _physics_process(delta: float) -> void:
 	_push_boat(boat, to, dist)
 	_pose(delta)
 	if not mode in ["wreck", "sink"]:
-		main.hud.set_boss("Old Shipback", float(health) / MAX_HP)
+		main.hud.set_boss("Old Shipback", float(health) / full)
 		if velocity.length() > 2.0 and int(t * 3.0) != int((t - delta) * 3.0):
 			var s := 1.0 if int(t * 3.0) % 2 == 0 else -1.0
 			_splash(global_position + global_transform.basis.x * 6.2 * s + global_transform.basis.z * randf_range(-3, 3), 10, 0.3)
@@ -226,7 +230,8 @@ func _calm() -> void:
 	mode = "sink"
 	warn.visible = false
 	main.hud.set_boss("", 0.0)
-	health = MAX_HP
+	health = full
+	regrown = false
 	for p in plates:
 		p.gone = false
 		p.joint.scale = Vector3.ONE
@@ -234,13 +239,13 @@ func _calm() -> void:
 
 func _stalk() -> void:
 	mode = "stalk"
-	timer = 1.5 if fury() else 2.4
+	timer = (1.5 if fury() else 2.4) / (1.0 if bell == null else 1.2 + 0.08 * anger)
 
 
 func _wind_slam(_boat: Node3D) -> void:
 	mode = "slam_wind"
 	timer = 1.35
-	slams = 1
+	slams = 1 if bell == null else 2
 	arm = "r" if arm == "l" else "l"
 	_hint("slam", "It's raising a claw! Steer out of the ring!")
 
@@ -361,6 +366,24 @@ func hit(_dir: Vector3, dmg: int) -> void:
 	main.spawn_burst(global_position + Vector3(0, 4.5, 0), Color(0.95, 0.62, 0.40), 26, 0.35)
 	if health <= 0:
 		_die()
+	elif bell != null and anger > 0 and not regrown and health <= full / 2:
+		_grow_back(4 if anger > 1 else 2)
+
+
+func _grow_back(n: int) -> void:
+	## It's learned something. It goes down as far as the eyes, and comes up with its coat on.
+	regrown = true
+	stagger = 1.2
+	main.play_sfx("clang")
+	main.play_sfx("roar")
+	main.shake_camera(0.6)
+	main.hud.show_message("It's putting the plates back on! Get the harpoon out again!", 3.4)
+	for i in n:
+		var p: Node3D = plates[[0, 2, 1, 3][i]]
+		p.gone = false
+		var tw: Tween = p.joint.create_tween()
+		tw.tween_property(p.joint, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_splash(global_position + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)), 18, 0.45)
 
 
 func _hint(key: String, text: String) -> void:
@@ -393,5 +416,5 @@ func _die() -> void:
 	tw.tween_callback(func():
 		for k in 6:
 			_splash(at + Vector3(randf_range(-5, 5), 0, randf_range(-5, 5)), 22, 0.5)
-		main.on_shipback_beaten(at)
+		(bell if bell != null else main).on_shipback_beaten(at)
 		queue_free())

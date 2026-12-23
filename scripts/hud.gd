@@ -454,7 +454,7 @@ func _refresh_dialog() -> void:
 		if not choices_up:
 			choices_up = true
 			choices_at = Time.get_ticks_msec()
-		tall = mini(dialog_rows.size(), LIST_ROWS) * 31.0 + (30.0 if dialog_rows.any(func(r): return r.note != "") else 0.0)
+		tall = mini(dialog_rows.size(), LIST_ROWS) * 31.0 + _note_room()
 	if dialog_list.custom_minimum_size.y != tall:
 		dialog_list.custom_minimum_size.y = tall
 		dialog_panel.offset_left = -440
@@ -462,6 +462,32 @@ func _refresh_dialog() -> void:
 		dialog_panel.offset_top = -152
 	dialog_list.queue_redraw()
 	dialog_panel.queue_redraw()
+
+
+func _note_lines(note: String) -> PackedStringArray:
+	## What's said about a row, broken up to fit under the list.
+	var room := (dialog_list.size.x if dialog_list.size.x > 300.0 else 820.0) - 48.0
+	var out := PackedStringArray()
+	for part in note.split("\n", false):
+		var line := ""
+		for word in part.split(" ", false):
+			var longer := word if line == "" else line + " " + word
+			if line != "" and Kit.width(longer, 19, Kit.PLAIN) > room:
+				out.append(line)
+				line = word
+			else:
+				line = longer
+		if line != "":
+			out.append(line)
+	return out
+
+
+func _note_room() -> float:
+	## Enough for the longest of them, so the box doesn't jump about as you go down the list.
+	var most := 0
+	for r in dialog_rows:
+		most = maxi(most, _note_lines(r.note).size())
+	return 6.0 + 24.0 * most if most > 0 else 0.0
 
 
 func dialog_input(advance: bool, move: int) -> void:
@@ -532,9 +558,9 @@ func _draw_choices() -> void:
 		Kit.icon(c, "marker", Vector2(c.size.x * 0.5, 0), 0.7, Color.WHITE, -PI * 0.5)
 	if top + shown < n:
 		Kit.icon(c, "marker", Vector2(c.size.x * 0.5, shown * 31.0), 0.7, Color.WHITE, PI * 0.5)
-	var note: String = dialog_rows[dialog_choice].note
-	if note != "":
-		Kit.text(c, Vector2(36, shown * 31.0 + 24), note, 19, Color(0.86, 0.80, 0.68), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+	var said := _note_lines(dialog_rows[dialog_choice].note)
+	for i in said.size():
+		Kit.text(c, Vector2(36, shown * 31.0 + 24 + i * 24.0), said[i], 19, Color(0.86, 0.80, 0.68), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
 
 
 # ---------------------------------------------------------------- pause and controls

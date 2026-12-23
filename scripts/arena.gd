@@ -125,6 +125,8 @@ func talk() -> void:
 		if not main.gauntlet_won:
 			pages.append("Or are you ready for the GAUNTLET? Seven waves. Wolves from the frozen north, gunmen, the lot. Danger 5, mind. Win that and there's %d doubloons and a wolf pelt in it." % GAUNTLET_PAY)
 		if not owed().is_empty():
+			if not main.bell.owed().is_empty() and main.bell.wins.is_empty():
+				pages.append("The BIG ones won't fit in my ring. I measured. There's a bell for those, straight out from the landing. Take your boat, give it a ring, and stand back.")
 			pages.append("And I've had LETTERS. There's great foes out there who say you got lucky. I said I'd pass it on.")
 		main.open_dialog("Marlo", pages, ["The usual five waves", "Run the Gauntlet", "Grudge matches", "Not yet"] if not owed().is_empty() else ["The usual five waves", "Run the Gauntlet", "Not yet"], func(choice):
 			if choice <= 1:
@@ -167,7 +169,7 @@ func _letters() -> void:
 		var w := worth(g)
 		var n := int(wins.get(g.id, 0))
 		rows.append({"text": g.name, "extra": "danger %d" % level(g), "price": 0, "can": true,
-			"note": "%s\n%d storm iron and %d doubloons.%s" % [g.cry, w.iron, w.coin, "" if n == 0 else "  Beaten here %s, and angrier for it." % ("once" if n == 1 else "%d times" % n)]})
+			"note": "%s\nPays %d storm iron and %d doubloons.%s" % [g.cry, w.iron, w.coin, "" if n == 0 else "  Beaten here %s, and angrier for it." % ("once" if n == 1 else "%d times" % n)]})
 	rows.append("Not today")
 	main.open_dialog("Marlo", ["One of them, one of you, one ring. They come back WORSE every time you win, so think on. (Your blade and coat are good for danger %d.)" % main.might.ready_for()], rows, func(c: int):
 		if c < list.size():

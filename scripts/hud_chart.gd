@@ -245,6 +245,18 @@ func _draw_errands() -> void:
 				draw_rect(Rect2(f + Vector2(-5 + i * 4, -10 + k * 4), Vector2(4, 4)), Color(0.14, 0.12, 0.14) if (i + k) % 2 else Color(0.97, 0.95, 0.90))
 		draw_rect(Rect2(f + Vector2(-5, -10), Vector2(16, 12)), Color(0.24, 0.15, 0.09), false, 1.0)
 		_note("The Regatta", f + Vector2(-10, 21), Kit.SEPIA)
+	if main.bell.seen:
+		var g := to_sheet(main.bell.POS)
+		var ink := Color(0.24, 0.15, 0.09)
+		var bl := PackedVector2Array([g + Vector2(-2.5, -9), g + Vector2(2.5, -9), g + Vector2(5, -4), g + Vector2(5.5, 2), g + Vector2(8.5, 6), g + Vector2(-8.5, 6), g + Vector2(-5.5, 2), g + Vector2(-5, -4)])
+		draw_colored_polygon(bl, Color(0.80, 0.58, 0.26))
+		bl.append(bl[0])
+		draw_polyline(bl, ink, 1.3, true)
+		draw_circle(g + Vector2(0, 8), 2.2, ink)
+		draw_arc(g + Vector2(0, -11), 2.4, 0.0, TAU, 12, ink, 1.3, true)
+		_note("Grudge Bell", g + Vector2(0, 21), Kit.SEPIA, 13)
+	if main.bell.called != "" and main.bell.called != "phantom" and main.bell.where() != null:
+		_note(main.bell.info(main.bell.called).name, _mark("c_foe", main.bell.where(), "Waiting for you") + Vector2(0, 26), RED)
 	if main.homestead.has("cottage"):
 		var q := to_sheet(main.homestead.POS)
 		draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -3), q + Vector2(0, -11), q + Vector2(8, -3)]), Color(0.58, 0.20, 0.15))

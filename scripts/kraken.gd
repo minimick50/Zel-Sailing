@@ -18,7 +18,10 @@ const SPARE := 1                 # and how many it can do without losing its tem
 
 var main: Node
 var size := 4.0
+var full := MAX_HP
 var health := MAX_HP
+var bell: Node                 # who called it up, if it's a rematch
+var anger := 0                 # how many of those it's lost
 var dead := false
 var engaged := false
 var mode := "asleep"             # asleep, arms, rising, up, sinking
@@ -91,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	timer -= delta
 	hurt = maxf(hurt - delta, 0.0)
 	bite_t = maxf(bite_t - delta, 0.0)
-	main.hud.set_boss(TITLE, float(health) / MAX_HP)
+	main.hud.set_boss(TITLE, float(health) / full)
 	arms = arms.filter(func(a): return is_instance_valid(a) and not a.dead)
 	match mode:
 		"arms":
@@ -110,6 +113,9 @@ func _physics_process(delta: float) -> void:
 				add_to_group("hittable")
 				main.play_sfx("roar")
 				main.shake_camera(0.8)
+				if anger > 0:
+					# Not all of them went down.
+					_send_arms(mini(1 + anger, 3), false)
 		"up":
 			_draw_in(delta, off)
 			if timer <= 0.0 or health <= floor_hp:
@@ -124,8 +130,8 @@ func _physics_process(delta: float) -> void:
 func _wake() -> void:
 	engaged = true
 	round_n = 0
-	health = MAX_HP
-	main.hud.show_boss_card(TITLE, "It has been counting the boats.", "Danger %d" % main.might.danger_of(self))
+	health = full
+	main.hud.show_boss_card(TITLE, "It has been counting the boats." if bell == null else "It has been counting you.", "Danger %d" % main.might.danger_of(self))
 	main.play_sfx("roar")
 	main.shake_camera(0.6)
 	_arms_up()
@@ -134,7 +140,11 @@ func _wake() -> void:
 func _arms_up() -> void:
 	mode = "arms"
 	timer = 3.0
-	var n: int = ARMS[mini(round_n, ARMS.size() - 1)]
+	_send_arms(ARMS[mini(round_n, ARMS.size() - 1)] + (0 if bell == null else mini(1 + anger, 3)))
+	main.hud.show_message(["Arms! Shoot them down, and keep moving!", "More of them. Of course there are.", "Every arm it has left!"][mini(round_n, 2)], 3.0)
+
+
+func _send_arms(n: int, close := true) -> void:
 	var a0 := randf() * TAU
 	for i in n:
 		var a := a0 + i * TAU / n
@@ -142,11 +152,10 @@ func _arms_up() -> void:
 		arm.main = main
 		arm.owner_ = self
 		arm.wait = 0.25 * i
-		arm.crossness = round_n
+		arm.crossness = round_n if bell == null else mini(round_n + 1, 3)
 		main.add_child(arm)
-		arm.global_position = keep_in(main.boat.global_position + Vector3(cos(a), 0, sin(a)) * randf_range(15.0, 20.0))
+		arm.global_position = keep_in(main.boat.global_position + Vector3(cos(a), 0, sin(a)) * (randf_range(15.0, 20.0) if close else randf_range(20.0, 26.0)))
 		arms.append(arm)
-	main.hud.show_message(["Arms! Shoot them down, and keep moving!", "More of them. Of course there are.", "Every arm it has left!"][mini(round_n, 2)], 3.0)
 
 
 func keep_in(p: Vector3) -> Vector3:
@@ -167,7 +176,7 @@ func _come_up() -> void:
 		at = keep_in(LAIR * 2.0 - at)
 	global_position = at
 	rise = 0.0
-	floor_hp = maxi(health - int(ceil(MAX_HP / 3.0)), 0)
+	floor_hp = maxi(health - int(ceil(full / 3.0)), 0)
 	swirl.emitting = true
 	main.play_sfx("wind")
 	main.play_sfx("splash")
@@ -292,7 +301,7 @@ func _die() -> void:
 	main.play_sfx("howl")
 	main.play_sfx("roar")
 	main.shake_camera(0.9)
-	main.on_kraken_beaten(global_position)
+	(bell if bell != null else main).on_kraken_beaten(global_position)
 	var tw := create_tween()
 	for i in 5:
 		tw.tween_callback(func(): main.spawn_burst(global_position + Vector3(randf_range(-3, 3), randf_range(1, 6), randf_range(-3, 3)), Color(0.36, 0.16, 0.46), 26, 0.4))

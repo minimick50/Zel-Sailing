@@ -74,6 +74,7 @@ const MEDALS := [
 	["lens", "Bright Idea", "Light all three crystals at Lenswick."],
 	["lodger", "Room for One More", "See the Redsails off the Lodger."],
 	["cup", "The Gale Cup", "Come first on every course in the Regatta."],
+	["bell", "Ask Not for Whom", "Settle all four scores at the Grudge Bell."],
 	["podium", "First Loser", "Finish second in a race. Somebody has to."],
 	["snap", "Say Cheese", "Take five pictures."],
 	["plot", "Location, Location", "Put up everything there is to put up on the Plot."],
@@ -207,6 +208,7 @@ func _earned(id: String) -> bool:
 		"lens": return m.lens_lit.size() >= 3
 		"lodger": return m.lodger != null and m.lodger.saved
 		"cup": return m.regatta != null and m.regatta.won_all()
+		"bell": return m.bell != null and m.bell.settled() >= 4
 		"podium": return m.regatta != null and m.regatta.second
 		"snap": return int(counts.get("pictures", 0)) >= 5
 		"plot": return m.homestead != null and m.homestead.built.size() >= m.HomesteadScript.PLANS.size()

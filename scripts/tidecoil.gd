@@ -13,7 +13,10 @@ const MAX_HP := 27
 
 var main: Node
 var size := 2.0
+var full := MAX_HP
 var health := MAX_HP
+var bell: Node                 # who called it up, if it's a rematch
+var anger := 0                 # how many of those it's lost
 var dead := false
 var engaged := false
 var mode := "lurk"
@@ -146,11 +149,15 @@ func _physics_process(delta: float) -> void:
 	for m in mats:
 		m.set_shader_parameter("flash", Color(1, 1, 1, flash))
 	if engaged:
-		main.hud.set_boss("The Tidecoil", float(health) / MAX_HP)
+		if bell != null:
+			bell.bar()
+		else:
+			main.hud.set_boss("The Tidecoil", float(health) / full)
 
 
 func _phase2() -> bool:
-	return health <= MAX_HP / 2
+	# A rematch starts where the last one left off: in a temper.
+	return bell != null or health <= full / 2
 
 
 func _apply_rise() -> void:
@@ -198,7 +205,10 @@ func _apply_rise() -> void:
 func _engage(on: bool) -> void:
 	engaged = on
 	if on:
-		main.hud.show_message("The Tidecoil rises from the deep!\nShoot its head with your cannon (click)!", 3.5)
+		if bell == null:
+			main.hud.show_message("The Tidecoil rises from the deep!\nShoot its head with your cannon (click)!", 3.5)
+		else:
+			main.hud.show_message("It remembers you.", 2.5)
 		main.play_sfx("roar")
 		goal = _spot_near_boat(20.0, 26.0)
 		_set_mode("submerged")
@@ -206,7 +216,7 @@ func _engage(on: bool) -> void:
 	else:
 		main.hud.set_boss("", 0.0)
 		warn.visible = false
-		health = MAX_HP
+		health = full
 		_set_mode("lurk")
 
 
@@ -230,7 +240,7 @@ func _set_mode(m: String) -> void:
 				return
 			lunge_next = true
 			goal = _spot_near_boat(18.0, 26.0)
-			timer = 1.6 if _phase2() else 2.4
+			timer = (1.6 if _phase2() else 2.4) / (1.0 + 0.08 * anger)
 		"rising":
 			main.play_sfx("splash")
 			main.spawn_burst(Vector3(global_position.x, 0.5, global_position.z), Color(0.85, 0.95, 1.0), 30, 0.3)
@@ -313,8 +323,11 @@ func hit(_dir: Vector3, dmg: int) -> void:
 	main.spawn_burst(head.global_position, Color(1.0, 0.8, 0.4), 24, 0.28)
 	if health <= 0:
 		_die()
-	elif health <= MAX_HP / 2 and health + dmg > MAX_HP / 2:
-		main.hud.show_message("The Tidecoil thrashes in fury!\nOld wreckage churns up from the deep.", 2.5)
+	elif health <= full / 2 and health + dmg > full / 2:
+		if bell != null:
+			bell.half(self)
+		else:
+			main.hud.show_message("The Tidecoil thrashes in fury!\nOld wreckage churns up from the deep.", 2.5)
 		var bp: Vector3 = main.boat.global_position
 		for k in 2:
 			var off := Vector3(randf_range(-6, 6), 0.5, randf_range(-6, 6))
@@ -327,7 +340,7 @@ func _die() -> void:
 	warn.visible = false
 	main.hud.set_boss("", 0.0)
 	main.play_sfx("roar")
-	main.on_tidecoil_slain(Vector3(global_position.x, 0.5, global_position.z))
+	(bell if bell != null else main).on_tidecoil_slain(Vector3(global_position.x, 0.5, global_position.z))
 	var tw := create_tween()
 	tw.tween_method(_set_rise, rise, 1.15, 0.6)
 	tw.tween_method(_set_rise, 1.15, 0.0, 2.6).set_ease(Tween.EASE_IN)
