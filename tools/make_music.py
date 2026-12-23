@@ -696,7 +696,129 @@ def reef_theme():
     return render(ev, 24 * 6 * e)
 
 
-THEMES = {"reef": reef_theme, "sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "attic": attic_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
+def home_theme():
+    """Home Isle: the kettle's on. Six in a bar, a squeezebox that knows the way, and nobody watching."""
+    e = 0.235
+    A = [("G", [(67, 2), (71, 1), (74, 2), (71, 1)]), ("C", [(76, 3), (74, 2), (72, 1)]), ("G", [(71, 2), (74, 1), (71, 2), (67, 1)]), ("D7", [(69, 5), (None, 1)]),
+         ("Em", [(67, 2), (71, 1), (76, 2), (74, 1)]), ("C", [(72, 3), (76, 2), (74, 1)]), ("D7", [(72, 2), (69, 1), (66, 2), (69, 1)]), ("G", [(67, 5), (None, 1)])]
+    B = [("C", [(76, 2), (79, 1), (76, 3)]), ("G", [(74, 2), (71, 1), (74, 3)]), ("Am", [(72, 2), (76, 1), (72, 2), (69, 1)]), ("D7", [(74, 5), (None, 1)]),
+         ("Em", [(79, 2), (76, 1), (71, 3)]), ("C", [(72, 1), (74, 1), (76, 1), (79, 3)]), ("D7", [(78, 2), (74, 1), (72, 1), (69, 1), (66, 1)]), ("G", [(67, 5), (None, 1)])]
+    low = {"G": (43, 59, 62, 67), "C": (48, 60, 64, 67), "D7": (50, 60, 62, 66), "Em": (40, 59, 64, 67), "Am": (45, 60, 64, 69)}
+    rng = np.random.default_rng(31)
+    ev = []
+    for b, (ch, notes) in enumerate(A + B + A):
+        t0, pos = b * 6 * e, 0
+        for m, ln in notes:
+            if m is not None:
+                late = rng.uniform(0, 0.022)
+                ev.append((t0 + pos * e + late, "reed" if b >= 8 else "flute", mtof(m), ln * e * 0.92, 0.10 if b >= 8 else 0.17))
+                if b >= 16:
+                    ev.append((t0 + pos * e + late, "lyre", mtof(m + 12), ln * e, 0.07))
+            pos += ln
+        c = low[ch]
+        ev.append((t0, "bass", mtof(c[0]), 2.2 * e, 0.24))
+        ev.append((t0 + 3 * e, "bass", mtof(c[0] + (7 if ch != "D7" else -5)), 1.8 * e, 0.16))
+        for k, i in ((0, 1), (1, 2), (2, 3), (3, 1), (4, 3), (5, 2)):
+            ev.append((t0 + k * e + rng.uniform(0, 0.012), "lyre", mtof(c[i]), 1.3 * e, 0.095 if k % 3 == 0 else 0.065))
+        for m in c[1:]:
+            ev.append((t0, "pad", mtof(m), 6 * e, 0.013))
+    return render(ev, 24 * 6 * e)
+
+
+def night_theme():
+    """The sea at night: hardly anything, and all of it a long way off."""
+    e = 0.62
+    A = [("Am9", [(76, 2), (71, 1)]), ("F", [(72, 3)]), ("C", [(67, 1), (72, 1), (74, 1)]), ("G", [(71, 3)]),
+         ("Am9", [(76, 1), (79, 1), (83, 1)]), ("F", [(81, 2), (76, 1)]), ("Dm", [(77, 1), (74, 1), (69, 1)]), ("E", [(71, 3)]),
+         ("F", [(69, 2), (72, 1)]), ("C", [(76, 3)]), ("Dm", [(74, 1), (77, 1), (81, 1)]), ("Am9", [(79, 2), (76, 1)]),
+         ("F", [(72, 1), (69, 1), (65, 1)]), ("G", [(67, 2), (71, 1)]), ("Am9", [(69, 3)]), ("Am9", [(None, 3)])]
+    low = {"Am9": (45, 57, 64, 71, 72), "F": (41, 57, 60, 65, 69), "C": (48, 55, 60, 64, 67), "G": (43, 55, 59, 62, 67), "Dm": (38, 57, 62, 65, 69), "E": (40, 56, 59, 64, 68)}
+    rng = np.random.default_rng(8)
+    ev = []
+    for b, (ch, notes) in enumerate(A):
+        t0, pos = b * 3 * e, 0
+        for m, ln in notes:
+            if m is not None:
+                ev.append((t0 + pos * e + rng.uniform(0, 0.05), "vibes", mtof(m), ln * e * 1.3, 0.22))
+                if ln >= 2:
+                    ev.append((t0 + (pos + 1) * e + 0.18, "box", mtof(m + 12), e * 1.4, 0.035))
+            pos += ln
+        c = low[ch]
+        ev.append((t0, "bass", mtof(c[0]), 2.6 * e, 0.17))
+        for k, i in enumerate((1, 3, 2)):
+            ev.append((t0 + k * e + rng.uniform(0, 0.03), "lyre", mtof(c[i]), 1.8 * e, 0.055))
+        for m in c[1:4]:
+            ev.append((t0, "pad", mtof(m), 3 * e, 0.034))
+        if b in (4, 5, 10, 11):
+            ev.append((t0, "flute", mtof(c[3]), 2.7 * e, 0.045))
+    return render(ev, 16 * 3 * e)
+
+
+def ember_theme():
+    """Emberwick: five in a bar, because the mountain doesn't count the way you do."""
+    e = 0.27
+    riff = {"D": (50, 57, 62, 63, 57), "Eb": (51, 58, 63, 65, 58), "C": (48, 55, 60, 63, 55), "Bb": (46, 53, 58, 62, 53)}
+    order = ["D", "D", "Eb", "D", "D", "C", "Eb", "D"] * 3 + ["Bb", "C", "D", "D"]
+    tune = {8: [(74, 3), (75, 2)], 9: [(74, 5)], 10: [(70, 2), (72, 3)], 11: [(69, 5)], 12: [(74, 3), (77, 2)], 13: [(75, 3), (72, 2)], 14: [(70, 2), (67, 3)], 15: [(69, 5)],
+            16: [(81, 3), (82, 2)], 17: [(81, 5)], 18: [(79, 2), (77, 3)], 19: [(74, 5)], 20: [(77, 3), (74, 2)], 21: [(75, 2), (72, 3)], 22: [(70, 2), (75, 3)], 23: [(74, 5)], 24: [(70, 5)], 25: [(72, 5)], 26: [(74, 5)]}
+    rng = np.random.default_rng(5)
+    ev = []
+    for b, ch in enumerate(order):
+        t0 = b * 5 * e
+        c = riff[ch]
+        for k in range(5):
+            ev.append((t0 + k * e, "lyre", mtof(c[k]), 1.6 * e, 0.17 if k in (0, 3) else 0.10))
+        ev.append((t0, "bass", mtof(c[0] - 12), 2.6 * e, 0.26))
+        ev.append((t0 + 3 * e, "bass", mtof(c[0] - 12), 1.6 * e, 0.18))
+        ev.append((t0, "drum", 60, 0.5, 0.30))
+        ev.append((t0 + 3 * e, "drum", 60, 0.4, 0.20))
+        if b >= 8:
+            ev.append((t0 + 4.5 * e, "drum", 60, 0.2, 0.09))
+        if b % 4 == 3:
+            ev.append((t0 + 2 * e, "anvil", 420, 0.5, 0.030))
+        for m in c[1:3]:
+            ev.append((t0, "pad", mtof(m), 5 * e, 0.034))
+        pos = 0
+        for m, ln in tune.get(b, []):
+            ev.append((t0 + pos * e + rng.uniform(0, 0.03), "horn", mtof(m - 12), ln * e * 0.95, 0.085))
+            if b >= 16:
+                ev.append((t0 + pos * e + rng.uniform(0, 0.03), "flute", mtof(m), ln * e * 0.9, 0.055))
+            pos += ln
+    return render(ev, len(order) * 5 * e)
+
+
+def fort_theme():
+    """The Redsail March. They wrote it themselves, and nobody's liked to say."""
+    e = 0.215
+    A = [("Gm", [(67, 1), (67, 1), (70, 2)]), ("Gm", [(74, 3), (70, 1)]), ("Cm", [(72, 1), (75, 1), (72, 1), (69, 1)]), ("D", [(66, 3), (62, 1)]),
+         ("Gm", [(67, 1), (67, 1), (70, 2)]), ("Eb", [(75, 3), (74, 1)]), ("D", [(72, 1), (69, 1), (66, 1), (69, 1)]), ("Gm", [(67, 3), (None, 1)])]
+    B = [("Bb", [(74, 1), (74, 1), (77, 2)]), ("F", [(77, 1), (75, 1), (72, 2)]), ("Bb", [(74, 1), (70, 1), (74, 1), (77, 1)]), ("F", [(81, 3), (None, 1)]),
+         ("Eb", [(79, 2), (75, 2)]), ("Cm", [(75, 1), (74, 1), (72, 2)]), ("D", [(74, 1), (72, 1), (69, 1), (66, 1)]), ("D", [(62, 1), (62, 1), (62, 2)])]
+    low = {"Gm": (43, 38, 58, 62), "Cm": (48, 43, 60, 63), "D": (38, 45, 57, 60), "Eb": (39, 46, 58, 63), "Bb": (46, 41, 58, 62), "F": (41, 48, 57, 60)}
+    ev = []
+    for b, (ch, notes) in enumerate(A + A + B + A):
+        t0, pos = b * 4 * e, 0
+        for m, ln in notes:
+            if m is not None:
+                ev.append((t0 + pos * e, "brass", mtof(m), ln * e * 0.78, 0.17))
+                if b >= 16:
+                    # Somebody at the back's got a clarinet, and is a bit keen.
+                    ev.append((t0 + pos * e - (0.012 if pos else 0), "clarinet", mtof(m + 12), ln * e * 0.7, 0.05))
+            pos += ln
+        c = low[ch]
+        ev.append((t0, "tuba", mtof(c[0]), e * 0.9, 0.30))
+        ev.append((t0 + 2 * e, "tuba", mtof(c[1]), e * 0.9, 0.26))
+        for k in (1, 3):
+            for m in c[2:]:
+                ev.append((t0 + k * e, "reed", mtof(m), e * 0.5, 0.055))
+        ev.append((t0, "stomp", 60, 0.3, 0.20))
+        ev.append((t0 + 2 * e, "stomp", 60, 0.3, 0.14))
+        for k, g in ((1, 0.09), (1.5, 0.04), (3, 0.09), (3.25, 0.04), (3.5, 0.05), (3.75, 0.05)):
+            ev.append((t0 + k * e, "snare", 60, 0.12, g))
+    return render(ev, 32 * 4 * e)
+
+
+THEMES = {"home": home_theme, "night": night_theme, "ember": ember_theme, "fort": fort_theme, "reef": reef_theme, "sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "attic": attic_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

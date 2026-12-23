@@ -68,6 +68,7 @@ var gliding := false
 var flapped := false            # had your second wind this flight
 var riding := false             # up on the Laird
 var steed: Node3D
+var sat_down := false          # on a bench, looking at something
 var cart: Node3D                # up to your waist in one, underground
 var butt_t := 0.0               # his head's down
 var butt_cool := 0.0
@@ -369,7 +370,7 @@ func recoil() -> void:
 
 const HAT_MODELS := {"Straw Hat": "hat_straw", "Sailor Cap": "hat_sailor", "Tricorn": "hat_tricorn",
 	"Ember Circlet": "hat_ember", "Gale Crown": "hat_gale", "Paper Crown": "hat_gale",
-	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne", "Diver's Helm": "hat_diver", "Loft's Flying Cap": "hat_flyer"}
+	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne", "Diver's Helm": "hat_diver", "Loft's Flying Cap": "hat_flyer", "Woolly Hat": "hat_woolly"}
 
 
 const HAT_PAINT := {"Paper Crown": {8: Color(0.95, 0.90, 0.74), 3: Color(0.95, 0.90, 0.74), 9: Color(0.88, 0.20, 0.22), 5: Color(0.22, 0.52, 0.72), 11: Color(0.95, 0.90, 0.74)}}
@@ -388,7 +389,7 @@ func set_hat(hat_name: String) -> void:
 			# Crowns sit over the hair rather than hiding it.
 			hat_node.scale = Vector3.ONE * 1.12
 			hat_node.position = Vector3(0, -0.034, -0.002)
-		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm", "Loft's Flying Cap"]:
+		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm", "Loft's Flying Cap", "Woolly Hat"]:
 			hat_node.scale = Vector3.ONE * 1.085
 			hat_node.position = Vector3(0, -0.030, -0.004)
 	hatted = on
@@ -1004,7 +1005,15 @@ func _animate(delta: float, hspeed: float) -> void:
 	var mode := "ground"
 	var s := sin(stride)
 	var c := cos(stride)
-	if cart != null:
+	if sat_down:
+		mode = "sat"
+		_set_goal("hips", Vector3(0.10, 0, 0))
+		_set_goal("leg_l", Vector3(1.42 + 0.03 * sin(idle_t * 1.1), 0, -0.10))
+		_set_goal("leg_r", Vector3(1.36, 0, 0.12))
+		_set_goal("shin_l", Vector3(-1.38 + 0.10 * sin(idle_t * 1.1), 0, 0))
+		_set_goal("shin_r", Vector3(-1.30, 0, 0))
+		lean = 0.06
+	elif cart != null:
 		mode = "cart"
 		_set_goal("hips", Vector3(0.08, 0, 0))
 		_set_goal("leg_l", Vector3(0.50 + 0.9 * cart.duck, 0, -0.14))
@@ -1114,6 +1123,8 @@ func _animate(delta: float, hspeed: float) -> void:
 		var off := Vector3(0, pivot, 0) - Basis.from_euler(up_vec) * Vector3(0, pivot, 0)
 		body_root.position = body_root.position.lerp(off + Vector3(0, y + (0.05 + sin(idle_t * 2.6) * 0.04 if swimming else 0.0), 0), 1.0 if grounded and low_mix >= 1.0 else soft)
 
+	if sat_down:
+		body_root.position = Vector3(0, -0.24, 0.0)
 	if cart != null:
 		body_root.position = Vector3(0, -0.10 - 0.52 * cart.duck, 0)
 	if riding:

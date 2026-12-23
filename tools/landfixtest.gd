@@ -218,7 +218,7 @@ func part_raid() -> void:
 	ok("credits: wait for the talking to stop", main.hud.dialog_speaker == "Pell")
 	await shut_up()
 	await wait(1.6)
-	ok("credits: then roll, charms out of 22", main.hud.dialog_speaker.contains("Gale Isles") and str(main.hud.dialog_pages).contains("/ 22"))
+	ok("credits: then roll, charms out of 23", main.hud.dialog_speaker.contains("Gale Isles") and str(main.hud.dialog_pages).contains("/ 23"))
 	await shut_up()
 
 

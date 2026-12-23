@@ -87,6 +87,8 @@ const MEDALS := [
 	["mole", "Exit Interview", "Have the Undermanager let go."],
 	["loft", "Down to Earth", "Talk Air Commodore Loft down."],
 	["flak", "Under the Radar", "Get aboard the Overhang without being hit once by her guns."],
+	["friends", "On First Name Terms", "Get to know thirty of the Isles' animals."],
+	["benches", "Took the Weight Off", "Sit on every bench in the Isles."],
 	["book", "Not Past My Knees", "Fill in every page of Nettie's book."],
 	["marbles", "All There", "Find all of Nettie's marbles."],
 	["raid", "Finders Keepers", "See off three raids on the Overhang."],
@@ -235,6 +237,8 @@ func _earned(id: String) -> bool:
 		"kid": return m.crumb != null and m.crumb.met
 		"mole": return m.mine_beaten
 		"loft": return m.loft_beaten
+		"benches": return m.benches != null and m.benches.sat.size() >= m.benches.LIST.size()
+		"friends": return m.fauna != null and m.fauna.met.size() >= 30
 		"book": return m.reef != null and m.reef.book.size() >= m.reef.BOOK.size()
 		"marbles": return m.reef != null and m.reef.marbles.size() >= 15
 		"raid": return m.airship != null and m.airship.raids >= 3

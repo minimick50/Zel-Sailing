@@ -119,11 +119,16 @@ const BalloonScript = preload("res://scripts/balloon.gd")
 const AirshipScript = preload("res://scripts/airship.gd")
 const AtticScript = preload("res://scripts/attic.gd")
 const ReefScript = preload("res://scripts/reef.gd")
+const FaunaScript = preload("res://scripts/fauna.gd")
+const ScenesScript = preload("res://scripts/scenes.gd")
+const BenchesScript = preload("res://scripts/benches.gd")
+const SoundscapeScript = preload("res://scripts/soundscape.gd")
 const OpeningScript = preload("res://scripts/opening.gd")
 const WildlifeScript = preload("res://scripts/wildlife.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
-const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
+const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd"),
+	"daw": preload("res://scripts/jackdaw.gd"), "wasps": preload("res://scripts/committee.gd"), "late": preload("res://scripts/lateshift.gd"), "snow": preload("res://scripts/snowman.gd"), "drum": preload("res://scripts/drummer.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
 const STRAYS := [
 	["spine", "Gull Rock", Vector3(6, 3, 5), 5.0, "", ""], ["spine", "Gull Rock", Vector3(-6, 3, 4), 5.0, "", ""],
@@ -149,6 +154,13 @@ const STRAYS := [
 	["spine", "Clinker's Rock", Vector3(-8, 0, 18), 4.0, "", ""],
 	["maw", "Rimehold", Vector3(-6, 0, -26), 5.0, "snow", ""], ["hush", "Rimehold", Vector3(-30, 0, -30), 5.0, "cold", ""], ["hush", "Rimehold", Vector3(-15, 0, -40), 3.6, "cold", ""],
 	["maw", "Wolf Skerry", Vector3(22, 0, -13), 3.6, "snow", ""], ["hush", "The Calving", Vector3(-16, 0, -12), 5.0, "cold", ""],
+	["daw", "Breezy Isle", Vector3(-12, 0, 13), 9.0, "", ""], ["daw", "Stone Isle", Vector3(14, 0, 14), 9.0, "", ""], ["daw", "Ruin Isle", Vector3(16, 0, -14), 9.0, "", ""], ["daw", "Gull Rock", Vector3(-15, 0, 12), 9.0, "", ""],
+	["daw", "Lenswick", Vector3(-10, 0, 14), 9.0, "", ""], ["daw", "The Mainland", Vector3(14, 0, 22), 10.0, "", ""], ["daw", "The Mainland", Vector3(-38, 0, -14), 10.0, "", ""],
+	["wasps", "Breezy Isle", Vector3(22, 0, 8), 8.0, "", ""], ["wasps", "Stone Isle", Vector3(-20, 0, 8), 8.0, "", ""], ["wasps", "Ruin Isle", Vector3(-17, 0, 16), 8.0, "", ""], ["wasps", "Lenswick", Vector3(12, 0, -12), 8.0, "", ""],
+	["wasps", "The Mainland", Vector3(30, 0, -6), 9.0, "", ""], ["wasps", "The Mainland", Vector3(-22, 0, 30), 9.0, "", ""],
+	["drum", "Redsail Fort", Vector3(9, 0, -8), 9.0, "", "!fort_freed"], ["drum", "Hookspire", Vector3(12, 0, 6), 8.0, "", "!has_grapple"], ["drum", "Wreckers' Reach", Vector3(6, 0, 10), 9.0, "", "!reach_cleared"],
+	["snow", "Rimehold", Vector3(14, 0, -14), 15.0, "", ""], ["snow", "Rimehold", Vector3(17, 0, -10), 15.0, "", ""], ["snow", "Rimehold", Vector3(11, 0, -18), 15.0, "", ""], ["snow", "Rimehold", Vector3(-20, 0, 6), 13.0, "", ""], ["snow", "Rimehold", Vector3(-23, 0, 2), 13.0, "", ""],
+	["snow", "Wolf Skerry", Vector3(12, 0, 6), 11.0, "", ""], ["snow", "Wolf Skerry", Vector3(15, 0, 2), 11.0, "", ""], ["snow", "The Calving", Vector3(10, 0, -8), 11.0, "", ""], ["snow", "The Calving", Vector3(7, 0, -12), 11.0, "", ""],
 	["maw", "Wolf Skerry", Vector3(3.6, 3, -0.4), 6.0, "snow", ""], ["hush", "The Calving", Vector3(5, 3, 5), 6.0, "cold", ""], ["hush", "The Calving", Vector3(-5, 3, 3), 6.0, "cold", ""],
 ]
 const KeyNames = preload("res://scripts/key_names.gd")
@@ -240,6 +252,11 @@ var loft_beaten := false
 var attic: Node3D
 var moth_beaten := false
 var reef: Node3D
+var fauna: Node3D
+var sounds: Node3D
+var scenes: CanvasLayer
+var benches: CanvasLayer
+var haste := 1.0               # how quickly the day goes by
 var has_silk := false          # sewn into the cape
 var laird_beaten := false
 var lens_lit: Array = []
@@ -491,7 +508,7 @@ const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
 const CHEST_TOTAL := 71
-const CHARMS_TOTAL := 22
+const CHARMS_TOTAL := 23
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
 	[Vector3(-110, 0, -40), 200.0, 11.0, "perch_stone", "heart_container", 0],
@@ -622,6 +639,9 @@ func _ready() -> void:
 	entrance = EntranceScript.new()
 	entrance.main = self
 	add_child(entrance)
+	scenes = ScenesScript.new()
+	scenes.main = self
+	add_child(scenes)
 	photo = PhotoScript.new()
 	photo.main = self
 	add_child(photo)
@@ -657,6 +677,12 @@ func _ready() -> void:
 	reef = ReefScript.new()
 	reef.main = self
 	add_child(reef)
+	fauna = FaunaScript.new()
+	fauna.main = self
+	add_child(fauna)
+	benches = BenchesScript.new()
+	benches.main = self
+	add_child(benches)
 	camps = CampsScript.new()
 	camps.main = self
 	add_child(camps)
@@ -871,6 +897,8 @@ func _ready() -> void:
 	quiet.main = self
 	add_child(quiet)
 	reef.build()
+	fauna.build()
+	benches.build()
 	_build_fleet()
 	_join_places()
 	_skip_specks()
@@ -1201,7 +1229,7 @@ func sleep_until(hour: float) -> void:
 
 
 func _update_atmosphere(delta: float) -> void:
-	tod = fmod(tod + delta / DAY_LENGTH, 1.0)
+	tod = fmod(tod + delta * haste / DAY_LENGTH, 1.0)
 	if last_tod < 0.5 and tod >= 0.5:
 		moon_day += 1
 	if last_tod < DAWN and tod >= DAWN:
@@ -2781,7 +2809,7 @@ func _update_weather(delta: float) -> void:
 	_update_rain()
 	wind_fx.visible = false
 	if sea_ambience:
-		sea_ambience.volume_db = -30.0 if in_cave else lerpf(-10.0, -1.0, rain)
+		sea_ambience.volume_db = -30.0 if in_cave else lerpf(-10.0, -1.0, rain) + sounds.sea_shift
 	rainbow_time = maxf(rainbow_time - delta, 0.0)
 	var rb := clampf(rainbow_time / 6.0, 0.0, 1.0) * clampf((40.0 - rainbow_time) / 6.0, 0.0, 1.0)
 	rainbow.visible = rb > 0.0
@@ -4337,7 +4365,36 @@ func spawn_stray(kind: String, pos: Vector3, home_pos: Vector3, home_r: float, s
 	return b
 
 
+const SHIFTS := {"Gull Rock": 2, "Ruin Isle": 2, "Hookspire": 2, "Wreckers' Reach": 3, "The Mainland": 3, "Lenswick": 2}
+
+
+func _place_the_late_shift() -> void:
+	## Along the beaches, where they come up. Somewhere flat, and dry, and not on top of anybody.
+	var g := RandomNumberGenerator.new()
+	g.seed = 77
+	for isl in islands:
+		if not SHIFTS.has(isl.name) or not isl.has("land") or isl.land.is_empty():
+			continue
+		var rings: Array = Land.coasts(isl.land)
+		var put: Array = []
+		for go in 160:
+			if put.size() >= SHIFTS[isl.name] or rings.is_empty():
+				break
+			var ring: PackedVector2Array = rings[g.randi() % rings.size()]
+			var e: Vector2 = ring[g.randi() % ring.size()]
+			var q := e - e.normalized() * 3.0
+			var y := Land.y_at(isl.land, q.x, q.y)
+			if y < 0.45 or y > 1.9 or absf(Land.y_at(isl.land, q.x + 1.5, q.y) - Land.y_at(isl.land, q.x - 1.5, q.y)) > 0.9 or put.any(func(o): return o.distance_to(q) < 5.0):
+				continue
+			var at: Vector3 = isl.pos + Vector3(q.x, y, q.y)
+			if interactables.any(func(it): return it.pos.distance_to(at) < 5.0):
+				continue
+			put.append(q)
+			spawn_stray("late", at + Vector3.UP * 0.3, at, 11.0)
+
+
 func _place_strays() -> void:
+	_place_the_late_shift()
 	for q in STRAYS:
 		if q[5] != "" and bool(get(q[5].substr(1))):
 			continue
@@ -4441,6 +4498,7 @@ func collect(p: Node) -> void:
 				hud.show_message("You found a Lodestone!  (1 / %d)\nCaptain Brine has something for you back on Home Isle." % PEARLS_TOTAL, 5.0)
 			else:
 				hud.show_message("You found a Lodestone!  (%d / %d)" % [pearls, PEARLS_TOTAL], 4.0)
+			scenes.stone(pearls)
 			save_game()
 
 
@@ -5532,7 +5590,9 @@ func _update_visited(delta: float) -> void:
 			visited.append(isl.name)
 			if isl.name != "Home Isle":
 				var seen := CHART_ISLES.filter(func(n): return visited.has(n)).size()
-				hud.show_card(isl.name, IsleLore.LINES.get(isl.name, ""), "Danger %d" % might.danger_at(isl.pos) + ("      Isles charted  %d / %d" % [seen, CHART_ISLES.size()] if CHART_ISLES.has(isl.name) else ""))
+				var danger := "Danger %d" % might.danger_at(isl.pos) + ("      Isles charted  %d / %d" % [seen, CHART_ISLES.size()] if CHART_ISLES.has(isl.name) else "")
+				if not scenes.arrive(isl, danger):
+					hud.show_card(isl.name, IsleLore.LINES.get(isl.name, ""), danger)
 	# What you sail past goes on the chart too.
 	for sv in get_tree().get_nodes_in_group("salvage"):
 		var id := "wreck:" + str(sv.salvage_id)
@@ -6502,6 +6562,7 @@ func open_storm() -> void:
 	play_sfx("thunder")
 	shake_camera(0.8)
 	hud.flash(Color(0.85, 0.95, 1.0, 0.6), 0.8)
+	scenes.later("storm")
 	hud.show_card("The Storm Breaks", "Storm Isle is open. The Squall King knows you're coming.", "Danger 6")
 	save_game()
 
@@ -6565,6 +6626,8 @@ func _show_credits() -> void:
 	if state != "play" or died_timer >= 0.0:
 		get_tree().create_timer(1.0).timeout.connect(_show_credits)
 		return
+	if scenes.ending(_show_credits):
+		return
 	var mins := int(playtime / 60.0)
 	open_dialog("~ Gale Isles ~", [
 		"The Squall King is defeated, and gentle winds blow across the Gale Isles once more.",
@@ -6602,7 +6665,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if moth_beaten else 0, 1], [attic.given.size(), AtticScript.LOST.size()], [reef.book.size(), ReefScript.BOOK.size()], [reef.marbles.size(), 15], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if moth_beaten else 0, 1], [attic.given.size(), AtticScript.LOST.size()], [reef.book.size(), ReefScript.BOOK.size()], [reef.marbles.size(), 15], [mini(fauna.met.size(), 60), 60], [benches.sat.size(), BenchesScript.LIST.size()], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6656,6 +6719,8 @@ func progress_rows() -> Array:
 		["Voyage", "Rigger's Hold", "cleared" if hold_cleared else "open", has_grapple],
 		["Voyage", "Lenswick's lights", "%d / 3" % lens_lit.size(), visited.has("Lenswick")],
 		["Voyage", "Ishbel's goats", "%d / 6 home" % mainland.home.size(), mainland.met],
+		["Collections", "Acquaintances, of the four-legged sort and otherwise", "%d / %d" % [fauna.met.size(), fauna.total], fauna.met.size() > 0],
+		["Collections", "Benches sat on", "%d / %d" % [benches.sat.size(), BenchesScript.LIST.size()], benches.sat.size() > 0],
 		["Collections", "What's Down There, by Nettie", "%d / %d" % [reef.book.size(), ReefScript.BOOK.size()], reef.bucket > 0],
 		["Collections", "Nettie's marbles", "%d / 15" % reef.marbles.size(), reef.bucket > 0],
 		["Voyage", "Things out of the Attic", "%d / %d given back" % [attic.given.size(), AtticScript.LOST.size()], attic.seen],
@@ -6779,7 +6844,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6924,6 +6989,10 @@ func _load_game() -> void:
 	attic.unpack(junk if typeof(junk) == TYPE_DICTIONARY else {})
 	var wet: Variant = data.get("reef", {})
 	reef.unpack(wet if typeof(wet) == TYPE_DICTIONARY else {})
+	var friends: Variant = data.get("fauna", {})
+	fauna.unpack(friends if typeof(friends) == TYPE_DICTIONARY else {})
+	var rests: Variant = data.get("benches", {})
+	benches.unpack(rests if typeof(rests) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
@@ -7271,6 +7340,10 @@ func _build_audio() -> void:
 		ice.append(v)
 	sfx["ice"] = _wav(ice, rate)
 
+	sounds = SoundscapeScript.new()
+	sounds.main = self
+	add_child(sounds)
+
 	# Ocean ambience loop.
 	var sea := PackedFloat32Array()
 	var b := 0.0
@@ -7314,7 +7387,7 @@ func _build_audio() -> void:
 	music_market.volume_db = -80.0
 	music_market.bus = "Music"
 	add_child(music_market)
-	for id in ["land", "mine", "show", "attic", "reef"]:
+	for id in ["land", "mine", "show", "attic", "reef", "home", "night", "ember", "fort"]:
 		var tune := AudioStreamPlayer.new()
 		tune.stream = load("res://audio/%s_theme.wav" % id)
 		tune.volume_db = -80.0
@@ -7391,9 +7464,21 @@ func _update_music(delta: float) -> void:
 	music_frost.volume_db = lerpf(music_frost.volume_db, -10.0 if frost_on else -80.0, k)
 	if not frost_on and music_frost.playing and music_frost.volume_db < -60.0:
 		music_frost.stop()
+	# Whose isle it is, if nothing louder's going on.
+	var plain: bool = not (boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing or show_on or land_on or attic_on or high) and state != "title" and state != "opening"
+	var isle_: String = sounds.isle if plain and sounds.coast > -9.0 else ""
+	var fort_on: bool = isle_ == "Redsail Fort" and not fort_freed
+	var ember_on: bool = plain and sounds.isle == "Emberwick Isle" and sounds.coast > -22.0
+	var home_on: bool = isle_ == "Home Isle" and night < 0.6 and not player.in_boat and raid_state != "on"
+	var night_on: bool = plain and night > 0.55 and not fort_on and not ember_on
+	_tune("fort", fort_on, -11.5, k)
+	_tune("ember", ember_on, -10.5, k)
+	_tune("home", home_on, -11.0, k)
+	_tune("night", night_on, -10.5, k)
+	var elsewhere: bool = fort_on or ember_on or home_on or night_on
 	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if boss_on else -80.0, k)
 	music_cave.volume_db = lerpf(music_cave.volume_db, -11.0 if cave_on else -80.0, k)
-	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing or show_on or land_on or attic_on else -12.0, k)
+	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing or show_on or land_on or attic_on or elsewhere else -12.0, k)
 	if not cave_on and music_cave.playing and music_cave.volume_db < -60.0:
 		music_cave.stop()
 	if not boss_on and music_boss.playing and music_boss.volume_db < -60.0:

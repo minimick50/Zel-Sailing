@@ -448,6 +448,7 @@ func _refresh_dialog() -> void:
 	dialog_text.visible_characters = int(dialog_chars)
 	if raw != _heard and main.has_method("hear"):
 		_heard = raw
+		main.sounds.speak(dialog_speaker, raw)
 		main.hear(raw)
 	var tall := 0.0
 	if _choosing():
@@ -497,6 +498,7 @@ func dialog_input(advance: bool, move: int) -> void:
 		dialog_choice = wrapi(dialog_choice + move, 0, dialog_options.size())
 		main.play_sfx("tick")
 	if advance:
+		main.sounds.words = 0
 		if dialog_chars < full:
 			dialog_chars = full
 		elif dialog_page < dialog_pages.size() - 1:

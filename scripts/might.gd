@@ -61,7 +61,7 @@ const GREAT := {
 }
 const STORM_NEEDS := 5
 # Even in matching gear, the common run of foes takes a bit more putting down further out.
-const HARDY := ["spinejack", "burrowmaw", "hushlight", "powdermonkey", "enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf", "apprentice"]
+const HARDY := ["spinejack", "burrowmaw", "hushlight", "powdermonkey", "enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf", "apprentice", "jackdaw", "lateshift", "snowman", "drummer"]
 
 var main: Node
 var grades := {"blade": 0, "coat": 0, "powder": 0, "cannon": 0}

@@ -33,6 +33,12 @@ const FOR := {
 	"foreman": "Get the Foreman under a quench tank and turn the wheel. Cold water stops him dead.",
 	"apprentice": "An Apprentice's hammer sticks where it lands. That's your moment.",
 	"sexton": "Nothing gets through the Sexton's shell until you ring a bell right beside it.",
+	"committee": "Wasps can't find you after a roll, and they won't swim. Shoot the nest, or walk up and hit it while they're wondering where you went.",
+	"bees": "Wasps can't find you after a roll, and they won't swim. Shoot the nest, or walk up and hit it while they're wondering where you went.",
+	"jackdaw": "Jackdaws only want your money. Put a shield in the way, or shoot it down and have it all back.",
+	"lateshift": "Knock a Late Shift man down and he'll get up again. Hit him once more while he's in bits.",
+	"snowman": "Snowmen don't move while you're looking at them. Keep them all in front of you, and hit one while it's only snow.",
+	"drummer": "While the drum's going they don't stop for breath. Get the drummer first.",
 	"sea": "Snapfins love a swimmer. Stay in the boat where the water's deep.",
 }
 const PLAIN := "Hold F to raise your shield, and roll with Shift when it won't do."

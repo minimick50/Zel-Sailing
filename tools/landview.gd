@@ -16,6 +16,86 @@ func _ready():
 	main.hud.banner_time = 0.0
 	for w in OS.get_cmdline_user_args():
 		if main.balloon.going and not w.begins_with("up="): main.balloon._get_out(true)
+		if w.begins_with("near="):
+			# near=Isle Name:kind:how far:round:up:secs   an animal, or an enemy by its script's name, from close to
+			var q := w.get_slice("=", 1).split(":")
+			for isl in main.islands:
+				if isl.name == q[0].replace("_", " "):
+					var g := 2.5
+					main.player.global_position = isl.pos + Vector3(0, 6.0 + g, 4.0)
+			main.player.max_health = 60
+			main.player.health = 60
+			for i in 5: await get_tree().physics_frame
+			await get_tree().create_timer(1.6).timeout
+			var one: Node3D = null
+			for a in main.fauna.here:
+				if a.kind == q[1] and one == null: one = a
+			if one == null:
+				for e in get_tree().get_nodes_in_group("enemies"):
+					if main.might._kind(e) == q[1] and e.global_position.distance_to(main.player.global_position) < 90.0 and one == null: one = e
+			if one == null:
+				print("SCRIPT nobody called ", q[1], " on ", q[0])
+				continue
+			var a_ := deg_to_rad(float(q[3]))
+			main.player.global_position = one.global_position + Vector3(sin(a_), 0.4, cos(a_)) * 9.0 + Vector3.UP * 0.8
+			await get_tree().create_timer(float(q[5])).timeout
+			var cam := Camera3D.new()
+			add_child(cam)
+			cam.fov = 45
+			cam.current = true
+			var mid: Vector3 = one.global_position + Vector3.UP * float(q[6] if q.size() > 6 else "0.4")
+			cam.look_at_from_position(mid + Vector3(sin(a_) * float(q[2]), float(q[4]), cos(a_) * float(q[2])), mid)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			await snap("near_" + q[1])
+			cam.queue_free()
+			continue
+		if w.begins_with("scene="):
+			# scene=name:2,5,9   a cutscene, at so many seconds in; or scene=arrive.Isle_Name:2,4
+			var q := w.get_slice("=", 1).split(":")
+			main.scenes.enabled = true
+			main.hud._card = {}
+			main.player.global_position = Vector3(6, 2.4, 6)
+			await get_tree().create_timer(0.8).timeout
+			if q[0].begins_with("arrive."):
+				for isl in main.islands:
+					if isl.name == q[0].get_slice(".", 1).replace("_", " "):
+						main.visited.append(isl.name)
+						main._board_boat()
+						main.boat.global_position = isl.pos + Vector3(0, 0, isl.r + 24.0)
+						main.boat.speed = 0.0
+						main.scenes.rest = 0.0
+						await get_tree().create_timer(1.0).timeout
+						print("SCENE " if main.scenes.arrive(isl, "Danger 1") else "SCRIPT it wouldn't: ", main.state, main.player.is_on_floor())
+			elif q[0] == "ending": main.scenes.ending(func(): pass)
+			else: main.scenes.call("_scene_" + q[0])
+			var gone := 0.0
+			var n := 0
+			for at in q[1].split(","):
+				# By the scene's own clock, however slow this machine is.
+				while main.scenes.on and n < 9999:
+					var before := 0.0
+					for i in main.scenes.shot: before += main.scenes.shots[i].t
+					if before + main.scenes.t >= float(at): break
+					n += 1
+					await get_tree().process_frame
+				await snap("scene_%s_%s" % [q[0].get_slice(".", 1) if "." in q[0] else q[0], at])
+			if main.scenes.on: main.scenes._end()
+			continue
+		if w.begins_with("sit="):
+			# sit=Isle_Name:secs
+			var q := w.get_slice("=", 1).split(":")
+			await get_tree().create_timer(0.6).timeout
+			for s in main.benches.seats:
+				if s.id == q[0].replace("_", " "):
+					main.player.global_position = s.at + Vector3(0, 1.2, 0)
+					await get_tree().create_timer(1.2).timeout
+					main.benches.sit(s)
+					main.haste = 1.0
+					await get_tree().create_timer(float(q[1])).timeout
+					await snap("sit_" + q[0])
+					main.benches.get_up()
+			continue
 		if w == "nettie":
 			# Her longest speech, and the fullest page of her book.
 			main.reef.bucket = 2

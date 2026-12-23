@@ -5,11 +5,11 @@ extends Node
 
 const FOOD := {
 	"sardine": ["sardine", "sardines"], "snapper": ["red snapper", "red snappers"], "moonfish": ["moonfish", "moonfish"], "galefish": ["golden galefish", "golden galefish"],
-	"toadleg": ["toad leg", "toad legs"], "claw": ["crab claw", "crab claws"], "egg": ["divebird egg", "divebird eggs"], "puffcap": ["puffcap", "puffcaps"],
+	"toadleg": ["toad leg", "toad legs"], "claw": ["crab claw", "crab claws"], "egg": ["egg", "eggs"], "honey": ["honeycomb", "honeycombs"], "puffcap": ["puffcap", "puffcaps"],
 	"fine": ["fine fish", "fine fish"], "bone": ["marrow bone", "marrow bones"], "hardtack": ["hardtack", "hardtack"],
 }
 # what a foe leaves behind: [what, chance]
-const DROPS := {"spinejack": ["egg", 0.4], "burrowmaw": ["bone", 0.5], "hushlight": ["puffcap", 0.5], "powdermonkey": ["hardtack", 0.6], "enemy": ["toadleg", 0.35], "crab": ["claw", 0.5], "divebird": ["egg", 0.6], "sporeling": ["puffcap", 0.3], "rimewolf": ["bone", 0.6], "pirate": ["hardtack", 0.35], "musketeer": ["hardtack", 0.45], "shellback": ["claw", 0.4]}
+const DROPS := {"spinejack": ["egg", 0.4], "burrowmaw": ["bone", 0.5], "hushlight": ["puffcap", 0.5], "powdermonkey": ["hardtack", 0.6], "enemy": ["toadleg", 0.35], "crab": ["claw", 0.5], "divebird": ["egg", 0.6], "sporeling": ["puffcap", 0.3], "rimewolf": ["bone", 0.6], "pirate": ["hardtack", 0.35], "musketeer": ["hardtack", 0.45], "shellback": ["claw", 0.4], "drummer": ["hardtack", 0.6], "lateshift": ["bone", 0.4]}
 # gives: edge, powder, soak, reload, sail, leak and luck are multipliers; hearts are extra health;
 # mend is seconds for each point of health back; proof shrugs off frost and fire; feather gets you up once.
 const MENU := [
@@ -23,6 +23,7 @@ const MENU := [
 	{"id": "hash", "name": "Sailor's Hash", "need": {"hardtack": 2, "toadleg": 1}, "mins": 8.0, "gives": {"sail": 1.15, "leak": 0.5}, "what": "Sails faster, leaks half as fast.", "say": "Nobody asks what's in hash."},
 	{"id": "moonfish", "name": "Moonfish Supper", "need": {"moonfish": 1, "claw": 1}, "mins": 10.0, "gives": {"feather": 1}, "what": "If you're knocked down, it gets you up again. Once.", "say": "It glows a bit on the way down."},
 	{"id": "stew", "name": "Fisherman's Stew", "need": {"fine": 2, "claw": 1}, "mins": 8.0, "gives": {"luck": 1.5}, "what": "Half as many doubloons again, and foes leave more to cook.", "say": "Everything in it came from somewhere different. You feel well travelled."},
+	{"id": "cake", "name": "Honey Cake", "need": {"honey": 1, "egg": 1}, "mins": 6.0, "gives": {"luck": 1.5, "edge": 1.1}, "what": "More doubloons in everything, and a bit more behind your blade.", "say": "You're humming. You don't know the tune. They do."},
 	{"id": "feast", "name": "Galefish Feast", "need": {"galefish": 1, "egg": 1, "claw": 1}, "mins": 8.0, "gives": {"hearts": 6, "edge": 1.2, "powder": 1.2, "mend": 14.0}, "what": "All of it, all at once.", "say": "You could fight the sea. You could win."},
 ]
 
