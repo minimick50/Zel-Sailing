@@ -477,7 +477,7 @@ const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
 const CHEST_TOTAL := 71
-const CHARMS_TOTAL := 18
+const CHARMS_TOTAL := 20
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
 	[Vector3(-110, 0, -40), 200.0, 11.0, "perch_stone", "heart_container", 0],
@@ -5552,6 +5552,9 @@ func phantom_engaged() -> bool:
 
 func _talk_wren() -> void:
 	feathers_known = true
+	if balloon.got.size() >= balloon.KITES.size() and not balloon.told:
+		_wren_and_the_kites()
+		return
 	var n := feathers.size()
 	var tiers := mini(n / 4, 3)
 	if wren_paid < tiers:
@@ -5593,6 +5596,22 @@ func _talk_wren() -> void:
 	if not visited.has("Driftmarket") and not rumours.has("Driftmarket"):
 		talk.append("And if you're ever far to the south-west, look for Driftmarket. A whole town on the water! My sister swears by the pies. I'll mark it on your chart.")
 	open_dialog("Old Wren", talk)
+
+
+func _wren_and_the_kites() -> void:
+	open_dialog("Old Wren", ["What's that you've got on your boat, dearie? Is that... oh. Oh, it's a KITE.",
+		"I was seven. We'd not been here long. There was one up over the water, every day, a long way off. I never could see who had the string.",
+		"So I made one. I'd nothing to write with. I put a biscuit on it.",
+		"The next day there wasn't one. I thought I'd frightened them off. I've thought that for sixty-one years."],
+		["Give her the last one"], func(_c):
+			balloon.told = true
+			heart_upgrades += 1
+			player.max_health += 2
+			player.health = player.max_health
+			play_sfx("heart")
+			save_game()
+			open_dialog.call_deferred("Old Wren", ["\"Kite 12,\" she reads. \"It had a biscuit on it.\"", "She reads it again. Then she reads it to the birds.",
+				"They SAW it. Well. Well, then. Sit down, dearie. I've biscuits in.\n(You got a Vigor Charm! Your health grows.)"]))
 
 
 func _captain_tip() -> String:

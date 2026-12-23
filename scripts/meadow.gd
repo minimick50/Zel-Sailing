@@ -9,7 +9,14 @@ const REACH := 26.0
 const CELL := 0.5
 const BLADES := 5
 const LOOKS := 900             # looks down each tick, while it's finding its feet
-const BARE := ["rimehold", "calving", "ember", "mire", "ring", "storm"]
+const BARE := ["rimehold", "calving", "skerry", "ember", "mire", "storm"]     # no grass; there's still a beach
+const SWEPT := {"ring": 11.4}  # and this much of the middle's been fought on
+# What washes up, where it isn't the usual: which of [cream shell, pink shell, star, pebble, stick], and what colour
+const ODD := {
+	"rimehold": {3: Color(0.70, 0.88, 0.98), 4: Color(0.44, 0.38, 0.36)}, "calving": {3: Color(0.70, 0.88, 0.98)}, "skerry": {3: Color(0.62, 0.74, 0.84), 4: Color(0.44, 0.38, 0.36)},
+	"ember": {3: Color(0.30, 0.25, 0.27), 4: Color(0.16, 0.13, 0.13), 2: Color(0.86, 0.34, 0.18)}, "mire": {4: Color(0.30, 0.24, 0.19), 3: Color(0.36, 0.40, 0.30), 0: Color(0.66, 0.70, 0.52)},
+	"storm": {3: Color(0.26, 0.28, 0.33), 4: Color(0.36, 0.33, 0.31)},
+}
 
 var main: Node
 var patch: MultiMeshInstance3D
@@ -102,6 +109,10 @@ func _process(delta: float) -> void:
 		elif not m.has("tex"):
 			patch.visible = false
 			return
+	if key in BARE:
+		doing = key
+		patch.visible = false
+		return
 	if doing != key:
 		doing = key
 		_dress(m)
@@ -126,7 +137,7 @@ func _choose(from: Vector3) -> void:
 	var best := REACH + 9.0
 	for isl in main.islands:
 		var land: Dictionary = isl.get("land", {})
-		if land.is_empty() or land.key in BARE:
+		if land.is_empty():
 			continue
 		var off: Vector3 = from - isl.pos
 		var g: Array = land.grid
@@ -178,6 +189,10 @@ static func _map(land: Dictionary, pos: Vector3, into: Dictionary) -> void:
 	for line in land.get("rivers", []):
 		for j in range(1, line.size() - 5, 3):
 			_tread(px, w, d, g, Vector3(line[j], line[j + 2], line[j + 1]), Vector3(line[j + 3], line[j + 5], line[j + 4]), float(line[0]) * 0.8)
+	if SWEPT.has(land.key):
+		for o in w * d:
+			if Vector2(g[0] + o % w, g[1] + o / w).length() < SWEPT[land.key]:
+				px[o * 4 + 1] = 0.0
 	for q in land.get("pools", []):
 		for k in d:
 			for i in w:
@@ -270,8 +285,9 @@ func _strand(m: Dictionary, isl: Dictionary) -> void:
 				var off := turn * Vector3(g.randf_range(-0.5, 0.5), 0, g.randf_range(-0.5, 0.5))
 				heaps[3].append(Transform3D(Basis(up, g.randf() * TAU).scaled(Vector3.ONE * s * g.randf_range(0.4, 0.8)), near.position + off - up * 0.02))
 	var looks := [[_shell(), Color(0.96, 0.89, 0.78)], [_shell(), Color(0.93, 0.64, 0.58)], [_star(), Color(0.92, 0.46, 0.26)], [_pebble(), rock.lightened(0.12)], [_stick(), Color(0.62, 0.54, 0.45)]]
+	var odd: Dictionary = ODD.get(isl.land.key, {})
 	for k in 5:
-		if heaps[k].is_empty():
+		if heaps[k].is_empty() or not odd.is_empty() and not odd.has(k):
 			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -281,7 +297,7 @@ func _strand(m: Dictionary, isl: Dictionary) -> void:
 			mm.set_instance_transform(i, heaps[k][i])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		mi.material_override = Toon.mat_double(looks[k][1])
+		mi.material_override = Toon.mat_double(odd.get(k, looks[k][1]))
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.add_to_group("strand")
 		add_child(mi)

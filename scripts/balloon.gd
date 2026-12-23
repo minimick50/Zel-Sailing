@@ -42,6 +42,8 @@ var burn := 0.0
 var floor_ := 0.0
 var overboard := false         # you went over the side, and your boat's elsewhere
 var spoke := false
+var told := false              # and Wren knows
+var settle := 0.0              # one press of E, one thing
 var adrift := 0.0              # nobody in it, and it's not on the ground
 var warned := 0.0
 var t := 0.0
@@ -80,7 +82,7 @@ func build(market: Node3D) -> void:
 		main.play_sfx("splash"), func(): return main.player.swimming)
 	global_position = berth
 	_make()
-	main.add_interactable(berth, 2.9, "E  Get in", _get_in, func(): return not going and adrift <= 0.0)
+	main.add_interactable(berth, 2.9, "E  Get in", _get_in, func(): return not going and adrift <= 0.0 and settle <= 0.0)
 	hop = main.interactables.back()
 	layer = CanvasLayer.new()
 	layer.layer = 5
@@ -283,6 +285,7 @@ func _get_in() -> void:
 	if kites.is_empty():
 		_fly_kites()
 	going = true
+	settle = 0.4
 	landed = true
 	overboard = false
 	adrift = 0.0
@@ -304,6 +307,7 @@ func _get_in() -> void:
 func _get_out(over := false) -> void:
 	var p: CharacterBody3D = main.player
 	going = false
+	settle = 0.4
 	burn = 0.0
 	p.cart = null
 	layer.visible = false
@@ -376,6 +380,7 @@ func bombs_away() -> void:
 
 func _physics_process(delta: float) -> void:
 	t += delta
+	settle = maxf(settle - delta, 0.0)
 	if overboard:
 		var p: CharacterBody3D = main.player
 		if p.is_on_floor() or p.swimming:
@@ -422,7 +427,7 @@ func _physics_process(delta: float) -> void:
 			main.play_sfx("wind")
 	_place()
 	_catch()
-	if free and Input.is_action_just_pressed("interact"):
+	if free and settle <= 0.0 and Input.is_action_just_pressed("interact"):
 		if landed:
 			_get_out()
 		elif main.has_glider:
@@ -557,7 +562,7 @@ func _got(i: int) -> void:
 		main.glass += 200
 		main.might.iron += 6
 		_tie_one_on()
-		pages.append("That's all of them. You tie one to the stern of your boat, where it can be seen from a long way off.\n(+200 doubloons, +6 storm iron.)")
+		pages.append("That's all of them. You tie one to the stern of your boat, where it can be seen from a long way off.\n(+200 doubloons, +6 storm iron. Old Wren, on Breezy Isle, might like to see it.)")
 	main.save_game()
 	main.open_dialog("", pages)
 
@@ -604,12 +609,13 @@ func _draw_ladder() -> void:
 # ---------------------------------------------------------------- keeping it
 
 func pack() -> Dictionary:
-	return {"owned": owned, "got": got, "spoke": spoke}
+	return {"owned": owned, "got": got, "spoke": spoke, "told": told}
 
 
 func unpack(d: Dictionary) -> void:
 	owned = bool(d.get("owned", false))
 	spoke = bool(d.get("spoke", false))
+	told = bool(d.get("told", false))
 	got = []
 	for i in d.get("got", []):
 		if int(i) >= 0 and int(i) < KITES.size() and not got.has(int(i)):

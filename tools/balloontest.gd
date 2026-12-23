@@ -100,8 +100,22 @@ func t_lift():
 	let_go()
 	ok("Shift, and down", b.landed)
 	b._get_out()
-	await hold(0.5)
+	await hold(0.6)
 	ok("and out", p.cart == null and not b.going)
+	# With the key, however often the machine looks at it.
+	b._go_home()
+	p.global_position = b.global_position + Vector3(1.9, 0.4, 0)
+	p.velocity = Vector3.ZERO
+	await hold(0.6)
+	for want in [true, false, true, false]:
+		await get_tree().process_frame
+		Input.action_press("interact")
+		await hold(0.06)
+		Input.action_release("interact")
+		await hold(0.1)
+		var now: bool = p.cart == b
+		await hold(0.6)
+		ok("E, once: %s" % ("in" if want else "out"), now == want and (p.cart == b) == want, "%s then %s" % [now, p.cart == b])
 
 func fly_to(to: Vector3, most: float, near := 6.0, kite := -1) -> float:
 	## Pick the height that's going your way. That's the whole of it.
@@ -170,6 +184,15 @@ func t_kites():
 		slow = maxf(slow, time)
 		ok("%s: kite %d" % [b.KITES[i][0], i + 1], b.got.has(i), "%.0f s" % time)
 	ok("and one for the boat", is_instance_valid(b.tied) and b.got.size() == 12)
+	var hearts: int = main.heart_upgrades
+	main._talk_wren()
+	await talk_out()
+	await hold(0.3)
+	await talk_out()
+	ok("Wren hears about it", b.told and main.heart_upgrades == hearts + 1)
+	main._talk_wren()
+	ok("once", main.heart_upgrades == hearts + 1)
+	await talk_out()
 	b._get_out(true)
 	b._go_home()
 	b.overboard = false
