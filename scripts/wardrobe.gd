@@ -18,7 +18,7 @@ const COATS := [
 	{"id": "many", "name": "The Long Dark", "needs": "many_beaten", "how": "Beat Old Many", "say": "It still smells of it. Eight sleeves, originally.", "colors": {2: Color(0.25, 0.09, 0.22), 3: Color(0.95, 0.58, 0.54), 4: Color(0.86, 0.70, 0.70), 5: Color(0.17, 0.10, 0.18), 9: Color(0.97, 0.62, 0.50)}},
 	{"id": "squall", "name": "After the Storm", "needs": "boss_defeated", "how": "Beat the Squall King", "say": "It crackles when you take it off.", "colors": {2: Color(0.18, 0.18, 0.42), 3: Color(0.50, 1.0, 0.94, 1.8), 4: Color(0.80, 0.88, 0.96), 5: Color(0.14, 0.14, 0.26), 9: Color(0.56, 1.0, 0.95, 1.3)}},
 ]
-const HATS := ["Straw Hat", "Sailor Cap", "Ember Circlet", "Tricorn", "Horned Helm", "Wolf Hood", "Bo's Bowler", "Diver's Helm", "Admiral's Bicorne", "Loft's Flying Cap", "Woolly Hat", "Paper Crown", "Gale Crown"]
+const HATS := ["Straw Hat", "Sailor Cap", "Ember Circlet", "Tricorn", "Horned Helm", "Wolf Hood", "Bo's Bowler", "Diver's Helm", "Admiral's Bicorne", "Loft's Flying Cap", "Woolly Hat", "Party Hat", "Paper Crown", "Gale Crown"]
 
 
 static func coat(id: String) -> Dictionary:

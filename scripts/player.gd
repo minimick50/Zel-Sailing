@@ -69,6 +69,7 @@ var flapped := false            # had your second wind this flight
 var riding := false             # up on the Laird
 var steed: Node3D
 var sat_down := false          # on a bench, looking at something
+var sooty := 0.0               # how long till that wears off
 var cart: Node3D                # up to your waist in one, underground
 var butt_t := 0.0               # his head's down
 var butt_cool := 0.0
@@ -370,10 +371,26 @@ func recoil() -> void:
 
 const HAT_MODELS := {"Straw Hat": "hat_straw", "Sailor Cap": "hat_sailor", "Tricorn": "hat_tricorn",
 	"Ember Circlet": "hat_ember", "Gale Crown": "hat_gale", "Paper Crown": "hat_gale",
-	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne", "Diver's Helm": "hat_diver", "Loft's Flying Cap": "hat_flyer", "Woolly Hat": "hat_woolly"}
+	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne", "Diver's Helm": "hat_diver", "Loft's Flying Cap": "hat_flyer", "Woolly Hat": "hat_woolly", "Party Hat": "hat_party"}
 
 
 const HAT_PAINT := {"Paper Crown": {8: Color(0.95, 0.90, 0.74), 3: Color(0.95, 0.90, 0.74), 9: Color(0.88, 0.20, 0.22), 5: Color(0.22, 0.52, 0.72), 11: Color(0.95, 0.90, 0.74)}}
+
+
+func _wear_the_soot(delta: float) -> void:
+	## Black all over, and smoking slightly.
+	sooty = maxf(sooty - delta, 0.0)
+	_paint_hero()
+	if sooty > 0.0:
+		var cols: Array = (rig.mat.get_shader_parameter("pal") as Array).duplicate()
+		var k := 0.86 * smoothstep(0.0, 4.0, sooty)
+		for i in cols.size():
+			var c: Color = cols[i]
+			cols[i] = Color(c.r, c.g, c.b).lerp(Color(0.09, 0.08, 0.09), k if i != 15 else 0.0)
+			cols[i].a = c.a
+		rig.mat.set_shader_parameter("pal", cols)
+		if fmod(sooty, 0.5) < delta:
+			main.spawn_burst(global_position + Vector3.UP * 1.9, Color(0.22, 0.20, 0.22), 2, 0.10)
 
 
 func set_hat(hat_name: String) -> void:
@@ -389,7 +406,7 @@ func set_hat(hat_name: String) -> void:
 			# Crowns sit over the hair rather than hiding it.
 			hat_node.scale = Vector3.ONE * 1.12
 			hat_node.position = Vector3(0, -0.034, -0.002)
-		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm", "Loft's Flying Cap", "Woolly Hat"]:
+		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm", "Loft's Flying Cap", "Woolly Hat", "Party Hat"]:
 			hat_node.scale = Vector3.ONE * 1.085
 			hat_node.position = Vector3(0, -0.030, -0.004)
 	hatted = on
@@ -1146,6 +1163,8 @@ func _animate(delta: float, hspeed: float) -> void:
 	# Blink while invulnerable after getting hit.
 	visual.visible = (invuln <= 0.0 or fmod(invuln, 0.16) > 0.08) and not (cam_rig and cam_rig.zoom > 0.2)
 	rig.mat.set_shader_parameter("flash", Color(1.0, 0.35, 0.25, clampf(hurt_t * 2.0, 0.0, 0.7)))
+	if sooty > 0.0:
+		_wear_the_soot(delta)
 	stern = move_toward(stern, 1.0 if in_hand or aiming else 0.0, delta * 4.0)
 	rig.mat.set_shader_parameter("brow_shape", Vector4(0.094 - 0.012 * stern, 0.42 * stern, 0.0125, 0.058))
 	rig.mat.set_shader_parameter("lid", Vector2(0.1 + 0.06 * stern, 0.32 * stern))

@@ -123,6 +123,7 @@ const FaunaScript = preload("res://scripts/fauna.gd")
 const ScenesScript = preload("res://scripts/scenes.gd")
 const SendoffScript = preload("res://scripts/sendoff.gd")
 const BenchesScript = preload("res://scripts/benches.gd")
+const IndoorsScript = preload("res://scripts/indoors.gd")
 const SoundscapeScript = preload("res://scripts/soundscape.gd")
 const OpeningScript = preload("res://scripts/opening.gd")
 const WildlifeScript = preload("res://scripts/wildlife.gd")
@@ -258,6 +259,7 @@ var sounds: Node3D
 var scenes: CanvasLayer
 var sendoff: CanvasLayer
 var benches: CanvasLayer
+var indoors: Node3D            # everybody's front door
 var haste := 1.0               # how quickly the day goes by
 var has_silk := false          # sewn into the cape
 var laird_beaten := false
@@ -688,6 +690,9 @@ func _ready() -> void:
 	benches = BenchesScript.new()
 	benches.main = self
 	add_child(benches)
+	indoors = IndoorsScript.new()
+	indoors.main = self
+	add_child(indoors)
 	camps = CampsScript.new()
 	camps.main = self
 	add_child(camps)
@@ -903,6 +908,7 @@ func _ready() -> void:
 	add_child(quiet)
 	reef.build()
 	fauna.build()
+	indoors.houses.hang_doors()
 	benches.build()
 	_build_fleet()
 	_join_places()
@@ -1249,11 +1255,11 @@ func _update_atmosphere(delta: float) -> void:
 	if storm_clouds.size() > 0 and player:
 		var d := Vector2(player.global_position.x - STORM_CENTER.x, player.global_position.z - STORM_CENTER.z).length()
 		gloom = maxf(gloom, clampf(1.0 - (d - 50.0) / 110.0, 0.0, 1.0))
-	overcast = 0.0 if in_cave else maxf(smoothstep(0.0, 1.0, rain), gloom)
+	overcast = 0.0 if in_cave and indoors.inside == "" else maxf(smoothstep(0.0, 1.0, rain), gloom)
 	# The colours take minutes to turn, so mix them only a few times a second
 	# unless the weather or the place is changing them faster.
 	pal_tick -= delta
-	var key := Vector4(rain, gloom, rimehold.near if rimehold else 0.0, (lanternmire.near if lanternmire else 0.0) + (2.0 if in_cave else 0.0))
+	var key := Vector4(rain, gloom, rimehold.near if rimehold else 0.0, (lanternmire.near if lanternmire else 0.0) + (2.0 if in_cave and indoors.inside == "" else 0.0))
 	if pal_tick <= 0.0 or absf(tod - pal_tod) > 0.002 or key.distance_squared_to(pal_key) > 0.00001:
 		pal_tick = 0.2
 		pal_tod = tod
@@ -1306,7 +1312,7 @@ func _mix_palette() -> void:
 		pal = _mix_pal(pal, PALETTES["storm"], rain * 0.8 * (1.0 - night * 0.72))
 	if gloom > 0.0:
 		pal = _mix_pal(pal, PALETTES["storm"], gloom * (1.0 - night * 0.6))
-	if in_cave:
+	if in_cave and indoors.inside == "":
 		pal = pal.duplicate()
 		pal.amb = Color(0.55, 0.62, 0.85)
 		pal.amb_e = 0.42
@@ -2814,7 +2820,7 @@ func _update_weather(delta: float) -> void:
 	_update_rain()
 	wind_fx.visible = false
 	if sea_ambience:
-		sea_ambience.volume_db = -30.0 if in_cave else lerpf(-10.0, -1.0, rain) + sounds.sea_shift
+		sea_ambience.volume_db = -80.0 if indoors.inside != "" else -30.0 if in_cave else lerpf(-10.0, -1.0, rain) + sounds.sea_shift
 	rainbow_time = maxf(rainbow_time - delta, 0.0)
 	var rb := clampf(rainbow_time / 6.0, 0.0, 1.0) * clampf((40.0 - rainbow_time) / 6.0, 0.0, 1.0)
 	rainbow.visible = rb > 0.0
@@ -4802,7 +4808,7 @@ func _process(delta: float) -> void:
 			save_game()
 	_update_phantom()
 	if state == "play" and Input.is_action_just_pressed("map") and in_cave:
-		hud.show_message("No sea chart down here!", 1.5)
+		hud.show_message("No sea chart down here!" if indoors.inside == "" else "The chart's on the boat. It's rude to read in company.", 1.5)
 	elif state == "play" and Input.is_action_just_pressed("map"):
 		hud.map_open = not hud.map_open
 		play_sfx("tick")
@@ -6670,7 +6676,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if moth_beaten else 0, 1], [attic.given.size(), AtticScript.LOST.size()], [reef.book.size(), ReefScript.BOOK.size()], [reef.marbles.size(), 15], [mini(fauna.met.size(), 60), 60], [benches.sat.size(), BenchesScript.LIST.size()], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if moth_beaten else 0, 1], [attic.given.size(), AtticScript.LOST.size()], [reef.book.size(), ReefScript.BOOK.size()], [reef.marbles.size(), 15], [mini(fauna.met.size(), 60), 60], [benches.sat.size(), BenchesScript.LIST.size()], [indoors.houses.gifts.size(), indoors.houses.PLACES], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6726,6 +6732,7 @@ func progress_rows() -> Array:
 		["Voyage", "Ishbel's goats", "%d / 6 home" % mainland.home.size(), mainland.met],
 		["Collections", "Acquaintances", "%d / %d" % [fauna.met.size(), fauna.total], fauna.met.size() > 0],
 		["Collections", "Benches sat on", "%d / %d" % [benches.sat.size(), BenchesScript.LIST.size()], benches.sat.size() > 0],
+		["Collections", "Housewarming presents", "%d / %d" % [indoors.houses.gifts.size(), indoors.houses.PLACES], indoors.houses.been.size() > 0],
 		["Collections", "Nettie's book", "%d / %d" % [reef.book.size(), ReefScript.BOOK.size()], reef.bucket > 0],
 		["Collections", "Nettie's marbles", "%d / 15" % reef.marbles.size(), reef.bucket > 0],
 		["Voyage", "Things out of the Attic", "%d / %d given back" % [attic.given.size(), AtticScript.LOST.size()], attic.seen],
@@ -6849,7 +6856,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "indoors": indoors.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6998,6 +7005,8 @@ func _load_game() -> void:
 	fauna.unpack(friends if typeof(friends) == TYPE_DICTIONARY else {})
 	var rests: Variant = data.get("benches", {})
 	benches.unpack(rests if typeof(rests) == TYPE_DICTIONARY else {})
+	var homes: Variant = data.get("indoors", {})
+	indoors.unpack(homes if typeof(homes) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
@@ -7392,7 +7401,7 @@ func _build_audio() -> void:
 	music_market.volume_db = -80.0
 	music_market.bus = "Music"
 	add_child(music_market)
-	for id in ["land", "mine", "show", "attic", "reef", "home", "night", "ember", "fort"]:
+	for id in ["land", "mine", "show", "attic", "reef", "home", "night", "ember", "fort", "hearth", "pub"]:
 		var tune := AudioStreamPlayer.new()
 		tune.stream = load("res://audio/%s_theme.wav" % id)
 		tune.volume_db = -80.0
@@ -7434,7 +7443,9 @@ func _update_music(delta: float) -> void:
 		# The same tune all over, only lower the further down you are.
 		tunes.reef.pitch_scale = {"tub": 1.0, "grass": 0.92, "riddance": 0.82}[reef.site.id]
 	tunes.mine.pitch_scale = move_toward(tunes.mine.pitch_scale, 1.14 if mine.riding == "out" else 1.0, delta * 0.2)
-	var cave_on: bool = in_cave and not boss_on and not mine_on and not (quiet and quiet.inside) and not reef.inside
+	var cave_on: bool = in_cave and not boss_on and not mine_on and not (quiet and quiet.inside) and not reef.inside and indoors.inside == ""
+	_tune("pub", indoors.rowdy(), -12.0, k)
+	_tune("hearth", indoors.inside != "" and not indoors.rowdy(), -14.0, k)
 	if cave_on and not music_cave.playing:
 		music_cave.play()
 	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0 and not land_on and not attic_on and airship.phase != "raid"

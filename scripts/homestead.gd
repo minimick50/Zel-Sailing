@@ -267,7 +267,8 @@ func _cottage(n: Node3D) -> void:
 			Toon.add(h, Toon.sphere(0.065, 8, 4), [Color(1.0, 0.85, 0.35), Color(0.95, 0.95, 0.9), Color(0.95, 0.5, 0.4)][f % 3], fp + Vector3(0, 0.05, 0))
 	_smoke(h, Vector3(-1.6, 6.35, -0.9), 0.8)
 	_solid(n, Vector3(0, 1.5, 0), main._box_shape(Vector3(5, 3, 4)))
-	_spot(n, Vector3(0, 0.5, 2.9), 2.0, "E  Go in", _sleep)
+	var step: Vector3 = POS + n.transform * Vector3(0, 0.45, 2.95)
+	main.indoors.door("own", step, n.transform.basis * Vector3(0, 0, 1), "E  Go home", 2.0)
 
 
 func _garden(n: Node3D) -> void:
@@ -437,14 +438,12 @@ func _smoke(n: Node3D, at: Vector3, s: float) -> void:
 # ---------------------------------------------------------------- what each one does
 
 func _sleep() -> void:
-	main.open_dialog("", ["Your own bed. It's a bit short, but it's YOUR bit short."], ["Sleep until morning", "Sleep until nightfall", "Open the wardrobe", "Go back out"], func(c: int):
-		if c == 2:
-			main.Wardrobe.open.call_deferred(main)
+	main.open_dialog("", ["Your own bed. It's a bit short, but it's YOUR bit short."], ["Sleep until morning", "Sleep until nightfall", "Not yet"], func(c: int):
 		if c >= 2:
 			return
 		main.hud.flash(Color(0, 0, 0, 1), 1.6)
 		main.sleep_until(0.27 if c == 0 else 0.845)
-		rested = REST
+		rested = REST * (2.0 if main.indoors.houses.partied else 1.0)
 		main.crew.refresh()
 		main.player.health = main.player.max_health
 		main.play_sfx("chime")

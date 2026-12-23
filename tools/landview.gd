@@ -2,6 +2,7 @@ extends Node
 ## Dev-only: SHOTS=folder: the hero on top of things, and the chart with everywhere on it.
 const Land = preload("res://scripts/land.gd")
 var main
+var shots_of_house := 0
 func snap(what: String) -> void:
 	for i in 2: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), what])
@@ -123,6 +124,56 @@ func _ready():
 					await snap("late_" + q[0])
 					cam.queue_free()
 					break
+			continue
+		if w.begins_with("house="):
+			# house=id[:x:z[:yaw degrees[:tilt degrees[:how far[:secs]]]]]   indoors, stood at x, z
+			var q := w.get_slice("=", 1).split(":")
+			if not main.indoors.houses.spec(q[0]).is_empty() and not main.indoors.doors.any(func(d): return d.id == q[0]):
+				main.indoors.doors.append({"id": q[0], "at": Vector3(0, 3, 0), "away": Vector3.BACK})
+			if main.indoors.inside != q[0]:
+				if main.indoors.inside != "":
+					main.indoors.leave()
+				main.indoors.enter(q[0])
+			main.hud._card = {}
+			main.hud.visible = OS.get_environment("HUD") != ""
+			await get_tree().create_timer(0.3).timeout
+			if q.size() > 2:
+				main.player.global_position = main.indoors.ORIGIN + Vector3(float(q[1]), 0.1, float(q[2]))
+			if q.size() > 3:
+				main.cam_rig.yaw = deg_to_rad(float(q[3]))
+			if q.size() > 4:
+				main.cam_rig.pitch = deg_to_rad(float(q[4]))
+			if q.size() > 5:
+				main.cam_rig.distance = float(q[5])
+			main.cam_rig.snap()
+			await get_tree().create_timer(float(q[6]) if q.size() > 6 else 1.6).timeout
+			shots_of_house += 1
+			await snap("house_%s_%d" % [q[0], shots_of_house])
+			continue
+		if w.begins_with("play="):
+			# play=darts:secs   a parlour game, in whichever house it's in
+			var q := w.get_slice("=", 1).split(":")
+			main.indoors.leave()
+			main.indoors.enter({"darts": "pub", "buns": "mill", "wrestle": "hall"}[q[0]])
+			main.hud._card = {}
+			main.hud.visible = false
+			await get_tree().create_timer(0.6).timeout
+			match q[0]:
+				"darts": main.indoors.parlour.darts(0, Callable())
+				"buns": main.indoors.parlour.buns(Callable())
+				"wrestle": main.indoors.parlour.wrestle(0, Callable())
+			await get_tree().create_timer(float(q[1])).timeout
+			await snap("play_" + q[0])
+			main.indoors.parlour.stop()
+			continue
+		if w == "gifts":
+			main.indoors.houses.gifts = main.indoors.houses.GIFTS.keys()
+			main.indoors.houses.boat_name = "Reasonable Doubt"
+			main.indoors.houses.partied = true
+			continue
+		if w == "party":
+			main.indoors.houses.gifts = main.indoors.houses.GIFTS.keys()
+			main.indoors.houses.partied = false
 			continue
 		if w.begins_with("menu="):
 			main.set_paused(true, w.get_slice("=", 1))

@@ -770,7 +770,7 @@ func _process(delta: float) -> void:
 	var bare: bool = main.theatre != null and main.theatre.on
 	plate.visible = not shut and not bare
 	draw_layer.visible = not shut
-	compass.visible = not shut and not dialog_open and not bare
+	compass.visible = not shut and not dialog_open and not bare and main.indoors.inside == ""
 	if compass.visible:
 		compass.refresh(delta)
 	if playing and not get_tree().paused:

@@ -302,6 +302,80 @@ func animate(delta: float, what: String, speed: float) -> void:
 			_g("arm_r", 0.75 + 1.10 * knock, 0, 0.12)
 			_g("fore_r", 0.35 + 0.90 * knock)
 			_g("hand_r", -0.15 + 0.35 * knock)
+		"sleep":
+			# Sat up, chin on chest, a long way off.
+			a_l = 1.42; k_l = -1.20; a_r = 1.34; k_r = -1.05
+			var deep := sin(t * 1.1)
+			_g("chest", -0.16 - 0.05 * deep, 0.0, 0.05)
+			_g("head", -0.52 - 0.06 * deep, 0.10, 0.16)
+			_g("arm_l", 0.42 + 0.02 * deep, 0, 0.10)
+			_g("fore_l", 1.10)
+			_g("arm_r", 0.42 + 0.02 * deep, 0, -0.10)
+			_g("fore_r", 1.15)
+		"lie":
+			a_l = 0.05; k_l = -0.10; a_r = 0.16; k_r = -0.34
+			_g("chest", 0.02 + 0.025 * sin(t * 1.0), 0, 0)
+			_g("head", 0.06, 0.22, 0.05)
+			_g("arm_l", 0.30, 0, -0.16)
+			_g("fore_l", 1.35)
+			_g("arm_r", 0.10, 0, 0.22)
+			_g("fore_r", 0.30)
+		"knit":
+			a_l = 1.50; k_l = -1.38; a_r = 1.44; k_r = -1.32
+			_g("chest", -0.12 - 0.02 * breath, 0.04 * sin(t * 0.5), 0)
+			_g("head", -0.16 + 0.05 * sin(t * 0.6), 0.10 * sin(t * 0.37), 0)
+			_g("arm_l", 0.62 + 0.05 * sin(t * 9.0), 0, 0.12)
+			_g("fore_l", 1.30 + 0.12 * sin(t * 9.0))
+			_g("arm_r", 0.62 + 0.05 * sin(t * 9.0 + 2.0), 0, -0.12)
+			_g("fore_r", 1.30 + 0.12 * sin(t * 9.0 + 2.0))
+		"drink":
+			# Up it goes, and round it goes, and down it goes.
+			a_l = 1.50; k_l = -1.35; a_r = 1.40; k_r = -1.28
+			var sip := smoothstep(0.55, 0.80, sin(t * 0.55))
+			_g("chest", -0.08 + 0.16 * sip, 0.06 * sin(t * 0.8), 0)
+			_g("head", 0.04 + 0.42 * sip, 0.45 * sin(t * 0.43) * (1.0 - sip), 0)
+			_g("arm_r", 0.72 + 0.62 * sip, 0, -0.10 * sip)
+			_g("fore_r", 0.95 + 1.05 * sip)
+			_g("arm_l", 0.80, 0, -0.06)
+			_g("fore_l", 0.70)
+		"play":
+			# A squeezebox: out, in, and a boot going.
+			a_l = 1.50; k_l = -1.35; a_r = 1.42; k_r = -1.25 - 0.16 * maxf(sin(t * 7.6), 0.0)
+			var pull := sin(t * 2.4)
+			_g("chest", -0.10, 0.10 * pull, 0.05 * sin(t * 3.8))
+			_g("head", 0.02 + 0.05 * sin(t * 7.6), 0.18 * sin(t * 1.2), 0.12 * sin(t * 3.8))
+			_g("arm_l", 0.70, 0, -0.18 - 0.16 * pull)
+			_g("fore_l", 1.35)
+			_g("arm_r", 0.70, 0, 0.18 + 0.16 * pull)
+			_g("fore_r", 1.35)
+		"stir":
+			a_l = 0.16; a_r = -0.12
+			_g("chest", -0.16, 0.10 * sin(t * 2.6), 0)
+			_g("head", -0.20, 0.12 * sin(t * 1.3), 0)
+			_g("arm_r", 0.80 + 0.12 * sin(t * 2.6), 0, 0.10 + 0.14 * cos(t * 2.6))
+			_g("fore_r", 0.90)
+			_g("arm_l", 0.30, 0, -0.45)
+			_g("fore_l", 1.25)
+		"arm":
+			# Elbow on the table, and waiting.
+			a_l = 1.50; k_l = -1.35; a_r = 1.42; k_r = -1.30
+			_g("chest", -0.30 - 0.02 * breath, -0.12, 0.04)
+			_g("head", 0.20, 0.10, 0)
+			_g("arm_r", 1.05 + pitch, 0, 0.12)
+			_g("fore_r", 1.25)
+			_g("arm_l", 0.95, 0, -0.35)
+			_g("fore_l", 1.20)
+		"dance":
+			var beat := absf(sin(t * 4.2))
+			a_l = 0.55 * maxf(sin(t * 4.2), 0.0); a_r = 0.55 * maxf(-sin(t * 4.2), 0.0)
+			k_l = -0.9 * maxf(sin(t * 4.2), 0.0) - 0.1; k_r = -0.9 * maxf(-sin(t * 4.2), 0.0) - 0.1
+			_g("hips", 0, 0.30 * sin(t * 4.2), 0)
+			_g("chest", 0.04, -0.25 * sin(t * 4.2), 0.10 * sin(t * 8.4))
+			_g("head", 0.10, 0.2 * sin(t * 2.1), 0.10 * sin(t * 8.4))
+			_g("arm_l", 1.9 + 0.5 * beat, 0, -0.55)
+			_g("fore_l", 0.75)
+			_g("arm_r", 1.9 + 0.5 * beat, 0, 0.55)
+			_g("fore_r", 0.75)
 	_g("leg_l", a_l, 0, -0.07)
 	_g("leg_r", a_r, 0, 0.07)
 	_g("shin_l", k_l)

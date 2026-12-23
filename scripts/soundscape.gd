@@ -8,7 +8,8 @@ const SNOWY := ["Rimehold", "Wolf Skerry", "The Calving"]
 const BARE := ["Rimehold", "Wolf Skerry", "The Calving", "Emberwick Isle", "Lanternmire", "Storm Isle", "Driftmarket", "The Lodger"]
 # how loud each place's own noise is, in dB, when you're right in it
 const BEDS := {"bed_leaves": -9.0, "bed_shore": -5.0, "bed_night": -10.0, "bed_high": -7.0, "bed_ember": -6.0, "bed_snow": -6.0, "bed_bog": -7.0,
-	"bed_cave": -9.0, "bed_forge": -8.0, "bed_rain": -4.0, "bed_town": -7.0, "bed_under": -8.0, "bed_hull": -6.0}
+	"bed_cave": -9.0, "bed_forge": -8.0, "bed_rain": -4.0, "bed_town": -7.0, "bed_under": -8.0, "bed_hull": -6.0,
+	"bed_fire": -9.0, "bed_roof": -7.0, "bed_mill": -9.0, "bed_pub": -11.0}
 # Who you can hear and never see: by day, by night, and how many seconds between.
 const WOODS := {"day": ["song1", "song1", "song2", "song3", "song4", "song4", "song5", "cuckoo", "woodpecker"], "night": ["owl"], "every": 6.5}
 const CALLS := {
@@ -108,6 +109,12 @@ func _ready() -> void:
 
 func has(n: String) -> bool:
 	return _all.has(n)
+
+
+func note(n: String, pos: Vector3, high: float, louder := 0.0) -> void:
+	## The same, but in tune.
+	at(n, pos, louder)
+	voices[(turn + VOICES - 1) % VOICES].pitch_scale = high
 
 
 func at(n: String, pos: Vector3, louder := 0.0, reach := 70.0) -> void:
@@ -217,6 +224,14 @@ func _mix() -> void:
 	if main.state == "title":
 		_indoors(false)
 		return
+	if main.indoors.inside != "":
+		for b in main.indoors.beds:
+			want[b] = main.indoors.beds[b]
+		if not main.indoors.under_ground():
+			want.bed_roof = main.rain
+			want.bed_night = 0.12 * main.night
+		_indoors(false)
+		return
 	if main.in_cave:
 		var wet: bool = p.diving
 		var forge: bool = main.underforge != null and main.underforge.global_position.distance_to(p.global_position) < 170.0
@@ -275,6 +290,11 @@ func _exit_tree() -> void:
 func _somebody_calls() -> void:
 	var p: Vector3 = main.player.global_position
 	var set_: Dictionary = {}
+	if main.indoors.inside != "":
+		# A house has a bit of a stretch now and then.
+		call_t = randf_range(9.0, 22.0)
+		at("creak%d" % (randi() % 3), p + Vector3(randf_range(-4, 4), 2.6, randf_range(-4, 4)), -12.0)
+		return
 	if main.in_cave:
 		set_ = UNDER if not main.player.diving else {}
 	elif p.y > 40.0:
@@ -300,7 +320,7 @@ func ground_under() -> String:
 	var p: Node3D = main.player
 	var y: float = p.global_position.y
 	if main.in_cave:
-		return "stone"
+		return main.indoors.floor_of if main.indoors.inside != "" else "stone"
 	if y < main.wave_height(p.global_position.x, p.global_position.z) + 0.02:
 		return "wet"
 	if isl.is_empty() or not isl.has("land") or isl.land.is_empty():

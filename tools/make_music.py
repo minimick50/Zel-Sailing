@@ -725,6 +725,67 @@ def home_theme():
     return render(ev, 24 * 6 * e)
 
 
+def hearth_theme():
+    """Indoors: three in a bar, a low fire, and a tune somebody hums while they're looking for their glasses."""
+    e = 0.44
+    A = [("F", [(69, 2), (72, 1)]), ("Dm", [(74, 2), (72, 1)]), ("Bb", [(70, 1), (69, 1), (67, 1)]), ("C", [(67, 3)]),
+         ("F", [(65, 1), (67, 1), (69, 1)]), ("Bb", [(74, 2), (70, 1)]), ("C", [(72, 1), (70, 1), (67, 1)]), ("F", [(65, 3)])]
+    B = [("Dm", [(74, 1), (77, 2)]), ("Am", [(76, 1), (72, 2)]), ("Bb", [(74, 2), (70, 1)]), ("F", [(69, 3)]),
+         ("Gm", [(70, 1), (74, 1), (70, 1)]), ("C", [(67, 1), (72, 2)]), ("F", [(69, 1), (67, 1), (69, 1)]), ("C", [(67, 3)])]
+    low = {"F": (41, 60, 65, 69), "Dm": (38, 62, 65, 69), "Bb": (46, 58, 62, 65), "C": (36, 60, 64, 67), "Am": (45, 60, 64, 69), "Gm": (43, 58, 62, 67)}
+    rng = np.random.default_rng(77)
+    ev = []
+    for b, (ch, notes) in enumerate(A + B + A + B):
+        t0, pos = b * 3 * e, 0
+        for m, ln in notes:
+            late = rng.uniform(0, 0.035)
+            if b >= 8:
+                ev.append((t0 + pos * e + late, "flute" if b < 16 or b >= 24 else "reed", mtof(m), ln * e * 0.94, 0.105 if b < 16 or b >= 24 else 0.055))
+            ev.append((t0 + pos * e + late, "lyre", mtof(m + (12 if 16 <= b < 24 else 0)), ln * e * 1.5, 0.15 if b < 8 else 0.09))
+            pos += ln
+        c = low[ch]
+        ev.append((t0, "bass", mtof(c[0]), 2.6 * e, 0.17))
+        for k, i in ((0, 1), (0.5, 2), (1, 3), (1.5, 2), (2, 3), (2.5, 2)):
+            ev.append((t0 + k * e + rng.uniform(0, 0.02), "lyre", mtof(c[i]), 1.4 * e, 0.058 if k % 1 == 0 else 0.040))
+        for m in c[1:]:
+            ev.append((t0, "pad", mtof(m), 3.05 * e, 0.016))
+    return render(ev, 32 * 3 * e)
+
+
+def pub_theme():
+    """The Dry Dock: the fourth tune, the one from before the fire. Everybody knows where to bang the table."""
+    e = 0.142
+    A = [("Am", [(69, 1), (72, 1), (76, 1), (76, 1), (74, 1), (72, 1)]), ("Am", [(76, 2), (81, 1), (76, 3)]), ("G", [(74, 1), (71, 1), (67, 1), (67, 1), (69, 1), (71, 1)]), ("G", [(74, 2), (79, 1), (74, 3)]),
+         ("Am", [(69, 1), (72, 1), (76, 1), (76, 1), (74, 1), (72, 1)]), ("F", [(77, 2), (76, 1), (74, 2), (72, 1)]), ("E", [(71, 1), (72, 1), (74, 1), (76, 1), (74, 1), (68, 1)]), ("Am", [(69, 3), (-1, 3)])]
+    B = [("C", [(79, 2), (79, 1), (79, 1), (76, 1), (72, 1)]), ("C", [(76, 1), (77, 1), (79, 1), (84, 3)]), ("G", [(83, 2), (79, 1), (79, 1), (77, 1), (74, 1)]), ("G", [(79, 1), (77, 1), (74, 1), (71, 3)]),
+         ("F", [(77, 2), (77, 1), (77, 1), (76, 1), (74, 1)]), ("Am", [(76, 1), (72, 1), (69, 1), (76, 3)]), ("E", [(74, 1), (71, 1), (68, 1), (71, 1), (74, 1), (71, 1)]), ("Am", [(69, 3), (-1, 3)])]
+    root = {"Am": 45, "G": 43, "F": 41, "E": 40, "C": 48}
+    chord = {"Am": (60, 64, 69), "G": (59, 62, 67), "F": (60, 65, 69), "E": (59, 64, 68), "C": (60, 64, 67)}
+    ev = []
+    for b, (ch, notes) in enumerate(A + A + B + B + A + B):
+        t0, pos = b * 6 * e, 0
+        for m, ln in notes:
+            if m > 0:
+                ev.append((t0 + pos * e, "reed", mtof(m - (12 if b < 8 else 0)), ln * e * 0.90, 0.165))
+                if b >= 16:
+                    ev.append((t0 + pos * e, "reed", mtof(m - 12), ln * e * 0.85, 0.060))
+                if b >= 32:
+                    ev.append((t0 + pos * e, "fiddle", mtof(m), ln * e * 0.86, 0.085))
+            pos += ln
+        for k in (0, 3):
+            ev.append((t0 + k * e, "bass", mtof(root[ch] - (0 if k == 0 else 5)), 1.5 * e, 0.28))
+            ev.append((t0 + k * e, "kick", 0, 0.2, 0.26 if k == 0 or b >= 16 else 0.12))
+        for k in (2, 5):
+            for m in chord[ch]:
+                ev.append((t0 + k * e, "lyre", mtof(m), e, 0.060))
+        # And at the end of the line, the table.
+        if b % 8 == 7:
+            for k in (3, 4, 5):
+                ev.append((t0 + k * e, "snare", 0, 0.1, 0.14))
+                ev.append((t0 + k * e, "kick", 0, 0.2, 0.30))
+    return render(ev, 48 * 6 * e)
+
+
 def night_theme():
     """The sea at night: hardly anything, and all of it a long way off."""
     e = 0.62
@@ -818,7 +879,7 @@ def fort_theme():
     return render(ev, 32 * 4 * e)
 
 
-THEMES = {"home": home_theme, "night": night_theme, "ember": ember_theme, "fort": fort_theme, "reef": reef_theme, "sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "attic": attic_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
+THEMES = {"hearth": hearth_theme, "pub": pub_theme, "home": home_theme, "night": night_theme, "ember": ember_theme, "fort": fort_theme, "reef": reef_theme, "sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "attic": attic_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

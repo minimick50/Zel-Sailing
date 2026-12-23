@@ -359,6 +359,56 @@ STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41,
 TURN = [-1, -1, -1, -1, 2, 4, 6, 8]
 
 
+def indoors():
+    """Doors, clocks, and what comes through the wall."""
+    t = T(0.5)
+    latch = lambda: norm(band(noise(int(0.05 * SR)), 1200, 5200) * np.exp(-T(0.05) * 90), 1)
+    knock = lambda f, k: np.sin(2 * np.pi * f * T(0.3) * (1 - 0.35 * T(0.3))) * np.exp(-T(0.3) * k)
+    # A hinge sticks and slips, quicker as the door gets going.
+    n = int(0.62 * SR)
+    ph = np.cumsum(curve([(0, 26), (0.3, 58), (0.7, 88), (1, 40)], n)) / SR
+    hinge = band((ph % 1.0 < 0.12) * 1.0 - 0.12, 380, 2300) * np.sin(np.pi * np.linspace(0, 1, n)) ** 0.6
+    put("door_open", room(lay(1.0, [(0, latch(), 0.8), (0.05, latch(), 0.5), (0.10, norm(hinge, 1), 0.42), (0.10, knock(120, 22), 0.35)]), 0.5, 0.2), 0.6)
+    put("door_shut", room(lay(0.9, [(0, knock(86, 15), 1.0), (0, norm(band(noise(int(0.2 * SR)), 90, 900) * np.exp(-T(0.2) * 26), 1), 0.7), (0.07, latch(), 0.6), (0.13, latch(), 0.35)]), 0.6, 0.22), 0.75)
+    for i, f in enumerate((1850, 1420)):
+        put("tick%d" % i, lay(0.09, [(0, np.sin(2 * np.pi * f * T(0.05)) * np.exp(-T(0.05) * 130), 0.7), (0, norm(band(noise(int(0.03 * SR)), 1500, 6500) * np.exp(-T(0.03) * 260), 1), 0.7), (0.004, np.sin(2 * np.pi * 300 * T(0.05)) * np.exp(-T(0.05) * 90), 0.5)]), 0.4)
+    gong = lambda f, d, k: sum(a * np.sin(2 * np.pi * f * m * T(d)) * np.exp(-T(d) * k * (0.6 + 0.5 * m)) for m, a in ((1, 1), (2.01, 0.5), (2.76, 0.42), (5.4, 0.22)))
+    put("clockbell", room(lay(4.2, [(0.55 * q, gong(f, 1.9, 1.7), 0.8) for q, f in enumerate((659, 523, 587, 392))] + [(2.4, gong(262, 1.7, 1.5), 1.0)]), 1.2, 0.25), 0.6)
+    put("whip", norm(band(noise(int(0.16 * SR)), 900, 5200) * np.sin(np.pi * T(0.16) / 0.16) ** 3, 1), 0.35)
+    put("dart", lay(0.22, [(0, knock(240, 40)[: int(0.2 * SR)], 1), (0, norm(band(noise(int(0.04 * SR)), 700, 3600) * np.exp(-T(0.04) * 120), 1), 0.6), (0.03, np.sin(2 * np.pi * 92 * T(0.16)) * np.exp(-T(0.16) * 22) * np.sin(2 * np.pi * 31 * T(0.16)), 0.35)]), 0.65)
+    put("tray", lay(0.7, [(0, norm(band(noise(int(0.34 * SR)), 1700, 5600) * np.sin(np.pi * T(0.34) / 0.34) ** 1.5 * (0.6 + 0.4 * np.sin(2 * np.pi * 47 * T(0.34))), 1), 0.45), (0.30, sum(a * np.sin(2 * np.pi * f * T(0.4)) * np.exp(-T(0.4) * k) for f, a, k in ((830, 1, 16), (1370, 0.7, 20), (2210, 0.5, 26))), 0.5)]), 0.5)
+    # Wet finger, thin glass.
+    d = T(1.5)
+    put("jar", sum(a * np.sin(2 * np.pi * f * d + 0.5 * np.sin(2 * np.pi * 5.2 * d)) * np.exp(-d * k) for f, a, k in ((523.25, 1, 2.6), (1049, 0.42, 3.6), (1577, 0.16, 5.2), (2640, 0.10, 9.0))) * np.clip(d / 0.012, 0, 1), 0.55)
+
+    D = 9.0
+    n = int(D * SR)
+    # A fire: breath, and then the odd bit of it going off.
+    pops = np.zeros(n)
+    for _ in range(150):
+        i, ln = R.integers(0, n), int(R.uniform(0.003, 0.016) * SR)
+        g = R.uniform(0.15, 1.0) ** 2.2 * norm(band(noise(ln + 40), 700 * R.uniform(0.7, 2.2), 7000) * np.exp(-np.arange(ln + 40) / SR * R.uniform(180, 520)), 1)
+        pops[np.arange(i, i + len(g)) % n] += g
+    put("bed_fire", 0.55 * band(noise(n), 60, 520) * slow(n, 9, 11, 0.45) + 1.5 * pops, 0.6, True)
+    # Rain, but on somebody else's roof.
+    drops = band(noise(n) * (R.random(n) < 0.02) * 6, 300, 1700)
+    put("bed_roof", 0.5 * band(noise(n), 120, 900) * slow(n, 5, 12, 0.6) + 0.8 * drops, 0.5, True)
+    # A mill: something big going round, and a wooden tooth, and the next one.
+    y = 0.7 * band(noise(n), 50, 260) * (0.7 + 0.3 * np.sin(2 * np.pi * np.arange(n) / n * 9)) + 0.4 * band(noise(n), 900, 2600) * (0.35 + 0.65 * np.sin(2 * np.pi * np.arange(n) / n * 9) ** 2) * 0.35
+    y = y / np.abs(y).max() + 0.55 * norm(wrap(D, [(k * D / 27, knock(170 + 22 * (k % 3), 32), 0.6 + 0.4 * (k % 3 == 0)) for k in range(27)]), 1)
+    put("bed_mill", y, 0.55, True)
+    # A roomful of people, none of them saying anything you could write down.
+    says = []
+    for _ in range(330):
+        s = ALL["syl%d" % R.integers(8)]
+        k = R.uniform(0.62, 1.25)
+        x = np.interp(np.arange(0, len(s) - 1, k), np.arange(len(s)), s)
+        says.append((R.uniform(0, D), x, R.uniform(0.12, 0.5)))
+    crowd = band(wrap(D, says), 170, 1500)
+    glasses = wrap(D, [(R.uniform(0, D), ALL["clink"], R.uniform(0.10, 0.35)) for _ in range(9)])
+    put("bed_pub", crowd / np.abs(crowd).max() + 0.30 * glasses / max(np.abs(glasses).max(), 1e-6), 0.5, True)
+
+
 def squash(x):
     """The way Godot does it: four bits to a sample."""
     s = np.clip(x * 32767, -32768, 32767).astype(int).tolist()
@@ -401,6 +451,7 @@ if __name__ == "__main__":
     steps()
     things()
     beds()
+    indoors()
     book, body = {}, b""
     for name, x in ALL.items():
         q = squash(x)

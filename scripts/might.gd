@@ -175,6 +175,8 @@ func danger_at(pos: Vector3) -> int:
 
 
 func base_danger(pos: Vector3) -> int:
+	if pos.y > 200.0 and main.indoors != null and main.indoors.inside != "":
+		return 0
 	if pos.y > 200.0 and main.reef.inside:
 		return main.reef.site.danger
 	if pos.y > 200.0:
