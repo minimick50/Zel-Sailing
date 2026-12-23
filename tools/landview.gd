@@ -58,6 +58,26 @@ func _ready():
 			Input.action_release("move_forward")
 			f._clear()
 			continue
+		if w.begins_with("camp="):
+			# camp=id:degrees round it:how far:yours
+			var q := w.get_slice("=", 1).split(":")
+			var s: Dictionary = main.camps.sites[q[0]]
+			if q.size() > 3:
+				main.camps.mine[q[0]] = true
+				main.camps._flags(s)
+			var a := deg_to_rad(float(q[1]))
+			var at: Vector3 = s.at + Vector3(sin(a), 0, cos(a)) * float(q[2])
+			at.y = maxf(Land.ground(s.isl, at), 0.6) + 0.1
+			main.player.global_position = at
+			main.player.velocity = Vector3.ZERO
+			main.player.invuln = 60.0
+			main.cam_rig.yaw = a
+			main.cam_rig.snap()
+			await get_tree().create_timer(1.4).timeout
+			main.player.invuln = 0.0
+			main.cam_rig.snap()
+			await snap("camp_" + q[0])
+			continue
 		if w.begins_with("rent="):
 			# rent=lot:x,z:yaw:seconds - that lot ashore, seen from there
 			var q := w.get_slice("=", 1).split(":")
@@ -86,6 +106,9 @@ func _ready():
 			main.mainland.called = true
 			main.player.max_health = 90
 			main.player.health = 90
+			continue
+		if w == "nohud":
+			main.hud.visible = false
 			continue
 		if w == "still":
 			for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()

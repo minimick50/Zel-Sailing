@@ -229,9 +229,9 @@ func _fort(b: StaticBody3D) -> void:
 		_slab(b, p, Vector3(1.7, 0.8, 1.2), _inward(p) + 0.4)
 
 
-func _fire(b: StaticBody3D, p: Vector3) -> void:
+func _fire(b: StaticBody3D, p: Vector3, yours := Callable()) -> void:
 	_put(b, "cook_pot", p, p.x, 1.1)
-	main.galley.pot(b.to_global(p))
+	main.galley.pot(b.to_global(p), yours)
 	_post(b, p, 0.45, 1.0)
 	var f := CPUParticles3D.new()
 	f.amount = 14

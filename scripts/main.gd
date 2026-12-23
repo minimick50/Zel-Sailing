@@ -109,6 +109,7 @@ const BellScript = preload("res://scripts/bell.gd")
 const Land = preload("res://scripts/land.gd")
 const MainlandScript = preload("res://scripts/mainland.gd")
 const FallsScript = preload("res://scripts/falls.gd")
+const CampsScript = preload("res://scripts/camps.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -216,6 +217,7 @@ var smithy: Node3D
 var lenswick: Node3D
 var mainland: Node3D
 var falls: Node3D
+var camps: Node3D
 var laird_beaten := false
 var lens_lit: Array = []
 var hunts: Node
@@ -460,7 +462,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 61
+const CHEST_TOTAL := 70
 const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -609,6 +611,9 @@ func _ready() -> void:
 	falls = FallsScript.new()
 	falls.main = self
 	add_child(falls)
+	camps = CampsScript.new()
+	camps.main = self
+	add_child(camps)
 	favours = FavoursScript.new()
 	favours.main = self
 	add_child(favours)
@@ -689,6 +694,7 @@ func _ready() -> void:
 	mainland.furnish()
 	heights.build()
 	falls.build()
+	camps.build()
 	rng.state = dice
 	daybook = DaybookScript.new()
 	daybook.main = self
@@ -5614,6 +5620,8 @@ func _all_tips() -> Array:
 		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
 	if not weapons.owned.has("Burning Glass") and pearls >= 1:
 		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
+	if pearls >= 1 and camps.mine.size() < 3:
+		tips.append([3, "The Redsails have pitched camps on half the isles out there, round the back, where they think nobody walks. There's always one with a HORN. Get him first, from as far off as you can manage, or you'll be fighting his cousins.", false])
 	if has_glider and falls.best.is_empty():
 		tips.append([4, "You've got the cape now, so you'll have seen the boards. On top of the hills. The Society for Falling Off Things. It's one fellow, and nobody's met him, only heard him go past.", false])
 	if not mainland.met and pearls >= 1:
@@ -6437,7 +6445,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [1 if laird_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6515,6 +6523,7 @@ func progress_rows() -> Array:
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Laird", "sat down", laird_beaten],
+		["Foes", "Redsail camps yours", "%d / %d%s" % [camps.mine.size(), CampsScript.LIST.size(), "" if camps.taken <= camps.mine.size() else "  (%d taken in all)" % camps.taken], camps.taken > 0],
 		["Foes", "Rent Days seen off", "%d  (most goats kept: %d)" % [mainland.rent.level, mainland.rent.best], mainland.rent.level > 0],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
 		["Collections", "Built on the Plot", "%d / %d" % [homestead.built.size(), HomesteadScript.PLANS.size()], homestead.owned],
@@ -6606,7 +6615,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6733,6 +6742,8 @@ func _load_game() -> void:
 	bell.unpack(knells if typeof(knells) == TYPE_DICTIONARY else {})
 	var moor: Variant = data.get("mainland", {})
 	mainland.unpack(moor if typeof(moor) == TYPE_DICTIONARY else {})
+	var tents: Variant = data.get("camps", {})
+	camps.unpack(tents if typeof(tents) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
@@ -6996,6 +7007,17 @@ func _build_audio() -> void:
 		var rasp := (fmod(t * f, 1.0) * 2.0 - 1.0) * (0.55 + 0.45 * sin(TAU * 31.0 * t))
 		snarl.append((rasp * 0.30 + ny * 1.1) * sin(PI * t / 0.5))
 	sfx["snarl"] = _wav(snarl, rate)
+	# The lookout's horn: brass, a bit cracked, going up at the end.
+	var brass := PackedFloat32Array()
+	var bph := 0.0
+	for i in int(rate * 1.5):
+		var t := float(i) / rate
+		bph += (174.6 if t < 0.55 else 233.1) * (1.0 + 0.004 * sin(TAU * 5.5 * t)) / rate
+		var v := 0.0
+		for h in 8:
+			v += sin(TAU * bph * (h + 1)) * [1.0, 0.8, 0.65, 0.5, 0.34, 0.22, 0.14, 0.08][h]
+		brass.append(v * 0.13 * minf(t * 14.0, 1.0) * clampf((1.5 - t) * 4.0, 0.0, 1.0) * (0.35 if t > 0.50 and t < 0.56 else 1.0))
+	sfx["horn"] = _wav(brass, rate)
 	# Goats, and the one in charge of them: a reedy buzz that shakes, high and short or low and long.
 	for q in [["bleat", 430.0, 0.62, 13.0, 0.34], ["bellow", 118.0, 1.25, 8.0, 0.62]]:
 		var cry := PackedFloat32Array()

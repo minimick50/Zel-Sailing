@@ -78,6 +78,7 @@ const MEDALS := [
 	["heights", "Head for Heights", "Put a stone on every cairn."],
 	["falls", "Terminal Velocity", "Get gold for falling off all eight hills."],
 	["goats", "Herd Instinct", "Bring all six of Ishbel's goats home."],
+	["camps", "Camp Followers", "Have every Redsail camp yours at the same time."],
 	["rent", "Paid in Full", "See off Rent Day with all six goats."],
 	["laird", "Tenancy Dispute", "Make the Laird sit down."],
 	["podium", "First Loser", "Finish second in a race. Somebody has to."],
@@ -216,6 +217,7 @@ func _earned(id: String) -> bool:
 		"bell": return m.bell != null and m.bell.settled() >= 4
 		"falls": return m.falls != null and m.falls.golds() >= m.FallsScript.HILLS.size()
 		"goats": return m.mainland != null and m.mainland.home.size() >= 6
+		"camps": return m.camps != null and m.camps.mine.size() >= m.CampsScript.LIST.size()
 		"rent": return m.mainland != null and m.mainland.rent.best >= 6
 		"laird": return m.laird_beaten
 		"heights": return m.heights != null and m.heights.done.size() >= m.HeightsScript.TOPS.size()

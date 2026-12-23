@@ -308,6 +308,16 @@ func _draw_errands() -> void:
 		_note(main.hunts.info(main.hunts.active).name, _mark("c_hunt", main.hunts.target()[0], "Your hunt") + Vector2(0, 26), RED)
 	if main.visited.has("Clinker's Rock") or main.rumours.has("Clinker's Rock"):
 		_mark("c_anvil", main.smithy.POS + Vector3(16, 0, -16), "Ma Clinker's forge", 0.8)
+	for id in main.camps.sites:
+		# A tent. Red's theirs.
+		var s: Dictionary = main.camps.sites[id]
+		if main.visited.has(s.isl.name):
+			var c := to_sheet(s.at)
+			var ours: bool = main.camps.mine.has(id)
+			var ink2 := Color(0.24, 0.15, 0.09)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-7, 5), c + Vector2(0, -7), c + Vector2(7, 5)]), Color(0.24, 0.48, 0.55) if ours else Color(0.76, 0.22, 0.18))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-2, 5), c + Vector2(0, -1), c + Vector2(2, 5)]), ink2)
+			draw_polyline(PackedVector2Array([c + Vector2(-7, 5), c + Vector2(0, -7), c + Vector2(7, 5), c + Vector2(-7, 5)]), ink2, 1.3, true)
 	if main.regatta.seen:
 		# A flag on a stick, chequered.
 		var f := to_sheet(main.regatta.POS)

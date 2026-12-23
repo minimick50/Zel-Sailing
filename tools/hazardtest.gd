@@ -57,6 +57,7 @@ func _ready():
 	await get_tree().create_timer(3.5).timeout
 	check("and it is gone", not is_instance_valid(s))
 	main.tod = 0.97
+	main.night = 1.0
 	var g = preload("res://scripts/ghostship.gd").new()
 	g.main = main
 	g.position = Vector3(60, 0, 60)

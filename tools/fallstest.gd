@@ -37,6 +37,10 @@ func _ready():
 		ok("no cape, no falling", main.state == "dialog" and f.on == "")
 		await talk_out()
 	main.has_glider = true
+	if "flap" in only:
+		f.second_wind = true
+		hills = []
+		await flap()
 	if only.is_empty():
 		f.ask("mainland")
 		ok("members only", main.state == "dialog")
@@ -99,12 +103,16 @@ func fly(id: String):
 	await talk_out()
 
 func flap():
+	f._clear()
+	await hold(0.4)
+	await talk_out()
 	main.has_boots = false
 	p.global_position = main.falls._isle("mainland").pos + Vector3(-55, 62, -38)
 	p.velocity = Vector3.ZERO
 	Input.action_press("jump")
 	await hold(0.5)
 	var y0: float = p.global_position.y
+	print("      state %s controls %s gliding %s coyote %.2f lock %.2f floor %s swim %s y %.1f" % [main.state, p.controls_enabled, p.gliding, p.coyote, p.input_lock, p.is_on_floor(), p.swimming, y0])
 	Input.action_release("jump")
 	await get_tree().physics_frame
 	await get_tree().physics_frame

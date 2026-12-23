@@ -72,8 +72,11 @@ func butcher(foe: Node3D) -> void:
 
 # ---------------------------------------------------------------- the pot
 
-func pot(at: Vector3) -> void:
-	main.add_interactable(at + Vector3(0, 0.5, 0), 2.3, "E  Cook something", look)
+func pot(at: Vector3, yours := Callable()) -> void:
+	if yours.is_valid():
+		main.add_interactable(at + Vector3(0, 0.5, 0), 2.0, "E  Cook something", look, yours)
+	else:
+		main.add_interactable(at + Vector3(0, 0.5, 0), 2.3, "E  Cook something", look)
 
 
 func enough(d: Dictionary) -> bool:
