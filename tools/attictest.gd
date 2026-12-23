@@ -353,6 +353,8 @@ func t_duel():
 			ok("every lamp's lit", a.lamps.all(func(q): return q.lit))
 			await hold(1.4)
 			ok("and she's got something for you", main.state == "dialog")
+		else:
+			await hold(2.0)
 		await talk_out()
 		ok("one of the great foes", main.might.has_beaten("mothilda"))
 		for l in a.lamps: a.snuff(l, 0.0)
@@ -371,7 +373,7 @@ func t_off():
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 	let_go()
-	ok("it's a long way down, and you get there", p.health > 0 and t > 10.0, "%.0f s" % t)
+	ok("it's a long way down, and you get there", p.health > 0 and t > 10.0, "%.0f s, at %s, %s, fight %s" % [t, p.global_position, "swimming" if p.swimming else "stood", a.fight])
 	await hold(0.6)
 	ok("your boat's there", main.boat.global_position.distance_to(p.global_position) < 90.0, "%.0f m" % main.boat.global_position.distance_to(p.global_position))
 	ok("she's gone back to the window", not a.fight and a.moth == null)
