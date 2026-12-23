@@ -67,6 +67,11 @@ func _ready():
 			if absf(c.r - at.y) < 1.0 and c.g > 0.6: in_way += 1
 		ok("%s: off the paths" % land.key, in_way == 0, str(in_way))
 	print("      slowest to come up: %d ms" % worst)
+	var beach := {}
+	for key in md.maps:
+		if md.maps[key].has("strand"): beach[key] = md.maps[key].strand
+	print("      on the beaches (cream shells, pink, stars, pebbles, sticks): ", beach)
+	ok("there's something on the beach", beach.get("home", [0])[0] > 3 and beach.get("mainland", [0])[0] > 20)
 	p.global_position = Vector3(4, 6, 4)
 	await hold(0.8)
 	ok("home again, it's already there", md.patch.visible and md.doing == "home")

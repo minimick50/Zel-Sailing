@@ -118,11 +118,14 @@ void fragment() {
 	// Foam streaks combed out along the wind, gathered in patches.
 	float cover = 0.04 + 0.20 * smoothstep(0.40, 0.95, patches.g) + sf * 0.14;
 	vec2 bend = w + vec2(0.0, (patches.r - 0.5) * 2.6);
-	float comb = texture(noise_tex, bend * vec2(0.024, 0.062) - vec2(t * 0.012, 0.0)).a;
+	// The ripples fray their edges; left alone, up close, they look ruled.
+	vec2 frayed = bend + vec2((fine.g - 0.5) * 2.2, (ripple.g - 0.5) * 1.15 + (fine.r - 0.5) * 0.55) * near;
+	float comb = texture(noise_tex, frayed * vec2(0.024, 0.062) - vec2(t * 0.012, 0.0)).a;
 	float comb_far = texture(noise_tex, bend * vec2(0.0085, 0.0175) - vec2(t * 0.004, 0.0)).a;
 	comb = mix(comb, comb_far, smoothstep(35.0, 95.0, dist));
 	float suds = texture(noise_tex, w * vec2(0.23, 0.42) - vec2(t * 0.03, 0.0)).b;
 	float strand = clamp((comb - 1.0 + cover) / cover, 0.0, 1.0);
+	strand = clamp(strand - smoothstep(0.62, 0.22, suds) * 0.75 * near, 0.0, 1.0);
 	float streak = smoothstep(0.05, 0.55, strand) * smoothstep(0.34, 0.66, mix(0.62, fine.g, near * 0.8) * 0.6 + ripple.r * 0.4);
 	float white = streak * 0.46 * (1.0 - shoal) * (1.0 - smoothstep(120.0, 330.0, dist));
 
