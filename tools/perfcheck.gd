@@ -10,7 +10,9 @@ func _ready():
 	main.weather_timer = 9999.0
 	main.tod = 0.42
 	await get_tree().create_timer(1.0).timeout
+	var only := OS.get_cmdline_user_args()
 	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["bell", Vector3(170, 0, 199), true], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["quiet", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false], ["underforge", Vector3.ZERO, false]]:
+		if not (only.is_empty() or q[0] in only): continue
 		if q[2]:
 			main._board_boat()
 			main.boat.global_position = q[1]
