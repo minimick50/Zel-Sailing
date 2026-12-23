@@ -113,6 +113,7 @@ const FallsScript = preload("res://scripts/falls.gd")
 const CampsScript = preload("res://scripts/camps.gd")
 const TheatreScript = preload("res://scripts/theatre.gd")
 const MeadowScript = preload("res://scripts/meadow.gd")
+const UndergrowthScript = preload("res://scripts/undergrowth.gd")
 const CrumbScript = preload("res://scripts/crumb.gd")
 const BalloonScript = preload("res://scripts/balloon.gd")
 const AirshipScript = preload("res://scripts/airship.gd")
@@ -229,6 +230,7 @@ var falls: Node3D
 var camps: Node3D
 var theatre: Node3D
 var meadow: Node3D
+var undergrowth: Node3D
 var wildlife: Node3D
 var crumb: Node3D
 var balloon: Node3D
@@ -771,6 +773,10 @@ func _ready() -> void:
 	meadow = MeadowScript.new()
 	meadow.main = self
 	add_child(meadow)
+	undergrowth = UndergrowthScript.new()
+	undergrowth.main = self
+	add_child(undergrowth)
+	undergrowth.build()
 	wildlife = WildlifeScript.new()
 	wildlife.main = self
 	add_child(wildlife)
@@ -1757,6 +1763,9 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 	pos = Land.aside(body.get_meta("land", {}), pos)
 	pos.y = maxf(pos.y, Land.y_at(body.get_meta("land", {}), pos.x, pos.z) - 0.1)
 	var ground: Dictionary = body.get_meta("ground", {})
+	var trees: Array = body.get_meta("trees", [])
+	trees.append(pos)
+	body.set_meta("trees", trees)
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation.y = rng.randf() * TAU

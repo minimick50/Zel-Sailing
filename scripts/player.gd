@@ -887,6 +887,8 @@ func _land_blow(charged: bool) -> void:
 			kill = kill or (foe and "dead" in e and e.dead)
 	main.hitting_shot = null
 	main.might.weight = 1.0
+	if not swimming and main.undergrowth.cut(global_position, facing, reach, arc):
+		hit_any = true
 	if a.style == "chop" and spin and not swimming:
 		var at := global_position + facing * 1.9
 		FX.shock_ring(main, at, 1.7)

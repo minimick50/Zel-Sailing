@@ -65,6 +65,8 @@ float vnoise(vec3 x) {
 
 uniform float sway = 0.0;
 uniform float sway_floor = 0.0;
+// Knee-high things get out of the way of knees.
+uniform bool brush = false;
 // Flags ripple away from the pole edge (UV.x = 0).
 uniform float flutter = 0.0;
 
@@ -154,6 +156,14 @@ void vertex() {
 		float bend = tinted ? sway * COLOR.a : sway;
 		VERTEX.x += gust * bend * h;
 		VERTEX.z += gust * bend * h * 0.5;
+		if (brush) {
+			vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+			vec2 off = at.xz - player_pos.xz;
+			float by = (1.0 - smoothstep(0.15, 0.95, length(off))) * (1.0 - smoothstep(0.7, 1.6, abs(at.y - player_pos.y)));
+			vec3 push = vec3(normalize(off + 0.001) * by * 0.55, -by * 0.45).xzy * min(h, 1.0);
+			mat3 m = mat3(MODEL_MATRIX);
+			VERTEX += push * m / dot(m[0], m[0]);
+		}
 	}
 	if (flutter > 0.0) {
 		vec3 fb = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;

@@ -1,7 +1,7 @@
-"""Puts leaves on the trees: a plain round core and a coat of leaf shapes over it,
-brighter and darker by turns. Writes canopy_a, canopy_b and pine_tier into sculpts/.
+"""Everything with leaves on. Trees are a plain round core and a coat of leaf shapes over it,
+brighter and darker by turns; what grows under them is mostly just the leaves. Writes into sculpts/.
 
-    python3 tools/make_leaves.py && python3 tools/pack_models.py canopy_a canopy_b pine_tier
+    python3 tools/make_leaves.py && python3 tools/pack_models.py canopy_a canopy_b pine_tier ug_fern ug_bush ug_berries ug_broad ug_reed ug_tails ug_spike ug_bells ug_caps ug_stems ug_ivy
 
 Needs what pack_models.py needs. The brightness goes in the points' colour, which the
 game multiplies by whatever colour that tree is.
@@ -206,6 +206,244 @@ def pine_tier():
     h.save("pine_tier")
 
 
+# ---------------------------------------------------------------- what grows underneath
+
+UP = np.array([0.0, 1.0, 0.0])
+
+
+def way(a):
+    return np.array([np.cos(a), 0.0, np.sin(a)])
+
+
+def fern():
+    """Fronds out of the middle, each a rib with leaflets down both sides, getting smaller."""
+    rnd = np.random.default_rng(12)
+    h = Heap()
+    for i in range(11):
+        a = i * 2.399 + rnd.uniform(-0.2, 0.2)
+        d, s = way(a), way(a + np.pi / 2)
+        inner = i >= 7
+        reach, top = (0.42, 0.78) if inner else (rnd.uniform(0.72, 0.95), rnd.uniform(0.46, 0.60))
+        n = 9
+        rib = []
+        for k in range(n + 1):
+            t = k / n
+            rib.append(d * reach * t ** 1.05 + UP * (top * np.sin(min(t * 1.35, 1.0) * np.pi * 0.5) - (0.0 if inner else 0.34) * max(t - 0.45, 0) ** 1.6 * 2.0))
+        shade = rnd.uniform(0.80, 1.0)
+        for k in range(1, n):
+            along = unit(rib[k + 1] - rib[k - 1])
+            nn = unit(np.cross(s, along))
+            nn = nn if nn[1] > 0 else -nn
+            L = 0.215 * np.sin((k + 0.9) / (n + 1.2) * np.pi) ** 0.8 * (0.8 if inner else 1.0)
+            for side in (-1, 1):
+                tip = rib[k] + s * side * L + along * L * 0.42 - nn * L * 0.10
+                w = along * 0.052
+                lean = unit(nn + s * side * 0.35)
+                h.add([rib[k] - w, rib[k] + w, tip], [lean, lean, lean], [shade * 0.72, shade * 0.80, min(shade * 1.04, 1)], [(0, 1, 2)])
+        h.add([rib[n - 1] - s * 0.03, rib[n - 1] + s * 0.03, rib[n]], [UP] * 3, shade, [(0, 1, 2)])
+        for k in range(n):
+            t = 0.014
+            h.add([rib[k] - s * t, rib[k] + s * t, rib[k + 1]], [UP] * 3, 0.55, [(0, 1, 2)])
+    h.save("ug_fern")
+
+
+def bush():
+    """About knee high, and round. The berries are a separate thing, so they can be a separate colour."""
+    rnd = np.random.default_rng(31)
+    h, red = Heap(), Heap()
+    C = [((0, 0.30, 0), 0.34), ((0.30, 0.22, 0.08), 0.26), ((-0.26, 0.24, 0.14), 0.27), ((0.02, 0.22, -0.30), 0.27), ((0.06, 0.48, 0.04), 0.22), ((-0.10, 0.20, 0.34), 0.22)]
+    C, R = np.array([c[0] for c in C]), np.array([c[1] for c in C])
+
+    def field(p):
+        d = np.linalg.norm(p[:, None] - C[None], axis=2) - R[None]
+        return -np.log(np.exp(-d * 16.0).sum(1)) / 16.0
+
+    def out_to(v):
+        o = np.array([0, 0.24, 0])
+        lo, hi = np.zeros(len(v)), np.full(len(v), 1.2)
+        for _ in range(24):
+            m = (lo + hi) / 2
+            inside = field(o + v * m[:, None]) < 0
+            lo, hi = np.where(inside, m, lo), np.where(inside, hi, m)
+        return o + v * lo[:, None]
+
+    def slope(p):
+        return unit(np.stack([field(p + d) - field(p - d) for d in np.eye(3) * 0.01], 1))
+    rows, k = 5, 10
+    v = np.array([unit(np.array([np.cos(b) * np.cos(a), np.sin(b), np.cos(b) * np.sin(a)])) for b in np.linspace(-0.55, 1.35, rows) for a in np.arange(k) / k * 2 * np.pi] + [[0, 1, 0]])
+    p = out_to(v) * np.array([0.93, 0.95, 0.93])
+    T = []
+    for r in range(rows - 1):
+        for i in range(k):
+            a, b, c, d = r * k + i, r * k + (i + 1) % k, (r + 1) * k + (i + 1) % k, (r + 1) * k + i
+            T += [(a, c, b), (a, d, c)]
+    T += [((rows - 1) * k + i, rows * k, (rows - 1) * k + (i + 1) % k) for i in range(k)]
+    h.add(p, slope(p), 0.52 + 0.20 * np.clip(p[:, 1] / 0.6, 0, 1), T)
+    ways = unit(rnd.normal(size=(900, 3)))
+    ways = ways[ways[:, 1] > -0.42]
+    spots, kept = out_to(ways), []
+    for i, q in enumerate(spots):
+        if all(np.linalg.norm(q - spots[j]) > 0.150 for j in kept):
+            kept.append(i)
+        if len(kept) >= 62:
+            break
+    pts = spots[kept]
+    for q, n in zip(pts, slope(pts)):
+        w = np.array([0, -0.5, 0]) + rnd.normal(size=3) * 0.6
+        leaf(h, q, n, unit(w - n * (w @ n)), rnd.uniform(0.20, 0.29), rnd.uniform(0.115, 0.165), rnd.uniform(0.05, 0.10), rnd.uniform(0.72, 0.94) + 0.06 * min(q[1], 1), rnd)
+    for q, n in list(zip(pts, slope(pts)))[3::4]:
+        c = q + n * 0.055 + rnd.normal(size=3) * 0.02
+        r = rnd.uniform(0.026, 0.036)
+        o = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
+        red.add(c + o * r, o, rnd.uniform(0.82, 1.0), [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)])
+    h.save("ug_bush")
+    red.save("ug_berries")
+
+
+def broad():
+    """Eight big leaves lying about, each with a crease down it."""
+    rnd = np.random.default_rng(4)
+    h = Heap()
+    for i in range(9):
+        a = i * 2.399 + rnd.uniform(-0.25, 0.25)
+        d, s = way(a), way(a + np.pi / 2)
+        L, high, wide = rnd.uniform(0.46, 0.66), rnd.uniform(0.20, 0.42), rnd.uniform(0.15, 0.20)
+        mid = [d * L * t + UP * high * np.sin(t * np.pi * 0.72) for t in (0.04, 0.38, 0.68, 1.0)]
+        w = [0.02, wide, wide * 0.92, 0.0]
+        up = [0.0, 0.055, 0.045, 0.0]
+        b = rnd.uniform(0.78, 1.0)
+        for side in (-1, 1):
+            edge = [m + s * side * q + UP * u for m, q, u in zip(mid, w, up)]
+            nn = unit(UP - s * side * 0.42 + d * 0.15)
+            h.add(mid + edge[:3], [nn] * 7, [b * 0.72, b * 1.0, b * 1.0, b * 0.9, b * 0.64, b * 0.86, b * 0.84], [(0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 6)])
+    h.save("ug_broad")
+
+
+def reeds():
+    """Tall blades, leaning on each other, and three of the brown things on sticks."""
+    rnd = np.random.default_rng(8)
+    h, t = Heap(), Heap()
+    for i in range(15):
+        a, r = i * 2.399, 0.20 * np.sqrt(rnd.random())
+        o = way(a) * r
+        d = way(a + rnd.uniform(-0.7, 0.7))
+        s = way(np.arctan2(d[2], d[0]) + np.pi / 2)
+        H, lean = rnd.uniform(0.95, 1.65), rnd.uniform(0.10, 0.42)
+        w = rnd.uniform(0.024, 0.036)
+        P, N, b = [], [], []
+        for k in range(5):
+            q = k / 4
+            m = o + d * lean * q ** 2.2 + UP * H * q * (1 - 0.10 * q * lean)
+            P += [m - s * w * (1 - q ** 2.5), m + s * w * (1 - q ** 2.5)]
+            N += [unit(d * 0.5 + UP * 0.6)] * 2
+            b += [0.56 + 0.42 * q] * 2
+        h.add(P, N, np.array(b) * rnd.uniform(0.88, 1.02), [f for k in range(4) for f in ((2 * k, 2 * k + 1, 2 * k + 3), (2 * k, 2 * k + 3, 2 * k + 2))])
+    for i in range(3):
+        o = way(i * 2.1 + 0.4) * 0.12
+        top = o + UP * (1.35 + 0.16 * i) + way(i * 2.1) * 0.10
+        h.add([o - [0.01, 0, 0], o + [0.01, 0, 0], top], [UP] * 3, 0.7, [(0, 1, 2)])
+        h.add([o - [0, 0, 0.01], o + [0, 0, 0.01], top], [UP] * 3, 0.7, [(0, 1, 2)])
+        k = 7
+        a = np.arange(k) / k * 2 * np.pi
+        ring = lambda r, y: top + np.stack((np.cos(a) * r, np.full(k, y), np.sin(a) * r), 1)
+        P = np.vstack((ring(0.018, -0.30), ring(0.044, -0.25), ring(0.044, -0.05), ring(0.012, 0.0)))
+        N = np.vstack([np.stack((np.cos(a), np.full(k, y), np.sin(a)), 1) for y in (-0.6, 0, 0, 0.8)])
+        t.add(P, N, 0.9, [f for r in range(3) for j in range(k) for f in ((r * k + j, r * k + k + (j + 1) % k, r * k + (j + 1) % k), (r * k + j, r * k + k + j, r * k + k + (j + 1) % k))])
+    h.save("ug_reed")
+    t.save("ug_tails")
+
+
+def spikes():
+    """Foxgloves, near enough: a rosette, three stalks, and bells all up one side of them."""
+    rnd = np.random.default_rng(6)
+    h, f = Heap(), Heap()
+    for i in range(7):
+        a = i * 2.399
+        d, s = way(a), way(a + np.pi / 2)
+        L, b = rnd.uniform(0.24, 0.36), rnd.uniform(0.74, 0.95)
+        m = d * L * 0.5 + UP * 0.10
+        h.add([d * 0.02, m - s * 0.065, d * L + UP * 0.03, m + s * 0.065], [unit(UP + d * 0.2)] * 4, [b * 0.7, b, b, b], [(0, 1, 2), (0, 2, 3)])
+    for i in range(3):
+        o = way(i * 2.2) * 0.07
+        lean = way(i * 2.2 + 0.4) * 0.10
+        H = (1.02, 0.80, 0.90)[i]
+        for w in (np.array([0.011, 0, 0]), np.array([0, 0, 0.011])):
+            h.add([o - w, o + w, o + lean + UP * H], [UP] * 3, 0.66, [(0, 1, 2)])
+        n = 13
+        for k in range(n):
+            q = 0.40 + 0.56 * k / (n - 1)
+            at = o + lean * q ** 1.6 + UP * H * q
+            a = i * 2.2 + 1.2 * ((k * 0.618) % 1.0 - 0.5) * 2.6
+            d, s = unit(way(a) - UP * 0.55), way(a + np.pi / 2)
+            size = 0.125 * (1.08 - 0.62 * k / (n - 1))
+            u = np.cross(d, s)
+            mouth = at + d * size
+            ringp = [mouth + (s * np.cos(z) + u * np.sin(z)) * size * 0.40 for z in np.arange(5) / 5 * 2 * np.pi]
+            b = rnd.uniform(0.84, 1.0)
+            f.add([at] + ringp, [unit(d * 0.2 + UP * 0.4)] + [unit(r - at - d * size * 0.5) for r in ringp], [b * 0.80] + [b] * 5, [(0, 1 + j, 1 + (j + 1) % 5) for j in range(5)])
+    h.save("ug_spike")
+    f.save("ug_bells")
+
+
+def toadstools():
+    rnd = np.random.default_rng(15)
+    c, s = Heap(), Heap()
+    for i in range(6):
+        a, r = i * 2.399, 0.05 + 0.055 * i
+        o = way(a) * r
+        size = (1.0, 0.72, 0.52, 0.80, 0.40, 0.58)[i]
+        H, R = 0.24 * size + 0.04, 0.155 * size
+        lean = way(a) * 0.05 * size
+        k = 9
+        z = np.arange(k) / k * 2 * np.pi
+        ring = lambda q, y, m: m + np.stack((np.cos(z) * q, np.full(k, y), np.sin(z) * q), 1)
+        s.add(np.vstack((ring(0.036 * size, -0.02, o), ring(0.026 * size, H, o + lean))), np.vstack([np.stack((np.cos(z), 0 * z, np.sin(z)), 1)] * 2), [0.72] * k + [0.95] * k,
+              [f for j in range(k) for f in ((j, k + (j + 1) % k, (j + 1) % k), (j, k + j, k + (j + 1) % k))])
+        top = o + lean
+        P = np.vstack((ring(R * 0.30, H - 0.012 * size, top), ring(R, H - 0.034 * size, top), ring(R * 0.94, H + 0.035 * size, top), ring(R * 0.56, H + 0.105 * size, top), [top + UP * (H + 0.128 * size)]))
+        N = np.vstack((np.tile(-UP, (k, 1)), np.stack((np.cos(z), 0 * z - 0.4, np.sin(z)), 1), np.stack((np.cos(z), 0 * z + 0.5, np.sin(z)), 1), np.stack((np.cos(z) * 0.6, 0 * z + 1, np.sin(z) * 0.6), 1), [UP]))
+        T = [f for r_ in range(3) for j in range(k) for f in ((r_ * k + j, r_ * k + k + (j + 1) % k, r_ * k + (j + 1) % k), (r_ * k + j, r_ * k + k + j, r_ * k + k + (j + 1) % k))]
+        T += [(3 * k + j, 4 * k, 3 * k + (j + 1) % k) for j in range(k)]
+        c.add(P, N, [0.62] * k + [0.78] * k + [0.94] * k + [1.0] * (k + 1), T)
+        # Spots, stood a hair off it.
+        for j in range(5):
+            y, w = rnd.uniform(0.25, 0.85), rnd.uniform(0, 2 * np.pi)
+            q = R * (0.94 - 0.55 * y)
+            m = top + np.array([np.cos(w) * q, H + (0.035 + 0.078 * y) * size, np.sin(w) * q])
+            n = unit(np.array([np.cos(w) * 0.8, 0.8, np.sin(w) * 0.8]))
+            e, g = unit(np.cross(n, UP)), unit(np.cross(n, np.cross(n, UP)))
+            u = 0.022 * size
+            s.add([m + n * 0.006 + (e * np.cos(b) + g * np.sin(b)) * u for b in np.arange(5) / 5 * 2 * np.pi], [n] * 5, 1.0, [(0, 1, 2), (0, 2, 3), (0, 3, 4)])
+    c.save("ug_caps")
+    s.save("ug_stems")
+
+
+def ivy():
+    """A curtain of it, hung from the top edge (y = 0) down a wall that faces +z. Two yards long."""
+    rnd = np.random.default_rng(22)
+    h = Heap()
+    out = np.array([0, 0, 1.0])
+    for i in range(9):
+        x = -0.72 + 0.18 * i + rnd.uniform(-0.05, 0.05)
+        L = rnd.uniform(0.75, 2.05) * (1.0 - 0.35 * abs(i - 4) / 4)
+        n = int(L / 0.105)
+        for k in range(-2, n):
+            y = -k * 0.105
+            m = np.array([x + 0.05 * np.sin(k * 0.9 + i), min(y, 0.05), 0.06 + 0.03 * rnd.random() - (0.13 * (-k) if k < 0 else 0)])
+            size = 0.135 * (1.0 - 0.45 * max(k, 0) / n) * rnd.uniform(0.85, 1.15)
+            turn = rnd.uniform(-0.7, 0.7)
+            d = np.array([np.sin(turn), -np.cos(turn), 0.25]) if k >= 0 else np.array([np.sin(turn), 0.1, 1.0])
+            nn = unit(out * 0.9 + UP * 0.42 + rnd.normal(size=3) * 0.22) if k >= 0 else unit(UP + out * 0.3)
+            d = unit(d - nn * (d @ nn))
+            s = np.cross(nn, d)
+            b = rnd.uniform(0.66, 1.0)
+            # Heart shaped, or as near as four corners will go.
+            h.add([m - d * size * 0.30, m + s * size * 0.58 - d * size * 0.12, m + d * size * 0.88, m - s * size * 0.58 - d * size * 0.12], [nn] * 4, [b * 0.72, b, b, b], [(0, 1, 2), (0, 2, 3)])
+    h.save("ug_ivy")
+
+
+for grow in (fern, bush, broad, reeds, spikes, toadstools, ivy):
+    grow()
 canopy("canopy_a", 3)
 canopy("canopy_b", 8)
 pine_tier()

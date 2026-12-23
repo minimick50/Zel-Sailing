@@ -32,6 +32,7 @@ The latest things to go and find. An old save picks all of these up where it lef
 - **The Attic:** it's where everything goes that you put somewhere safe. A long way up, north-west of home, held up by nobody knows what. There are eight things in it that belong to people you know, and one very large moth who's cold.
 - **Crumb.** Bring all six of Ishbel's goats home, put to sea, and keep an eye on your lunch.
 - **Muckle's Mine:** a boarded-up door in the side of the Mainland's tunnel, for once the Laird's sat down and your powder's up to it. You go down three hundred metres of old rails in a mine cart: hop the breaks, duck the beams, shoot the kegs. At the bottom is the Undermanager, who's a mole, and you fight him from the cart. Then the roof comes in. There's something in it for your guns.
+- **Undergrowth:** ferns, foxgloves, berry bushes, toadstools, reeds at the water's edge and ivy down the cliffs. It gets out of your way, or you can cut it.
 - **Leaves:** every tree has some now. Emberwick's got a fire under it, and you can see it through the cracks. Rimehold's snow has drifted.
 - **A proper opening** to a new game: the whole of the Isles from the air, before you're put down on the smallest bit of it.
 - **Small things:** butterflies, gulls on the sand, and crabs that would rather you didn't.
