@@ -4950,7 +4950,9 @@ func _update_interaction() -> void:
 		if Input.is_action_just_pressed("bomb") and has_bombs and player.diving:
 			(reef if reef.inside else quiet).wet_powder()
 		elif Input.is_action_just_pressed("bomb") and has_bombs and not player.swimming and player.input_lock <= 0.0:
-			if bombs <= 0:
+			if indoors.inside != "":
+				hud.show_message("Not in the house.", 1.6)
+			elif bombs <= 0:
 				hud.show_message("Out of bombs! Pell sells more, and foes sometimes drop them.", 2.5)
 			elif get_tree().get_nodes_in_group("bombs").size() < 3:
 				_throw_bomb()

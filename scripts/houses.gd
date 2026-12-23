@@ -546,7 +546,7 @@ func _mill() -> void:
 		r.look("scarf", r.on(12, -0.45, 1.2, 0.5), 0.7, "Look at the scarf", ["A red scarf. It's been washed, and dried, and hung up next to the coat with the hole in it.\nHobb sees you looking. \"It's a good scarf,\" he says. \"Somebody'll want that back.\""])
 	r.hang(12, "rm_pegs", 0.0, 1.78, {}, 0.7)
 	r.hang(12, "rm_coat", 0.12, 1.80, {2: Color(0.86, 0.82, 0.72), 3: Color(0.80, 0.72, 0.56), 7: Color(0.60, 0.42, 0.26)}, 0.85)
-	r.person({"person": "ollie", "name": "Hobb the Baker", "at": at.call(4.75, 1.75), "yaw": 4.75 + PI, "act": "stir", "size": 1.02, "look": {0: Color(0.88, 0.66, 0.54), 1: Color(0.78, 0.76, 0.74), 2: Color(0.92, 0.89, 0.82), 5: Color(0.44, 0.40, 0.38), 12: Color(0.78, 0.76, 0.74)}, "talk": _talk_hobb})
+	r.person({"person": "ollie", "name": "Hobb the Baker", "at": at.call(4.75, 1.75), "yaw": 4.75 + PI, "act": "stir", "thin": true, "path": [at.call(4.75, 1.75), at.call(4.25, 1.55), at.call(5.15, 1.40)], "pace": 0.9, "size": 1.02, "look": {0: Color(0.88, 0.66, 0.54), 1: Color(0.78, 0.76, 0.74), 2: Color(0.92, 0.89, 0.82), 5: Color(0.44, 0.40, 0.38), 12: Color(0.78, 0.76, 0.74)}, "talk": _talk_hobb})
 	r.look("stones", stones + Vector3(-1.1, 0.9, 0.5), 1.2, "Look at the millstones", ["Round and round. The harder it blows, the finer the flour. There's a gale in some of those loaves.", "Hobb's written \"MIND YOUR\" on the casing, and then he must have been called away."])
 	r.look("coat", r.on(12, 0.0, 1.2, 0.5), 1.0, "Look at the coat", ["A fisherman's coat, with a hole in it the size of a fist, and a very neat patch.\nThere's flour on the shoulders. It's a baker's coat now."])
 	r.look("bread", top * Vector3(-0.4, 0.8, -0.6), 1.0, "Look at the bread", ["It's still warm. It's got a bit of grit in it. Everything on Breezy's got a bit of grit in it. You stop noticing about the third week."])
@@ -627,7 +627,7 @@ func _pub() -> void:
 	r.picture(0, -1.6, 2.1, "NO TAB\nNO, NOT YOU\nEITHER", Color(0.90, 0.84, 0.68), Color(0.36, 0.12, 0.10), 58)
 	var hold: MeshInstance3D = r.put("rm_squeeze", Vector3(-4.02, 0.86, -1.42), 0.92, 1.05)
 	bits["box"] = hold
-	r.person({"person": "tamsin", "name": "Nan Tucket", "at": Vector3(-0.1, 0, -2.95), "yaw": PI, "act": "stir", "near": 2.3, "size": 1.02, "look": {0: Color(0.86, 0.64, 0.52), 1: Color(0.62, 0.24, 0.14), 12: Color(0.24, 0.44, 0.40), 2: Color(0.42, 0.26, 0.40), 5: Color(0.42, 0.26, 0.40), 13: Color(0.90, 0.86, 0.76)}, "talk": _talk_nan})
+	r.person({"person": "tamsin", "name": "Nan Tucket", "at": Vector3(-0.1, 0, -2.95), "yaw": PI, "act": "stir", "near": 2.3, "thin": true, "path": [Vector3(-1.35, 0, -2.95), Vector3(0.5, 0, -2.95), Vector3(1.45, 0, -2.95), Vector3(-0.1, 0, -2.95)], "pace": 1.0, "size": 1.02, "look": {0: Color(0.86, 0.64, 0.52), 1: Color(0.62, 0.24, 0.14), 12: Color(0.24, 0.44, 0.40), 2: Color(0.42, 0.26, 0.40), 5: Color(0.42, 0.26, 0.40), 13: Color(0.90, 0.86, 0.76)}, "talk": _talk_nan})
 	r.person({"person": "ollie", "name": "One-Eyed Jem", "at": Vector3(2.9, 0, -0.55), "yaw": -PI * 0.5, "act": "idle", "look": {0: Color(0.74, 0.52, 0.40), 1: Color(0.20, 0.17, 0.17), 2: Color(0.22, 0.34, 0.30), 12: Color(0.20, 0.17, 0.17)}, "talk": _talk_jem})
 	r.person({"person": "pell", "name": "Fingers", "at": Vector3(-4.35, 0.06, -1.55), "yaw": -2.2, "act": "play", "look": {0: Color(0.62, 0.42, 0.30), 1: Color(0.16, 0.12, 0.12), 12: Color(0.16, 0.12, 0.12), 2: Color(0.68, 0.30, 0.18), 9: Color(0.92, 0.72, 0.30)}, "says": ["It's about a lass, and a boat, and the boat's the one he misses.", "I know four tunes. You've heard three. We don't play the other one since the fire.", "They call me Fingers. I've ten. It's just that everybody else in the trade's got fewer."], "thin": true})
 	r.person({"person": "ollie", "name": "Port", "at": Vector3(-3.1, 0.06, 2.55), "yaw": 0.0, "act": "drink", "look": {0: Color(0.90, 0.68, 0.56), 1: Color(0.72, 0.36, 0.14), 2: Color(0.70, 0.18, 0.16), 12: Color(0.72, 0.36, 0.14)}, "talk": _talk_port, "thin": true})
@@ -1145,7 +1145,7 @@ func _goat_gone(n: Node3D) -> void:
 
 func _cellar() -> void:
 	r.stand("rm_ladder", Vector3(0, 0, 2.18), 0.0, Vector3.ZERO, 0.85).rotation.x = 0.10
-	r.ask(Vector3(0, 0.9, 1.75), 1.1, "E  Up, and out", r.leave)
+	r.ask(Vector3(0, 0.9, 1.75), 1.1, "E  Up, and out", r.go_out)
 	# Everything as low as it'll go.
 	r.put("rm_skin", Vector3(-1.5, 0.0, -1.2), 0.4, 1.0)
 	var mat := Toon.add(r.room, Toon.box(Vector3(1.0, 0.16, 1.9)), Color(0.88, 0.84, 0.72), Vector3(-1.9, 0.08, -1.0))

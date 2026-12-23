@@ -1238,9 +1238,10 @@ func _draw_prompt() -> void:
 
 
 func _draw_lock() -> void:
-	var lt: Node3D = main.lock_target
-	if lt == null or not is_instance_valid(lt):
+	var mark: Variant = main.lock_target
+	if not is_instance_valid(mark):
 		return
+	var lt: Node3D = mark
 	var cam := get_viewport().get_camera_3d()
 	var sz: float = lt.size if "size" in lt else 1.0
 	var wp: Vector3 = lt.global_position + Vector3.UP * (float(lt.get_meta("hit_offset", 0.6 * sz)) + 0.9 * sz + 0.6)

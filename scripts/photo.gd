@@ -255,7 +255,7 @@ func _process(delta: float) -> void:
 	if clock != 0.0 and not main.in_cave:
 		_set_hour(main.tod + clock * 0.06 * delta)
 	elif clock != 0.0:
-		_say("There's no hour down here.", 1.0)
+		_say("There's no hour down here." if main.indoors.inside == "" else "You can't hurry the sun from indoors.", 1.0)
 	cam.global_basis = Basis.from_euler(Vector3(pitch, yaw, roll))
 	var pace := (14.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 4.5)
 	var want: Vector3 = (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Vector3(go.x, 0, go.y) + Vector3.UP * lift) * pace
@@ -266,6 +266,8 @@ func _process(delta: float) -> void:
 	if not main.in_cave:
 		at.y = maxf(at.y, main.wave_height(at.x, at.z) + 0.25)
 	cam.global_position = at
+	if main.indoors.inside != "":
+		main.indoors._see()
 	words.queue_redraw()
 
 

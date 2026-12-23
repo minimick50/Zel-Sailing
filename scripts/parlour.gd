@@ -76,6 +76,11 @@ func _start(what: String, then: Callable) -> void:
 func stop() -> void:
 	if game == "":
 		return
+	if game == "wrestle":
+		# Off the bench, whoever won.
+		main.player.sat_down = false
+		if r.inside == "hall":
+			main.player.global_position = r.ORIGIN + Vector3(-6.3, 0.1, 1.2)
 	game = ""
 	visible = false
 	r.busy = false
@@ -357,8 +362,6 @@ func _play_wrestle(delta: float) -> void:
 	if t > 2.5:
 		say = "\"Hff.\"" if arm > 0.72 else ("\"Is that all of it? Is there more arm?\"" if arm < 0.30 else "")
 	if arm <= 0.0 or arm >= 1.0:
-		main.player.sat_down = false
-		main.player.global_position = r.ORIGIN + Vector3(-6.3, 0.1, 1.2)
 		main.sounds.at("wood2", r.ORIGIN + fists.position, 6.0)
 		main.play_sfx("clang")
 		_finish([arm >= 1.0])

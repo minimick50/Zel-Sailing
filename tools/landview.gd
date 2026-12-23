@@ -194,6 +194,18 @@ func _ready():
 			await snap("name")
 			main.cam_rig.cam.make_current()
 			continue
+		if w.begins_with("ask="):
+			# ask=words   whichever prompt in this house starts like that, spaces as _
+			for a in main.indoors.asks:
+				if str(a.prompt).begins_with("E  " + w.get_slice("=", 1).replace("_", " ")):
+					main.player.global_position = a.pos * Vector3(1, 0, 1) + Vector3(0.7, main.indoors.ORIGIN.y + 0.1, 0.9)
+					await get_tree().create_timer(0.8).timeout
+					a.action.call()
+					break
+			main.hud.visible = true
+			await get_tree().create_timer(2.6).timeout
+			await snap("ask_" + w.get_slice("=", 1))
+			continue
 		if w == "gifts":
 			main.indoors.houses.gifts = main.indoors.houses.GIFTS.keys()
 			main.indoors.houses.boat_name = "Reasonable Doubt"

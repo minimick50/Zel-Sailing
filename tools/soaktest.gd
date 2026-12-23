@@ -45,7 +45,7 @@ func ashore() -> void:
 func go() -> String:
 	## Something to be in the middle of.
 	if main.theatre.on: main.theatre.stop()     # there's no getting off the stage half way
-	var k := g.randi() % 13
+	var k := g.randi() % 16
 	match k:
 		0, 1, 2:
 			ashore()
@@ -116,6 +116,23 @@ func go() -> String:
 			p.take_damage(40, Vector3.ZERO, true)
 			await hold(g.randf_range(0.0, 3.0))
 			return "dead"
+		13, 14, 15:
+			ashore()
+			if main.in_cave or main.indoors.hush(): return "nothing"
+			main.loft_beaten = true
+			main.glass = maxi(main.glass, 60)
+			var d: Dictionary = main.indoors.doors[g.randi() % main.indoors.doors.size()]
+			main.indoors.enter(d.id)
+			await hold(0.1)
+			# And straight over to something.
+			var asks: Array = main.indoors.asks.filter(func(a): return a.prompt != "E  Go out")
+			if main.indoors.inside != "" and not asks.is_empty():
+				p.global_position = asks[g.randi() % asks.size()].pos * Vector3(1, 0, 1) + Vector3(0, main.indoors.ORIGIN.y + 0.2, 0)
+				match str(d.id):
+					"pub": if g.randf() < 0.5: main.indoors.parlour.darts(20, main.indoors.houses._darted)
+					"mill": if g.randf() < 0.5: main.indoors.parlour.buns(main.indoors.houses._baked)
+					"hall": if g.randf() < 0.5: main.indoors.parlour.wrestle(g.randi() % 3, main.indoors.houses._wrestled)
+			return "round at " + str(d.id)
 	return "nothing"
 
 func settled() -> String:
@@ -125,12 +142,23 @@ func settled() -> String:
 		await hold(0.5)
 		if main.state == "dialog": await talk_out()
 		if main.hud.map_open: main.hud.map_open = false
+		for go_on in 4:
+			if not main.scenes.on: break
+			await hold(0.35)
+			await get_tree().process_frame
+			Input.action_press("roll")
+			await get_tree().process_frame
+			await hold(0.1)
+			let_go()
 		if main.theatre.on and i > 1: main.theatre.stop()
 		if p.cart != null and p.cart == main.balloon: main.balloon._get_out(true)
 		if p.cart != null and p.cart != main.balloon: main.mine.abandon_fight()
 		if main.falls.on != "" and i > 8: main.falls._clear()
+		if main.indoors.parlour.game != "" and i > 3: main.indoors.parlour.stop()
+		if main.indoors.seated and i > 3: main.indoors._get_up()
+		if main.indoors.inside != "" and main.state == "play" and i > 3 and g.randf() < 0.5: main.indoors.leave()
 		if main.state == "play" and p.controls_enabled and main.died_timer < 0.0 and p.health > 0 and i > 4: break
-	if main.state != "play": return "still in '%s'" % main.state
+	if main.state != "play": return "still in '%s' %s" % [main.state, [main.scenes.on, main.scenes.t if main.scenes.on else 0.0, main.scenes.shot, main.scenes.shots.size(), main.entrance.get("on"), main.sendoff.get("on"), get_tree().paused, Engine.time_scale]]
 	if p.health <= 0: return "still dead"
 	if not p.controls_enabled: return "can't move"
 	if p.cart != null: return "still in something with wheels"
@@ -139,6 +167,8 @@ func settled() -> String:
 	if not p.in_boat and p.get_parent() != main: return "not in the world"
 	if not p.visible: return "invisible"
 	if main.theatre.on: return "the show's still on"
+	if main.indoors.inside == "" and (main.haste != 1.0 or p.sat_down): return "still sat down"
+	if main.indoors.inside == "" and not main.in_cave and main.env.background_mode == Environment.BG_COLOR: return "the sky's not back"
 	var y0: Vector3 = p.global_position
 	if not p.in_boat:
 		main.cam_rig.yaw = g.randf() * TAU
@@ -205,5 +235,5 @@ func _ready():
 		else:
 			good += 1
 		if g.randf() < 0.2: main.save_game()
-	print("[done] ok=%d fail=%d  %s" % [good, bad, did.size()])
+	print("[done] ok=%d fail=%d  %d goes, %d of them in somebody's house" % [good, bad, did.size(), did.filter(func(w): return "round at" in w).size()])
 	get_tree().quit(1 if bad else 0)

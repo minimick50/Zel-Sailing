@@ -145,6 +145,7 @@ func t_doors():
 		var off := Vector2(stood.x - d.at.x, stood.z - d.at.z).length()
 		ok("%s: somewhere to stand and knock" % id, not line.is_empty() and line.valid.call() and stood.distance_to(d.at) < line.r and off < 0.7 and stood.y > 0.6 and p.is_on_floor(), "%s off %.2f down %.2f prompt '%s'" % [stood.snapped(Vector3.ONE * 0.1), off, d.at.y - stood.y, [main.state, line.is_empty() or line.valid.call(), I.hush(), main.raid_state, main.race_state, main.hud.boss_name, main.mainland.rent.on, main.regatta.on(), main.theatre.on, main.falls.on, p.riding, p.is_on_floor(), stood.distance_to(d.at)]])
 		main.night = 0.0
+		I.crossed = -9999
 		var began := Time.get_ticks_usec()
 		line.action.call()
 		slow[id] = (Time.get_ticks_usec() - began) / 1000
@@ -169,10 +170,21 @@ func t_doors():
 				if can: break
 			if not can: stuck.append("%s %s" % [a.prompt, (at - I.ORIGIN).snapped(Vector3.ONE * 0.1)])
 		ok("%s: you can get at everything (%d)" % [id, I.asks.size()], stuck.is_empty(), stuck)
-		ok("%s: a way out" % id, I.asks.any(func(a): return a.action == Callable(I, "leave")))
+		ok("%s: a way out" % id, I.asks.any(func(a): return a.action == Callable(I, "go_out")))
 		var far: float = main.cam_rig.distance
+		# Nobody gets out over the top.
+		p.velocity = Vector3(0, 14.0, 0)
+		p.global_position.y += 0.2
+		var top := 0.0
+		for i in 40:
+			await get_tree().physics_frame
+			top = maxf(top, p.global_position.y - I.ORIGIN.y)
+			p.velocity.y = maxf(p.velocity.y, 9.0) if i < 20 else p.velocity.y
+		ok("%s: a ceiling" % id, top < I.high, top)
 		I.leave()
 		ok("%s: and out again" % id, I.inside == "" and not main.in_cave and main.interactables.size() == before and I.get_child_count() <= kids + 1 and p.global_position.distance_to(d.at) < 0.6 and main.env.background_mode != Environment.BG_COLOR and far < 9.0)
+		line.action.call()
+		ok("%s: not back in on the same press" % id, I.inside == "")
 		for i in 6: await get_tree().physics_frame
 	ok("no rooms left lying about", I.get_child_count() == kids, "%d %d" % [I.get_child_count(), kids])
 	print("[door] ms to open: ", slow)
@@ -450,6 +462,12 @@ func t_hall():
 		await get_tree().process_frame
 	ok("do nothing and you lose", int(H.st.inga) == 3 and g.game == "")
 	await shut_up()
+	await press("E  Talk to Big Inga")
+	await chat(0)
+	await hold(0.6)
+	await tap("roll")
+	for i in 20: await get_tree().physics_frame
+	ok("or give up, and you're on your feet", g.game == "" and not p.sat_down and p.controls_enabled and room_for(p.global_position), p.global_position - I.ORIGIN)
 
 func t_morel():
 	await into("morel")

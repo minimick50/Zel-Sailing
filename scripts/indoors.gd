@@ -56,6 +56,7 @@ var look_t := 0.0
 var told_off := 0.0
 var busy := false              # playing at something
 var seated := false
+var crossed := -9999          # when you last came or went
 var sat_t := 0.0
 var mend := 0.0
 var doors: Array = []          # what's outside
@@ -76,7 +77,18 @@ func _ready() -> void:
 func door(id: String, at: Vector3, away: Vector3, says: String, near := 1.7, open := Callable()) -> void:
 	## at: where you'd stand to knock. away: which way's out.
 	doors.append({"id": id, "at": at, "away": away})
-	main.add_interactable(at, near, says, enter.bind(id), func(): return main.state == "play" and not hush() and (not open.is_valid() or open.call()))
+	main.add_interactable(at, near, says, _knock.bind(id), func(): return main.state == "play" and not hush() and (not open.is_valid() or open.call()))
+
+
+func _knock(id: String) -> void:
+	if Time.get_ticks_msec() - crossed > 500:
+		enter(id)
+
+
+func go_out() -> void:
+	# Not on the same breath you came in on.
+	if Time.get_ticks_msec() - crossed > 500:
+		leave()
 
 
 func hush() -> bool:
@@ -91,10 +103,12 @@ func enter(id: String) -> void:
 		if d.id == id:
 			out = d
 	inside = id
+	crossed = Time.get_ticks_msec()
 	main.in_cave = true
 	if is_instance_valid(main.phantom):
 		main.phantom.leaving = true
 	main.hud.flash(Color(0, 0, 0, 1), 0.9)
+	main.set_lock(null)
 	_air(true)
 	_build(id)
 	main._teleport(ORIGIN + (spec.get("start", Vector3(0, 0.1, float(spec.get("d", 6.0)) * 0.5 - 1.1)) as Vector3), float(spec.get("yaw", 0.0)))
@@ -115,6 +129,7 @@ func leave() -> void:
 		return
 	var where := out
 	_clear_out()
+	crossed = Time.get_ticks_msec()
 	main.in_cave = false
 	main._teleport(where.at + Vector3.UP * 0.15, atan2(where.away.x, where.away.z) + PI)
 	main.player.facing = where.away
@@ -271,7 +286,7 @@ func _round(r: float, n: int) -> void:
 func way_out(wall: int, x: float) -> void:
 	hang(wall, "rm_door", x, 0.0, spec.get("door_paint", {}))
 	var w: Dictionary = walls[wall]
-	ask(w.n.transform * Vector3(-x, 0.9, -0.7), 1.35, "E  Go out", leave)
+	ask(w.n.transform * Vector3(-x, 0.9, -0.7), 1.35, "E  Go out", go_out)
 
 
 func _ground(pts: Array, box: Rect2) -> void:
@@ -438,6 +453,7 @@ func _ceiling(box: Rect2, pts := []) -> void:
 				half = sqrt(maxf(pow(box.size.x * 0.5, 2.0) - x * x, 0.0))
 			if half > 0.5:
 				_bar(lid, Vector3(0.20, 0.22, half * 2.0), beam.lightened(0.05 * float(i % 2)), Vector3(x, -0.11, 0))
+	block(Vector3(0, high + 0.3, 0), Vector3(box.size.x + 2.0, 0.5, box.size.y + 2.0))
 	var top := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(box.size.x + 0.8, 0.1, box.size.y + 0.8)
@@ -882,6 +898,11 @@ func _process(delta: float) -> void:
 		# Carried off by something. Leave the door on the latch.
 		_clear_out()
 		return
+	if main.player.global_position.distance_to(ORIGIN) > 80.0:
+		# Or blown clean out of the building.
+		_clear_out()
+		main.in_cave = main.player.global_position.y > 200.0
+		return
 	t += delta
 	_see()
 	_light()
@@ -1034,9 +1055,8 @@ func _walk(one: Dictionary, f: Node3D, delta: float) -> void:
 	var go: bool = one.wait <= 0.0 and not near and main.state == "play" and to.length() >= 0.12
 	if go:
 		f.position += to.normalized() * minf(float(one.get("pace", 1.1)) * delta, to.length())
-	var face := to if go else (p if near else Vector3(sin(one.yaw0 + PI), 0, cos(one.yaw0 + PI)))
-	if near or go:
-		f.rotation.y = lerp_angle(f.rotation.y, atan2(-face.x, -face.z), clampf(6.0 * delta, 0.0, 1.0))
+	var want: float = atan2(-to.x, -to.z) if go else (atan2(-p.x, -p.z) if near else float(one.yaw0))
+	f.rotation.y = lerp_angle(f.rotation.y, want, clampf(6.0 * delta, 0.0, 1.0))
 	f.animate(delta, "idle" if go or near else one.get("act", "idle"), float(one.get("pace", 1.1)) if go else 0.0)
 	if one.has("ask"):
 		one.ask.pos = f.global_position + Vector3(0, 0.8, 0)
