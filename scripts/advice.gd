@@ -24,6 +24,7 @@ const FOR := {
 	"powdermonkey": "Bat a Powder Monkey's bomb back while it's in the air, or shoot it from where you are.",
 	"ironshell": "When the Ironshell spins, stand your ground with your shield up. It'll be giddy after.",
 	"crake": "Don't swing at the Admiral's guard. Wait for her thrust, turn it aside, then strike.",
+	"undermanager": "Whatever the Undermanager sticks in the rails stays stuck for a bit. That's when to shoot him. And if he hands you something fizzing, hand it back.",
 	"laird": "The Laird can't stop once he's going. Stand in front of a stone, and then don't.",
 	"foreman": "Get the Foreman under a quench tank and turn the wheel. Cold water stops him dead.",
 	"apprentice": "An Apprentice's hammer sticks where it lands. That's your moment.",

@@ -96,6 +96,7 @@ const SmithyScript = preload("res://scripts/smithy.gd")
 const LenswickScript = preload("res://scripts/lenswick.gd")
 const HuntsScript = preload("res://scripts/hunts.gd")
 const UnderforgeScript = preload("res://scripts/underforge.gd")
+const MuckleScript = preload("res://scripts/muckle.gd")
 const GalleyScript = preload("res://scripts/galley.gd")
 const FavoursScript = preload("res://scripts/favours.gd")
 const DaybookScript = preload("res://scripts/daybook.gd")
@@ -241,6 +242,11 @@ var day_count := 1             # mornings seen
 var pages: Array = []          # which of the Windsmiths' pages you've found
 var has_boots := false
 var underforge: Node3D
+var mine: Node3D
+var mine_beaten := false
+var mine_engine := false
+var mine_kegs := 0
+var has_rifling := false
 var forge_beaten := false
 var many_beaten := false
 var kraken: Node3D
@@ -462,7 +468,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 70
+const CHEST_TOTAL := 71
 const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -725,6 +731,9 @@ func _ready() -> void:
 	underforge = UnderforgeScript.new()
 	underforge.main = self
 	add_child(underforge)
+	mine = MuckleScript.new()
+	mine.main = self
+	add_child(mine)
 	cargo = CargoScript.new()
 	cargo.main = self
 	add_child(cargo)
@@ -920,7 +929,7 @@ const SLEEP_AT := 80.0
 const WAKE_AT := 68.0
 const BOB_AT := 140.0
 # Boss fights look after themselves.
-const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "laird", "shipback", "thunderhawk", "boss"]
+const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "laird", "shipback", "thunderhawk", "undermanager", "boss"]
 var nap_t := 0.0
 
 
@@ -3114,6 +3123,31 @@ func exit_forge() -> void:
 	hud.flash(Color(0, 0, 0, 1), 1.0)
 
 
+func enter_mine() -> void:
+	in_cave = true
+	_teleport(mine.to_global(Vector3(0, 0.3, 2.5)), 0.0)
+	hud.flash(Color(0, 0, 0, 1), 1.0)
+	hud.show_card("Muckle's Mine", "Under new management.", "Danger %d" % might.danger_here())
+	if is_instance_valid(phantom):
+		phantom.leaving = true
+
+
+func exit_mine() -> void:
+	in_cave = false
+	_teleport(mainland.adit() + Vector3(0, 0.6, 1.8), PI)
+	hud.flash(Color(0, 0, 0, 1), 1.0)
+
+
+func try_mine() -> void:
+	if not laird_beaten:
+		open_dialog("", ["It's boarded up. There's a note. \"SHUT. By order. If you want it opened see whoever's in charge of this hill, and good LUCK.\""])
+		return
+	if might.grade("powder") < MuckleScript.POWDER:
+		open_dialog("", ["The boards come off in your hand. A long way down, something says: \"HAVE YOU GOT A TICKET.\"", "Whatever that is, it's going to want shooting, a lot, from something that's moving.\n(You'd want %s for this, or better. Ma Clinker can help.)" % might.title("powder", MuckleScript.POWDER)])
+		return
+	enter_mine()
+
+
 func _try_forge() -> void:
 	if might.grade("coat") < UnderforgeScript.COAT_NEEDED:
 		play_sfx("tick")
@@ -4576,7 +4610,7 @@ func _process(delta: float) -> void:
 	gun_buf = maxf(gun_buf - delta, 0.0)
 	broadside_cool = maxf(broadside_cool - delta, 0.0)
 	cam_rig.indoors = in_cave
-	for room in [dungeon, vault, hold, underforge]:
+	for room in [dungeon, vault, hold, underforge, mine]:
 		if room.visible != in_cave:
 			room.visible = in_cave
 	for hub in windmill_blades:
@@ -4735,6 +4769,10 @@ func _update_interaction() -> void:
 			_try_cannon()
 		elif Input.is_action_just_pressed("anchor"):
 			boat.toggle_anchor()
+	elif player.cart != null:
+		prompt = player.cart.prompt()
+		if Input.is_action_just_pressed("warp") and not galley.bag.is_empty():
+			galley.eat_something()
 	else:
 		var best = null
 		var best_d := 999.0
@@ -5332,6 +5370,8 @@ func _talk_captain() -> void:
 		pages = ["%d down, %d to go. Follow the beams of light, or press M for your sea chart. The lodestones are marked in teal." % [pearls, PEARLS_TOTAL - pearls]]
 		if not again:
 			pages.append("Mind the wind: watch the pennant on the masthead. With the wind on your beam she flies!")
+		if not visited.has("The Mainland") and not rumours.has("The Mainland"):
+			pages.append("And if you want to stretch your legs, there's the Mainland. South-west, past Windspire, and keep going. It isn't the mainland, but nobody's had the heart. Biggest isle there is. I'll mark it on your chart.")
 		if pearls >= 2 and not visited.has("Rimehold") and not rumours.has("Rimehold"):
 			pages.append("One more thing. Far north, past where the storms sit, the sea freezes over. Folk call it Rimehold. I'll mark it on your chart. Take a coat.")
 	elif again:
@@ -6445,7 +6485,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6499,6 +6539,7 @@ func progress_rows() -> Array:
 		["Voyage", "Rigger's Hold", "cleared" if hold_cleared else "open", has_grapple],
 		["Voyage", "Lenswick's lights", "%d / 3" % lens_lit.size(), visited.has("Lenswick")],
 		["Voyage", "Ishbel's goats", "%d / 6 home" % mainland.home.size(), mainland.met],
+		["Voyage", "Muckle's Mine", "closed for good" if mine_beaten else "under new management", mine_beaten or mine_engine],
 		["Voyage", "The Underforge", "shut down" if forge_beaten else "still running", forge_beaten or forge_bridge or visited.has("Emberwick Isle")],
 		["Voyage", "Redsail Fort", "freed" if fort_freed else "%d / 3 towers" % fort_towers.size(), fort_freed or fort_towers.size() > 0 or been.call("Redsail Fort")],
 		["Voyage", "Wreckers' Reach", "cleared" if reach_cleared else "held by wreckers", reach_cleared or visited.has("Wreckers' Reach")],
@@ -6615,7 +6656,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6663,6 +6704,10 @@ func _load_game() -> void:
 	hold_door_open = bool(data.get("hold_door_open", false))
 	hold_cleared = bool(data.get("hold_cleared", false))
 	forge_beaten = bool(data.get("forge_beaten", false))
+	mine_beaten = bool(data.get("mine_beaten", false))
+	mine_engine = bool(data.get("mine_engine", false))
+	mine_kegs = int(data.get("mine_kegs", 0))
+	has_rifling = bool(data.get("has_rifling", false))
 	forge_bridge = bool(data.get("forge_bridge", false))
 	has_regulator = bool(data.get("has_regulator", false))
 	sloops_sunk = int(data.get("sloops_sunk", 0))

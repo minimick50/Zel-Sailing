@@ -324,7 +324,7 @@ func _wilds() -> void:
 	for q in [["ft_core", Color(0.30, 0.29, 0.30)], ["ft_stone", stone], ["ft_slits", Color(0.08, 0.07, 0.09)]]:
 		Toon.part(n, q[0], q[1])
 	main._collider(body, foot + Vector3(0, 3.4, 0), main._cyl_shape(2.15, 6.6))
-	for q in [["glass", 160, Vector2(-96.5, 70.5)], ["iron", 4, Vector2(-61.4, -20.0)], ["glass", 180, Vector2(-88.4, -13.0)], ["iron", 3, Vector2(-7.5, -19.5)], ["glass", 120, Vector2(37.0, -42.0)]]:
+	for q in [["glass", 160, Vector2(-96.5, 70.5)], ["iron", 4, Vector2(-54.6, -19.6)], ["glass", 180, Vector2(-88.4, -13.0)], ["iron", 3, Vector2(-7.5, -19.5)], ["glass", 120, Vector2(37.0, -42.0)]]:
 		main._chest(_dry(q[2]), "main_%d" % int(absf(q[2].x)), q[0], q[1])
 	# Lamps in the tunnel. Somebody trims them. Nobody's asked who.
 	for q in [Vector3(-66.2, 0, -16.6), Vector3(-57.6, 0, -18.7), Vector3(-51.4, 0, -13.4)]:
@@ -338,6 +338,7 @@ func _wilds() -> void:
 		l.light_energy = 1.7
 		l.position = hit + Vector3(0, 2.2, 0)
 		body.add_child(l)
+	_adit()
 	for q in [[Vector2(-30.4, 21.6), 1.2], [Vector2(-38.5, 2.0), 1.35], [Vector2(-43.5, 48.0), 1.1], [Vector2(-81.5, -14.6), 1.25]]:
 		main.heights._put({"pos": POS, "land": land, "body": body}, "menhir", q[0], q[0].x, q[1], {0: Color(0.50, 0.50, 0.53)}, 0.08, 0.45, 2.6)
 	# Who lives here.
@@ -355,8 +356,43 @@ func _wilds() -> void:
 	main.rng.state = dice
 
 
+func adit() -> Vector3:
+	## The door in the side of the tunnel.
+	return POS + _inside(Vector3(-60.8, 0, -20.4))
+
+
+func _adit() -> void:
+	var at := adit() - POS
+	var n := Node3D.new()
+	n.position = at
+	n.rotation.y = 0.2
+	body.add_child(n)
+	n.set_meta("fixed", true)
+	var wood := Color(0.44, 0.31, 0.21)
+	for s in [-1.0, 1.0]:
+		Toon.add(n, Toon.box(Vector3(0.36, 3.0, 0.40)), wood, Vector3(s * 1.25, 1.5, 0), Vector3(0, 0, s * 3.0))
+	Toon.add(n, Toon.box(Vector3(3.3, 0.42, 0.5)), wood.darkened(0.06), Vector3(0, 3.05, 0), Vector3(0, 0, 1.5))
+	Toon.add(n, Toon.box(Vector3(2.4, 2.9, 0.06)), Color(0.04, 0.03, 0.05), Vector3(0, 1.45, -0.12)).material_override = Toon.unshaded(Color(0.03, 0.025, 0.04))
+	for q in [[0.7, 7.0], [1.5, -5.0], [2.3, 4.0]]:
+		Toon.add(n, Toon.box(Vector3(2.7, 0.30, 0.09)), wood.lightened(0.08), Vector3(0, q[0], 0.14), Vector3(0, 0, q[1]))
+	var plate := Toon.add(n, Toon.box(Vector3(1.5, 0.5, 0.07)), Color(0.86, 0.72, 0.40), Vector3(0, 1.92, 0.24), Vector3(0, 0, -3))
+	plate.material_override = Toon.mat(Color(0.86, 0.72, 0.40))
+	var lb := Label3D.new()
+	lb.text = "MUCKLE'S"
+	lb.font_size = 64
+	lb.pixel_size = 0.005
+	lb.modulate = Color(0.16, 0.10, 0.08)
+	lb.outline_size = 0
+	lb.position = Vector3(0, 1.92, 0.29)
+	lb.rotation_degrees.z = -3
+	n.add_child(lb)
+	for s in [-1.0, 1.0]:
+		Toon.add(n, Toon.box(Vector3(0.07, 0.09, 2.2)), Color(0.50, 0.48, 0.50), Vector3(s * 0.46, 0.16, 1.0))
+	main.add_interactable(POS + at + Vector3(0, 0.6, 0.6), 2.4, "E  Muckle's Mine", main.try_mine)
+
+
 func _dry(at: Vector2) -> Vector3:
-	if at.x < -60.0 and at.y < -15.0 and at.x > -63.0:
+	if at.x < -53.0 and at.y < -15.0 and at.x > -63.0:
 		return POS + _inside(Vector3(at.x, 0, at.y))
 	return on(at, 0.0)
 
@@ -468,6 +504,7 @@ func talk() -> void:
 
 func _chat() -> void:
 	main.open_dialog(WHO, [["He's been down for his tea. He wiped his feet.", "They follow him about, you know. The goats. He pretends he hasn't noticed.", "People say this is an island. I say, look at the SIZE of it."][randi() % 3],
+		"It's gone very quiet in the mine. We've had a card. It says he's \"pursuing other opportunities\"." if main.mine_beaten else "If you're bored, there's the family mine, off the side of the tunnel. We shut it. Something's moved in since and it keeps sending us TIMESHEETS. Take a good gun, and hold on to the cart.",
 		"You just whistle, if you want him. He'll come. He'll make out he was passing.\n(Press Y on dry land to call the Laird, and Y again to get down. It's on the pause menu, too.)"])
 
 

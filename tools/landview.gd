@@ -58,6 +58,46 @@ func _ready():
 			Input.action_release("move_forward")
 			f._clear()
 			continue
+		if w.begins_with("mine="):
+			# mine=room:x,z:yaw | mine=down:metres | mine=out:metres | mine=boss:seconds
+			var q := w.get_slice("=", 1).split(":")
+			var m = main.mine
+			main.might.grades.powder = 5
+			main.might.grades.coat = 6
+			main.player.max_health = 60
+			main.player.health = 60
+			if not main.in_cave: main.enter_mine()
+			match q[0]:
+				"room":
+					var at := q[1].split(",")
+					main.player.global_position = m.to_global(Vector3(float(at[0]), 0.2, float(at[1])))
+					main.cam_rig.yaw = deg_to_rad(float(q[2]))
+					main.cam_rig.snap()
+					await get_tree().create_timer(0.7).timeout
+				"down", "out":
+					if q[0] == "down": m._ride_down()
+					else:
+						m.cart.put_on(m.round_, 0.4)
+						m.cart.board()
+						m._ride_out()
+					await get_tree().process_frame
+					m.cart.s = float(q[1])
+					m.chase = m.cart.s - 9.0
+					m.cart.v = 11.0
+					m.cart._place(0.01)
+					var f: Vector3 = m.cart.track.way(m.cart.s + 3.0)
+					main.cam_rig.yaw = atan2(-f.x, -f.z)
+					main.cam_rig.snap()
+					await get_tree().create_timer(0.45).timeout
+				"boss":
+					main.hud.banner_time = 0.0
+					main.player.global_position = m.to_global(Vector3(0, 0.3, -219))
+					await get_tree().create_timer(0.2).timeout
+					m._ride_round()
+					await get_tree().create_timer(float(q[1])).timeout
+			await snap("mine_%s_%s" % [q[0], q[1].replace(",", "_")])
+			m.abandon_fight()
+			continue
 		if w.begins_with("camp="):
 			# camp=id:degrees round it:how far:yours
 			var q := w.get_slice("=", 1).split(":")

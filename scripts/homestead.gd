@@ -27,7 +27,7 @@ const PLANS := [
 const TROPHIES := {
 	"mother": ["beast", "toad_crown", 0.62], "ironshell": ["beast", "shellback", 0.30], "barnacle": ["beast", "barnacle_plate", 0.52], "phantom": ["ghost", "ghost_figure", 0.42], "redmane": ["gear", "hat_tricorn", 1.15],
 	"hawk": ["beast", "divebird", 0.62], "gulper": ["beast", "gulper", 0.42], "coil": ["beast", "tidecoil_head", 0.24], "shipback": ["isle", "anchor_iron", 0.42], "jarl": ["gear", "jarl_axe", 0.40],
-	"sexton": ["isle", "chapel_bell", 0.40], "foreman": ["gear", "hat_bowler", 1.15], "laird": ["beast", "laird", 0.34], "many": ["beast", "kr_arm", 0.20], "king": ["beast", "storm_crown", 0.62], "crake": ["gear", "hat_bicorne", 1.15],
+	"sexton": ["isle", "chapel_bell", 0.40], "foreman": ["gear", "hat_bowler", 1.15], "laird": ["beast", "laird", 0.34], "undermanager": ["beast", "undermanager", 0.36], "many": ["beast", "kr_arm", 0.20], "king": ["beast", "storm_crown", 0.62], "crake": ["gear", "hat_bicorne", 1.15],
 }
 const REST := 480.0
 

@@ -27,6 +27,7 @@ Download the zip for your system from the
 The latest things to go and find. An old save picks all of these up where it left off.
 
 - **The Mainland:** it isn't, but nobody's had the heart. By far the biggest isle in the game, south-west past Windspire, with a harbour, a tor you can climb, a tarn, a waterfall, woods, a tunnel through the rock, a moor with a ring of standing stones, and a tower you walk out to. Ishbel Muckle has lost six goats on it. Bring them home and something up on the moor will want a word: the Laird, a ram the size of a cart. Beat him and you can ride him. Then the Redsails send a letter about the rent: they land on up to four beaches at once, after the goats, and it goes up every time you see them off.
+- **Muckle's Mine:** a boarded-up door in the side of the Mainland's tunnel, for once the Laird's sat down and your powder's up to it. You go down three hundred metres of old rails in a mine cart: hop the breaks, duck the beams, shoot the kegs. At the bottom is the Undermanager, who's a mole, and you fight him from the cart. Then the roof comes in. There's something in it for your guns.
 - **The Society for Falling Off Things:** once you've got the Feather Cape, there's a board at the top of eight of the hills. Leap off, glide through the hoops, land on the quoit. Bronze, silver and gold for each, and three golds gets you **Second Wind**: one beat of the cape in mid-glide, to climb.
 - **Redsail camps** at the back of nine isles. The one on the crates has a horn: shoot him or hook him down before he blows it, or there'll be a lot more of them. Knocking them off a cliff counts. Clear a camp and it's yours to cook and sleep at. They do come back for them, and not with fewer.
 - **Two more hunts** on the board, both on the Mainland, and five more chests.
@@ -54,6 +55,7 @@ The latest things to go and find. An old save picks all of these up where it lef
 | Sword (3-hit combo, 3rd is a spin) | Left click / J | X |
 | Charged spin | Hold attack, then release | Hold X, then release |
 | Roll | Shift | B |
+| Mine cart: pump, brake / hop / duck | W, S / Space / Shift | Left stick / A / B |
 | Shield (hold) | F | RB |
 | Lock on to enemy | C or middle mouse | Right stick click |
 | Tide Conch (in boat, after your first lodestone) | T | D-pad up |

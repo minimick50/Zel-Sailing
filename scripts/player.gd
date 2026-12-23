@@ -68,6 +68,7 @@ var gliding := false
 var flapped := false            # had your second wind this flight
 var riding := false             # up on the Laird
 var steed: Node3D
+var cart: Node3D                # up to your waist in one, underground
 var butt_t := 0.0               # his head's down
 var butt_cool := 0.0
 var butted: Array = []
@@ -506,6 +507,9 @@ func _physics_process(delta: float) -> void:
 	if grappling:
 		_animate(delta, 0.0)
 		return
+	if cart != null:
+		_in_cart(delta)
+		return
 	if countering > 0.0:
 		_update_counter(delta)
 		return
@@ -532,7 +536,8 @@ func _physics_process(delta: float) -> void:
 	var water_y: float = main.wave_height(global_position.x, global_position.z)
 	var was_swimming := swimming
 	diving = main.quiet != null and main.quiet.inside
-	swimming = global_position.y < water_y - 0.85 and not is_on_floor() and not diving
+	# Out of your depth is out of your depth, whatever your feet say.
+	swimming = not diving and (global_position.y < water_y - 0.85 and not is_on_floor() or global_position.y < water_y - 1.35)
 	stroke = maxf(stroke - delta, 0.0)
 	if swimming and not was_swimming and velocity.y < -4.0:
 		main.spawn_burst(Vector3(global_position.x, water_y, global_position.z), Color(0.9, 0.97, 1.0), 18, 0.2)
@@ -741,6 +746,24 @@ func get_down() -> void:
 	if not in_boat:
 		cam_rig.distance = 9.0
 		cam_rig.height = 1.6
+
+
+func _in_cart(delta: float) -> void:
+	## The cart says where. You say what gets shot.
+	velocity = Vector3.ZERO
+	attack_timer = maxf(attack_timer - delta, 0.0)
+	blocking = false
+	gliding = false
+	swimming = false
+	aiming = controls_enabled and Input.is_action_pressed("aim") and main.weapons.has_any() and cart.lost <= 0.0
+	var yaw: float = cam_rig.yaw
+	var ahead: Vector3 = Vector3(-sin(yaw), 0, -cos(yaw)) if aiming else -cart.global_transform.basis.z * Vector3(1, 0, 1)
+	facing = _turn(facing, ahead.normalized(), clampf(12.0 * delta, 0.0, 1.0))
+	if aiming and Input.is_action_just_pressed("attack"):
+		main.weapons.fire()
+		buf_attack = 0.0
+	charge = 0.0
+	_animate(delta, 0.0)
 
 
 func _ride(delta: float) -> void:
@@ -965,7 +988,15 @@ func _animate(delta: float, hspeed: float) -> void:
 	var mode := "ground"
 	var s := sin(stride)
 	var c := cos(stride)
-	if riding:
+	if cart != null:
+		mode = "cart"
+		_set_goal("hips", Vector3(0.08, 0, 0))
+		_set_goal("leg_l", Vector3(0.50 + 0.9 * cart.duck, 0, -0.14))
+		_set_goal("leg_r", Vector3(0.30 + 0.9 * cart.duck, 0, 0.14))
+		_set_goal("shin_l", Vector3(-0.80 - 1.1 * cart.duck, 0, 0))
+		_set_goal("shin_r", Vector3(-0.60 - 1.1 * cart.duck, 0, 0))
+		lean = -0.16 - 0.55 * cart.duck
+	elif riding:
 		mode = "ride"
 		_set_goal("hips", Vector3(0.10, 0, 0))
 		_set_goal("leg_l", Vector3(1.05, 0, -0.62))
@@ -1067,6 +1098,8 @@ func _animate(delta: float, hspeed: float) -> void:
 		var off := Vector3(0, pivot, 0) - Basis.from_euler(up_vec) * Vector3(0, pivot, 0)
 		body_root.position = body_root.position.lerp(off + Vector3(0, y + (0.05 + sin(idle_t * 2.6) * 0.04 if swimming else 0.0), 0), 1.0 if grounded and low_mix >= 1.0 else soft)
 
+	if cart != null:
+		body_root.position = Vector3(0, -0.10 - 0.52 * cart.duck, 0)
 	if riding:
 		body_root.position = Vector3(0, SADDLE + steed.bob(), 0.12)
 		steed.ride(delta, hspeed, grounded, butt_t > 0.0)

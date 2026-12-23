@@ -26,6 +26,7 @@ func build() -> void:
 		"hold": _hold()
 		"stair": _stair()
 		"forge": _forge()
+		"mine": _mine()
 	finish()
 
 
@@ -139,6 +140,100 @@ func _cave_wall(w: Wall, top := 4.2) -> void:
 	courses(w, BLOCKS, Vector2(1.1, 0.6), 0.0, top, 9.5, null, 1.3 if top < 6.0 else 0.0)
 	if top < 6.0:
 		rock(w, top - 0.75)
+
+
+# ================================================================== Muckle's Mine
+func _mine() -> void:
+	var a := _rect(0, 0, 14, 14)
+	var b := _rect(0, -166, 22, 22)
+	var w := _cave_shell(a, "n")
+	for side in w:
+		_cave_wall(w[side])
+	for p in [Vector3(-6.4, 3, -3), Vector3(6.4, 3, -3), Vector3(-6.4, 3, 4), Vector3(6.4, 3, 4)]:
+		torch(p)
+	_props(a)
+	motes(Vector3(0, 3.5, 0), Vector3(10, 6, 10), Color(1.0, 0.85, 0.6, 0.7), 30)
+	for q in [[Vector3(-5.6, 0, 5.4), 1.0], [Vector3(5.8, 0, -5.6), 0.8]]:
+		at("dg_rubble", q[0], rng.randf() * TAU, Vector3.ONE * q[1])
+	at("dg_crates", Vector3(-5.2, 0, 0.6), 0.4, Vector3.ONE)
+	_cave_tunnel(Vector2(0, -7.5), Vector2(0, -11.2))
+	_cave_tunnel(Vector2(0, -151.4), Vector2(0, -154.5))
+	w = _cave_shell(b, "ns")
+	for side in w:
+		_cave_wall(w[side])
+	_props(b)
+	for p in [Vector3(-10.4, 3, -159), Vector3(10.4, 3, -159), Vector3(-10.4, 3, -173), Vector3(10.4, 3, -173), Vector3(-6, 3, -176.4), Vector3(6, 3, -176.4)]:
+		torch(p)
+	at("dg_kegrack", Vector3(9.4, 0, -157.0), PI, Vector3.ONE)
+	at("dg_crates", Vector3(-9.0, 0, -157.2), 1.1, Vector3.ONE)
+	motes(Vector3(0, 4.0, -166), Vector3(18, 7, 18), Color(1.0, 0.85, 0.6, 0.7), 40)
+	for q in [Vector3(-9.6, 0, -175.4), Vector3(9.4, 0, -175.6)]:
+		_gem("dg_crystal_a", q, 1.1, 1.2)
+	_cave_tunnel(Vector2(0, -177.5), Vector2(0, -210.0))
+	_mine_pit(Vector3(0, 0, -232))
+
+
+func _props(r: Rect2) -> void:
+	## Pit props: two posts and a bar, every few yards, holding up what they can.
+	var z := r.position.y + 2.6
+	var wood := Color(0.44, 0.31, 0.21)
+	while z < r.end.y - 1.5:
+		for s in [-1.0, 1.0]:
+			var x: float = r.get_center().x + s * (r.size.x * 0.5 - 1.05)
+			Toon.add(zone, Toon.box(Vector3(0.42, 5.4, 0.42)), wood, Vector3(x, 2.7, z), Vector3(0, 0, s * 2.0)).material_override = Toon.mat_surface(wood, 4)
+			Toon.add(zone, Toon.box(Vector3(0.3, 2.0, 0.3)), wood.darkened(0.1), Vector3(x - s * 0.62, 4.7, z), Vector3(0, 0, s * 42.0)).material_override = Toon.mat_surface(wood.darkened(0.1), 4)
+		Toon.add(zone, Toon.box(Vector3(r.size.x - 1.2, 0.46, 0.46)), wood.darkened(0.06), Vector3(r.get_center().x, 5.55, z), Vector3(0, 0, 0.6)).material_override = Toon.mat_surface(wood.darkened(0.06), 4)
+		z += 5.6
+
+
+func _mine_pit(c: Vector3) -> void:
+	open_zone(_rect(c.x, c.z, 46, 46))
+	# A round floor with a round hole.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 48
+	var rings := [5.6, 6.4, 11.0, 23.5]
+	for k in 3:
+		for i in n:
+			for v in [[k, i], [k + 1, i + 1], [k + 1, i], [k, i], [k, i + 1], [k + 1, i + 1]]:
+				var a: float = v[1] * TAU / n
+				var r: float = rings[v[0]] + (0.25 * sin(a * 7.0) if v[0] == 0 else 0.0)
+				st.set_normal(Vector3.UP)
+				st.add_vertex(c + Vector3(sin(a) * r, -0.02 if v[0] > 0 else -0.35, cos(a) * r))
+	for i in n:
+		# And down it goes.
+		for v in [[0, i], [0, i + 1], [1, i + 1], [0, i], [1, i + 1], [1, i]]:
+			var a: float = v[1] * TAU / n
+			var r := 5.6 + 0.25 * sin(a * 7.0)
+			st.set_normal(-Vector3(sin(a), 0, cos(a)))
+			st.add_vertex(c + Vector3(sin(a) * r, -0.35 if v[0] == 0 else -34.0, cos(a) * r))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := Toon.mat_surface(Color(0.42, 0.37, 0.38), 3).duplicate() as Material
+	mi.material_override = m
+	zone.add_child(mi)
+	for i in 30:
+		var a := i * TAU / 30.0
+		var b := (i + 1) * TAU / 30.0
+		var open := absf(wrapf((a + b) * 0.5, -PI, PI)) < 0.12
+		var w := _run(Vector2(c.x + sin(a) * 22.4, c.z + cos(a) * 22.4), Vector2(c.x + sin(b) * 22.4, c.z + cos(b) * 22.4), (a + b) * 0.5)
+		for y in ([4.6, 7.8, 11.0] if open else [0.6, 3.4, 6.4, 9.6]):
+			rock(w, y, -0.03 * y)
+	for s in [-1.0, 1.0]:
+		# Either side of the way in.
+		var w := _run(Vector2(c.x + s * 4.7 - 2.5, c.z + 22.3), Vector2(c.x + s * 4.7 + 2.5, c.z + 22.3), 0.0)
+		for y in [0.6, 3.0]:
+			rock(w, y, -0.03 * y)
+	for i in 6:
+		var a := i * TAU / 6.0 + PI / 6.0
+		var p := c + Vector3(sin(a) * 19.0, 0, cos(a) * 19.0)
+		_gem("dg_crystal_" + ("a" if i % 2 else "b"), p, 1.9, 1.6)
+	lamp(c + Vector3(0, -3.0, 0), Color(1.0, 0.56, 0.24), 5.0, 17.0, null, 0.1)
+	halo(zone, c + Vector3(0, -2.0, 0), Color(1.0, 0.55, 0.25, 0.7), 16.0)
+	for k in 4:
+		var a := k * PI * 0.5 + PI * 0.25
+		lamp(c + Vector3(sin(a) * 13.0, 6.5, cos(a) * 13.0), Color(1.0, 0.80, 0.52), 1.5, 13.0)
+	motes(c + Vector3(0, 5, 0), Vector3(34, 10, 34), Color(1.0, 0.80, 0.55, 0.8), 70)
 
 
 func _cave_tunnel(a: Vector2, b: Vector2) -> void:

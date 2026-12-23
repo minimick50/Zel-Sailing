@@ -52,6 +52,7 @@ const GREAT := {
 	"sexton": ["quiet_beaten", "The Sexton", 5, Vector3(-218, 0, -152), "the Quiet, under the Kettle", true],
 	"foreman": ["forge_beaten", "The Foreman", 5, Vector3(-205, 0, 35), "the Underforge, beneath Emberwick", true],
 	"laird": ["laird_beaten", "The Laird", 5, Vector3(-205, 0, 292), "the ring of stones on the Mainland, south-west past Windspire", true],
+	"undermanager": ["mine_beaten", "The Undermanager", 6, Vector3(-266, 0, 273), "Muckle's Mine, under the tor on the Mainland", true],
 	"many": ["many_beaten", "Old Many", 6, Vector3(-60, 0, 236), "the Long Dark, far to the south", true],
 	"king": ["boss_defeated", "The Squall King", 6, Vector3(0, 0, -215), "Storm Isle", false],
 	"crake": ["tide_beaten", "Admiral Crake", 7, Vector3(236, 0, 206), "the Red Meridian", false],
@@ -173,8 +174,8 @@ func danger_at(pos: Vector3) -> int:
 
 func base_danger(pos: Vector3) -> int:
 	if pos.y > 200.0:
-		for q in [[main.dungeon, 2], [main.vault, 3], [main.get("hold"), 3], [main.stair, -1], [main.get("underforge"), 5]]:
-			if q[0] != null and q[0].global_position.distance_to(pos) < 170.0:
+		for q in [[main.dungeon, 2], [main.vault, 3], [main.get("hold"), 3], [main.stair, -1], [main.get("underforge"), 5], [main.get("mine"), 6]]:
+			if q[0] != null and q[0].global_position.distance_to(pos) < (330.0 if q[1] == 6 else 170.0):
 				return main.stair.danger() if q[1] < 0 else q[1]
 		return 5 if main.quiet != null and main.quiet.inside else 2
 	if main.arena != null and main.arena.active and Vector2(pos.x - main.arena.CENTER.x, pos.z - main.arena.CENTER.z).length() < 20.0:
@@ -246,6 +247,8 @@ func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:
 			foe.health = int(round(foe.health * (1.0 + 0.15 * (danger - 1))))
 	var ratio := bite(how, danger)
 	var total: float = base * ratio * main.galley.gives("edge" if how in ["cut", "spin", "charged", "counter", "boom"] else "powder" if how in ["gun", "bomb"] else "")
+	if how == "gun" and main.has_rifling:
+		total *= 1.25
 	var guard := foe.get_node_or_null("Guard")
 	if guard != null:
 		total *= guard.take(how, ratio)
