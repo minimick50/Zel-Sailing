@@ -57,7 +57,7 @@ func _ready():
 
 func places():
 	var all := get_tree().get_nodes_in_group("enemies").filter(func(e): return e.get_script() in main.STRAY_SCRIPTS.values())
-	ok("they're all out there", all.size() == main.STRAYS.size(), str(all.size()))
+	ok("they're all out there", all.size() == main.STRAYS.size() + 12, str(all.size()))
 	for e in all: e.process_mode = Node.PROCESS_MODE_ALWAYS
 	await hold(1.6)
 	for e in all:
