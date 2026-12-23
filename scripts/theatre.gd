@@ -37,6 +37,7 @@ const PLAYS := {
 	"foreman": ["Six Till Six", ["The whistle blows! It's this one. It's all we could get.", "\"You're LATE,\" it said. He was. He'd stopped for a pie.", "Everybody went home. The machine did not know where that was."]],
 	"laird": ["A Winter's Goat", ["The part of the stone will be played by this stone.", "He charged! He missed! He charged again! It's in his nature.", "He's a lovely ram really. He's in tonight. Row three."]],
 	"undermanager": ["The Mole Who Would Be Middle", ["Deep, deep below, somebody was filling in a form.", "\"I'll have to take that upstairs,\" he said. There was no upstairs.", "He leaves a wife, eleven hundred worms, and a hat."]],
+	"loft": ["A Fall Before the Interval", ["High above the sea! Nobody look down. Nobody look UP, either, there's a man on a ladder.", "He was tied to the ship. The ship was tied to nothing. That's the tragedy.", "He lives in a cellar now. He says the view's much better."]],
 	"many": ["Arms, and the Man", ["We've eight arms for this one. Two are Gerald's.", "\"Hands to yourself!\" our hero cried. It had never been told before.", "It let go of nearly everything."]],
 	"king": ["The Weather, a Tragedy", ["He was the wind! He was the rain! He was, at times, a light drizzle.", "He wore a crown of storms. This one's a colander.", "And it was fine by the Thursday."]],
 	"crake": ["The Admiral Regrets", ["He'd set aside the whole afternoon. He'd even had it ironed.", "\"I have never lost,\" he said, and then there was a pause.", "He's asked us not to do this one. So we do it twice on Sundays."]],

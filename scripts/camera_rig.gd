@@ -19,6 +19,7 @@ var zooming := false
 var aiming := false
 var aim := 0.0
 var indoors := false
+var roll := 0.0                # the horizon, when it isn't level
 
 var spring: SpringArm3D
 var cam: Camera3D
@@ -89,6 +90,7 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(goal, clampf(10.0 * delta, 0.0, 1.0))
 	rotation = Vector3(0, yaw, 0)
 	spring.rotation = Vector3(pitch, 0, 0)
+	cam.rotation.z = roll
 	spring.spring_length = lerpf(spring.spring_length, lerpf(lerpf(distance, 2.9, aim), 0.6, zoom), clampf((12.0 if zooming or aiming else 4.0) * delta, 0.0, 1.0))
 	shake = maxf(shake - delta * 1.5, 0.0)
 	cam.h_offset = randf_range(-1, 1) * shake * 0.4 + 0.85 * aim

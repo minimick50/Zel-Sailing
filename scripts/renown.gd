@@ -85,6 +85,8 @@ const MEDALS := [
 	["kites", "Dear Sky", "Bring in every one of Ott's kites."],
 	["ham", "Exit, Pursued by a Goat", "Get five roses for five different plays at Driftmarket."],
 	["mole", "Exit Interview", "Have the Undermanager let go."],
+	["loft", "Down to Earth", "Talk Air Commodore Loft down."],
+	["flak", "Under the Radar", "Get aboard the Overhang without being hit once by her guns."],
 	["kegs", "Everything Must Go", "Shoot every keg on the way down Muckle's Mine in one ride."],
 	["podium", "First Loser", "Finish second in a race. Somebody has to."],
 	["snap", "Say Cheese", "Take five pictures."],
@@ -227,6 +229,8 @@ func _earned(id: String) -> bool:
 		"laird": return m.laird_beaten
 		"kid": return m.crumb != null and m.crumb.met
 		"mole": return m.mine_beaten
+		"loft": return m.loft_beaten
+		"flak": return m.airship != null and m.airship.clean
 		"kites": return m.balloon != null and m.balloon.got.size() >= m.balloon.KITES.size()
 		"ham": return m.theatre != null and m.theatre.full_houses() >= 5
 		"kegs": return m.mine_kegs >= m.mine.KEGS.size()

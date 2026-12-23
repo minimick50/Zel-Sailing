@@ -214,6 +214,14 @@ const LOOKS := {
 		"face": {"iris_color": Color(0.36, 0.42, 0.52), "brow_color": Color(0.45, 0.45, 0.50), "brow_shape": Vector4(0.110, 0.24, 0.007, 0.050), "eye_shape": Vector4(0.098, 0.0, 0.038, 0.056),
 			"mouth_shape": Vector4(-0.132, 0.040, -0.10, 0.0), "age": 0.85, "lashes": 0.5, "lid": Vector2(0.22, 0.10), "blush_color": Color(0.90, 0.42, 0.40, 0.25), "face_seed": 0.05},
 	},
+	"loft": {
+		"colors": [Color(0.86, 0.84, 0.68), Color(0.78, 0.44, 0.20), Color(0.46, 0.27, 0.17), Color(0.95, 0.90, 0.78),
+			Color(0.93, 0.90, 0.82), Color(0.34, 0.36, 0.30), Color(0.24, 0.17, 0.14), Color(0.30, 0.19, 0.13),
+			Color(0.95, 0.76, 0.36), Color(0.92, 0.66, 0.22), Color(0.16, 0.11, 0.10), Color(0.72, 0.74, 0.80), Color(0.38, 0.22, 0.14),
+			Color(0.46, 0.78, 0.84), Color(0.5, 0.5, 0.5), Color(0.97, 0.96, 0.93)],
+		"face": {"iris_color": Color(0.42, 0.52, 0.30), "brow_color": Color(0.66, 0.36, 0.16), "brow_shape": Vector4(0.108, -0.36, 0.014, 0.060), "eye_shape": Vector4(0.106, 0.0, 0.046, 0.060),
+			"mouth_shape": Vector4(-0.150, 0.030, -0.3, 0.0), "age": 0.7, "lashes": 0.0, "blush_color": Color(0.62, 0.78, 0.46, 0.55), "face_seed": 0.62},
+	},
 }
 
 

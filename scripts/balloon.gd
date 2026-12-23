@@ -56,7 +56,9 @@ var layer: CanvasLayer
 var ladder: Control
 var hop := {}                  # its line in main.interactables
 var whoosh := 0.0
+var spin := 0.0
 var tied: Node3D
+var screw: Node3D              # off the Overhang, once you've earned it
 
 
 func build(market: Node3D) -> void:
@@ -82,6 +84,8 @@ func build(market: Node3D) -> void:
 		main.play_sfx("splash"), func(): return main.player.swimming)
 	global_position = berth
 	_make()
+	if main.loft_beaten:
+		fit_screw()
 	main.add_interactable(berth, 2.9, "E  Get in", _get_in, func(): return not going and adrift <= 0.0 and settle <= 0.0)
 	hop = main.interactables.back()
 	layer = CanvasLayer.new()
@@ -144,6 +148,22 @@ func _make() -> void:
 	hull.add_child(fire)
 	Toon.flag(hull, Vector2(1.9, 0.7), Color(0.78, 0.24, 0.20), Vector3(0, 13.2, 0), 0.0, Color(0, 0, 0, 0), -1, Color(0, 0, 0), 0.5, 0.25)
 	Toon.add(hull, Toon.cyl(0.03, 0.04, 1.2, 6), Color(0.36, 0.25, 0.17), Vector3(0, 13.0, 0))
+
+
+func fit_screw() -> void:
+	## Bolted on the back. It was made for something a good deal bigger.
+	if screw != null or hull == null:
+		return
+	Toon.add(hull, Toon.cyl(0.07, 0.07, 0.9, 8), Color(0.30, 0.29, 0.34), Vector3(0, 0.78, 1.25), Vector3(90, 0, 0))
+	Toon.add(hull, Toon.box(Vector3(0.5, 0.42, 0.42)), Color(0.72, 0.42, 0.28), Vector3(0, 0.78, 1.05))
+	screw = Node3D.new()
+	screw.position = Vector3(0, 0.78, 1.72)
+	hull.add_child(screw)
+	for k in 3:
+		var turn := Basis(Vector3.BACK, k * TAU / 3.0)
+		var blade := Toon.add(screw, Toon.box(Vector3(0.26, 0.92, 0.05)), Color(0.80, 0.56, 0.32), Vector3.ZERO)
+		blade.transform = Transform3D(turn * Basis(Vector3.UP, 0.45), turn * Vector3(0, 0.52, 0))
+	Toon.add(screw, Toon.sphere(0.13, 10, 6), Color(0.92, 0.68, 0.28), Vector3(0, 0, 0.05))
 
 
 static func _bag() -> ArrayMesh:
@@ -408,7 +428,10 @@ func _physics_process(delta: float) -> void:
 	var drift := wind_at(global_position.y)
 	if free and not p.aiming:
 		var lean := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		drift += Vector3(lean.x, 0, lean.y).rotated(Vector3.UP, main.cam_rig.yaw) * 3.2
+		if screw != null and lean.length() > 0.1:
+			drift *= 0.35      # and never mind the wind
+		drift += Vector3(lean.x, 0, lean.y).rotated(Vector3.UP, main.cam_rig.yaw) * (3.2 if screw == null else 9.5)
+		spin = move_toward(spin, 5.0 + 20.0 * lean.length(), delta * 24.0)
 	drift = _keep_in(drift)
 	if landed:
 		drift = Vector3.ZERO
@@ -498,6 +521,8 @@ func _place() -> void:
 	flame.position.y = 2.62 + 0.5 * flame.scale.y
 	fire.light_energy = 0.5 + 2.6 * burn
 	skin.set_shader_parameter("emission_color", Color(1.0, 0.62, 0.30, 0.03 + (0.05 + 0.20 * main.night) * burn + 0.10 * main.night))
+	if screw != null:
+		screw.rotation.z += spin * get_physics_process_delta_time()
 	if going:
 		main.player.global_position = global_position + hull.basis * Vector3(0, 0.14, 0)
 		main.player.velocity = Vector3.ZERO
@@ -506,6 +531,7 @@ func _place() -> void:
 
 func _idle(delta: float) -> void:
 	burn = move_toward(burn, 0.0, delta)
+	spin = move_toward(spin, 0.0, delta * 12.0)
 	hop.pos = global_position + Vector3(0, 0.6, 0)
 	var away: float = global_position.distance_to(main.player.global_position)
 	for i in kites:
@@ -597,6 +623,16 @@ func _draw_ladder() -> void:
 		var side := dir.orthogonal()
 		ladder.draw_line(c - dir * 10.0, c + dir * 6.0, tint, 2.6, true)
 		ladder.draw_colored_polygon(PackedVector2Array([c + dir * 13.0, c + dir * 3.0 + side * 5.5, c + dir * 3.0 - side * 5.5]), tint)
+	# Where she is, and where it's about to be unpleasant.
+	if main.airship.built and main.airship.global_position.distance_to(global_position) < 230.0:
+		var s := Vector2(x + 12, y.call(main.airship.ALT))
+		ladder.draw_line(s + Vector2(-26, 0), s + Vector2(24, 0), Color(CLOTH[1], 0.8), 2.0, true)
+	for q in main.airship.bursts:
+		var k: float = clampf(1.0 - q.t / main.airship.FUSE, 0.0, 1.0)
+		var hi: float = y.call(q.at.y + main.airship.BLAST - 1.4)
+		var lo: float = y.call(q.at.y - main.airship.BLAST - 1.4)
+		ladder.draw_rect(Rect2(x - 34, hi, 68, lo - hi), Color(1.0, 0.24, 0.14, 0.14 + 0.34 * k))
+		ladder.draw_rect(Rect2(x - 34, hi, 68, lo - hi), Color(1.0, 0.42, 0.24, 0.55), false, 1.5)
 	# You.
 	var me := Vector2(x - 20, y.call(global_position.y))
 	ladder.draw_line(Vector2(x - 34, me.y), Vector2(x - 4, me.y), Color(Kit.PARCH, 0.55), 1.5, true)

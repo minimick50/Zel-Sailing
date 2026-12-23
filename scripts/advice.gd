@@ -25,6 +25,8 @@ const FOR := {
 	"ironshell": "When the Ironshell spins, stand your ground with your shield up. It'll be giddy after.",
 	"crake": "Don't swing at the Admiral's guard. Wait for her thrust, turn it aside, then strike.",
 	"undermanager": "Whatever the Undermanager sticks in the rails stays stuck for a bit. That's when to shoot him. And if he hands you something fizzing, hand it back.",
+	"loft": "Loft can't stand an edge. Knock him to the rail, or hook him, or let the ship do it when she goes over, and he'll be no use to anybody.",
+	"airship": "The Overhang's guns are set for the height you're at. Go up or down the moment you see the red, and shoot them, or drop something on them.",
 	"laird": "The Laird can't stop once he's going. Stand in front of a stone, and then don't.",
 	"foreman": "Get the Foreman under a quench tank and turn the wheel. Cold water stops him dead.",
 	"apprentice": "An Apprentice's hammer sticks where it lands. That's your moment.",

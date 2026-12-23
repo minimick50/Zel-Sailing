@@ -115,6 +115,7 @@ const TheatreScript = preload("res://scripts/theatre.gd")
 const MeadowScript = preload("res://scripts/meadow.gd")
 const CrumbScript = preload("res://scripts/crumb.gd")
 const BalloonScript = preload("res://scripts/balloon.gd")
+const AirshipScript = preload("res://scripts/airship.gd")
 const OpeningScript = preload("res://scripts/opening.gd")
 const WildlifeScript = preload("res://scripts/wildlife.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
@@ -230,6 +231,8 @@ var meadow: Node3D
 var wildlife: Node3D
 var crumb: Node3D
 var balloon: Node3D
+var airship: Node3D
+var loft_beaten := false
 var laird_beaten := false
 var lens_lit: Array = []
 var hunts: Node
@@ -637,6 +640,9 @@ func _ready() -> void:
 	theatre.main = self
 	balloon = BalloonScript.new()
 	balloon.main = self
+	airship = AirshipScript.new()
+	airship.main = self
+	add_child(airship)
 	camps = CampsScript.new()
 	camps.main = self
 	add_child(camps)
@@ -955,7 +961,7 @@ const SLEEP_AT := 80.0
 const WAKE_AT := 68.0
 const BOB_AT := 140.0
 # Boss fights look after themselves.
-const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "laird", "shipback", "thunderhawk", "undermanager", "boss"]
+const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "laird", "loft", "shipback", "thunderhawk", "undermanager", "boss"]
 var nap_t := 0.0
 
 
@@ -5724,6 +5730,8 @@ func _all_tips() -> Array:
 		tips.append([4, "Zuzu, at Driftmarket. She's been buying up old sails. All of them. I asked her what for and she just pointed UP, and she didn't blink.", true])
 	elif balloon.owned and balloon.got.size() < balloon.KITES.size():
 		tips.append([4, "Kites, up there? There was a lad flew kites off the headland when the Windsmiths were packing up. Every day, one a day. Nobody had the heart to ask him who for.", true])
+	if airship.there() and not loft_beaten:
+		tips.append([4, "Have you SEEN it? Out east, going round and round? Somebody's hung a Redsail ship off two great bags. If you go up after it, don't stay at one height. That's what they're aiming at. And I'd keep off the edges, only I hear HE'S worse.", true])
 	if theatre.best.is_empty() and not theatre.bill().is_empty():
 		tips.append([3, "They're putting on a play about you at Driftmarket. I've SEEN it. You've a much bigger hat in it. The director's looking for somebody to be you, and I said I might know a person.", false])
 	if not lodger.met and pearls >= 2:
@@ -6543,7 +6551,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6622,6 +6630,7 @@ func progress_rows() -> Array:
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Laird", "sat down", laird_beaten],
+		["Foes", "Air Commodore Loft", "living in a cellar", loft_beaten],
 		["Foes", "Redsail camps yours", "%d / %d%s" % [camps.mine.size(), CampsScript.LIST.size(), "" if camps.taken <= camps.mine.size() else "  (%d taken in all)" % camps.taken], camps.taken > 0],
 		["Foes", "Rent Days seen off", "%d  (most goats kept: %d)" % [mainland.rent.level, mainland.rent.best], mainland.rent.level > 0],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
@@ -6714,7 +6723,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6853,6 +6862,8 @@ func _load_game() -> void:
 	crumb.unpack(kid if typeof(kid) == TYPE_DICTIONARY else {})
 	var bag = data.get("balloon", {})
 	balloon.unpack(bag if typeof(bag) == TYPE_DICTIONARY else {})
+	var ship: Variant = data.get("airship", {})
+	airship.unpack(ship if typeof(ship) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})

@@ -15,6 +15,7 @@ const FOES := {
 	"The Sexton": ["sexton", 6.8, 2.2, "There's a plot with your name on it."],
 	"The Laird": ["laird", 7.6, 2.0, "All of this is his."],
 	"The Foreman": ["foreman", 7.4, 2.4, "It has not been told."],
+	"Air Commodore Loft": ["loft", 4.6, 1.5, "He isn't looking down. Please don't mention down."],
 	"The Squall King": ["boss", 8.6, 2.0, "All that weather. All of it his."],
 	"Admiral Crake": ["crake", 4.4, 1.6, "The whole afternoon's been set aside for you."],
 }

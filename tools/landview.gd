@@ -64,6 +64,10 @@ func _ready():
 			main.crumb.met = true
 			main.crumb.with = true
 			continue
+		if w == "loft":
+			main.loft_beaten = true
+			main.airship.beaten = true
+			continue
 		if w == "kite":
 			main.balloon._tie_one_on()
 			continue
@@ -83,6 +87,66 @@ func _ready():
 			main.cam_rig.yaw = main.boat.heading + deg_to_rad(float(q[2]))
 			await snap("boat_%s" % q[2])
 			main._leave_boat()
+			continue
+		if w.begins_with("air="):
+			# air=x,y,z:yaw:pitch:secs - somewhere about the Overhang (in her own metres), flying unless :deck; air=boss:x,z:yaw:secs
+			var q := w.get_slice("=", 1).split(":")
+			main.balloon.owned = true
+			main.balloon.spoke = true
+			main.flagship_beaten = true
+			main.sky_cleared = true
+			main.has_glider = true
+			main.might.grades.coat = 6
+			main.might.grades.powder = 5
+			main.player.max_health = 60
+			main.player.health = 60
+			var s = main.airship
+			s.seen = true
+			main.might.lessons.append("loft")
+			await get_tree().process_frame
+			await get_tree().process_frame
+			s.going = 0.0
+			if q[0] == "boss":
+				var at := q[1].split(",")
+				if s.phase != "duel":
+					main.player.global_position = s.to_global(Vector3(float(at[0]), 0.4, float(at[1])))
+					await get_tree().create_timer(0.3).timeout
+					for e in s.foes:
+						e.dead = true
+						e.queue_free()
+					s.foes = []
+					await get_tree().create_timer(2.0).timeout
+				main.player.global_position = s.to_global(Vector3(float(at[0]), 0.4, float(at[1])))
+				main.cam_rig.yaw = s.rotation.y + deg_to_rad(float(q[2]))
+				main.cam_rig.snap()
+				if q.size() > 4:
+					s.loft.global_position = s.to_global(Vector3(float(at[0]) + 0.4, 0.1, float(at[1]) + 3.0))
+					s.loft.since_heel = 0.0
+					match q[4]:
+						"panic":
+							s.loft.global_position = s.to_global(Vector3(3.4, 0.1, float(at[1]) + 3.0))
+							s.loft.mode = "walk"
+							s.loft._panic()
+						"heel": s.heel()
+						_: s.loft._begin(q[4], float(q[3]) + 0.12)
+				await get_tree().create_timer(float(q[3])).timeout
+				await snap("air_boss_%s" % (q[4] if q.size() > 4 else q[3]))
+				continue
+			var at := q[0].split(",")
+			var there: Vector3 = s.to_global(Vector3(float(at[0]), float(at[1]), float(at[2])))
+			if q.size() > 4:
+				main.player.global_position = there
+			else:
+				main.player.global_position = main.balloon.global_position + Vector3(1.9, 0.4, 0)
+				if not main.balloon.going: main.balloon._get_in()
+				main.balloon.global_position = there
+				main.balloon.landed = false
+				main.balloon._place()
+			main.cam_rig.yaw = s.rotation.y + deg_to_rad(float(q[1]))
+			main.cam_rig.pitch = deg_to_rad(float(q[2]))
+			main.cam_rig.snap()
+			await get_tree().create_timer(float(q[3])).timeout
+			await snap("air_%s" % q[0].replace(",", "_"))
 			continue
 		if w.begins_with("up="):
 			# up=x,y,z:yaw[:pitch]

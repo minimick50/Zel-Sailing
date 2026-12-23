@@ -250,6 +250,16 @@ func animate(delta: float, what: String, speed: float) -> void:
 			_g("fore_l", 0.25)
 			_g("arm_r", 2.55 * hop + 0.2, 0, 0.35 + 0.30 * sin(t * 6.0) * hop)
 			_g("fore_r", 0.30)
+		"cower":
+			# Knees gone, both arms over his eyes, and not coming out.
+			var shake := 0.04 * sin(t * 31.0)
+			a_l = 0.85; k_l = -1.55; a_r = 0.55; k_r = -1.35
+			_g("chest", -0.42 + shake, shake, 0)
+			_g("head", -0.40, shake * 2.0, 0)
+			_g("arm_l", 2.10, 0.35, 0.10)
+			_g("fore_l", 1.65)
+			_g("arm_r", 2.10, -0.35, -0.10)
+			_g("fore_r", 1.65)
 		"sit":
 			a_l = 1.50; k_l = -1.35; a_r = 1.40; k_r = -1.30
 			_g("chest", -0.10 - 0.02 * breath, 0.05 * sin(t * 0.5), 0)

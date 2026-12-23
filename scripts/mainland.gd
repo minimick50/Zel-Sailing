@@ -267,6 +267,49 @@ func _neighbours() -> void:
 		folk.add({"person": ["tess", "ollie"][k], "size": 0.60, "look": [{0: Color(0.94, 0.74, 0.62), 1: Color(0.78, 0.44, 0.18), 12: Color(0.78, 0.44, 0.18), 2: Color(0.52, 0.30, 0.44)}, {0: Color(0.92, 0.70, 0.56), 1: Color(0.70, 0.38, 0.16), 2: Color(0.30, 0.44, 0.56)}][k],
 			"round": Vector3(PEN.x + 0.6, y, PEN.y), "out": 5.2, "from": k * 0.9, "pace": 3.0,
 			"ground": func(at: Vector3): return maxf(ground(Vector2(at.x, at.z)), y)})
+	_cellar(folk)
+
+
+func _cellar(folk: Node3D) -> void:
+	## He said somewhere with a cellar. In the end he left out the rest.
+	var spot := Vector2(13.6, 5.6)
+	var lies := maxf(ground(spot), 1.80)
+	var hole := Node3D.new()
+	hole.position = Vector3(spot.x, lies, spot.y)
+	hole.rotation.y = -0.7
+	folk.add_child(hole)
+	var stone := Color(0.60, 0.58, 0.56)
+	Toon.add(hole, Toon.box(Vector3(1.7, 0.06, 1.5)), Color(0.07, 0.05, 0.07), Vector3(0, 0.05, 0))
+	for q in [[Vector3(2.1, 0.22, 0.22), Vector3(0, 0.1, 0.84)], [Vector3(2.1, 0.22, 0.22), Vector3(0, 0.1, -0.84)], [Vector3(0.22, 0.22, 1.5), Vector3(0.95, 0.1, 0)], [Vector3(0.22, 0.22, 1.5), Vector3(-0.95, 0.1, 0)]]:
+		Toon.add(hole, Toon.box(q[0]), stone, q[1]).material_override = Toon.mat_surface(stone, 1)
+	for s in [-1.0, 1.0]:
+		var flap := Toon.add(hole, Toon.box(Vector3(0.10, 0.92, 1.44)), Color(0.72, 0.18, 0.16), Vector3(1.24 * s, 0.50, 0), Vector3(0, 0, -34.0 * s))
+		flap.material_override = Toon.mat_surface(Color(0.72, 0.18, 0.16), 4)
+	for k in 2:
+		Toon.add(hole, Toon.cyl(0.05, 0.05, 1.3, 7), Color(0.50, 0.37, 0.24), Vector3(0.28 - 0.56 * k, 0.42, -0.5), Vector3(-14, 0, 0))
+	for k in 3:
+		Toon.add(hole, Toon.box(Vector3(0.56, 0.06, 0.06)), Color(0.50, 0.37, 0.24), Vector3(0, 0.25 + 0.30 * k, -0.54 + 0.07 * k))
+	Toon.add(hole, Toon.box(Vector3(1.5, 0.5, 0.06)), Color(0.90, 0.82, 0.64), Vector3(-1.9, 0.95, 0.5), Vector3(0, 0, 3))
+	Toon.add(hole, Toon.cyl(0.05, 0.06, 1.1, 7), Color(0.50, 0.37, 0.24), Vector3(-1.9, 0.5, 0.56))
+	for s in [0.0, PI]:
+		var card := Label3D.new()
+		card.text = "MUCH BETTER"
+		card.font = preload("res://fonts/PirataOne-Regular.ttf")
+		card.font_size = 44
+		card.pixel_size = 0.0055
+		card.modulate = Color(0.22, 0.14, 0.10)
+		card.outline_size = 0
+		card.position = Vector3(-1.9, 0.95, 0.5 + (0.04 if s == 0.0 else -0.04))
+		card.rotation = Vector3(0, s, deg_to_rad(3.0 if s == 0.0 else -3.0))
+		hole.add_child(card)
+	hole.visible = false
+	folk.add({"person": "loft", "name": "Mr Loft, retired", "at": Vector3(12.0, lies + 0.02, 7.0), "yaw": 2.4, "act": "idle", "size": 1.04,
+		"unless": func():
+			hole.visible = main.loft_beaten
+			return not main.loft_beaten,
+		"says": ["\"It's four rungs down. FOUR. I counted them and then I lay on the floor and laughed.\"", "\"You still go up in that thing? On PURPOSE? I can't look. I'm not looking. Are you all right?\"",
+			"\"There's a woman here says the tor's lovely this time of year. I said what's it like at the BOTTOM.\"", "\"I had a dream I was in the cellar. Then I woke up, and I WAS.\"",
+			"\"They've written to me. The Redsails. They want their ship back. I've told them where it is. I've told them how high.\""]})
 
 
 func pen_middle() -> Vector3:
