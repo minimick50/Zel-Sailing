@@ -9,6 +9,7 @@ const Fighter = preload("res://scripts/fighter.gd")
 const Fireworks = preload("res://scripts/fireworks.gd")
 const DiceScript = preload("res://scripts/dice.gd")
 const BigGame = preload("res://scripts/biggame.gd")
+const FolkScript = preload("res://scripts/folk.gd")
 
 const POS := Vector3(-226, 0, 158)
 const DECK := 1.35
@@ -84,6 +85,7 @@ func build() -> void:
 	_rigging()
 	_clutter()
 	_people()
+	_passers_by()
 	_edges()
 	dice = DiceScript.new()
 	dice.main = main
@@ -357,6 +359,25 @@ func _people() -> void:
 		crowd.append(f)
 		if l[1] != "sit":
 			_block(l[2] + Vector3(0, 0.9, 0), main._cyl_shape(0.38, 1.8))
+
+
+func _passers_by() -> void:
+	## The rest of the town, going about its business. None of it's your business.
+	var folk := FolkScript.new()
+	folk.main = main
+	folk.position = POS
+	main.add_child(folk)
+	folk.add({"person": "tamsin", "name": "A woman with a list", "look": {0: Color(0.62, 0.42, 0.30), 1: Color(0.20, 0.13, 0.11), 2: Color(0.30, 0.42, 0.56)}, "path": [Vector3(2.8, DECK, 1.4), Vector3(5.2, DECK, -2.4), Vector3(9.4, DECK, -4.4), Vector3(10.4, DECK, -1.0), Vector3(5.8, DECK, -1.0)],
+		"says": ["Eggs. Rope. A new Gerald. That's the list.", "I came for one onion. That was in March.", "Don't buy the pies from the one on the left. Don't tell him I said."]})
+	folk.add({"person": "ollie", "name": "An old sailor", "look": {0: Color(0.86, 0.62, 0.50), 1: Color(0.88, 0.87, 0.85), 2: Color(0.20, 0.26, 0.38)}, "pace": 0.85, "path": [Vector3(-8.0, DECK, -3.0), Vector3(-8.8, DECK, 1.0), Vector3(-4.6, DECK, 0.9), Vector3(-3.4, DECK, -2.8)],
+		"says": ["I've been round the world twice. It's mostly round.", "See that whirlpool? I've had that whirlpool. Lovely fella.", "They say there's no land under us. There is. It's just a long way down, and wet."]})
+	folk.add({"person": "pell", "name": "A man selling nothing", "look": {0: Color(0.93, 0.74, 0.62), 1: Color(0.24, 0.17, 0.12), 12: Color(0.24, 0.17, 0.12), 2: Color(0.44, 0.28, 0.46), 9: Color(0.86, 0.60, 0.24)}, "pace": 1.1, "path": [Vector3(-6.4, DECK, 6.8), Vector3(-0.9, DECK, 7.0), Vector3(1.0, DECK, 5.2), Vector3(1.0, DECK, 1.4), Vector3(-4.8, DECK, 1.4)],
+		"says": ["Nothing! Get your nothing! Lovely fresh nothing!", "It's a very easy job. The hours are terrible.", "I had SOMETHING on Tuesday. Went in minutes."]})
+	folk.add({"person": "tess", "name": "Somebody early for the play", "look": {0: Color(0.84, 0.62, 0.48), 1: Color(0.56, 0.24, 0.12), 12: Color(0.56, 0.24, 0.12), 2: Color(0.62, 0.52, 0.24), 9: Color(0.34, 0.20, 0.30)}, "pace": 1.0, "path": [Vector3(22.7, DECK, -5.8), Vector3(22.7, DECK, -1.6), Vector3(26.6, DECK, 0.6), Vector3(30.6, DECK, 0.6), Vector3(30.6, DECK, -6.4), Vector3(26.0, DECK, -6.7)],
+		"says": ["I've seen this one eleven times. The goat gets me every time.", "Is it you in it tonight? You're shorter than you.", "I've brought a cabbage. It's for if it's good OR if it's bad."]})
+	for k in 2:
+		folk.add({"person": ["ollie", "tess"][k], "size": 0.62, "look": [{0: Color(0.92, 0.70, 0.56), 1: Color(0.60, 0.34, 0.14), 2: Color(0.24, 0.50, 0.42)}, {0: Color(0.52, 0.35, 0.26), 1: Color(0.13, 0.10, 0.10), 12: Color(0.13, 0.10, 0.10), 2: Color(0.80, 0.42, 0.22)}][k],
+			"round": Vector3(0.6, DECK, -1.6), "out": 2.35, "from": k * 1.25, "pace": 3.3})
 
 
 func _edges() -> void:

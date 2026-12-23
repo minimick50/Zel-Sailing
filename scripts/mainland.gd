@@ -10,6 +10,7 @@ const FX = preload("res://scripts/fx.gd")
 const NpcScript = preload("res://scripts/npc.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const GoatScript = preload("res://scripts/goat.gd")
+const FolkScript = preload("res://scripts/folk.gd")
 const LairdScript = preload("res://scripts/laird.gd")
 const RentScript = preload("res://scripts/rent.gd")
 const SteedScript = preload("res://scripts/steed.gd")
@@ -245,6 +246,27 @@ func furnish() -> void:
 	main.dressing._put(body, "net_rack", Vector3(12.4, 1.84, -6.4), 1.0, 1.05)
 	main.dressing._put(body, "hives", Vector3(-12.0, 1.84, -2.4), 1.4, 1.0)
 	main.dressing._fire(body, Vector3(2.2, 1.84, 4.6))
+	_neighbours()
+
+
+func _neighbours() -> void:
+	## There are other Muckles. They've been told you're about.
+	var folk := FolkScript.new()
+	folk.main = main
+	folk.position = POS
+	folk.indoors = func(): return rent.on
+	main.add_child(folk)
+	var y := 1.86
+	folk.add({"person": "ollie", "name": "Dougal Muckle", "at": Vector3(11.0, y, -5.4), "yaw": -2.3, "act": "hammer", "look": {0: Color(0.90, 0.66, 0.52), 1: Color(0.74, 0.40, 0.16), 2: Color(0.44, 0.40, 0.30)},
+		"says": ["I'm mending the net. It's mostly hole. It's the hole that's the difficult bit.", "Ishbel's my sister. I've never lost a goat. I've never HAD a goat, mind.", "That's no the mainland. I've BEEN to the mainland. It's about the same."]})
+	folk.add({"person": "wren", "name": "Granny Muckle", "at": Vector3(3.6, y + 0.02, 3.2), "yaw": 2.3, "act": "idle", "look": {1: Color(0.93, 0.92, 0.90), 2: Color(0.36, 0.30, 0.44), 12: Color(0.58, 0.28, 0.30), 9: Color(0.86, 0.78, 0.60)},
+		"says": ["When I was a girl the tor was over THERE.", "You'll have had your tea.", "There's a stone up on the moor I used to be sweet on. He never moved. They don't make them like that now."]})
+	folk.add({"person": "tamsin", "name": "Morag Muckle", "pace": 1.2, "path": [Vector3(6.4, y, -9.4), Vector3(9.6, y, -3.0), Vector3(8.4, y, 4.8), Vector3(1.6, y, 9.6), Vector3(4.4, y, -2.0)], "look": {0: Color(0.88, 0.66, 0.54), 1: Color(0.66, 0.34, 0.14), 2: Color(0.28, 0.42, 0.34)},
+		"says": ["I'm away to the well. I've been away to it three times. I keep getting talking.", "Is it right you're riding him about? The big one? Does he LET you?", "If you see a wee goat with a biscuit, that's not mine. That's nobody's. That's trouble, is what that is."]})
+	for k in 2:
+		folk.add({"person": ["tess", "ollie"][k], "size": 0.60, "look": [{0: Color(0.94, 0.74, 0.62), 1: Color(0.78, 0.44, 0.18), 12: Color(0.78, 0.44, 0.18), 2: Color(0.52, 0.30, 0.44)}, {0: Color(0.92, 0.70, 0.56), 1: Color(0.70, 0.38, 0.16), 2: Color(0.30, 0.44, 0.56)}][k],
+			"round": Vector3(PEN.x + 0.6, y, PEN.y), "out": 5.2, "from": k * 0.9, "pace": 3.0,
+			"ground": func(at: Vector3): return maxf(ground(Vector2(at.x, at.z)), y)})
 
 
 func pen_middle() -> Vector3:

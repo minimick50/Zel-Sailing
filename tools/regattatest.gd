@@ -83,7 +83,7 @@ func echo(R):
 	ok("it's at each buoy when you were", worst < R.REACH + 9.0, "%.1f m out at worst" % worst)
 	ok("it's nobody the rivals need worry about", not R.racers.has(E) and R.place() <= 4)
 	R.stop()
-	await get_tree().process_frame
+	await hold(0.2)
 	ok("it goes home when you do", R.echo == null and not is_instance_valid(E))
 	var kept: String = R.tracks[c.id]
 	R.start(c)
