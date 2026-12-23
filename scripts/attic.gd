@@ -561,6 +561,7 @@ func on_top() -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	visible = main.state != "title"      # it gets behind the name
 	if not built or main.in_cave:
 		return
 	t += delta
