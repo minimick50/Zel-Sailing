@@ -8,6 +8,7 @@ const FX = preload("res://scripts/fx.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const Bunting = preload("res://scripts/bunting.gd")
 const DressScript = preload("res://scripts/dress.gd")
+const Fighter = preload("res://scripts/fighter.gd")
 const FlakScript = preload("res://scripts/flakgun.gd")
 const LoftScript = preload("res://scripts/loft.gd")
 const PirateScript = preload("res://scripts/pirate.gd")
@@ -28,6 +29,11 @@ const BLAST := 6.2
 const PAY := 360
 const PAINT := {3: Color(0.60, 0.46, 0.34), 4: Color(0.32, 0.20, 0.17), 5: Color(1.0, 0.62, 0.26, 1.4), 7: Color(0.22, 0.20, 0.30), 8: Color(0.95, 0.72, 0.30), 11: Color(0.24, 0.24, 0.30)}
 const CLOTH := [Color(0.76, 0.17, 0.15), Color(0.93, 0.87, 0.74), Color(0.76, 0.17, 0.15), Color(0.93, 0.87, 0.74), Color(0.24, 0.20, 0.29)]
+const TEMPLE := Vector3(-60.0, 0.0, 100.0)   # the only thing out there that's nearly as high as she is
+const KNOTS := 13.0
+const ROUNDS := "Just round and round"
+const HELM := ["\"I'm Nev. That up the front's Nev as well. Where to?\"", "\"We'd have gone home, only we've not got one. This is nice, though. Where to?\"", "\"HE never let us go anywhere. Where to?\"",
+	"\"Is it right you just WALKED up to him? With a sword? Anyway. Where to?\""]
 const SHOUTS := ["\"Who's THAT? Who's on my SHIP? Is it still level?\"", "\"Don't run! You'll make it SWING!\"", "\"Don't lean on ANYTHING!\"", "\"Is anybody holding the WHEEL?\""]
 
 var main: Node
@@ -48,6 +54,7 @@ var foes: Array = []
 var loft: Node3D
 var gone := 0.0                # how long you've been off her
 var called := 0.0
+var been := false              # you were stood on her a moment ago
 var lean := 0.0                # how far over the deck is
 var lean_t := 0.0
 var lean_side := 1.0
@@ -58,6 +65,11 @@ var stove: CPUParticles3D
 var berth: Node3D              # where the Up waits for you
 var glow: Array = []
 var t := 0.0
+# Once she's yours.
+var course := {}               # to, and name
+var v := 0.0
+var crew: Array = []
+var helm := {}
 
 
 func _ready() -> void:
@@ -414,8 +426,11 @@ func _process(delta: float) -> void:
 	var flat := Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
 	var up: bool = p.global_position.y > 18.0 and not main.in_cave and flat < 150.0
 	# She heaves to when somebody comes for her. He likes to see trouble from a standstill.
-	going = move_toward(going, 0.0 if up else 1.0, delta * 0.4)
-	if going > 0.0 and not aboard():
+	if not beaten:
+		going = move_toward(going, 0.0 if up else 1.0, delta * 0.4)
+	if beaten:
+		going = v / KNOTS
+	elif going > 0.0 and not aboard():
 		_follow(delta)
 	for f in fans:
 		f.rotation.z += delta * (2.2 + 7.0 * going)
@@ -431,6 +446,8 @@ func _physics_process(delta: float) -> void:
 	if not built or main.in_cave:
 		return
 	_run_bursts(delta)
+	if beaten:
+		_sail(delta)
 	if main.state != "play":
 		return
 	_bounce()
@@ -478,7 +495,10 @@ func _physics_process(delta: float) -> void:
 		gone = 0.0 if aboard() and p.cart == null else gone + delta
 		if gone > 2.5 or p.health <= 0:
 			_stand_easy()
-	if not aboard() and p.cart == null and not p.in_boat and p.global_position.y > 8.0 and near < 60.0 and p.velocity.y < -1.0:
+	if on and p.is_on_floor():
+		been = true
+	elif been and not aboard() and p.cart == null:
+		been = false
 		main.balloon.overboard = true      # over the side: your boat had better come round
 
 
@@ -739,6 +759,111 @@ func _loose() -> void:
 		barrels.append({"node": n, "at": at, "v": 0.5 + randf() * 1.5, "over": false, "drop": 0.0, "bounced": false, "hit": false})
 
 
+# ---------------------------------------------------------------- yours
+
+func _man_her() -> void:
+	## Two of them stopped on. They'd only have had to walk.
+	if not crew.is_empty():
+		return
+	for q in [[Vector3(0, 0.8, 9.45), "tiller", 41], [Vector3(2.0, 0, -11.9), "lookout", 88]]:
+		crew.append(Fighter.crew(self, "redsail", q[1], q[0], 0.0, 0.95, Fighter.raider(q[2])))
+	main.add_interactable(to_global(Vector3(0, 0.8, 7.5)), 2.5, "E  Give Nev a course", _ask, func(): return beaten and on_deck())
+	helm = main.interactables.back()
+	main.add_interactable(to_global(Vector3(2.0, 0, -11.5)), 2.0, "E  Talk to the other Nev", func():
+		main.open_dialog("The Other Nev", [["\"I do the looking. It's mostly up here. Some of it's down there.\"", "\"You can jump on the bags. HE never knew. We did it every night.\"", "\"See that? That's a gull. We're above it. It HATES that.\"",
+			"\"If you go off the front, don't let go of your cape. The one before you let go of his cape.\""][randi() % 4]]), func(): return beaten and on_deck())
+	crew[1].set_meta("ask", main.interactables.back())
+
+
+func _ask() -> void:
+	var names: Array = []
+	var spots: Array = []
+	for isl in main.islands:
+		if isl.name == "" or isl.name == "The Lodger" or not main.visited.has(isl.name) or isl.name == "Storm Isle" and not main.boss_defeated:
+			continue
+		names.append(isl.name)
+		spots.append(isl.pos)
+	var stop := not course.is_empty()
+	names.append(ROUNDS)
+	if stop:
+		names.append("Stop here")
+	names.append("Never mind")
+	main.open_dialog("Nev, at the wheel", [HELM[randi() % HELM.size()]], names, func(c: int):
+		if c < 0 or names[c] == "Never mind":
+			return
+		if names[c] == "Stop here":
+			course = {}
+			main.crew.subs.line("Nev", "\"Stopping. It takes a bit. She's mostly air.\"")
+			return
+		set_course(names[c], spots[c] if c < spots.size() else Vector3.ZERO))
+
+
+func set_course(called_: String, to: Vector3) -> void:
+	course = {"name": called_, "to": to}
+	main.play_sfx("bell")
+	main.crew.subs.line("Nev", "\"%s it is! Mind yourself. HE'S not here to shout at you, so I've got to do it.\"" % (called_ if called_ != ROUNDS else "Round and round"))
+
+
+func _height_at(at: Vector3) -> float:
+	return ALT + 14.0 * smoothstep(135.0, 85.0, Vector2(at.x - TEMPLE.x, at.z - TEMPLE.z).length())
+
+
+func _sail(delta: float) -> void:
+	_man_her()
+	helm.pos = to_global(Vector3(0, 0.8, 7.5))
+	crew[1].get_meta("ask").pos = to_global(Vector3(2.0, 0, -11.5))
+	var was := global_transform
+	var want := 0.0
+	if not course.is_empty():
+		if course.name == ROUNDS:
+			# A bit further round than she's got.
+			var a := atan2((global_position.z - MIDDLE.z) / ROUND.y, (global_position.x - MIDDLE.x) / ROUND.x)
+			course.to = _at(a + 0.5)
+		var to: Vector3 = (course.to - global_position) * Vector3(1, 0, 1)
+		var left := to.length()
+		var dir := to / maxf(left, 0.1)
+		if not main.boss_defeated:
+			# Round the weather, not through it.
+			var off: Vector3 = (global_position - main.STORM_CENTER) * Vector3(1, 0, 1)
+			var out := off / maxf(off.length(), 0.1)
+			if off.length() < 165.0 and dir.dot(out) < 0.35:
+				var side := out.cross(Vector3.UP)
+				dir = (dir + side * signf(side.dot(dir) + 0.001) * 1.4 + out * (165.0 - off.length()) / 30.0).normalized()
+		var over := angle_difference(rotation.y, atan2(-dir.x, -dir.z))
+		rotation.y += clampf(over, -0.40 * delta, 0.40 * delta) * clampf(absf(over) * 4.0, 0.05, 1.0)
+		want = minf(KNOTS * clampf(cos(over), 0.18, 1.0), sqrt(3.6 * maxf(left - 4.0, 0.0)) if course.name != ROUNDS else KNOTS * 0.6)
+		if left < 9.0 and course.name != ROUNDS:
+			main.crew.subs.line("Nev", "\"%s. It's straight down. It's all straight down, up here.\"" % course.name)
+			main.play_sfx("bell")
+			course = {}
+			main.save_game()
+	v = move_toward(v, want, delta * 2.4)
+	global_position += -global_transform.basis.z * v * delta
+	global_position.y = move_toward(global_position.y, _height_at(global_position), delta * 3.0)
+	if not was.is_equal_approx(global_transform):
+		_carry(was)
+
+
+func _carry(was: Transform3D) -> void:
+	## Whatever's on her goes where she goes.
+	var d := global_transform * was.affine_inverse()
+	var p: CharacterBody3D = main.player
+	var turned := angle_difference(was.basis.get_euler().y, rotation.y)
+	var riding := func(at: Vector3) -> bool:
+		var l := was.affine_inverse() * at
+		return absf(l.x) < 16.0 and absf(l.z) < 23.0 and l.y > -13.0 and l.y < 16.0
+	if p.cart == null and not p.in_boat and riding.call(p.global_position):
+		p.global_position = d * p.global_position
+		p.facing = p.facing.rotated(Vector3.UP, turned)
+		main.cam_rig.yaw += turned
+		main.cam_rig.global_position = d * main.cam_rig.global_position
+	if main.crumb.with and riding.call(main.crumb.global_position):
+		main.crumb.global_position = d * main.crumb.global_position
+	var b: Node3D = main.balloon
+	if not b.going and b.adrift <= 0.0 and b.global_position.distance_to(was * berth.position) < 1.0:
+		b.global_position = berth.global_position
+
+
 # ---------------------------------------------------------------- and after
 
 func on_loft_beaten() -> void:
@@ -761,11 +886,12 @@ func on_loft_beaten() -> void:
 	get_tree().create_timer(1.8).timeout.connect(func():
 		main.open_dialog("Air Commodore Loft", ["\"All right! All RIGHT! I surrender! You're in charge! Does that mean you can order me to go DOWN?\"",
 			"\"It does? You would? Oh, that's. Nobody's ever. Eleven YEARS.\"",
+			"\"She's yours. The Nevs'll stop on, they LIKE it, I don't know what's wrong with them. Tell the one at the wheel where you want to be, and she'll go. She's got no choice. I never let her.\"",
 			"\"Here. Take her spare screw, it'll bolt on to that contraption of yours. I shan't want it. I'm going to go and live somewhere with a cellar.\"\n\n(LOFT'S SCREW! The Up goes where you point it now, whichever way the wind's blowing. And he's left his FLYING CAP on the rail. +%d doubloons.)" % PAY]))
 
 
 func pack() -> Dictionary:
-	return {"beaten": beaten, "seen": seen, "clean": clean}
+	return {"beaten": beaten, "seen": seen, "clean": clean, "at": [global_position.x, global_position.z, rotation.y] if beaten else []}
 
 
 func unpack(d: Dictionary) -> void:
@@ -773,3 +899,8 @@ func unpack(d: Dictionary) -> void:
 	seen = bool(d.get("seen", false))
 	clean = bool(d.get("clean", false))
 	main.loft_beaten = beaten
+	var at: Variant = d.get("at", [])
+	if beaten and typeof(at) == TYPE_ARRAY and at.size() == 3 and absf(float(at[0])) < 420.0 and absf(float(at[1])) < 420.0:
+		global_position = Vector3(float(at[0]), 0, float(at[1]))
+		global_position.y = _height_at(global_position)
+		rotation.y = float(at[2])

@@ -40,7 +40,8 @@ func _ready():
 	s = main.airship
 	fit()
 	var only := OS.get_cmdline_user_args()
-	for part in ["there", "flak", "guns", "bounce", "crew", "loft", "duel", "off", "after"]:
+	var parts := ["there", "flak", "guns", "bounce", "crew", "loft"] if name == "AirTest" else ["duel", "off", "after", "sail"]
+	for part in ["there", "flak", "guns", "bounce", "crew", "loft", "duel", "off", "after", "sail"] if not only.is_empty() else parts:
 		if only.is_empty() or part in only: await call("t_" + part)
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)
@@ -471,6 +472,78 @@ func t_off():
 	ok("and away", not b.landed and b.global_position.distance_to(s.global_position) > 9.0, "%.0f m" % b.global_position.distance_to(s.global_position))
 	out()
 	await leave()
+
+func t_sail():
+	## She's yours. Out to a few isles, stood on deck, walking about.
+	await ready_her()
+	s.beaten = true
+	main.loft_beaten = true
+	b.fit_screw()
+	for isl in main.islands:
+		if isl.name != "" and not main.visited.has(isl.name): main.visited.append(isl.name)
+	main.might.lessons.append("loft")
+	await aboard(Vector3(0, 0.3, 4))
+	await hold(0.5)
+	ok("two of them stopped on", s.crew.size() == 2 and s.phase == "won")
+	s._ask()
+	ok("he'll take you anywhere you've been", main.state == "dialog" and main.hud.dialog_options.size() > 12, "%d places" % main.hud.dialog_options.size())
+	await talk_out(main.hud.dialog_options.size() - 1)
+	Engine.time_scale = 4.0
+	Engine.max_physics_steps_per_frame = 32
+	var storm := 999.0
+	var temple := 999.0
+	for name in ["Windspire Islet", "Rimehold", "The Mainland", "Home Isle"]:
+		var isl = main.islands.filter(func(i): return i.name == name)
+		if isl.is_empty():
+			ok("there's a " + name, false)
+			continue
+		s.set_course(name, isl[0].pos)
+		var t := 0.0
+		var off := 0.0
+		var fell := false
+		while not s.course.is_empty() and t < 160.0:
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			var l: Vector3 = s.to_local(p.global_position)
+			off = maxf(off, Vector2(l.x, l.z - 4.0).length())
+			if l.y < -0.6: fell = true
+			storm = minf(storm, Vector2(s.global_position.x - main.STORM_CENTER.x, s.global_position.z - main.STORM_CENTER.z).length())
+			if Vector2(s.global_position.x + 60, s.global_position.z - 100).length() < 62.0:
+				temple = minf(temple, s.global_position.y)
+		var near := Vector2(s.global_position.x - isl[0].pos.x, s.global_position.z - isl[0].pos.z).length()
+		ok("she goes to " + name, s.course.is_empty() and near < 16.0, "%.0f s, %.0f m off" % [t, near])
+		ok("and you're stood where you were", not fell and off < 1.0, "%.2f m" % off)
+		ok("the Up's still tied on behind", s._moored())
+		await hold(8.0)
+	ok("round the storm, not through it", storm > 95.0, "%.0f m" % storm)
+	ok("over the temple, not into it", temple > 82.0, "%.0f" % temple)
+	Engine.time_scale = 1.0
+	Engine.max_physics_steps_per_frame = 8
+	# Walking about on her while she's under way.
+	s.set_course(s.ROUNDS, Vector3.ZERO)
+	await hold(5.0)
+	p.global_position = s.to_global(Vector3(0, 0.1, 6))
+	main.cam_rig.yaw = s.rotation.y
+	Input.action_press("move_forward")
+	await hold(1.5)
+	let_go()
+	var l2: Vector3 = s.to_local(p.global_position)
+	ok("you can walk up and down on her", l2.z < 0.5 and absf(l2.x) < 2.0 and l2.y > -0.2, "%s at %.0f m a second" % [l2, s.v])
+	await get_tree().process_frame
+	Input.action_press("jump")
+	await hold(0.1)
+	let_go()
+	await hold(1.3)
+	l2 = s.to_local(p.global_position)
+	ok("and jump, and land on her", p.is_on_floor() and s.on_deck(), "%s" % l2)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(s.pack()))
+	var at: Vector3 = s.global_position
+	s.global_position = Vector3(0, 72, 0)
+	s.course = {}
+	s.unpack(d)
+	ok("she's where you left her", s.global_position.distance_to(at) < 1.0)
+	s.unpack({"beaten": true})
+	ok("and it doesn't mind an odd save", s.beaten)
 
 func t_after():
 	await ready_her()

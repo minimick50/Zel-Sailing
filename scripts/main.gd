@@ -1780,7 +1780,7 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 		for k in 5:
 			var tr := (2.1 - k * 0.38) * h / 5.5
 			var tier := Toon.add(top, Toon.model("pine_tier"), needle.lightened(k * 0.03), Vector3(0, -h * 0.62 + k * h * 0.2, 0), Vector3(0, k * 20, 0), Vector3(tr, 1.5 * h / 5.5, tr))
-			tier.material_override = Toon.mat_sway(needle.lightened(k * 0.03), 0.02 + k * 0.006, -4.0)
+			tier.material_override = Toon.mat_sway(needle.lightened(k * 0.03), 0.02 + k * 0.006, -4.0, 8)
 	else:
 		var leaf := LEAF.lerp(Color(0.5, 0.55, 0.25), rng.randf() * 0.6)
 		if ground.has("leaf"):
@@ -1791,7 +1791,7 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 			var blob := MeshInstance3D.new()
 			blob.mesh = Toon.model("canopy_a" if rng.randf() < 0.5 else "canopy_b")
 			blob.scale = Vector3.ONE * rng.randf_range(0.9, 1.3) * h / 5.5
-			blob.material_override = Toon.mat_sway(leaf.darkened(snappedf(rng.randf_range(0.0, 0.15), 0.05)), 0.02, -4.0)
+			blob.material_override = Toon.mat_sway(leaf.darkened(snappedf(rng.randf_range(0.0, 0.15), 0.05)), 0.02, -4.0, 8)
 			blob.position = off * h / 5.5
 			blob.rotation.y = rng.randf() * TAU
 			top.add_child(blob)
@@ -7281,10 +7281,11 @@ func _update_music(delta: float) -> void:
 	music_sky.volume_db = lerpf(music_sky.volume_db, -11.0 if sky_on else -80.0, k)
 	if not sky_on and music_sky.playing and music_sky.volume_db < -60.0:
 		music_sky.stop()
-	var frost_on: bool = not boss_on and not in_cave and state != "title" and rimehold.near > 0.35
+	var high: bool = player.global_position.y > 45.0      # out of earshot of all that
+	var frost_on: bool = not boss_on and not in_cave and state != "title" and rimehold.near > 0.35 and not high
 	if frost_on and not music_frost.playing:
 		music_frost.play()
-	var mire_on: bool = not boss_on and not in_cave and state != "title" and lanternmire.near > 0.45
+	var mire_on: bool = not boss_on and not in_cave and state != "title" and lanternmire.near > 0.45 and not high
 	if mire_on and not music_mire.playing:
 		music_mire.play()
 	music_mire.volume_db = lerpf(music_mire.volume_db, -10.5 if mire_on else -80.0, k)
@@ -7297,7 +7298,7 @@ func _update_music(delta: float) -> void:
 	if not fight_on and music_fight.playing and music_fight.volume_db < -60.0:
 		music_fight.stop()
 	var singing: bool = shanty != null and shanty.on
-	var market_on: bool = not boss_on and not in_cave and state != "title" and driftmarket.near > 0.3 and not show_on
+	var market_on: bool = not boss_on and not in_cave and state != "title" and driftmarket.near > 0.3 and not show_on and not high
 	if market_on and not music_market.playing:
 		music_market.play()
 	music_market.volume_db = lerpf(music_market.volume_db, -11.0 if market_on else -80.0, k)

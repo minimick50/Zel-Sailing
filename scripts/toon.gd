@@ -81,14 +81,14 @@ static func _dress_eye(eye: MeshInstance3D, r: float) -> void:
 	eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
-static func mat_sway(color: Color, amount := 0.25, floor_y := 0.0) -> ShaderMaterial:
+static func mat_sway(color: Color, amount := 0.25, floor_y := 0.0, surface := 1) -> ShaderMaterial:
 	## Like mat(), but the mesh bends in the wind, more toward its top.
-	var key := "sway|%s|%s|%s" % [color, amount, floor_y]
+	var key := "sway|%s|%s|%s|%d" % [color, amount, floor_y, surface]
 	if _cache.has(key):
 		return _cache[key]
 	var m := mat_unique(color)
 	# Leaves are leaves, even when autumn turns them the colour of a plank.
-	m.set_shader_parameter("surface", 1)
+	m.set_shader_parameter("surface", surface)
 	m.set_shader_parameter("sway", amount)
 	m.set_shader_parameter("sway_floor", floor_y)
 	_cache[key] = m

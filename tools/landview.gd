@@ -106,6 +106,25 @@ func _ready():
 			await get_tree().process_frame
 			await get_tree().process_frame
 			s.going = 0.0
+			if q[0] == "ride":
+				# air=ride:x,y,z:yaw:pitch:secs:isle - stood on her, on the way there
+				s.beaten = true
+				main.loft_beaten = true
+				main.balloon.fit_screw()
+				var r := q[1].split(",")
+				main.player.global_position = s.to_global(Vector3(float(r[0]), float(r[1]), float(r[2])))
+				await get_tree().create_timer(0.4).timeout
+				for isl in main.islands:
+					if isl.name == q[5]: s.set_course(q[5], isl.pos)
+				main.cam_rig.yaw = s.rotation.y + deg_to_rad(float(q[2]))
+				main.cam_rig.pitch = deg_to_rad(float(q[3]))
+				main.cam_rig.snap()
+				await get_tree().create_timer(float(q[4])).timeout
+				main.cam_rig.yaw = s.rotation.y + deg_to_rad(float(q[2]))
+				main.cam_rig.snap()
+				await get_tree().create_timer(0.2).timeout
+				await snap("air_ride_%s" % q[1].replace(",", "_"))
+				continue
 			if q[0] == "boss":
 				var at := q[1].split(",")
 				if s.phase != "duel":

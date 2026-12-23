@@ -275,6 +275,20 @@ vec3 stone_paint(vec3 col, vec3 p, float up, float near) {
 	return col;
 }
 
+vec3 leaf_paint(vec3 col, vec3 p, float up, float near) {
+	// Leaves in clumps: sun on some, the next lot in their shade, and a yellower one here and there.
+	float big = vnoise(p * vec3(0.9, 1.2, 0.9) + 5.0);
+	col = mix(col * vec3(0.80, 0.88, 0.94), col * vec3(1.13, 1.09, 0.90), smoothstep(0.30, 0.68, big));
+	if (near <= 0.0) {
+		return col;
+	}
+	float dab = vnoise(p * vec3(6.4, 9.0, 6.4));
+	float fine = vnoise(p.zxy * 14.0 + 2.0);
+	float leafy = dab * 0.65 + fine * 0.35;
+	col *= 1.0 + near * (0.09 * smoothstep(0.52, 0.64, leafy) - 0.10 * smoothstep(0.46, 0.34, leafy));
+	return mix(col, col * vec3(1.12, 1.05, 0.72), near * 0.6 * smoothstep(0.66, 0.74, fine) * up);
+}
+
 vec3 land_paint(vec3 rock, vec3 p, float up, float near, float k) {
 	// The land past the greens. What it's made of goes by how steep it is and how high up.
 	vec3 q = vec3(p.x, 0.0, p.z);
@@ -347,6 +361,8 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 			col = mix(col, col * vec3(0.95, 0.97, 1.04) * 1.12, stone * 0.6);
 			col *= mix(0.62, 1.0, smoothstep(0.0, 0.22, line - p.y));
 		}
+	} else if (surf == 8) {
+		col = leaf_paint(col * 1.10, p, up, near);
 	} else if (surf == 7) {
 		col = land_paint(base, p, up, near, 1.0 - gr * 0.5 + gr * n);
 	} else if (surf == 4) {
@@ -424,6 +440,10 @@ void light() {
 		// Back rim of light on silhouettes so characters pop off the background.
 		float rim = smoothstep(0.6, 0.85, 1.0 - dot(NORMAL, VIEW)) * smoothstep(-0.2, 0.3, ndl) * rim_strength;
 		DIFFUSE_LIGHT += vec3(rim) * LIGHT_COLOR / PI;
+		if (surf == 8) {
+			// And through leaves, greener.
+			DIFFUSE_LIGHT += smoothstep(0.05, -0.65, ndl) * mix(0.35, 1.0, ATTENUATION) * 0.30 * vec3(0.92, 1.0, 0.52) * LIGHT_COLOR / PI;
+		}
 		if (surf == 5) {
 			// Sun through the cloth: the shaded side of a sail glows warm.
 			DIFFUSE_LIGHT += smoothstep(0.0, -0.5, ndl) * 0.45 * vec3(1.0, 0.95, 0.85) * LIGHT_COLOR / PI;

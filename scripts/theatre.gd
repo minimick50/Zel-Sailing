@@ -488,7 +488,7 @@ func _make_puppet() -> void:
 		"ironshell": Beasts.make(turn, "shellback")
 		"barnacle": Beasts.make(turn, "crab_king")
 		"phantom": Toon.add(turn, Toon.model("ghost_figure"), Color(0.62, 0.90, 0.92))
-		"redmane", "crake", "jarl": Fighter.crew(turn, play, "idle", Vector3.ZERO)
+		"redmane", "crake", "jarl", "loft": Fighter.crew(turn, play, "idle", Vector3.ZERO)
 		"hawk": Beasts.make(turn, "thunderhawk")
 		"coil": Beasts.make(turn, "tidecoil_head")
 		"shipback": Beasts.make(turn, "hermit")

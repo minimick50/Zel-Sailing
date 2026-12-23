@@ -54,8 +54,9 @@ static func run(root: Node3D, keep: Array = [], cell := 16.0, small := SMALL, ow
 			# Its colour, and what it is made of where the alpha would be.
 			melt[key].append([n, xf, Color(m.get_shader_parameter("albedo"), surface / 8.0)])
 		else:
-			# Same shape, any colour, if the paint is plain; otherwise the very same paint.
-			var many: bool = plain and surface != 6 and not (n.mesh is ArrayMesh and n.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
+			# Same shape, any colour, if the paint is plain; otherwise the very same paint. Leaves have
+			# light and shade on their points, and only want a colour to go with it.
+			var many: bool = plain and surface != 6 and not (surface != 8 and n.mesh is ArrayMesh and n.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
 			var key := [n.mesh.get_instance_id(), [surface, bends, m.get_shader_parameter("sway_floor")] if many else _look(m), n.cast_shadow, reach]
 			if not batch.has(key):
 				batch[key] = []
