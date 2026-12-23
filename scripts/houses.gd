@@ -1551,23 +1551,38 @@ func paint_name() -> void:
 	plate = []
 	if boat_name == "" or main.boat == null:
 		return
-	var l := Label3D.new()
-	l.text = boat_name
-	l.font = preload("res://fonts/PirataOne-Regular.ttf")
-	l.font_size = 72
-	l.pixel_size = minf(0.0036, 1.02 / maxf(l.font.get_string_size(boat_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x, 1.0))
-	l.modulate = Color(0.98, 0.84, 0.50)
-	l.outline_size = 10
-	l.outline_modulate = Color(0.16, 0.09, 0.06)
-	l.double_sided = false
-	l.position = NAME_AT
-	l.rotation.x = NAME_TILT
-	main.boat.visual.add_child(l)
-	plate.append(l)
+	# There's a rudder in the way, so it goes round it: as near half each side as the words'll let you.
+	var words := boat_name.split(" ")
+	var cut := 1
+	for k in range(1, words.size()):
+		var here := absi(" ".join(words.slice(0, k)).length() - " ".join(words.slice(k)).length())
+		if here < absi(" ".join(words.slice(0, cut)).length() - " ".join(words.slice(cut)).length()):
+			cut = k
+	var halves := [" ".join(words.slice(0, cut)), " ".join(words.slice(cut))] if words.size() > 1 else ["", boat_name]
+	var font := preload("res://fonts/PirataOne-Regular.ttf")
+	var wide := 1.0
+	for h in halves:
+		wide = maxf(wide, font.get_string_size(h, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x)
+	for k in 2:
+		if halves[k] == "":
+			continue
+		var l := Label3D.new()
+		l.text = halves[k]
+		l.font = font
+		l.font_size = 72
+		l.pixel_size = minf(0.0034, NAME_ROOM / wide)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k == 0 else HORIZONTAL_ALIGNMENT_LEFT
+		l.modulate = Color(0.98, 0.84, 0.50)
+		l.outline_size = 10
+		l.outline_modulate = Color(0.16, 0.09, 0.06)
+		l.double_sided = false
+		l.position = NAME_AT + Vector3(-0.12 if k == 0 else 0.12, 0, 0)
+		main.boat.visual.add_child(l)
+		plate.append(l)
 
 
-const NAME_AT := Vector3(0, 0.62, 3.05)
-const NAME_TILT := -0.16
+const NAME_ROOM := 0.60
+const NAME_AT := Vector3(0, 0.66, 2.895)
 
 
 # ---------------------------------------------------------------- yours

@@ -11,7 +11,7 @@ func _ready():
 	main.tod = 0.42
 	await get_tree().create_timer(1.0).timeout
 	var only := OS.get_cmdline_user_args()
-	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["bell", Vector3(170, 0, 199), true], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["mainland", Vector3(-201, 3, 306), false], ["attic", Vector3(-95, 98, -124), false], ["up", Vector3(-190, 60, 175), false], ["quiet", Vector3.ZERO, false], ["tub", Vector3.ZERO, false], ["grass", Vector3.ZERO, false], ["riddance", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false], ["underforge", Vector3.ZERO, false]]:
+	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["bell", Vector3(170, 0, 199), true], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["mainland", Vector3(-201, 3, 306), false], ["attic", Vector3(-95, 98, -124), false], ["up", Vector3(-190, 60, 175), false], ["pub", Vector3.ZERO, false], ["hall", Vector3.ZERO, false], ["ownhome", Vector3.ZERO, false], ["quiet", Vector3.ZERO, false], ["tub", Vector3.ZERO, false], ["grass", Vector3.ZERO, false], ["riddance", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false], ["underforge", Vector3.ZERO, false]]:
 		if not (only.is_empty() or q[0] in only): continue
 		if q[2]:
 			main._board_boat()
@@ -28,7 +28,15 @@ func _ready():
 					main.balloon.landed = false
 					main.cam_rig.yaw = -1.05
 					main.cam_rig.pitch = -0.25
+				"pub", "hall", "ownhome":
+					if main.balloon.going: main.balloon._get_out(true)
+					main.indoors.leave()
+					main.indoors.houses.gifts = main.indoors.houses.GIFTS.keys()
+					main.indoors.houses.partied = true
+					main.indoors.doors.append({"id": q[0].trim_suffix("home"), "at": Vector3(0, 3, 0), "away": Vector3.BACK})
+					main.indoors.enter(q[0].trim_suffix("home"))
 				"quiet":
+					main.indoors.leave()
 					if main.balloon.going: main.balloon._get_out(true)
 					main.quiet.go_down()
 					main.player.global_position = main.quiet.at(Vector3(0, 0.5, -22))

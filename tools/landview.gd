@@ -166,6 +166,34 @@ func _ready():
 			await snap("play_" + q[0])
 			main.indoors.parlour.stop()
 			continue
+		if w.begins_with("step="):
+			# step=id[:how far[:round degrees[:tilt]]]   on the doorstep, looking at the door
+			var q := w.get_slice("=", 1).split(":")
+			for d in main.indoors.doors:
+				if d.id == q[0]:
+					main.player.global_position = d.at + Vector3(0, 0.4, 0)
+					main.player.facing = -d.away
+					main.cam_rig.yaw = atan2(d.away.x, d.away.z) + deg_to_rad(float(q[2]) if q.size() > 2 else 0.0)
+					main.cam_rig.pitch = deg_to_rad(float(q[3]) if q.size() > 3 else -12.0)
+					main.cam_rig.distance = float(q[1]) if q.size() > 1 else 6.0
+					main.cam_rig.snap()
+			await get_tree().create_timer(2.0).timeout
+			await snap("step_" + q[0])
+			continue
+		if w == "name":
+			# The back of the boat.
+			main.indoors.houses.boat_name = "Lower Your Expectations"
+			main.indoors.houses.paint_name()
+			var c := Camera3D.new()
+			main.add_child(c)
+			var b: Node3D = main.boat.visual
+			c.look_at_from_position(b.global_transform * Vector3(0.9, 1.5, 6.2), b.global_transform * Vector3(0, 0.8, 2.0))
+			c.fov = 40.0
+			c.make_current()
+			await get_tree().create_timer(1.2).timeout
+			await snap("name")
+			main.cam_rig.cam.make_current()
+			continue
 		if w == "gifts":
 			main.indoors.houses.gifts = main.indoors.houses.GIFTS.keys()
 			main.indoors.houses.boat_name = "Reasonable Doubt"

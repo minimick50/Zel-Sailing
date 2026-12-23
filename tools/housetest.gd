@@ -129,6 +129,7 @@ func t_doors():
 	ok("thirteen things to be given", H.GIFTS.size() == H.PLACES and H.GIFTS.keys().all(func(k): return k in ids))
 	var before: int = main.interactables.size()
 	var kids: int = I.get_child_count()
+	var slow := {}
 	for d in I.doors.duplicate():
 		var id: String = d.id
 		# Outside: can you stand there, does it ask, and is there ground?
@@ -144,7 +145,9 @@ func t_doors():
 		var off := Vector2(stood.x - d.at.x, stood.z - d.at.z).length()
 		ok("%s: somewhere to stand and knock" % id, not line.is_empty() and line.valid.call() and stood.distance_to(d.at) < line.r and off < 0.7 and stood.y > 0.6 and p.is_on_floor(), "%s off %.2f down %.2f prompt '%s'" % [stood.snapped(Vector3.ONE * 0.1), off, d.at.y - stood.y, [main.state, line.is_empty() or line.valid.call(), I.hush(), main.raid_state, main.race_state, main.hud.boss_name, main.mainland.rent.on, main.regatta.on(), main.theatre.on, main.falls.on, p.riding, p.is_on_floor(), stood.distance_to(d.at)]])
 		main.night = 0.0
+		var began := Time.get_ticks_usec()
 		line.action.call()
+		slow[id] = (Time.get_ticks_usec() - began) / 1000
 		ok("%s: in" % id, I.inside == id and main.in_cave and is_instance_valid(I.room))
 		for i in 12: await get_tree().physics_frame
 		var lp: Vector3 = p.global_position - I.ORIGIN
@@ -172,6 +175,8 @@ func t_doors():
 		ok("%s: and out again" % id, I.inside == "" and not main.in_cave and main.interactables.size() == before and I.get_child_count() <= kids + 1 and p.global_position.distance_to(d.at) < 0.6 and main.env.background_mode != Environment.BG_COLOR and far < 9.0)
 		for i in 6: await get_tree().physics_frame
 	ok("no rooms left lying about", I.get_child_count() == kids, "%d %d" % [I.get_child_count(), kids])
+	print("[door] ms to open: ", slow)
+	ok("none of them stick", slow.values().max() < 1500, slow.values().max())
 	# And not when there's a war on.
 	main.raid_state = "on"
 	ok("nobody opens up in a raid", I.hush())
@@ -474,15 +479,14 @@ func t_shack():
 	await chat(2)
 	for i in 3: await get_tree().process_frame
 	await shut_up()
-	ok("she's got a name", H.boat_name == H.NAMES[2] and H.plate.size() == 1 and has("shack"), H.boat_name)
+	ok("she's got a name", H.boat_name == H.NAMES[2] and H.plate.size() == 2 and has("shack"), H.boat_name)
 	await press("E  Talk to Bodge")
 	await chat(H.NAMES.size())
 	ok("and you can take it off", H.boat_name == "")
 	for n in H.NAMES:
 		H.boat_name = n
 		H.paint_name()
-		var l: Label3D = H.plate[0]
-		if l.font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * l.pixel_size > 1.3: ok("fits on the stern", false, n)
+		for l in H.plate: if l.font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.font_size).x * l.pixel_size > H.NAME_ROOM + 0.01: ok("fits on the stern", false, n)
 
 func t_own():
 	main.homestead.owned = true
