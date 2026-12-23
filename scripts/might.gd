@@ -5,6 +5,7 @@ extends Node
 ## for danger 2, and so on. A blade two grades short takes twice the swings, and the
 ## thing you're swinging at hits you harder too.
 
+const Land = preload("res://scripts/land.gd")
 const Arms = preload("res://scripts/arms.gd")
 const MAX_GRADE := 6
 const EDGE := [1.0, 1.45, 2.1, 3.0, 4.3, 6.2, 9.0]           # what a grade adds, and what a danger takes away
@@ -182,7 +183,7 @@ func base_danger(pos: Vector3) -> int:
 	var best := 16.0
 	var found := -1
 	for isl in main.islands:
-		var d := Vector2(pos.x - isl.pos.x, pos.z - isl.pos.z).length() - float(isl.r)
+		var d := Vector2(pos.x - isl.pos.x, pos.z - isl.pos.z).length() - Land.reach(isl, pos)
 		if d < best:
 			best = d
 			found = int(ISLE_DANGER.get(isl.name, 1))

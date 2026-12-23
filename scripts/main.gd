@@ -106,6 +106,7 @@ const LodgerScript = preload("res://scripts/lodger.gd")
 const RaiderScript = preload("res://scripts/raider.gd")
 const EntranceScript = preload("res://scripts/entrance.gd")
 const BellScript = preload("res://scripts/bell.gd")
+const Land = preload("res://scripts/land.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
@@ -129,7 +130,6 @@ const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
 const SAVE_PATH := "user://gale_isles_save.json"
 const STORM_CENTER := Vector3(0, 0, -215)
 const OCEAN_SHADER = preload("res://shaders/ocean.gdshader")
-const RING_SHADER = preload("res://shaders/foam_ring.gdshader")
 const CLOUD_SHADER = preload("res://shaders/cloud.gdshader")
 const SEA_NOISE = preload("res://shaders/sea_noise.png")
 
@@ -161,8 +161,6 @@ var title_target: Node3D
 
 var ocean: MeshInstance3D
 var ocean_mat: ShaderMaterial
-var ring_mat: ShaderMaterial
-var island_rings: Array[ShaderMaterial] = []
 var foam_mats: Array = []
 var wind_fx: CPUParticles3D
 var clouds: Array[Node3D] = []
@@ -465,8 +463,6 @@ var autosave_timer := 30.0
 # Atmosphere / day-night
 const DAY_LENGTH := 480.0
 const SEA_SNAP := 16.0
-const SHORE_BOX := 900.0
-const SHORE_PX := 512
 var tod := 0.32
 var env: Environment
 var sky_mat: ShaderMaterial
@@ -1345,10 +1341,6 @@ func _build_ocean() -> void:
 	ocean.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ocean.extra_cull_margin = 6.0
 	add_child(ocean)
-	ring_mat = ShaderMaterial.new()
-	ring_mat.shader = RING_SHADER
-	ring_mat.set_shader_parameter("inner", 0.6)
-	ring_mat.set_shader_parameter("noise_tex", SEA_NOISE)
 
 
 func _sea_mesh() -> ArrayMesh:
@@ -1389,28 +1381,50 @@ func _sea_mesh() -> ArrayMesh:
 func _send_isles_to_ocean() -> void:
 	## Paints how shallow the sea is, and how near a beach, into one small map.
 	isles_sent = islands.size()
-	var data := PackedByteArray()
-	data.resize(SHORE_PX * SHORE_PX * 2)
-	var cell := SHORE_BOX / SHORE_PX
+	var known := Land.sea()
+	var data: PackedByteArray = known.data
+	var px: int = known.px
+	var cell: float = known.box / px
 	for isl in islands:
+		# Most of it's worked out beforehand (tools/make_land_data.py). These are the ones that aren't land.
+		var land: Dictionary = isl.get("land", {})
+		if not land.is_empty():
+			if land.get("late", false):
+				_shoal(isl, data, px, cell)
+			continue
 		var r: float = isl.r * 1.06
 		var fade := 6.0 + r * 0.55
 		var surf: float = 15.0 if isl.has("body") else 0.0
 		var reach := r + maxf(fade, surf)
-		var c := Vector2(isl.pos.x, isl.pos.z) / cell + Vector2.ONE * SHORE_PX * 0.5
+		var c := Vector2(isl.pos.x, isl.pos.z) / cell + Vector2.ONE * px * 0.5
 		var span := int(reach / cell) + 1
-		for y in range(maxi(int(c.y) - span, 0), mini(int(c.y) + span + 1, SHORE_PX)):
-			for x in range(maxi(int(c.x) - span, 0), mini(int(c.x) + span + 1, SHORE_PX)):
+		for y in range(maxi(int(c.y) - span, 0), mini(int(c.y) + span + 1, px)):
+			for x in range(maxi(int(c.x) - span, 0), mini(int(c.x) + span + 1, px)):
 				var d := (Vector2(x + 0.5, y + 0.5) - c).length() * cell - r
 				if d > reach - r:
 					continue
-				var at := (y * SHORE_PX + x) * 2
+				var at := (y * px + x) * 2
 				data[at] = maxi(data[at], int(255.0 * (1.0 - smoothstep(0.0, fade, d))))
 				if surf > 0.0:
-					data[at + 1] = maxi(data[at + 1], int(255.0 * clampf(1.0 - d / surf, 0.0, 1.0)))
-	var img := Image.create_from_data(SHORE_PX, SHORE_PX, false, Image.FORMAT_RG8, data)
+					data[at + 1] = maxi(data[at + 1], int(255.0 * clampf(1.0 - (d + 3.0) / 18.0, 0.0, 1.0)))
+	var img := Image.create_from_data(px, px, false, Image.FORMAT_RG8, data)
 	ocean_mat.set_shader_parameter("shore_tex", ImageTexture.create_from_image(img))
-	ocean_mat.set_shader_parameter("shore_box", SHORE_BOX)
+	ocean_mat.set_shader_parameter("shore_box", known.box)
+
+
+func _shoal(isl: Dictionary, data: PackedByteArray, px: int, cell: float) -> void:
+	## An isle that wasn't there when the map of the sea was drawn.
+	var c := Vector2(isl.pos.x, isl.pos.z) / cell + Vector2.ONE * px * 0.5
+	var span := int(62.0 / cell)
+	for y in range(maxi(int(c.y) - span, 0), mini(int(c.y) + span + 1, px)):
+		for x in range(maxi(int(c.x) - span, 0), mini(int(c.x) + span + 1, px)):
+			var off := (Vector2(x + 0.5, y + 0.5) - c) * cell
+			var d: float = off.length() - Land.reach(isl, isl.pos + Vector3(off.x, 0, off.y)) * 1.06
+			if d > 15.0:
+				continue
+			var at := (y * px + x) * 2
+			data[at] = maxi(data[at], int(255.0 * (1.0 - smoothstep(0.0, 13.0, d))))
+			data[at + 1] = maxi(data[at + 1], int(255.0 * clampf(1.0 - (d + 3.0) / 18.0, 0.0, 1.0)))
 
 
 func wave_height(x: float, z: float) -> float:
@@ -1461,8 +1475,10 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 	var c_grass: Color = ground.get("grass", GRASS)
 	var c_rock: Color = ground.get("rock", ROCK)
 	var body := StaticBody3D.new()
-	islands.append({"pos": center, "r": r, "name": island_name, "body": body, "tint": c_grass, "shore": c_sand})
+	var land := Land.at(center)
+	islands.append({"pos": center, "r": r, "name": island_name, "body": body, "tint": c_grass, "shore": c_sand, "land": land})
 	body.set_meta("ground", ground)
+	body.set_meta("land", land)
 	body.position = center
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -1515,20 +1531,10 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 	cyl.height = 6.0
 	bcs.shape = cyl
 	barrier.add_child(bcs)
-	# Animated surf rings around the beach.
-	var ring := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(r * 3.4, r * 3.4)
-	pm.subdivide_width = 24
-	pm.subdivide_depth = 24
-	ring.mesh = pm
-	var rm: ShaderMaterial = ring_mat.duplicate()
-	rm.set_shader_parameter("shore_seed", iseed)
-	rm.set_shader_parameter("shore_jit", minf(r * 0.06, 1.1) / (r * 1.7))
-	ring.material_override = rm
-	island_rings.append(rm)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(ring)
+	if not land.is_empty():
+		var paint := {"sand": c_sand, "earth": c_earth, "grass": c_grass, "rock": c_rock}
+		Land.raise_(self, body, land, paint, look.get("snow", false))
+		Land.plant(self, body, land, ground, paint, not look.is_empty())
 	if r >= 8.0 and not look.has("snow"):
 		var ff := CPUParticles3D.new()
 		ff.amount = int(r * 1.6)
@@ -1648,6 +1654,8 @@ func _box_shape(size: Vector3) -> BoxShape3D:
 
 func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 	# Windswept pines and gnarled broadleaf trees (the name stays for the callers).
+	pos = Land.aside(body.get_meta("land", {}), pos)
+	pos.y = maxf(pos.y, Land.y_at(body.get_meta("land", {}), pos.x, pos.z) - 0.1)
 	var ground: Dictionary = body.get_meta("ground", {})
 	var root := Node3D.new()
 	root.position = pos
@@ -1753,6 +1761,8 @@ func _windmill(body: StaticBody3D, pos: Vector3) -> void:
 
 
 func _rock(body: StaticBody3D, pos: Vector3, s: float) -> void:
+	pos = Land.aside(body.get_meta("land", {}), pos, 1.6 + s)
+	pos.y = maxf(pos.y, Land.y_at(body.get_meta("land", {}), pos.x, pos.z) - 0.1)
 	var rk := Toon.add(body, Landform.rock_mesh(rng.randf() * 50.0), ROCK, pos, Vector3(rng.randf_range(-20, 20), rng.randf() * 360, 0), Vector3(s, s * 0.85, s * rng.randf_range(0.8, 1.2)))
 	var tint: Color = body.get_meta("ground", {}).get("rock", ROCK)
 	rk.material_override = Toon.mat(tint.darkened(rng.randf_range(0.0, 0.12)))
@@ -1786,7 +1796,10 @@ func _tent(body: Node3D, kind: String, pos: Vector3, yaw: float, base: Color, st
 
 
 func _bank_y(body: StaticBody3D, pos: Vector3) -> float:
-	## Near an island's edge, follow the bank down so nothing hangs over it.
+	## Near an island's edge, follow the bank down so nothing hangs over it. Unless the land goes on.
+	var there: float = Land.y_at(body.get_meta("land", {}), pos.x, pos.z)
+	if there > 0.9 and absf(pos.y - 1.85) < 0.7:
+		return maxf(there - 0.02, pos.y) if Vector2(pos.x, pos.z).length() > 1.0 and there > pos.y else pos.y
 	for isl in islands:
 		if isl.get("body") == body and absf(pos.y - 1.85) < 0.7:
 			var k := inverse_lerp(isl.r * 0.73, isl.r * 0.92, Vector2(pos.x, pos.z).length())
@@ -2221,7 +2234,7 @@ func _build_sea() -> void:
 		var b := BarrelScript.new()
 		b.main = self
 		b.floating = true
-		b.position = pos
+		b.position = Land.afloat(pos)
 		add_child(b)
 
 
@@ -2700,7 +2713,7 @@ func _update_squall(delta: float) -> void:
 		for isl in islands:
 			var d: Vector3 = p - isl.pos
 			d.y = 0.0
-			if d.length() < 45.0 + isl.r + 10.0:
+			if d.length() < 45.0 + Land.reach(isl, p) + 10.0:
 				ok = false
 				break
 		if not ok:
@@ -2726,7 +2739,7 @@ func _spawn_waterspout() -> void:
 		for isl in islands:
 			var d: Vector3 = p - isl.pos
 			d.y = 0.0
-			if d.length() < isl.r + 18.0:
+			if d.length() < Land.reach(isl, p) + 18.0:
 				ok = false
 				break
 		if not ok:
@@ -2808,7 +2821,7 @@ func _open_sea_spot(min_d: float, max_d: float, spread: float, clearance: float)
 		for isl in islands:
 			var d: Vector3 = p - isl.pos
 			d.y = 0.0
-			if d.length() < isl.r + clearance:
+			if d.length() < Land.reach(isl, p) + clearance:
 				ok = false
 				break
 		if Vector2(p.x - STORM_CENTER.x, p.z - STORM_CENTER.z).length() < 60.0:
@@ -3107,8 +3120,9 @@ func _update_phantom() -> void:
 	for isl in islands:
 		var off: Vector3 = pos - isl.pos
 		off.y = 0.0
-		if off.length() < isl.r + 12.0:
-			pos = isl.pos + off.normalized() * (isl.r + 12.0) if off.length() > 0.1 else pos + Vector3(30, 0, 0)
+		var clear: float = Land.reach(isl, pos) + 12.0
+		if off.length() < clear:
+			pos = isl.pos + off.normalized() * clear if off.length() > 0.1 else pos + Vector3(30, 0, 0)
 	phantom = GhostshipScript.new()
 	phantom.main = self
 	phantom.position = pos
@@ -4349,7 +4363,7 @@ func _wake_ashore(shore: Dictionary) -> void:
 
 func _remember_shore(landing: Vector3) -> void:
 	for isl in islands:
-		if isl.name == "" or Vector2(landing.x - isl.pos.x, landing.z - isl.pos.z).length() > isl.r * 1.4:
+		if isl.name == "" or Vector2(landing.x - isl.pos.x, landing.z - isl.pos.z).length() > Land.reach(isl, landing) + isl.r * 0.4:
 			continue
 		last_shore = {}
 		if isl.name != "Home Isle":
@@ -4504,8 +4518,6 @@ func _process(delta: float) -> void:
 	if squall_vec.w > 0.0 or squall_sent:
 		squall_sent = squall_vec.w > 0.0
 		ocean_mat.set_shader_parameter("squall", squall_vec)
-		for rm in island_rings:
-			rm.set_shader_parameter("squall", squall_vec)
 		for fm in foam_mats:
 			fm.set_shader_parameter("squall", squall_vec)
 	var focus: Vector3 = cam_rig.global_position
@@ -4735,7 +4747,7 @@ func _shore_ahead() -> bool:
 	var f: Vector3 = boat.forward()
 	for isl in islands:
 		var to := Vector3(isl.pos.x - boat.global_position.x, 0, isl.pos.z - boat.global_position.z)
-		var shore: float = isl.r * 1.2
+		var shore: float = Land.reach(isl, boat.global_position) + isl.r * 0.2
 		var ahead := to.dot(f)
 		if to.length() < shore + room and ahead > 0.0 and absf(to.cross(f).y) < shore:
 			return true
@@ -5354,7 +5366,7 @@ func _update_visited(delta: float) -> void:
 			continue
 		var d: Vector3 = pp - isl.pos
 		d.y = 0.0
-		if d.length() < isl.r * 1.2 and pp.y < 20.0:
+		if d.length() < Land.reach(isl, pp) + isl.r * 0.2 and pp.y < 30.0:
 			visited.append(isl.name)
 			if isl.name != "Home Isle":
 				var seen := CHART_ISLES.filter(func(n): return visited.has(n)).size()
@@ -5391,7 +5403,7 @@ func _conch_spot(isl: Dictionary) -> Vector3:
 	out.y = 0.0
 	if out.length() < 1.0:
 		out = Vector3(1, 0, 0)
-	return isl.pos + out.normalized() * (isl.r * 1.45 + 5.0)
+	return isl.pos + out.normalized() * (Land.reach(isl, isl.pos + out) + isl.r * 0.45 + 5.0)
 
 
 func _open_conch() -> void:

@@ -2,6 +2,7 @@ extends Node3D
 ## Somebody else's racing boat. It sails by the same wind as yours, so it can't point
 ## straight into it either: it has to tack, and it slows down where you would.
 
+const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const WakeTrail = preload("res://scripts/wake_trail.gd")
@@ -128,7 +129,7 @@ func _keep_clear(want: Vector3) -> Vector3:
 	for isl in main.islands:
 		var off: Vector3 = here - isl.pos
 		off.y = 0.0
-		var r: float = isl.r * 1.25 + 5.0
+		var r: float = Land.reach(isl, here) + isl.r * 0.25 + 5.0
 		if off.length() < r:
 			want += off.normalized() * 1.6 * (1.0 + (r - off.length()) / 5.0)
 	for w in get_tree().get_nodes_in_group("whirlpools"):

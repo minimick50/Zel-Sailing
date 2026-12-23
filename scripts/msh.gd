@@ -3,6 +3,7 @@ extends RefCounted
 ## inside are already in the form Godot keeps them, so nothing is done per point.
 
 static var _open := {}
+static var _solid := {}         # land, until it has been stood on
 
 
 static func mesh(model: String) -> ArrayMesh:
@@ -12,6 +13,28 @@ static func mesh(model: String) -> ArrayMesh:
 static func bones(model: String) -> Array:
 	## [name, parent, [x, y, z]] for each joint, parents first.
 	return _read(model).bones
+
+
+static func faces(model: String) -> PackedVector3Array:
+	## Its triangles, for standing on. Only for plain models (no bones, no face).
+	_read(model)
+	var s: Dictionary = _solid[model]
+	var box: AABB = s.aabb
+	var v: PackedByteArray = s.vertex_data
+	var n: int = s.vertex_count
+	var pts := PackedVector3Array()
+	pts.resize(n)
+	var step := box.size / 65535.0
+	for i in n:
+		pts[i] = box.position + Vector3(v.decode_u16(i * 8), v.decode_u16(i * 8 + 2), v.decode_u16(i * 8 + 4)) * step
+	var d: PackedByteArray = s.index_data
+	var out := PackedVector3Array()
+	out.resize(s.index_count)
+	var wide := n > 65535
+	for i in s.index_count:
+		out[i] = pts[d.decode_u32(i * 4) if wide else d.decode_u16(i * 2)]
+	_solid.erase(model)
+	return out
 
 
 static func _read(model: String) -> Dictionary:
@@ -43,6 +66,8 @@ static func _read(model: String) -> Dictionary:
 		s["bone_aabbs"] = h.bone_boxes.map(func(b): return AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5])))
 	var m := ArrayMesh.new()
 	m.set("_surfaces", [s])
+	if model.begins_with("land_"):
+		_solid[model] = s
 	var out := {"mesh": m, "bones": h.get("bones", [])}
 	_open[model] = out
 	return out

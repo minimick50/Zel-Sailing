@@ -2,6 +2,7 @@ extends Node3D
 ## The Second Chance: a prize sloop, repainted, that keeps you company and shoots
 ## at whoever is shooting at you.
 
+const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 const FX = preload("res://scripts/fx.gd")
 const Fighter = preload("res://scripts/fighter.gd")
@@ -55,7 +56,7 @@ func _process(delta: float) -> void:
 	for isl in main.islands:
 		var o: Vector3 = global_position - isl.pos
 		o.y = 0.0
-		var r: float = isl.r * 1.25 + 5.0
+		var r: float = Land.reach(isl, global_position) + isl.r * 0.25 + 5.0
 		if o.length() < r:
 			dir = (dir + o.normalized() * 2.0).normalized()
 			break

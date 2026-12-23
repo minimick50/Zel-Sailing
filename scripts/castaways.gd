@@ -2,6 +2,7 @@ extends Node3D
 ## Shipwrecked sailors adrift on rafts. Slow down to haul one aboard, then put
 ## them ashore at the isle they ask for.
 
+const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 
@@ -112,7 +113,7 @@ func _update_passenger() -> void:
 	var isl := _isle(port)
 	var d: Vector3 = main.boat.global_position - isl.pos
 	d.y = 0.0
-	if d.length() < float(isl.r) * 1.45 + 9.0 and absf(main.boat.speed) < 6.0:
+	if d.length() < Land.reach(isl, main.boat.global_position) + float(isl.r) * 0.45 + 9.0 and absf(main.boat.speed) < 6.0:
 		put_ashore()
 
 

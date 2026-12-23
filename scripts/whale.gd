@@ -2,6 +2,7 @@ extends Node3D
 ## A gentle whale that surfaces in open water now and then, spouts, and dives
 ## tail-first. Purely for atmosphere.
 
+const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 
@@ -112,7 +113,7 @@ func _pick_spot() -> bool:
 		for isl in main.islands:
 			var d: Vector3 = spot - isl.pos
 			d.y = 0.0
-			if d.length() < isl.r + 35.0:
+			if d.length() < Land.reach(isl, spot) + 35.0:
 				ok = false
 				break
 		if ok and Vector2(spot.x, spot.z).length() < 300.0:

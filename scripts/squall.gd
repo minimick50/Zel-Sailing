@@ -3,6 +3,7 @@ extends Node3D
 ## blows hard, and lightning strikes the sea: a glowing patch on the water warns
 ## where it will land.
 
+const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Bolt = preload("res://scripts/skybolt.gd")
 const SEA_NOISE = preload("res://shaders/sea_noise.png")
@@ -145,7 +146,7 @@ func _process(delta: float) -> void:
 	for isl in main.islands:
 		var d: Vector3 = global_position - isl.pos
 		d.y = 0.0
-		if d.length() < radius * 0.85 + isl.r and not dying:
+		if d.length() < radius * 0.85 + Land.reach(isl, global_position) and not dying:
 			dying = true
 			life = minf(life, age + 14.0)
 	if age > life - 14.0:

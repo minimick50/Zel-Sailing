@@ -2,6 +2,7 @@ extends Node3D
 ## A Redsail pirate sloop. Patrols by day, closes in on your boat and circles it
 ## broadside, lobbing cannonballs. Two good cannon hits send it to the bottom.
 
+const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 const FX = preload("res://scripts/fx.gd")
 const Fighter = preload("res://scripts/fighter.gd")
@@ -182,7 +183,7 @@ func _avoid_islands(dir: Vector3) -> Vector3:
 	for isl in main.islands:
 		var off: Vector3 = global_position - isl.pos
 		off.y = 0.0
-		var r: float = isl.r * 1.3 + 6.0
+		var r: float = Land.reach(isl, global_position) + isl.r * 0.3 + 6.0
 		if off.length() < r:
 			return (dir + off.normalized() * 2.0).normalized()
 	return dir

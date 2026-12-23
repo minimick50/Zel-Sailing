@@ -3,6 +3,7 @@ extends Node3D
 ## one of two berths and is good at one thing. They talk while you sail, and the
 ## longer they're aboard the more they'll tell you when you're back on Home Isle.
 
+const Land = preload("res://scripts/land.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const SubtitlesScript = preload("res://scripts/subtitles.gd")
 
@@ -318,7 +319,7 @@ func _events(delta: float) -> void:
 	last.fight = fight
 	var close := ""
 	for isl in main.islands:
-		if isl.name != "" and Vector2(isl.pos.x - main.boat.global_position.x, isl.pos.z - main.boat.global_position.z).length() < isl.r + 34.0:
+		if isl.name != "" and Vector2(isl.pos.x - main.boat.global_position.x, isl.pos.z - main.boat.global_position.z).length() < Land.reach(isl, main.boat.global_position) + 34.0:
 			close = isl.name
 			var side: float = main.boat.forward().cross(isl.pos - main.boat.global_position).y
 			if close != last.isle and close != "Home Isle":

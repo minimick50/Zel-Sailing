@@ -2,6 +2,7 @@ extends Node3D
 ## Gives each island its own face: ground colours, a landmark or two, and the odds
 ## and ends of whoever lives there. Models come from tools/blender/make_isles.py.
 
+const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const Fighter = preload("res://scripts/fighter.gd")
@@ -11,7 +12,7 @@ const GROUND := {
 	"Breezy Isle": {"sand": Color(0.86, 0.77, 0.58), "earth": Color(0.54, 0.44, 0.32), "grass": Color(0.63, 0.66, 0.29), "leaf": Color(0.60, 0.62, 0.26)},
 	"Stone Isle": {"sand": Color(0.60, 0.60, 0.61), "sand_s": 3, "earth": Color(0.40, 0.40, 0.42), "grass": Color(0.35, 0.50, 0.33), "rock": Color(0.42, 0.43, 0.46), "leaf": Color(0.24, 0.40, 0.30)},
 	"Ruin Isle": {"sand": Color(0.80, 0.74, 0.62), "earth": Color(0.48, 0.44, 0.36), "grass": Color(0.30, 0.54, 0.38), "rock": Color(0.52, 0.51, 0.45), "leaf": Color(0.22, 0.48, 0.34)},
-	"Gull Rock": {"sand": Color(0.78, 0.75, 0.66), "earth": Color(0.68, 0.66, 0.60), "grass": Color(0.50, 0.63, 0.35), "rock": Color(0.72, 0.71, 0.66)},
+	"Gull Rock": {"sand": Color(0.74, 0.70, 0.60), "earth": Color(0.60, 0.58, 0.52), "grass": Color(0.46, 0.60, 0.32), "rock": Color(0.62, 0.61, 0.57)},
 	"Brawler's Ring": {"sand": Color(0.82, 0.60, 0.42), "earth": Color(0.56, 0.33, 0.23), "grass": Color(0.58, 0.59, 0.28), "rock": Color(0.56, 0.38, 0.29)},
 	"Windspire Islet": {"sand": Color(0.68, 0.65, 0.72), "earth": Color(0.42, 0.38, 0.45), "grass": Color(0.55, 0.44, 0.68), "rock": Color(0.46, 0.45, 0.54), "tuft": Color(0.64, 0.50, 0.80)},
 	"Redsail Fort": {"sand": Color(0.72, 0.62, 0.47), "earth": Color(0.40, 0.31, 0.24), "grass": Color(0.50, 0.48, 0.27), "rock": Color(0.42, 0.38, 0.35)},
@@ -95,12 +96,22 @@ func _beach(b: StaticBody3D, isl: Dictionary) -> void:
 		var roll := g.randf()
 		var d := r * g.randf_range(0.90, 0.975)
 		var p := Vector3(cos(a) * d, 0.69, sin(a) * d)
+		if Land.y_at(isl.get("land", {}), p.x, p.z) > 0.8:
+			continue                          # the land goes on past here now
 		if roll < 0.22:
 			_put(b, "drift_log", p, g.randf() * TAU, g.randf_range(0.7, 1.15), {3: Color(0.30, 0.25, 0.24)} if dark else {3: Color(0.74, 0.66, 0.56)}, 90.0)
 		elif roll < 0.58:
 			_put(b, "shells", p, g.randf() * TAU, g.randf_range(0.8, 1.2), {14: [Color(0.94, 0.52, 0.30), Color(0.86, 0.36, 0.42), Color(0.62, 0.44, 0.74)][g.randi() % 3]}, 45.0)
 		else:
 			_put(b, "dune_grass", Vector3(p.x * 0.95, 0.70, p.z * 0.95), g.randf() * TAU, g.randf_range(0.8, 1.25), {13: Color(0.46, 0.30, 0.20)} if dark else {13: Color(0.74, 0.70, 0.40)}, 70.0)
+	for q in Land.grown(isl.get("land", {}), Land.BEACH):
+		var roll := g.randf()
+		if roll < 0.2:
+			_put(b, "drift_log", q[0], q[1], q[2], {3: Color(0.30, 0.25, 0.24)} if dark else {3: Color(0.74, 0.66, 0.56)}, 90.0)
+		elif roll < 0.5:
+			_put(b, "shells", q[0], q[1], q[2], {14: [Color(0.94, 0.52, 0.30), Color(0.86, 0.36, 0.42), Color(0.62, 0.44, 0.74)][g.randi() % 3]}, 45.0)
+		else:
+			_put(b, "dune_grass", q[0], q[1], q[2], {13: Color(0.46, 0.30, 0.20)} if dark else {13: Color(0.74, 0.70, 0.40)}, 70.0)
 
 
 func _home(b: StaticBody3D) -> void:

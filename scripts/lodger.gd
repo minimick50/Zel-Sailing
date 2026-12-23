@@ -22,7 +22,7 @@ const TOP := 1.85
 const WHO := "Keeper Ferrule"
 # Where it likes to stop. The last one's a treat, if it's been fed.
 const SPOTS := [Vector3(-150, 0, 45), Vector3(40, 0, 215), Vector3(225, 0, -60), Vector3(-160, 0, 215), Vector3(130, 0, -195)]
-const TREAT := Vector3(22, 0, 86)
+const TREAT := Vector3(-6, 0, -100)
 const LH := Vector3(1.3, 1.80, 1.5)            # the lighthouse's foot
 const WAVES := [[["pirate", 3]], [["pirate", 2], ["monkey", 2]], [["gun", 2], ["pirate", 2], ["cook", 1]]]
 const PAINT := {0: Color(0.80, 0.62, 0.48), 1: Color(0.84, 0.36, 0.22), 2: Color(0.44, 0.60, 0.26), 3: Color(0.52, 0.38, 0.26), 4: Color(0.24, 0.34, 0.52), 5: Color(1.0, 0.84, 0.46, 1.8),

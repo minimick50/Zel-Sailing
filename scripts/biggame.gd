@@ -1,6 +1,7 @@
 extends Node3D
 ## A fish worth a harpoon. Cruises with its fin showing and leaps now and then.
 
+const Land = preload("res://scripts/land.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 
 const KINDS := {
@@ -66,7 +67,7 @@ func _process(delta: float) -> void:
 		for isl in main.islands:
 			var o: Vector3 = global_position - isl.pos
 			o.y = 0.0
-			if o.length() < isl.r + 16.0:
+			if o.length() < Land.reach(isl, global_position) + 16.0:
 				heading = lerp_angle(heading, atan2(-o.x, -o.z), delta * 3.0)
 		heading += turn * delta
 		velocity = fwd * float(spec.speed) * (1.0 if d.length() > 12.0 else 1.25)
@@ -82,8 +83,9 @@ func _process(delta: float) -> void:
 		var at := tip + Vector3(cos(bear), 0, sin(bear)) * float(hook.dist)
 		for isl in main.islands:
 			var o := Vector3(at.x - isl.pos.x, 0, at.z - isl.pos.z)
-			if o.length() < isl.r + 6.0:
-				at = Vector3(isl.pos.x, at.y, isl.pos.z) + (o.normalized() if o.length() > 0.1 else Vector3.RIGHT) * (isl.r + 6.0)
+			var edge := Land.reach(isl, at) + 6.0
+			if o.length() < edge:
+				at = Vector3(isl.pos.x, at.y, isl.pos.z) + (o.normalized() if o.length() > 0.1 else Vector3.RIGHT) * edge
 		var step := at - global_position
 		step.y = 0.0
 		if step.length() > 0.02:

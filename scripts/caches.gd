@@ -2,6 +2,7 @@ extends Node3D
 ## Buried caches: tarred map tins drift up while you sail. Each holds a scrawled map
 ## pointing to a spot on an island. Find the X in the sand and dig it up.
 
+const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 
 const GOAL := 5
@@ -44,7 +45,7 @@ func _process(delta: float) -> void:
 
 func _open_water(p: Vector3, margin: float) -> bool:
 	for isl in main.islands:
-		if Vector2(p.x - isl.pos.x, p.z - isl.pos.z).length() < isl.r + margin:
+		if Vector2(p.x - isl.pos.x, p.z - isl.pos.z).length() < Land.reach(isl, p) + margin:
 			return false
 	return absf(p.x) < 280.0 and absf(p.z) < 280.0
 
@@ -116,14 +117,14 @@ func _pick_spot(isl: Dictionary) -> Vector3:
 	var c: Vector3 = isl.pos
 	for k in 60:
 		var ang := randf() * TAU
-		var d: float = isl.r * randf_range(0.3, 0.8)
+		var d: float = Land.reach(isl, c + Vector3(cos(ang), 0, sin(ang))) * randf_range(0.3, 0.85)
 		var x: float = c.x + cos(ang) * d
 		var z: float = c.z + sin(ang) * d
 		var hit := _ground(x, z)
 		if hit.is_empty():
 			continue
 		var y: float = hit.position.y
-		if y < 1.2 or y > 9.0 or hit.normal.y < 0.85:
+		if y < 1.2 or y > 14.0 or hit.normal.y < 0.85:
 			continue
 		var p := Vector3(x, y, z)
 		if not _flat_and_clear(p):

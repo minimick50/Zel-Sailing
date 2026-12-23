@@ -2,6 +2,7 @@ extends Node3D
 ## The Phantom Ship: rises from the sea at night and hunts the boat.
 ## Fires ghostly cannonballs; sink it with the boat's cannon.
 
+const Land = preload("res://scripts/land.gd")
 const GhostshipLook = preload("res://scripts/ghostship_look.gd")
 const ShipStatusScript = preload("res://scripts/ship_status.gd")
 const GhostballScript = preload("res://scripts/ghostball.gd")
@@ -122,7 +123,7 @@ func _avoid_islands(dir: Vector3) -> Vector3:
 	for isl in main.islands:
 		var off: Vector3 = global_position - isl.pos
 		off.y = 0.0
-		if off.length() < isl.r * 1.3 + 8.0:
+		if off.length() < Land.reach(isl, global_position) + isl.r * 0.3 + 8.0:
 			return (dir + off.normalized() * 2.0).normalized()
 	return dir
 

@@ -2,6 +2,7 @@ extends Control
 ## The sea chart: isles you know are inked in, the rest are only pencilled.
 
 const Kit = preload("res://scripts/hud_kit.gd")
+const Land = preload("res://scripts/land.gd")
 const Lore = preload("res://scripts/isle_lore.gd")
 const Keys = preload("res://scripts/key_names.gd")
 const ROSE = preload("res://art/hud/rose.png")
@@ -39,21 +40,51 @@ func to_sheet(p: Vector3) -> Vector2:
 	return SEA.position + Vector2((p.x / WORLD + 0.5) * SEA.size.x, (p.z / WORLD + 0.5 + 0.105) * SEA.size.y)
 
 
-func _coast(isl: Dictionary, r: float) -> PackedVector2Array:
-	## A wobbly hand-drawn outline, the same every time for the same isle.
+func _coast(isl: Dictionary, r: float) -> Array:
+	## Outlines on the sheet, round (0, 0). The real coast if it's land; a wobbly ring if it isn't.
 	var key := "%s%d%d" % [isl.name, int(isl.pos.x), int(isl.pos.z)]
-	if not _coasts.has(key):
-		var unit := PackedVector2Array()
+	if _coasts.has(key):
+		return _coasts[key]
+	var out: Array = []
+	var land: Dictionary = isl.get("land", {})
+	if land.is_empty():
+		var ring := PackedVector2Array()
 		var seed_n := float(absi(key.hash()) % 1000)
 		for i in 40:
 			var a := i * TAU / 40.0
 			var k := 1.0 + 0.10 * sin(a * 3.0 + seed_n) + 0.07 * sin(a * 5.0 + seed_n * 1.7) + 0.035 * sin(a * 11.0 + seed_n * 0.3)
-			unit.append(Vector2(cos(a), sin(a)) * k)
-		_coasts[key] = unit
-	var out := PackedVector2Array()
-	for p in _coasts[key]:
-		out.append(p * r)
+			ring.append(Vector2(cos(a), sin(a)) * k * r)
+		out.append(ring)
+	else:
+		for ring in Land.coasts(land):
+			var on := PackedVector2Array()
+			for p in ring:
+				on.append(p * SEA.size.x / WORLD * 1.08)
+			# A sea stack's a dot at this size.
+			if absf(_area(on)) > 1.5:
+				out.append(on)
+	_coasts[key] = out
 	return out
+
+
+static func _area(p: PackedVector2Array) -> float:
+	var sum := 0.0
+	for i in p.size():
+		sum += p[i].cross(p[(i + 1) % p.size()])
+	return sum * 0.5
+
+
+func _grown(isl: Dictionary, coast: Array, by: float) -> Array:
+	## The same outlines, swelled or shrunk by so many dots.
+	var key := "%s%d%d|%.1f" % [isl.name, int(isl.pos.x), int(isl.pos.z), by]
+	if not _coasts.has(key):
+		var out: Array = []
+		for ring in coast:
+			for q in Geometry2D.offset_polygon(ring, by, Geometry2D.JOIN_ROUND):
+				if q.size() > 2 and absf(_area(q)) > 3.0:
+					out.append(q)
+		_coasts[key] = out
+	return _coasts[key]
 
 
 func _moved(pts: PackedVector2Array, at: Vector2, k := 1.0, close := true) -> PackedVector2Array:
@@ -129,37 +160,77 @@ func _draw_isle(isl: Dictionary) -> void:
 	var r: float = isl.r * SEA.size.x / WORLD * 1.18
 	var coast := _coast(isl, r)
 	if n == "":
-		draw_colored_polygon(_moved(coast, c, 1.0, false), Color(0.86, 0.78, 0.58))
-		draw_polyline(_moved(coast, c), Color(Kit.SEPIA, 0.6), 1.0, true)
+		for ring in coast:
+			draw_colored_polygon(_moved(ring, c, 1.0, false), Color(0.86, 0.78, 0.58))
+			draw_polyline(_moved(ring, c), Color(Kit.SEPIA, 0.6), 1.0, true)
 		return
-	var small: bool = n in ["Wolf Skerry", "The Calving"]
-	var under := c + Vector2(0, -r - 6.0 if small else r + 16.0)
 	if not _known(n):
-		var ring := _moved(coast, c)
-		for i in range(0, ring.size() - 1, 2):
-			draw_line(ring[i], ring[i + 1], Color(Kit.SEPIA, 0.34), 1.2, true)
+		# Something's there. Nobody's said what shape it is.
+		var guess := PackedVector2Array()
+		for i in 41:
+			var a := i * TAU / 40.0
+			guess.append(c + Vector2(cos(a), sin(a)) * r * (1.05 + 0.10 * sin(a * 3.0 + c.x) + 0.06 * sin(a * 5.0 + c.y)))
+		for i in range(0, guess.size() - 1, 2):
+			draw_line(guess[i], guess[i + 1], Color(Kit.SEPIA, 0.34), 1.2, true)
 		Kit.text(self, c + Vector2(-20, 7), "?", 21, Color(Kit.SEPIA, 0.42), HORIZONTAL_ALIGNMENT_CENTER, 40, Kit.TITLE)
 		return
+	var low := r
+	var high := -r
+	for ring in coast:
+		for p in ring:
+			low = maxf(low, p.y)
+			high = minf(high, p.y)
+	var under := c + Vector2(0, high - 5.0 if n in ["Wolf Skerry", "The Calving"] else low + 13.0)
 	if fresh.has(n):
 		var beat := fmod(_t * 0.9, 1.0)
 		draw_arc(c, r + 4.0 + beat * 22.0, 0.0, TAU, 40, Color(RED, 1.0 - beat), 3.0, true)
 	if main.visited.has(n):
 		for k in 2:
-			draw_polyline(_moved(coast, c, 1.18 + k * 0.17), Color(BLUE, 0.42 - k * 0.17), 1.1, true)
-		draw_colored_polygon(_moved(coast, c, 1.0, false), (isl.get("shore", Color(0.97, 0.9, 0.65)) as Color).lerp(Color(0.98, 0.92, 0.72), 0.35))
+			for ring in _grown(isl, coast, 2.6 + k * 2.6):
+				draw_polyline(_moved(ring, c), Color(BLUE, 0.42 - k * 0.17), 1.1, true)
 		var tint: Color = Color(0.93, 0.96, 1.0) if n in ["Rimehold", "Wolf Skerry", "The Calving"] else (Color(0.44, 0.46, 0.64) if n == "Lanternmire" else Color(0.74, 0.54, 0.36) if n == "Driftmarket" else (isl.get("tint", Color(0.5, 0.72, 0.35)) as Color).lightened(0.10))
-		draw_colored_polygon(_moved(coast, c + Vector2(-0.5, -1), 0.70, false), tint)
-		draw_polyline(_moved(coast, c + Vector2(-0.5, -1), 0.70), Color(Kit.SEPIA, 0.35), 0.9, true)
-		draw_polyline(_moved(coast, c), Kit.SEPIA, 1.7, true)
+		for ring in coast:
+			draw_colored_polygon(_moved(ring, c, 1.0, false), (isl.get("shore", Color(0.97, 0.9, 0.65)) as Color).lerp(Color(0.98, 0.92, 0.72), 0.35))
+		for ring in _grown(isl, coast, -2.6):
+			draw_colored_polygon(_moved(ring, c, 1.0, false), tint)
+			draw_polyline(_moved(ring, c), Color(Kit.SEPIA, 0.35), 0.9, true)
+		_hachures(isl, c)
+		for ring in coast:
+			draw_polyline(_moved(ring, c), Kit.SEPIA, 1.6, true)
 		_note(n, under, Kit.SEPIA, 15)
 	else:
-		draw_colored_polygon(_moved(coast, c, 1.0, false), Color(0.97, 0.91, 0.75, 0.75))
-		for i in 4:
-			var y := lerpf(-0.6, 0.6, i / 3.0) * r
-			var w := sqrt(maxf(r * r * 0.72 - y * y, 0.0))
-			draw_line(c + Vector2(-w, y + 2.5), c + Vector2(w, y - 2.5), Color(Kit.SEPIA, 0.20), 1.0, true)
-		draw_polyline(_moved(coast, c), Color(Kit.SEPIA, 0.8), 1.3, true)
+		for ring in coast:
+			draw_colored_polygon(_moved(ring, c, 1.0, false), Color(0.97, 0.91, 0.75, 0.75))
+			draw_polyline(_moved(ring, c), Color(Kit.SEPIA, 0.8), 1.3, true)
 		_note(n, under, Color(Kit.SEPIA, 0.72), 14, Kit.PLAIN)
+
+
+func _hachures(isl: Dictionary, c: Vector2) -> void:
+	## Little pen strokes down the steep sides, the way hills used to be drawn.
+	var land: Dictionary = isl.get("land", {})
+	if land.is_empty():
+		return
+	var key := "%s%d|h" % [isl.name, int(isl.pos.x)]
+	if not _coasts.has(key):
+		var lines := PackedVector2Array()
+		var g: Array = land.grid
+		var s := SEA.size.x / WORLD * 1.08
+		for k in range(2, int(g[3]) - 2, 4):
+			for i in range(2, int(g[2]) - 2, 4):
+				var x: float = float(g[0]) + i + (2.0 if (k / 4) % 2 == 0 else 0.0)
+				var z: float = float(g[1]) + k
+				if Land.y_at(land, x, z) < 2.6:
+					continue
+				var slope := Vector2(Land.y_at(land, x + 1.5, z) - Land.y_at(land, x - 1.5, z), Land.y_at(land, x, z + 1.5) - Land.y_at(land, x, z - 1.5)) / 3.0
+				if slope.length() < 0.35:
+					continue
+				var at := Vector2(x, z) * s
+				lines.append(at)
+				lines.append(at - slope.normalized() * minf(1.6 + slope.length() * 1.4, 4.0))
+		_coasts[key] = lines
+	var pts: PackedVector2Array = _coasts[key]
+	for i in pts.size() / 2:
+		draw_line(c + pts[i * 2], c + pts[i * 2 + 1], Color(Kit.SEPIA, 0.5), 1.0, true)
 
 
 func _draw_perils() -> void:

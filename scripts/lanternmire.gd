@@ -56,7 +56,7 @@ func build() -> void:
 	var shelf := Vector3(-3.6, 1.8, 8.6)
 	_shelf(shelf, 7.4)
 	main._chest(POS + shelf + Vector3(0.3, 7.45, -0.2), "mire_top", "glass", 140)
-	main._chest(POS + Vector3(-13.6, 1.0, -8.6), "mire_roots", "glass", 80)
+	main._chest(POS + Vector3(-13.6, 1.86, -8.6), "mire_roots", "glass", 80)
 	for id in LAMPS:
 		_lantern(id)
 	for q in [Vector3(4.8, 1.85, -9.6), Vector3(9.6, 1.85, -3.4), Vector3(9.2, 1.85, 4.0), Vector3(1.8, 1.85, 13.0), Vector3(-7.0, 1.85, 10.6), Vector3(-10.0, 1.85, 1.0), Vector3(-6.6, 1.85, -5.8)]:

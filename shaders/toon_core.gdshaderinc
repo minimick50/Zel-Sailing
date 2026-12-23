@@ -17,6 +17,12 @@ uniform float band_on = 1.0;
 uniform vec4 albedo2 : source_color = vec4(0.42, 0.58, 0.3, 1.0);
 uniform float grass_line = 1.45;
 uniform vec2 emblem_at = vec2(0.5, 0.4);
+// Land (surface 7): albedo is the rock, albedo2 the grass, and these two the rest.
+uniform vec4 land_sand : source_color = vec4(0.8, 0.7, 0.5, 1.0);
+uniform vec4 land_earth : source_color = vec4(0.5, 0.4, 0.3, 1.0);
+// How flat it has to be for anything to stay on it. Snow is less fussy than grass.
+uniform float cling = 0.80;
+varying float trod;
 // Sculpted models keep a palette slot in COLOR.r, baked soft shadow in COLOR.g
 // and brightness in COLOR.b (0.5 is as painted). Plain meshes read as white.
 uniform bool use_pal = false;
@@ -60,6 +66,8 @@ uniform float flutter = 0.0;
 
 void vertex() {
 	tint = COLOR.rgb;
+	// A trodden path is slot 1 on the land.
+	trod = smoothstep(0.04, 0.09, COLOR.r);
 	// Joined scenery also says on its points what it is made of.
 	surf = surface < 0 ? int(COLOR.a * 8.0 + 0.5) : surface;
 	if (laid) {
@@ -165,6 +173,80 @@ vec3 grass_paint(vec3 col, vec3 p, float up, float near) {
 	return col;
 }
 
+vec3 sand_paint(vec3 col, vec3 p, float up, float near) {
+	// Sand: wind ripples, speckles, and a darker wet band at the waterline.
+	float rip = sin(p.x * 2.6 + p.z * 1.1 + vnoise(p * 0.8) * 4.0) * 0.5 + 0.5;
+	col *= 1.0 + (rip - 0.5) * 0.07 * up * near;
+	vec3 cell = floor(p * 9.0);
+	float spk = hash3(cell);
+	float dot_ = 1.0 - smoothstep(0.12, 0.2, length(fract(p * 9.0) - 0.5));
+	col *= 1.0 - step(0.88, spk) * dot_ * 0.14 * near + step(0.97, spk) * dot_ * 0.14 * near;
+	float wet = 1.0 - smoothstep(0.35, 0.95, p.y);
+	col = mix(col, col * vec3(0.68, 0.72, 0.78), wet * 0.8);
+	return col;
+}
+
+vec3 stone_paint(vec3 col, vec3 p, float up, float near) {
+	// Stone: soft strata and cracks; tops catch moss-green light.
+	float strata = sin(p.y * 3.2 + vnoise(p * 0.6) * 3.0) * 0.5 + 0.5;
+	col *= 0.93 + strata * 0.1;
+	float crack = smoothstep(0.018, 0.0, abs(vnoise(p * vec3(2.8, 5.5, 2.8)) - 0.5));
+	crack *= smoothstep(0.45, 0.7, vnoise(p * 0.7 + 5.0));
+	col *= 1.0 - crack * 0.25 * near;
+	col = mix(col, col * vec3(0.86, 1.05, 0.8), smoothstep(0.7, 0.95, up) * smoothstep(0.45, 0.7, vnoise(p * 0.9)) * 0.7);
+	return col;
+}
+
+vec3 land_paint(vec3 rock, vec3 p, float up, float near, float k) {
+	// The land past the greens. What it's made of goes by how steep it is and how high up.
+	vec3 q = vec3(p.x, 0.0, p.z);
+	float a = vnoise(q * 0.8);
+	float b = vnoise(q * 3.2 + 4.0);
+	float line = grass_line + (a - 0.5) * 0.45 + (b - 0.5) * 0.18;
+	float lean = up + (vnoise(p * 0.7) - 0.5) * 0.17 + (b - 0.5) * 0.07;
+	float worn = smoothstep(0.42, 0.58, trod + (b - 0.5) * 0.5);
+	if (worn > 0.5 && p.y > 1.1) {
+		vec3 col = mix(land_earth.rgb, land_sand.rgb, 0.45) * k;
+		float peb = smoothstep(0.60, 0.72, vnoise(p * vec3(4.0, 2.0, 4.0)));
+		col *= 0.95 + 0.12 * peb * near;
+		return col * mix(0.82, 1.0, smoothstep(0.5, 0.75, worn));
+	}
+	if (lean > cling && p.y > line) {
+		vec3 col = grass_paint(albedo2.rgb * k, p, max(up, 0.5), near);
+		// A darker lip where it stops.
+		float lip = min(smoothstep(cling, cling + 0.06, lean), smoothstep(0.0, 0.09, p.y - line));
+		return col * mix(0.84, 1.0, lip);
+	}
+	if (p.y < line && lean > 0.62) {
+		return sand_paint(land_sand.rgb * k, p, up, near) * mix(0.84, 1.0, smoothstep(0.0, 0.12, line - p.y));
+	}
+	if (lean > min(0.67, cling)) {
+		// Bare earth, with stones in it, between the grass and the drop.
+		float strata = sin(p.y * 7.5 + vnoise(p * 0.9) * 2.5) * 0.5 + 0.5;
+		vec3 col = land_earth.rgb * k * (0.9 + strata * 0.14);
+		float stone = smoothstep(0.62, 0.70, vnoise(p * vec3(1.6, 2.6, 1.6)));
+		col = mix(col, rock * k * 1.08, stone * 0.8);
+		return col * mix(0.74, 1.0, smoothstep(0.80, 0.74, lean));
+	}
+	// Cliff: broad beds of darker and lighter rock, and the sea's tidemark along the bottom.
+	float bed = p.y * 0.36 + vnoise(p * vec3(0.10, 0.22, 0.10)) * 1.5;
+	float f = fract(bed);
+	float tone = mix(0.91, 1.04, smoothstep(0.05, 0.14, f) * (1.0 - smoothstep(0.58, 0.72, f)));
+	// Joints down the face, and blocks between them a shade lighter or darker.
+	vec3 at = vec3(p.x * 0.42 + p.y * 0.06, p.y * 0.57, p.z * 0.42 - p.y * 0.06) + (vnoise(p * 0.45) - 0.5) * 0.9;
+	at.xz += 0.37 * floor(at.y);
+	tone *= 0.93 + 0.13 * hash3(floor(at) + 3.0);
+	vec3 gapd = min(fract(at), 1.0 - fract(at)) / vec3(0.42, 0.57, 0.42);
+	float joint = 1.0 - smoothstep(0.02, 0.07, min(gapd.y, min(gapd.x, gapd.z)));
+	tone *= 1.0 - 0.20 * joint * near * smoothstep(0.40, 0.62, vnoise(p * 0.6 + 3.0));
+	vec3 col = rock * k * tone;
+	// Moss where the wet sits.
+	col = mix(col, col * vec3(0.84, 1.04, 0.76), smoothstep(0.35, 0.6, up) * smoothstep(0.45, 0.7, vnoise(p * 0.9)) * 0.6);
+	col = mix(col, land_earth.rgb * k, 0.22 * smoothstep(0.45, 0.70, vnoise(p * vec3(0.45, 0.12, 0.45) + 7.0)));
+	float tide = 1.0 - smoothstep(0.55, 1.0, p.y + (b - 0.5) * 0.5);
+	return mix(col, col * vec3(0.50, 0.58, 0.55), tide * 0.85);
+}
+
 vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 	// Fine detail fades out with distance so far isles stay clean, not noisy.
 	float near = 1.0 - smoothstep(25.0, 70.0, dist);
@@ -175,23 +257,9 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 	if (surf == 1) {
 		col = grass_paint(col, p, up, near);
 	} else if (surf == 2) {
-		// Sand: wind ripples, speckles, and a darker wet band at the waterline.
-		float rip = sin(p.x * 2.6 + p.z * 1.1 + vnoise(p * 0.8) * 4.0) * 0.5 + 0.5;
-		col *= 1.0 + (rip - 0.5) * 0.07 * up * near;
-		vec3 cell = floor(p * 9.0);
-		float spk = hash3(cell);
-		float dot_ = 1.0 - smoothstep(0.12, 0.2, length(fract(p * 9.0) - 0.5));
-		col *= 1.0 - step(0.88, spk) * dot_ * 0.14 * near + step(0.97, spk) * dot_ * 0.14 * near;
-		float wet = 1.0 - smoothstep(0.35, 0.95, p.y);
-		col = mix(col, col * vec3(0.68, 0.72, 0.78), wet * 0.8);
+		col = sand_paint(col, p, up, near);
 	} else if (surf == 3) {
-		// Stone: soft strata and cracks; tops catch moss-green light.
-		float strata = sin(p.y * 3.2 + vnoise(p * 0.6) * 3.0) * 0.5 + 0.5;
-		col *= 0.93 + strata * 0.1;
-		float crack = smoothstep(0.018, 0.0, abs(vnoise(p * vec3(2.8, 5.5, 2.8)) - 0.5));
-		crack *= smoothstep(0.45, 0.7, vnoise(p * 0.7 + 5.0));
-		col *= 1.0 - crack * 0.25 * near;
-		col = mix(col, col * vec3(0.86, 1.05, 0.8), smoothstep(0.7, 0.95, up) * smoothstep(0.45, 0.7, vnoise(p * 0.9)) * 0.7);
+		col = stone_paint(col, p, up, near);
 	} else if (surf == 6) {
 		// A grassy lip with ragged drips over a bank of layered earth and stone.
 		vec3 flat_p = vec3(p.x, 0.0, p.z);
@@ -207,6 +275,8 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 			col = mix(col, col * vec3(0.95, 0.97, 1.04) * 1.12, stone * 0.6);
 			col *= mix(0.62, 1.0, smoothstep(0.0, 0.22, line - p.y));
 		}
+	} else if (surf == 7) {
+		col = land_paint(base, p, up, near, 1.0 - gr * 0.5 + gr * n);
 	} else if (surf == 4) {
 		// Wood: long grain streaks.
 		vec3 an = abs(nrm);
