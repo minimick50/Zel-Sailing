@@ -116,6 +116,7 @@ const MeadowScript = preload("res://scripts/meadow.gd")
 const CrumbScript = preload("res://scripts/crumb.gd")
 const BalloonScript = preload("res://scripts/balloon.gd")
 const OpeningScript = preload("res://scripts/opening.gd")
+const WildlifeScript = preload("res://scripts/wildlife.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -226,6 +227,7 @@ var falls: Node3D
 var camps: Node3D
 var theatre: Node3D
 var meadow: Node3D
+var wildlife: Node3D
 var crumb: Node3D
 var balloon: Node3D
 var laird_beaten := false
@@ -755,6 +757,9 @@ func _ready() -> void:
 	meadow = MeadowScript.new()
 	meadow.main = self
 	add_child(meadow)
+	wildlife = WildlifeScript.new()
+	wildlife.main = self
+	add_child(wildlife)
 	cargo = CargoScript.new()
 	cargo.main = self
 	add_child(cargo)

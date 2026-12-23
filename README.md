@@ -31,6 +31,7 @@ The latest things to go and find. An old save picks all of these up where it lef
 - **Crumb.** Bring all six of Ishbel's goats home, put to sea, and keep an eye on your lunch.
 - **Muckle's Mine:** a boarded-up door in the side of the Mainland's tunnel, for once the Laird's sat down and your powder's up to it. You go down three hundred metres of old rails in a mine cart: hop the breaks, duck the beams, shoot the kegs. At the bottom is the Undermanager, who's a mole, and you fight him from the cart. Then the roof comes in. There's something in it for your guns.
 - **A proper opening** to a new game: the whole of the Isles from the air, before you're put down on the smallest bit of it.
+- **Small things:** butterflies, gulls on the sand, and crabs that would rather you didn't.
 - **People.** Driftmarket has passers-by now, and there turn out to be more Muckles. They've all got something to say.
 - **Grass.** Proper grass, on every isle that has any. It bends out of your way, and you can see the gusts go over it. (Turn Graphics down to Low if it's too much for your machine.)
 - **The Driftmarket Players:** there's a theatre barge tied up at Driftmarket now. B. Flounce writes plays about the great foes you've beaten, from what he's overheard, and he's short of a lead. Do what the card says when it says it, and they'll throw roses. There are seventeen of them, one for every great foe, and a hat in it if you're any good.
