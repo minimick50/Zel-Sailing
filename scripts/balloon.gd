@@ -197,8 +197,8 @@ func _tie_one_on() -> void:
 	tied = Node3D.new()
 	main.boat.add_child(tied)
 	tied.position = Vector3(0, 1.3, 2.2)
-	var up := Vector3(0, 4.6, 3.6)
-	var line := Toon.add(tied, Toon.cyl(0.012, 0.012, up.length(), 4), Color(0.85, 0.80, 0.68), up * 0.5)
+	var up := Vector3(3.4, 6.6, 2.4)     # out of the way of the view
+	var line := Toon.add(tied, Toon.cyl(0.008, 0.008, up.length(), 4), Color(0.85, 0.80, 0.68), up * 0.5)
 	line.basis = Basis(Quaternion(Vector3.UP, up.normalized()))
 	var k := _kite(1)
 	k.position = up

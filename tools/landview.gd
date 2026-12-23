@@ -63,6 +63,9 @@ func _ready():
 			main.crumb.met = true
 			main.crumb.with = true
 			continue
+		if w == "kite":
+			main.balloon._tie_one_on()
+			continue
 		if w.begins_with("boat="):
 			# boat=x,z:heading:yaw
 			var q := w.get_slice("=", 1).split(":")
@@ -73,7 +76,7 @@ func _ready():
 			main.boat.sail_level = 2
 			await get_tree().create_timer(1.2).timeout
 			main.cam_rig.yaw = main.boat.heading + deg_to_rad(float(q[2]))
-			main.cam_rig.distance = 7.0
+			main.cam_rig.distance = 7.0 if q.size() < 4 else float(q[3])
 			main.cam_rig.snap()
 			await get_tree().create_timer(0.3).timeout
 			main.cam_rig.yaw = main.boat.heading + deg_to_rad(float(q[2]))
