@@ -88,6 +88,52 @@ func _ready():
 			await snap("boat_%s" % q[2])
 			main._leave_boat()
 			continue
+		if w.begins_with("attic="):
+			# attic=x,y,z:yaw:pitch:secs[:fly] | attic=moth:mode:secs:yaw
+			var q := w.get_slice("=", 1).split(":")
+			var a = main.attic
+			main.has_glider = true
+			main.might.grades.coat = 6
+			main.player.max_health = 60
+			main.player.health = 60
+			main.might.lessons.append("mothilda")
+			if q[0] == "moth":
+				main.player.global_position = a.to_global(a.TOP + Vector3(0, 0.2, 5))
+				await get_tree().create_timer(0.4).timeout
+				if not a.fight: a._begin()
+				await get_tree().create_timer(1.8).timeout
+				match q[1]:
+					"lamp": a.light_up(a.lamps[int(q[4])])
+					"aim", "dust":
+						a.moth.mode = q[1]
+						a.moth.timer = 2.9
+				main.cam_rig.yaw = deg_to_rad(float(q[3]))
+				main.cam_rig.pitch = -0.12
+				main.cam_rig.snap()
+				await get_tree().create_timer(float(q[2])).timeout
+				await snap("attic_moth_" + q[1])
+				a._give_up()
+				continue
+			var at := q[0].split(",")
+			var there: Vector3 = a.to_global(Vector3(float(at[0]), float(at[1]), float(at[2])))
+			if q.size() > 4:
+				main.balloon.owned = true
+				main.balloon.spoke = true
+				if not main.balloon.going:
+					main.player.global_position = main.balloon.global_position + Vector3(1.9, 0.4, 0)
+					main.balloon._get_in()
+				main.balloon.global_position = there
+				main.balloon.landed = false
+				main.balloon._place()
+			else:
+				main.player.global_position = there
+			main.cam_rig.yaw = deg_to_rad(float(q[1]))
+			main.cam_rig.pitch = deg_to_rad(float(q[2]))
+			main.cam_rig.snap()
+			await get_tree().create_timer(float(q[3])).timeout
+			main.cam_rig.snap()
+			await snap("attic_%s" % q[0].replace(",", "_"))
+			continue
 		if w.begins_with("air="):
 			# air=x,y,z:yaw:pitch:secs - somewhere about the Overhang (in her own metres), flying unless :deck; air=boss:x,z:yaw:secs
 			var q := w.get_slice("=", 1).split(":")

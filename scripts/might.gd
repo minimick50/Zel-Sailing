@@ -51,6 +51,7 @@ const GREAT := {
 	"jarl": ["jarl_beaten", "The Rime Jarl", 5, Vector3(-95, 0, -305), "the barrow at Rimehold", true],
 	"sexton": ["quiet_beaten", "The Sexton", 5, Vector3(-218, 0, -152), "the Quiet, under the Kettle", true],
 	"foreman": ["forge_beaten", "The Foreman", 5, Vector3(-205, 0, 35), "the Underforge, beneath Emberwick", true],
+	"mothilda": ["moth_beaten", "Mothilda", 5, Vector3(-95, 0, -115), "the Attic, a long way up, north-west of home", true],
 	"laird": ["laird_beaten", "The Laird", 5, Vector3(-205, 0, 292), "the ring of stones on the Mainland, south-west past Windspire", true],
 	"undermanager": ["mine_beaten", "The Undermanager", 6, Vector3(-266, 0, 273), "Muckle's Mine, under the tor on the Mainland", true],
 	"loft": ["loft_beaten", "Air Commodore Loft", 6, Vector3(126, 0, 6), "the Overhang, a Redsail airship, a long way up and out east", true],
@@ -183,6 +184,8 @@ func base_danger(pos: Vector3) -> int:
 		return main.arena.danger()
 	if pos.y > 26.0 and Vector2(pos.x + 60.0, pos.z - 150.0).length() < 130.0:
 		return 4
+	if pos.y > 74.0 and main.attic != null and main.attic.built and Vector2(pos.x - main.attic.POS.x, pos.z - main.attic.POS.z).length() < 55.0:
+		return main.attic.DANGER
 	if pos.y > 45.0 and main.airship != null and main.airship.visible and main.airship.global_position.distance_to(pos) < 60.0:
 		return main.airship.DANGER
 	var best := 16.0

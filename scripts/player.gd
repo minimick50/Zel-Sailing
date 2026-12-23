@@ -315,6 +315,14 @@ func _build_model() -> void:
 		var wing := Gear.make(w, "glide_wing")
 		wing.scale.x = side
 		wings.append(w)
+	dress_wing()
+
+
+func dress_wing() -> void:
+	## Feathers, or feathers and a good deal of moth.
+	for w in wings:
+		var cols: Dictionary = {15: Color(0.97, 0.91, 0.80), 13: Color(0.74, 0.40, 0.36), 14: Color(0.92, 0.74, 0.46)} if main.has_silk else {}
+		People.paint(w.get_child(0).material_override, Gear.colors("glide_wing", cols))
 
 
 func _build_guns() -> void:
@@ -570,6 +578,8 @@ func _physics_process(delta: float) -> void:
 			speed *= 0.8
 		if attack_timer > 0.0:
 			speed *= 0.25
+		if gliding and main.has_silk:
+			grip = 0.0        # it goes on going
 		var target := dir * speed
 		if butt_t > 0.0:
 			target = facing * 21.0

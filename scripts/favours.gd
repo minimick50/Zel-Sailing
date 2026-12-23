@@ -207,6 +207,9 @@ func talk(who: String, usual: Callable) -> void:
 	## Everybody's "E Talk to" goes through here first.
 	var was := int(met.get(who, 0))
 	met[who] = was + 1
+	if main.attic.due(who) >= 0:
+		main.attic.hand_back(who)
+		return
 	var f := due_to(who)
 	if not f.is_empty():
 		_hand_over(f)

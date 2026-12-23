@@ -26,6 +26,7 @@ var visual: Node3D
 var rig: Node3D
 var fold := 0.0
 var mat: ShaderMaterial
+var cry := "squawk"
 
 
 func _ready() -> void:
@@ -39,6 +40,10 @@ func _ready() -> void:
 	rig.scale = Vector3.ONE * 1.12
 	mat = rig.mat
 	global_position = _circle_pos()
+
+func _pose(flap: float) -> void:
+	pose_bird(rig, flap, fold, 1.0 if mode == "dive" else 0.0, 0.5 if mode == "dive" else 0.0, flap_t)
+
 
 static func pose_bird(r: Node3D, beat: float, fold: float, legs: float, gape: float, t: float) -> void:
 	## beat lifts the wings (radians), fold sweeps them back for a dive.
@@ -64,7 +69,7 @@ func _process(delta: float) -> void:
 	flap_t += delta * (8.0 if mode == "climb" else 5.0)
 	var flap := sin(flap_t) * (0.15 if mode == "dive" else 0.6)
 	fold = move_toward(fold, 0.75 if mode == "dive" else 0.0, delta * 4.0)
-	pose_bird(rig, flap, fold, 1.0 if mode == "dive" else 0.0, 0.5 if mode == "dive" else 0.0, flap_t)
+	_pose(flap)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt * 3.0, 0.0, 1.0)))
 
 	var p_home := p.global_position - home
@@ -85,7 +90,7 @@ func _process(delta: float) -> void:
 				var flat := dive_to - dive_from
 				flat.y = 0.0
 				dive_to += flat.normalized() * 2.0 if flat.length() > 0.1 else Vector3.ZERO
-				main.play_sfx("squawk")
+				main.play_sfx(cry)
 		"dive":
 			dive_t += delta / 1.0
 			var k := clampf(dive_t, 0.0, 1.0)

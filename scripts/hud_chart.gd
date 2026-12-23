@@ -376,6 +376,8 @@ func _draw_errands() -> void:
 		draw_circle(g + Vector2(0, 8), 2.2, ink)
 		draw_arc(g + Vector2(0, -11), 2.4, 0.0, TAU, 12, ink, 1.3, true)
 		_note("Grudge Bell", g + Vector2(0, 21), Kit.SEPIA, 13)
+	if main.attic.seen:
+		_note("The Attic", _mark("c_foe" if not main.attic.beaten else "quest", main.attic.POS, "", 0.7) + Vector2(0, 24), RED if not main.attic.beaten else Kit.SEPIA, 13)
 	if main.airship.built and main.airship.seen:
 		_note("The Overhang", _mark("c_foe" if not main.airship.beaten else "c_boat", main.airship.global_position, "", 0.8) + Vector2(0, 26), RED if not main.airship.beaten else Kit.SEPIA, 13)
 	if main.bell.called != "" and main.bell.called != "phantom" and main.bell.where() != null:
