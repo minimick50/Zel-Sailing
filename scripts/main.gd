@@ -5693,6 +5693,14 @@ func _all_tips() -> Array:
 		tips.append([3, "Ever been to the Mainland? Go SOUTH-WEST, past Windspire, and don't stop. It's not the mainland. It's big, though. There's a woman there who's lost six goats, and I've never known anybody so calm about it.", true])
 	elif mainland.called and not mainland.beaten:
 		tips.append([4, "They say something's pacing about in the ring of stones on the Mainland. When it charges you, stand in front of a STONE. Then stand somewhere else.", false])
+	if laird_beaten and not mine_beaten:
+		tips.append([4, "The Muckles had a mine, once, off the side of that tunnel through the tor. Shut it when something moved in and started asking for TIMESHEETS. You'd want a gun that means it, and something to hold on to.", true])
+	if balloon.for_sale():
+		tips.append([4, "Zuzu, at Driftmarket. She's been buying up old sails. All of them. I asked her what for and she just pointed UP, and she didn't blink.", true])
+	elif balloon.owned and balloon.got.size() < balloon.KITES.size():
+		tips.append([4, "Kites, up there? There was a lad flew kites off the headland when the Windsmiths were packing up. Every day, one a day. Nobody had the heart to ask him who for.", true])
+	if theatre.best.is_empty() and not theatre.bill().is_empty():
+		tips.append([3, "They're putting on a play about you at Driftmarket. I've SEEN it. You've a much bigger hat in it. The director's looking for somebody to be you, and I said I might know a person.", false])
 	if not lodger.met and pearls >= 2:
 		tips.append([3, "I saw a lighthouse off the west side yesterday. Blue one. Today it's gone, and there's one just like it to the south. I've stopped having the strong rum.", true])
 	if bell.settled() < bell.owed().size():
