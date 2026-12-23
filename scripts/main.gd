@@ -118,6 +118,7 @@ const CrumbScript = preload("res://scripts/crumb.gd")
 const BalloonScript = preload("res://scripts/balloon.gd")
 const AirshipScript = preload("res://scripts/airship.gd")
 const AtticScript = preload("res://scripts/attic.gd")
+const ReefScript = preload("res://scripts/reef.gd")
 const OpeningScript = preload("res://scripts/opening.gd")
 const WildlifeScript = preload("res://scripts/wildlife.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
@@ -238,6 +239,7 @@ var airship: Node3D
 var loft_beaten := false
 var attic: Node3D
 var moth_beaten := false
+var reef: Node3D
 var has_silk := false          # sewn into the cape
 var laird_beaten := false
 var lens_lit: Array = []
@@ -489,7 +491,7 @@ const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
 const CHEST_TOTAL := 71
-const CHARMS_TOTAL := 21
+const CHARMS_TOTAL := 22
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
 	[Vector3(-110, 0, -40), 200.0, 11.0, "perch_stone", "heart_container", 0],
@@ -652,6 +654,9 @@ func _ready() -> void:
 	attic = AtticScript.new()
 	attic.main = self
 	add_child(attic)
+	reef = ReefScript.new()
+	reef.main = self
+	add_child(reef)
 	camps = CampsScript.new()
 	camps.main = self
 	add_child(camps)
@@ -865,6 +870,7 @@ func _ready() -> void:
 	quiet = QuietScript.new()
 	quiet.main = self
 	add_child(quiet)
+	reef.build()
 	_build_fleet()
 	_join_places()
 	_skip_specks()
@@ -4797,6 +4803,9 @@ func _update_interaction() -> void:
 		var knell: bool = ship == null and not tibbs and bell.can_ring()
 		if knell:
 			prompt = "E  Ring the bell"
+		var dive: int = reef.near_buoy() if ship == null and not tibbs and not knell else -1
+		if dive > 0:
+			prompt = "E  Bucket on, and down"
 		var maw = null
 		if is_instance_valid(flagship) and flagship.can_board():
 			var fd: Vector3 = flagship.global_position - boat.global_position
@@ -4821,6 +4830,9 @@ func _update_interaction() -> void:
 		elif Input.is_action_just_pressed("interact") and knell:
 			boat.speed = 0.0
 			bell.ring()
+		elif Input.is_action_just_pressed("interact") and dive > 0:
+			boat.speed = 0.0
+			reef.go_down(dive)
 		elif Input.is_action_just_pressed("interact") and spot != null:
 			boat.speed = 0.0
 			spot.haul()
@@ -4867,7 +4879,7 @@ func _update_interaction() -> void:
 			else:
 				set_lock(_find_lock_target())
 		if Input.is_action_just_pressed("bomb") and has_bombs and player.diving:
-			quiet.wet_powder()
+			(reef if reef.inside else quiet).wet_powder()
 		elif Input.is_action_just_pressed("bomb") and has_bombs and not player.swimming and player.input_lock <= 0.0:
 			if bombs <= 0:
 				hud.show_message("Out of bombs! Pell sells more, and foes sometimes drop them.", 2.5)
@@ -5759,6 +5771,10 @@ func _all_tips() -> Array:
 		tips.append([4, "Zuzu, at Driftmarket. She's been buying up old sails. All of them. I asked her what for and she just pointed UP, and she didn't blink.", true])
 	elif balloon.owned and balloon.got.size() < balloon.KITES.size():
 		tips.append([4, "Kites, up there? There was a lad flew kites off the headland when the Windsmiths were packing up. Every day, one a day. Nobody had the heart to ask him who for.", true])
+	if reef.bucket == 0:
+		tips.append([0, "There's a lass out on a raft, just NORTH of the dock, selling BUCKETS. To put on your HEAD. I told her it'd never work, and she said had I tried it, and I said no, and she looked at me until I went away.", true])
+	elif reef.book.size() < ReefScript.BOOK.size():
+		tips.append([2, "How's the bucket? I hear there's more of those blue barrels about. One up north-west by the little islets, and one past the Plot. There's a ship under that one. The Good Riddance. Everybody was very sad about how well she was named.", true])
 	if balloon.owned and not attic.seen:
 		tips.append([4, "You know when you put a thing somewhere safe, and it's never seen again? It's all up THERE. North and a bit west, high as you can get. There's a clock and everything. I can see it on a clear day, and I think I can see my BOTTLE.", true])
 	elif attic.found.size() > attic.given.size():
@@ -6340,6 +6356,8 @@ func _buy(cost: int, give: Callable, seller := "Pell the Trader") -> void:
 func objective_text() -> String:
 	if quiet and quiet.inside:
 		return quiet.objective()
+	if reef and reef.inside:
+		return reef.objective()
 	if stair and stair.inside:
 		return stair.objective()
 	var race := race_hud_text()
@@ -6584,7 +6602,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if moth_beaten else 0, 1], [attic.given.size(), AtticScript.LOST.size()], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if moth_beaten else 0, 1], [attic.given.size(), AtticScript.LOST.size()], [reef.book.size(), ReefScript.BOOK.size()], [reef.marbles.size(), 15], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6638,6 +6656,8 @@ func progress_rows() -> Array:
 		["Voyage", "Rigger's Hold", "cleared" if hold_cleared else "open", has_grapple],
 		["Voyage", "Lenswick's lights", "%d / 3" % lens_lit.size(), visited.has("Lenswick")],
 		["Voyage", "Ishbel's goats", "%d / 6 home" % mainland.home.size(), mainland.met],
+		["Collections", "What's Down There, by Nettie", "%d / %d" % [reef.book.size(), ReefScript.BOOK.size()], reef.bucket > 0],
+		["Collections", "Nettie's marbles", "%d / 15" % reef.marbles.size(), reef.bucket > 0],
 		["Voyage", "Things out of the Attic", "%d / %d given back" % [attic.given.size(), AtticScript.LOST.size()], attic.seen],
 		["Voyage", "Muckle's Mine", "closed for good" if mine_beaten else "under new management", mine_beaten or mine_engine],
 		["Voyage", "The Underforge", "shut down" if forge_beaten else "still running", forge_beaten or forge_bridge or visited.has("Emberwick Isle")],
@@ -6759,7 +6779,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6902,6 +6922,8 @@ func _load_game() -> void:
 	airship.unpack(ship if typeof(ship) == TYPE_DICTIONARY else {})
 	var junk: Variant = data.get("attic", {})
 	attic.unpack(junk if typeof(junk) == TYPE_DICTIONARY else {})
+	var wet: Variant = data.get("reef", {})
+	reef.unpack(wet if typeof(wet) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
@@ -7274,7 +7296,7 @@ func _build_audio() -> void:
 	music_market.volume_db = -80.0
 	music_market.bus = "Music"
 	add_child(music_market)
-	for id in ["land", "mine", "show", "attic"]:
+	for id in ["land", "mine", "show", "attic", "reef"]:
 		var tune := AudioStreamPlayer.new()
 		tune.stream = load("res://audio/%s_theme.wav" % id)
 		tune.volume_db = -80.0
@@ -7311,8 +7333,12 @@ func _update_music(delta: float) -> void:
 	_tune("land", land_on, -11.0, k)
 	var attic_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 80.0 and attic.here(14.0)
 	_tune("attic", attic_on, -10.0, k)
+	_tune("reef", reef.inside and not boss_on, -10.5, k)
+	if reef.inside:
+		# The same tune all over, only lower the further down you are.
+		tunes.reef.pitch_scale = {"tub": 1.0, "grass": 0.92, "riddance": 0.82}[reef.site.id]
 	tunes.mine.pitch_scale = move_toward(tunes.mine.pitch_scale, 1.14 if mine.riding == "out" else 1.0, delta * 0.2)
-	var cave_on: bool = in_cave and not boss_on and not mine_on and not (quiet and quiet.inside)
+	var cave_on: bool = in_cave and not boss_on and not mine_on and not (quiet and quiet.inside) and not reef.inside
 	if cave_on and not music_cave.playing:
 		music_cave.play()
 	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0 and not land_on and not attic_on and airship.phase != "raid"

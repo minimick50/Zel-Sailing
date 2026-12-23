@@ -546,7 +546,7 @@ func _physics_process(delta: float) -> void:
 
 	var water_y: float = main.wave_height(global_position.x, global_position.z)
 	var was_swimming := swimming
-	diving = main.quiet != null and main.quiet.inside
+	diving = main.quiet != null and main.quiet.inside or main.reef.inside
 	# Out of your depth is out of your depth, whatever your feet say.
 	swimming = not diving and (global_position.y < water_y - 0.85 and not is_on_floor() or global_position.y < water_y - 1.35)
 	stroke = maxf(stroke - delta, 0.0)
@@ -608,7 +608,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = lerpf(velocity.y, (float_y - global_position.y) * 6.0, clampf(8.0 * delta, 0.0, 1.0))
 	elif diving:
 		velocity.y = move_toward(velocity.y, -2.5, 7.0 * delta)
-		if global_position.y > main.quiet.ORIGIN.y + main.quiet.CEIL:
+		if not main.reef.inside and global_position.y > main.quiet.ORIGIN.y + main.quiet.CEIL:
 			velocity.y = minf(velocity.y, 0.0)
 	elif not is_on_floor():
 		velocity.y -= GRAVITY * delta

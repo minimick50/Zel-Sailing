@@ -47,6 +47,9 @@ varying vec3 world_nrm;
 
 global uniform sampler2D noise_rg : filter_linear, repeat_enable;
 
+// How bright the net of light is that the top of the sea throws on the bottom of it. Nought, up here.
+global uniform float sea_light;
+
 float hash3(vec3 p) {
 	p = fract(p * 0.3183099 + 0.1);
 	p *= 17.0;
@@ -176,6 +179,14 @@ void vertex() {
 	world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 #endif
+
+float sea_net(vec3 p, float up) {
+	vec2 q = p.xz + p.y * vec2(0.35, 0.22);
+	float a = vnoise(vec3(q * 0.95, TIME * 0.42));
+	float b = vnoise(vec3(q.yx * 1.05 + 11.0, TIME * 0.36 + 5.0));
+	float line = 1.0 - smoothstep(0.0, 0.17, abs(a - b));
+	return line * line * smoothstep(-0.05, 0.7, up);
+}
 
 float gull_crest(vec2 uv) {
 	// A ring with a seabird in it, centred on the cloth. 1 inside the paint.
@@ -473,6 +484,9 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = emission_color.rgb * emission_color.a + flash.rgb * flash.a + ALBEDO * (lit_up + shine);
+	if (sea_light > 0.0) {
+		EMISSION += ALBEDO * vec3(0.86, 1.0, 0.94) * sea_net(world_pos, world_nrm.y) * sea_light;
+	}
 }
 #endif
 

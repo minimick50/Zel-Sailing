@@ -115,6 +115,14 @@ func _mark(piece: String, p: Vector3, meaning: String, zoom := 1.0, tint := Colo
 	return at
 
 
+func _pail(b: Vector2) -> void:
+	var tin := PackedVector2Array([b + Vector2(-6.5, -5), b + Vector2(6.5, -5), b + Vector2(4.8, 6), b + Vector2(-4.8, 6)])
+	draw_colored_polygon(tin, Color(0.36, 0.62, 0.68))
+	tin.append(tin[0])
+	draw_polyline(tin, Kit.SEPIA, 1.3, true)
+	draw_arc(b + Vector2(0, -5), 6.5, PI, TAU, 12, Kit.SEPIA, 1.3, true)
+
+
 func _known(n: String) -> bool:
 	return Lore.KNOWN.has(n) or main.visited.has(n) or main.rumours.has(n)
 
@@ -376,6 +384,10 @@ func _draw_errands() -> void:
 		draw_circle(g + Vector2(0, 8), 2.2, ink)
 		draw_arc(g + Vector2(0, -11), 2.4, 0.0, TAU, 12, ink, 1.3, true)
 		_note("Grudge Bell", g + Vector2(0, 21), Kit.SEPIA, 13)
+	if main.reef.bucket > 0:
+		for i in 3:
+			_pail(to_sheet(main.reef.floats[i][1]))
+		_legend.append(["bucket", "Somewhere to dive", 1.0, Color.WHITE])
 	if main.attic.seen:
 		_note("The Attic", _mark("c_foe" if not main.attic.beaten else "quest", main.attic.POS, "", 0.7) + Vector2(0, 24), RED if not main.attic.beaten else Kit.SEPIA, 13)
 	if main.airship.built and main.airship.seen:
@@ -445,6 +457,8 @@ func _draw_margin() -> void:
 		var at := Vector2(x + 26, y)
 		if l[0] == "ring":
 			draw_arc(at, 9.0, 0.0, TAU, 28, Color(0.82, 0.50, 0.10), 2.8, true)
+		elif l[0] == "bucket":
+			_pail(at)
 		else:
 			Kit.icon(self, l[0], at, minf(l[2], 0.85), l[3])
 		Kit.text(self, Vector2(x + 48, y + 5.5), l[1], 16, Kit.SEPIA)

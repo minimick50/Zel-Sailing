@@ -16,6 +16,9 @@ func _ready():
 	main.hud.banner_time = 0.0
 	for w in OS.get_cmdline_user_args():
 		if main.balloon.going and not w.begins_with("up="): main.balloon._get_out(true)
+		if w == "bucket":
+			main.reef.bucket = 1
+			continue
 		if w == "chart":
 			for isl in main.islands:
 				if isl.name != "": main.visited.append(isl.name)
@@ -92,6 +95,47 @@ func _ready():
 			main.cam_rig.yaw = main.boat.heading + deg_to_rad(float(q[2]))
 			await snap("boat_%s" % q[2])
 			main._leave_boat()
+			continue
+		if w.begins_with("reef="):
+			# reef=which:x,y,z:yaw:pitch:secs   y is off the bottom
+			var q := w.get_slice("=", 1).split(":")
+			var r = main.reef
+			r.bucket = 3
+			main.might.lessons.append("bucket")
+			if r.inside: r.come_up()
+			r.go_down(int(q[0]))
+			main.player.max_health = 20
+			main.player.health = 20
+			if q[1].begins_with("@"):
+				# reef=which:@what:how far:round:up   a close look at something out of the book
+				await get_tree().create_timer(1.6).timeout
+				var cam := Camera3D.new()
+				add_child(cam)
+				cam.current = true
+				cam.fov = 45
+				for e in r.look_at:
+					if e[0] == q[1].substr(1) and e[1] == r.bed:
+						var mid: Vector3 = r.origin() + e[2].call()
+						var a := deg_to_rad(float(q[3]))
+						main.player.global_position = mid + Vector3(0, 3.0, 9.0)
+						cam.look_at_from_position(mid + Vector3(sin(a) * float(q[2]), float(q[4]), cos(a) * float(q[2])), mid)
+						break
+				await get_tree().process_frame
+				await get_tree().process_frame
+				await snap("reef_" + q[1].substr(1))
+				cam.queue_free()
+				continue
+			var at := q[1].split(",")
+			for i in 3: await get_tree().process_frame
+			main.hud._card = {}
+			main.player.global_position = r.origin() + r.on(r.site, float(at[0]), float(at[2]), float(at[1]))
+			main.player.velocity = Vector3.ZERO
+			main.cam_rig.yaw = deg_to_rad(float(q[2]))
+			main.cam_rig.pitch = deg_to_rad(float(q[3]))
+			main.cam_rig.snap()
+			await get_tree().create_timer(float(q[4])).timeout
+			main.cam_rig.snap()
+			await snap("reef_%s_%s" % [q[0], q[1].replace(",", "_")])
 			continue
 		if w.begins_with("attic="):
 			# attic=x,y,z:yaw:pitch:secs[:fly] | attic=moth:mode:secs:yaw

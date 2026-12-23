@@ -175,6 +175,8 @@ func danger_at(pos: Vector3) -> int:
 
 
 func base_danger(pos: Vector3) -> int:
+	if pos.y > 200.0 and main.reef.inside:
+		return main.reef.site.danger
 	if pos.y > 200.0:
 		for q in [[main.dungeon, 2], [main.vault, 3], [main.get("hold"), 3], [main.stair, -1], [main.get("underforge"), 5], [main.get("mine"), 6]]:
 			if q[0] != null and q[0].global_position.distance_to(pos) < (330.0 if q[1] == 6 else 170.0):

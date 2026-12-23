@@ -87,6 +87,8 @@ const MEDALS := [
 	["mole", "Exit Interview", "Have the Undermanager let go."],
 	["loft", "Down to Earth", "Talk Air Commodore Loft down."],
 	["flak", "Under the Radar", "Get aboard the Overhang without being hit once by her guns."],
+	["book", "Not Past My Knees", "Fill in every page of Nettie's book."],
+	["marbles", "All There", "Find all of Nettie's marbles."],
 	["raid", "Finders Keepers", "See off three raids on the Overhang."],
 	["moth", "Meet Flame", "Beat Mothilda, up in the Attic."],
 	["lost", "Somewhere Safe", "Give everybody back what they'd lost."],
@@ -233,6 +235,8 @@ func _earned(id: String) -> bool:
 		"kid": return m.crumb != null and m.crumb.met
 		"mole": return m.mine_beaten
 		"loft": return m.loft_beaten
+		"book": return m.reef != null and m.reef.book.size() >= m.reef.BOOK.size()
+		"marbles": return m.reef != null and m.reef.marbles.size() >= 15
 		"raid": return m.airship != null and m.airship.raids >= 3
 		"moth": return m.moth_beaten
 		"lost": return m.attic != null and m.attic.given.size() >= m.attic.LOST.size()

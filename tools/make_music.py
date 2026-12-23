@@ -128,6 +128,13 @@ def voice(kind, f, length, vel=1.0):
         y = sum(np.sin(2 * np.pi * f * k * t) * a * np.exp(-t * d) for k, a, d in ((1.0, 0.8, 2.6), (2.0, 0.16, 4.5), (3.01, 0.10, 7), (6.27, 0.13, 16), (10.4, 0.05, 30)))
         y += np.convolve(np.random.uniform(-1, 1, n), np.ones(3) / 3, "same") * np.exp(-t * 160) * 0.10
         y *= env(n, 0.0015, 0.05, 1.0, 0.9, length)
+    elif kind == "vibes":
+        # Metal bars over pipes, with the little fans going round in the pipes.
+        y = np.sin(2 * np.pi * f * t) * np.exp(-t * 1.5) + 0.24 * np.sin(2 * np.pi * f * 3.98 * t) * np.exp(-t * 5.5) + 0.07 * np.sin(2 * np.pi * f * 9.9 * t) * np.exp(-t * 16)
+        y *= (1 + 0.26 * np.sin(2 * np.pi * 4.4 * t)) * env(n, 0.004, 0.05, 1.0, 0.55, length)
+    elif kind == "bubble":
+        # One, going up.
+        y = np.sin(2 * np.pi * np.cumsum(f * (1 + 1.6 * np.clip(t / max(length, 1e-3), 0, 1.4) ** 1.6)) / SR) * np.exp(-t * 3.2 / max(length, 1e-3)) * np.clip(t / 0.004, 0, 1)
     elif kind == "block":
         y = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.51 * t)) * np.exp(-t * 55)
     else:
@@ -652,7 +659,44 @@ def sky_theme():
     return render(ev, len(prog) * 8 * e8)
 
 
-THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "attic": attic_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
+def reef_theme():
+    """Under Nettie's raft: six in a bar, nobody in a hurry, and bubbles where they like."""
+    e = 0.31
+    # The bar's a dotted crotchet twice over. The raised fourth is what makes it wet.
+    A = [("D", [(78, 3), (81, 2), (80, 1)]), ("E/D", [(80, 4), (76, 2)]), ("Bm", [(78, 3), (74, 2), (76, 1)]), ("G", [(71, 5), (None, 1)]),
+         ("D", [(69, 1), (74, 1), (78, 1), (81, 3)]), ("E/D", [(83, 3), (80, 2), (76, 1)]), ("G", [(79, 2), (78, 1), (74, 3)]), ("A", [(76, 5), (None, 1)])]
+    B = [("F#m", [(85, 3), (81, 3)]), ("Bm", [(83, 2), (81, 1), (78, 3)]), ("G", [(79, 1), (81, 1), (83, 1), (86, 3)]), ("D", [(85, 2), (81, 1), (78, 3)]),
+         ("Em", [(79, 3), (76, 2), (79, 1)]), ("F#m", [(81, 3), (78, 3)]), ("Gm", [(82, 3), (79, 2), (74, 1)]), ("A", [(76, 5), (None, 1)])]
+    low = {"D": (38, 57, 62, 66, 69), "E/D": (38, 56, 59, 64, 68), "Bm": (47, 54, 59, 62, 66), "G": (43, 55, 59, 62, 66), "A": (45, 57, 61, 64, 67), "F#m": (42, 54, 57, 61, 66), "Em": (40, 55, 59, 64, 66), "Gm": (43, 55, 58, 62, 67)}
+    rng = np.random.default_rng(12)
+    ev = []
+    for b, (ch, notes) in enumerate(A + B + A):
+        t0, pos = b * 6 * e, 0
+        for m, ln in notes:
+            if m is not None:
+                late = rng.uniform(0.0, 0.03)
+                ev.append((t0 + pos * e + late, "vibes", mtof(m), ln * e * 1.15, 0.26))
+                if b >= 16:
+                    ev.append((t0 + pos * e + late, "flute", mtof(m), ln * e * 0.95, 0.055))
+                if 8 <= b < 16 and ln >= 3:
+                    ev.append((t0 + (pos + 1) * e, "vibes", mtof(m - 9 if ch in ("F#m", "Bm", "Em") else m - 8 if ch != "G" else m - 9), 2 * e, 0.07))
+            pos += ln
+        c = low[ch]
+        ev.append((t0, "bass", mtof(c[0]), 2.6 * e, 0.24))
+        ev.append((t0 + 3 * e, "bass", mtof(c[0] + 12 if b % 2 else c[0]), 1.8 * e, 0.13))
+        # Up and back down again, like everything else in the sea.
+        for k, i in enumerate((1, 2, 3, 4, 3, 2)):
+            ev.append((t0 + k * e + rng.uniform(0, 0.015), "lyre", mtof(c[i]), 1.7 * e, 0.080 if k else 0.11))
+        for m in c[1:4]:
+            ev.append((t0, "pad", mtof(m), 6 * e, 0.020))
+        for _ in range(rng.integers(1, 4)):
+            at, hz = t0 + rng.uniform(0, 5.0) * e, rng.uniform(300, 900)
+            for q in range(rng.integers(1, 5)):
+                ev.append((at + q * rng.uniform(0.07, 0.13), "bubble", hz * (1 + 0.13 * q), rng.uniform(0.05, 0.11), 0.040))
+    return render(ev, 24 * 6 * e)
+
+
+THEMES = {"reef": reef_theme, "sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "attic": attic_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

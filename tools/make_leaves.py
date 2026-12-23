@@ -39,6 +39,8 @@ class Heap:
         P, N, b, T = np.vstack(self.P), np.vstack(self.N), np.concatenate(self.C), np.vstack(self.T)
         c = np.clip(np.round(b * 255), 0, 255).astype(np.uint8)
         C = np.stack((c, c, c, np.full(len(c), 255, np.uint8)), 1)
+        if hasattr(self, "rgb"):
+            C[:, :3] = np.clip(np.round(self.rgb * 255), 0, 255).astype(np.uint8)
         parts, views, accs = bytearray(), [], []
 
         def put(a, ctype, kind, norm=False, ends=False):
@@ -442,8 +444,9 @@ def ivy():
     h.save("ug_ivy")
 
 
-for grow in (fern, bush, broad, reeds, spikes, toadstools, ivy):
-    grow()
-canopy("canopy_a", 3)
-canopy("canopy_b", 8)
-pine_tier()
+if __name__ == "__main__":
+    for grow in (fern, bush, broad, reeds, spikes, toadstools, ivy):
+        grow()
+    canopy("canopy_a", 3)
+    canopy("canopy_b", 8)
+    pine_tier()

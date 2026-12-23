@@ -137,7 +137,7 @@ func fire() -> bool:
 		return false
 	if main.player.diving and SPECS[current].kind in ["ball", "pellet", "rocket"]:
 		cooldown = 0.4
-		main.quiet.wet_powder()
+		(main.reef if main.reef.inside else main.quiet).wet_powder()
 		return false
 	var sp := spec(current)
 	cooldown = sp.reload
