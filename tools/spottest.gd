@@ -17,7 +17,7 @@ func _ready():
 	main.start_game()
 	await hold(0.6)
 	var f = main.fishing
-	ok("nine spots", f.places.size() == f.SPOTS.size(), str(f.places.keys()))
+	ok("a spot on each", f.places.size() == f.SPOTS.size(), str(f.places.keys()))
 	var spots: Array = main.interactables.filter(func(i): return i.prompt == "E  Cast a line")
 	main.player.invuln = 999.0
 	for isle in f.places:
@@ -41,7 +41,7 @@ func _ready():
 		f._land_fish()
 		f.stop()
 		ok("%s: %s" % [isle, f.FISH[f.SPOTS[isle][0]].name], stood and wet and got and main.fish_log.has(f.SPOTS[isle][0]), "at %s, stand %s water %s bites %s" % [str(at.round()), stood, wet, got])
-	ok("fine fish in the larder", int(main.galley.larder.get("fine", 0)) == 9)
+	ok("fine fish in the larder", int(main.galley.larder.get("fine", 0)) == f.SPOTS.size())
 	main.fish_log = {"sardine": 1, "snapper": 1, "moonfish": 1, "galefish": 1}
 	ok("Pell's happy with the four off the dock", f.dock_done())
 	f.start()

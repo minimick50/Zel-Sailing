@@ -23,7 +23,7 @@ func _ready():
 	if not is_instance_valid(main.squall):
 		get_tree().quit()
 		return
-	main.boat.global_position = Vector3(-150, 0, 235)
+	main.boat.global_position = Vector3(40, 0, 330)
 	main.squall.global_position = main.boat.global_position + Vector3(10, 0, 0)
 	main.squall.vel = Vector3.ZERO
 	var maxin := 0.0
@@ -53,7 +53,7 @@ func _ready():
 	main.boat.set_sail_level(2)
 	for k in 60:
 		await get_tree().create_timer(0.25).timeout
-		main.squall.global_position = Vector3(-150, 0, 245)
+		main.squall.global_position = Vector3(40, 0, 340)
 	print("sailing in squall speed=", snappedf(main.boat.speed, 0.1), " holes=", main.boat.holes.size())
 	main.squall.queue_free()
 	await get_tree().create_timer(0.5).timeout

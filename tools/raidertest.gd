@@ -4,7 +4,7 @@ extends Node
 var main
 var bad := 0
 var good := 0
-const SEA := Vector3(-150, 0, 240)      # room to turn
+const SEA := Vector3(30, 0, 330)      # room to turn
 func ok(what: String, yes: bool, note := "") -> void:
 	print("[%s] %s %s" % ["ok" if yes else "FAIL", what, note])
 	if yes: good += 1
