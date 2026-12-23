@@ -136,6 +136,11 @@ func _ready():
 				await snap("scene_%s_%s" % [q[0].get_slice(".", 1) if "." in q[0] else q[0], at])
 			if main.scenes.on: main.scenes._end()
 			continue
+		if w == "roll":
+			# Everything's been seen, for the picture box.
+			for id in main.scenes.reels.TITLES: main.might.told("scene_" + id)
+			for isl in main.islands: if isl.name != "": main.visited.append(isl.name)
+			continue
 		if w.begins_with("reel="):
 			# reel=name,name   a picture out of the middle of every shot. arrive.Isle_Name for landings
 			main.scenes.enabled = true

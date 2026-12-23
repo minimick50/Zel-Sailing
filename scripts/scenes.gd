@@ -907,7 +907,7 @@ func _meanwhile(bits: Array, others: Array) -> void:
 	for o in others:
 		_put(o[0], o[1], Vector3(1.75, 0, -0.85), PI + 0.45, {}, o[2] if o.size() > 2 else "idle")
 	var first := _view("all")
-	first.merge({"t": 3.6, "top": "Meanwhile, aboard the Red Meridian", "rain": 0.0, "tod": 0.36})
+	first.merge({"t": 3.6, "top": "Meanwhile, aboard the Red Meridian", "cue": "meridian", "rain": 0.0, "tod": 0.36})
 	bits.push_front(first)
 	play(bits)
 

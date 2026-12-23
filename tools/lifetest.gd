@@ -448,7 +448,7 @@ func t_skip():
 	s.look_t = 0.0
 	await get_tree().process_frame
 	await get_tree().process_frame
-	ok("but does hear what's new", s.waiting == ["meanwhile4"], [s.waiting, s.on, main.state, s.look_t, main.might.lessons.filter(func(l): return str(l).begins_with("scene"))])
+	ok("but does hear what's new", s.waiting == ["descent", "meanwhile4"], [s.waiting, s.on, main.state, s.look_t, main.might.lessons.filter(func(l): return str(l).begins_with("scene"))])
 	s.waiting.clear()
 	main.fort_freed = false
 	main.flagship_beaten = false

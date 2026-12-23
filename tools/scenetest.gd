@@ -8,6 +8,7 @@ var S
 var R
 var bad := 0
 var good := 0
+var tunes := {}
 var setup := 0                 # ms to get everybody in their places
 func ok(what: String, yes: bool, note = "") -> void:
 	print("[%s] %s  %s" % ["ok" if yes else "FAIL", what, note])
@@ -94,6 +95,8 @@ func run(id: String, how: Callable) -> Array:
 	await get_tree().process_frame
 	if not S.on: return [0, 0.0, ["it never started"]]
 	var many: int = S.shots.size()
+	for s in S.shots:
+		if s.get("cue", "") != "": tunes[s.cue] = true
 	var whole := 0.0
 	var seen := -1
 	for go in 900:
@@ -152,6 +155,7 @@ func t_each():
 
 func t_each2():
 	await some(R.TITLES.keys().slice(20))
+	ok("tunes to go with them", tunes.keys().all(func(q): return ResourceLoader.exists("res://audio/%s_theme.wav" % q)) and ["puppet", "after", "meridian"].all(func(q): return tunes.has(q)), tunes.keys())
 
 func t_lands():
 	S.enabled = true
@@ -273,6 +277,8 @@ func t_box():
 
 func t_puss():
 	main.might.lessons.erase("ships_cat")
+	if is_instance_valid(R.puss): R.puss.free()
+	R.puss = null
 	R.puss_about(0.1)
 	ok("no cat", R.puss == null)
 	S.enabled = true
