@@ -71,6 +71,13 @@ func _ready():
 	town._chat(one)
 	ok("they've something to say", main.state == "dialog" and main.hud.dialog_speaker == one.name)
 	await talk_out()
+	var early = town.folk.filter(func(f): return str(f.get("name", "")).contains("early"))[0]
+	main.theatre.start("mother")
+	await hold(0.3)
+	ok("nobody stands in front of the stage", not early.f.visible)
+	main.theatre.stop()
+	await hold(0.3)
+	ok("and she's back after", early.f.visible)
 	p.global_position = main.mainland.POS + Vector3(0, 2.6, 7)
 	main.mainland.rent.on = true
 	await hold(0.4)

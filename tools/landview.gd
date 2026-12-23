@@ -15,6 +15,7 @@ func _ready():
 	main.tod = float(OS.get_environment("TOD")) if OS.get_environment("TOD") != "" else 0.36
 	main.hud.banner_time = 0.0
 	for w in OS.get_cmdline_user_args():
+		if main.balloon.going and not w.begins_with("up="): main.balloon._get_out(true)
 		if w == "chart":
 			for isl in main.islands:
 				if isl.name != "": main.visited.append(isl.name)

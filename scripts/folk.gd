@@ -11,7 +11,7 @@ var near := 70.0
 
 func add(who: Dictionary) -> void:
 	## person, look, size; either at/yaw/act, or path (points, walked round) and pace, or round
-	## (middle, how far out), pace and how the ground lies; and, if they've anything to say, name and says.
+	## (middle, how far out), unless (when they're somewhere else), pace and how the ground lies; and, if they've anything to say, name and says.
 	var f = Fighter.make(self, who.person, "", who.get("look", {}))
 	f.scale = Vector3.ONE * float(who.get("size", 0.96))
 	f.auto = false
@@ -43,9 +43,10 @@ func _process(delta: float) -> void:
 	var out: bool = away < near + 40.0 and not (indoors.is_valid() and indoors.call())
 	for one in folk:
 		var f: Node3D = one.f
-		if f.visible != out:
-			f.visible = out
-		if not out or away > near:
+		var about: bool = out and not (one.has("unless") and one.unless.call())
+		if f.visible != about:
+			f.visible = about
+		if not about or away > near:
 			continue
 		_go_about(one, f, delta)
 
