@@ -27,6 +27,37 @@ func _ready():
 			main.mainland.beaten = true
 			main.player.get_up_on()
 			continue
+		if w.begins_with("fall="):
+			# fall=hill:n - gliding in at hoop n (0: stood at the board)
+			main.has_glider = true
+			var f = main.falls
+			var id := w.get_slice("=", 1).get_slice(":", 0)
+			var n := int(w.get_slice(":", 1))
+			f.begin(id)
+			if n > 0:
+				var to: Vector3 = f.hoops[n].at if n < f.hoops.size() else f.raft.global_position
+				var from: Vector3 = f.hoops[n - 1].at
+				f.next = n
+				f.got = n
+				f._light()
+				f.aloft = 1.0
+				var d := to - from
+				main.player.global_position = from + d * 0.2 + Vector3.UP * 0.6
+				main.cam_rig.yaw = atan2(-d.x, -d.z)
+				main.player.facing = Vector3(d.x, 0, d.z).normalized()
+				main.cam_rig.snap()
+				Input.action_press("jump")
+				Input.action_press("move_forward")
+				await get_tree().create_timer(0.35).timeout
+			else:
+				main.cam_rig.yaw += 2.5
+				main.cam_rig.snap()
+				await get_tree().create_timer(0.3).timeout
+			await snap("fall_%s_%d" % [id, n])
+			Input.action_release("jump")
+			Input.action_release("move_forward")
+			f._clear()
+			continue
 		if w == "laird":
 			main.mainland.called = true
 			main.player.max_health = 90

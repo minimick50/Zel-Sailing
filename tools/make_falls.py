@@ -18,6 +18,7 @@ SINK = 0.218
 HILLS = {"breezy": (4, 10, 24, 1), "stone": (5, 10, 28, 1), "gull": (6, 11, 32, 2), "hookspire": (6, 10, 36, 2),
          "ember": (6, 10, 42, 3), "fort": (7, 10, 46, 4), "rimehold": (8, 12, 50, 3), "mainland": (11, 13, 54, 3)}
 LIFT = 3.6
+ROOFS = {"rimehold": 10.5, "ember": 99.0}      # nobody flies through the longhouse
 
 
 def load():
@@ -57,11 +58,13 @@ def main():
         def free(i, last, t, px, py, pz):
             if i == 0 and t < 0.25:
                 return True
+            if math.hypot(px, pz) < v["r"] * 0.95 and py < ROOFS.get(key, 0.0):
+                return False
             if py - ground(cx + px, cz + pz) < (0.4 if last and t > 0.8 else 0.5 if i == 0 else 2.1):
                 return False
             return not any(math.hypot(px - a, pz - b) < r + 1.4 and py < h + 1.6 for a, b, h, r in trees)
 
-        for go in range(700):
+        for go in range(1500):
             x, y, z, on, bent = x0, top, z0, [], 0.0
             head, side = dice.uniform(0, math.tau), dice.choice([-1, 1])
             ups = set(dice.choice(np.arange(1, n - 1), lifts, replace=False)) if lifts else set()
@@ -74,8 +77,8 @@ def main():
                     way, step = head + turn, gap * dice.uniform(0.85, 1.25)
                     if last:
                         # Down to the water, straight on, as far as it takes.
-                        step = (y + rise - 0.6) / (SINK + 0.05)
-                        if not 7.0 < step < 46.0:
+                        step = (y + rise - 1.9) / (SINK + 0.06)
+                        if not 4.0 < step < 46.0:
                             break
                         ny = 0.5
                     else:
@@ -89,7 +92,7 @@ def main():
                         break
                 else:
                     break
-                if last and not 7.0 < step < 46.0:
+                if last and not 4.0 < step < 46.0:
                     break
                 on.append((nx, ny, nz, i in ups))
                 bent += abs(turn)

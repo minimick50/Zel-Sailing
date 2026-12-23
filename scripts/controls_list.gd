@@ -35,6 +35,8 @@ static func rows(main: Node, aboard: bool, everything := false) -> Array:
 		out.append([["R"], "Change blade"])
 	if not aboard and (everything or not main.galley.bag.is_empty()):
 		out.append([["T"], "Eat a packed meal"])
+	if not aboard and not everything and main.has_glider:
+		out.append([["Space"], "Hold in the air to glide" + (", tap for Second Wind" if main.falls.second_wind else "")])
 	if not aboard and (everything or main.laird_beaten):
 		out.append([["Y"], "Whistle for the Laird"])
 	if everything or main.fort_freed:

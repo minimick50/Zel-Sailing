@@ -27,6 +27,7 @@ Download the zip for your system from the
 The latest things to go and find. An old save picks all of these up where it left off.
 
 - **The Mainland:** it isn't, but nobody's had the heart. By far the biggest isle in the game, south-west past Windspire, with a harbour, a tor you can climb, a tarn, a waterfall, woods, a tunnel through the rock, a moor with a ring of standing stones, and a tower you walk out to. Ishbel Muckle has lost six goats on it. Bring them home and something up on the moor will want a word: the Laird, a ram the size of a cart. Beat him and you can ride him.
+- **The Society for Falling Off Things:** once you've got the Feather Cape, there's a board at the top of eight of the hills. Leap off, glide through the hoops, land on the quoit. Bronze, silver and gold for each, and three golds gets you **Second Wind**: one beat of the cape in mid-glide, to climb.
 - **Two more hunts** on the board, both on the Mainland, and five more chests.
 - **Real islands:** every isle has its own shape, size and height now, with hills, cliffs, bays, reefs, sea stacks and arches, and paths up to the tops of them. The chart draws them as they are. Some of them take a while to walk round, so bring your boots.
 - **Cairns:** there's a pile of stones on twenty-one of those tops. Add yours to it. Six make you quicker on your feet, twelve let you glide further, and the whole lot is worth the walk.

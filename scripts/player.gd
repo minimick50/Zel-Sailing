@@ -65,6 +65,7 @@ var input_lock := 0.0
 var diving := false
 var stroke := 0.0
 var gliding := false
+var flapped := false            # had your second wind this flight
 var riding := false             # up on the Laird
 var steed: Node3D
 var butt_t := 0.0               # his head's down
@@ -621,6 +622,14 @@ func _physics_process(delta: float) -> void:
 			main.play_sfx("wind")
 			FX.shock_ring(main, global_position + Vector3.UP * 0.1, 0.9)
 			main.spawn_burst(global_position + Vector3.UP * 0.1, Color(0.85, 0.97, 1.0), 12, 0.12)
+		elif main.falls.second_wind and main.has_glider and buf_jump > 0.0 and coyote <= 0.0 and not flapped and not is_on_floor() and not diving and not swimming and not riding and roll_timer <= 0.0:
+			# One good beat of the cape.
+			flapped = true
+			buf_jump = 0.0
+			velocity.y = JUMP_VELOCITY * 1.12
+			main.play_sfx("wind")
+			main.play_sfx("swing")
+			main.spawn_burst(global_position + Vector3.UP * 0.9, Color(0.95, 0.97, 1.0), 16, 0.12)
 		elif buf_jump > 0.0 and coyote > 0.0 and roll_timer <= 0.0:
 			velocity.y = JUMP_VELOCITY * (RIDE_JUMP if riding else 1.0)
 			buf_jump = 0.0
@@ -692,6 +701,7 @@ func _read_buffers(delta: float) -> void:
 	coyote = COYOTE if is_on_floor() else maxf(coyote - delta, 0.0)
 	if is_on_floor() or swimming:
 		air_jumps = 1
+		flapped = false
 	if not controls_enabled or input_lock > 0.0 or grappling:
 		clear_buffers()
 		return

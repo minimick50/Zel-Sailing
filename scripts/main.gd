@@ -108,6 +108,7 @@ const EntranceScript = preload("res://scripts/entrance.gd")
 const BellScript = preload("res://scripts/bell.gd")
 const Land = preload("res://scripts/land.gd")
 const MainlandScript = preload("res://scripts/mainland.gd")
+const FallsScript = preload("res://scripts/falls.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -214,6 +215,7 @@ var might: Node
 var smithy: Node3D
 var lenswick: Node3D
 var mainland: Node3D
+var falls: Node3D
 var laird_beaten := false
 var lens_lit: Array = []
 var hunts: Node
@@ -604,6 +606,9 @@ func _ready() -> void:
 	mainland = MainlandScript.new()
 	mainland.main = self
 	add_child(mainland)
+	falls = FallsScript.new()
+	falls.main = self
+	add_child(falls)
 	favours = FavoursScript.new()
 	favours.main = self
 	add_child(favours)
@@ -683,6 +688,7 @@ func _ready() -> void:
 	dress.build()
 	mainland.furnish()
 	heights.build()
+	falls.build()
 	rng.state = dice
 	daybook = DaybookScript.new()
 	daybook.main = self
@@ -5608,6 +5614,8 @@ func _all_tips() -> Array:
 		tips.append([3, "That iron door round the back of Emberwick's volcano leads down to the Windsmiths' forge. It's still running, and nobody's told the Foreman they've gone. You'll need a Mail-lined Coat to get past the heat.", true])
 	if not weapons.owned.has("Burning Glass") and pearls >= 1:
 		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
+	if has_glider and falls.best.is_empty():
+		tips.append([4, "You've got the cape now, so you'll have seen the boards. On top of the hills. The Society for Falling Off Things. It's one fellow, and nobody's met him, only heard him go past.", false])
 	if not mainland.met and pearls >= 1:
 		tips.append([3, "Ever been to the Mainland? Go SOUTH-WEST, past Windspire, and don't stop. It's not the mainland. It's big, though. There's a woman there who's lost six goats, and I've never known anybody so calm about it.", true])
 	elif mainland.called and not mainland.beaten:
@@ -6425,7 +6433,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [1 if laird_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [1 if laird_beaten else 0, 1], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6506,6 +6514,7 @@ func progress_rows() -> Array:
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
 		["Collections", "Built on the Plot", "%d / %d" % [homestead.built.size(), HomesteadScript.PLANS.size()], homestead.owned],
 		["Collections", "Daybook pages", "%d / %d" % [pages.size(), DaybookScript.PAGES.size()], not pages.is_empty()],
+		["Collections", "Golds for falling off things", "%d / %d" % [falls.golds(), FallsScript.HILLS.size()], not falls.best.is_empty()],
 		["Collections", "Meals cooked", "%d / %d" % [galley.cooked.size(), GalleyScript.MENU.size()], not galley.cooked.is_empty()],
 		["Collections", "Favours done", "%d / %d" % [favours.done.size(), FavoursScript.LIST.size()], not favours.done.is_empty() or not favours.active.is_empty()],
 		["Foes", "Grudges settled", "%d" % arena.wins.values().reduce(func(a, b): return int(a) + int(b), 0), not arena.wins.is_empty()],
@@ -6592,7 +6601,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6719,6 +6728,8 @@ func _load_game() -> void:
 	bell.unpack(knells if typeof(knells) == TYPE_DICTIONARY else {})
 	var moor: Variant = data.get("mainland", {})
 	mainland.unpack(moor if typeof(moor) == TYPE_DICTIONARY else {})
+	var drops: Variant = data.get("falls", {})
+	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
 	heights.unpack(tops if typeof(tops) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})
