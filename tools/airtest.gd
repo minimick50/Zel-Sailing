@@ -520,8 +520,40 @@ func t_sail():
 		await hold(8.0)
 	ok("round the storm, not through it", storm > 95.0, "%.0f m" % storm)
 	ok("over the temple, not into it", temple > 82.0, "%.0f" % temple)
+	# And up beside the Attic, near enough to jump.
+	main.attic.seen = true
+	main.attic.beaten = true
+	s.set_course(s.ATTIC, main.attic.POS + s.STANDS_OFF)
+	var t2 := 0.0
+	var hitit := 99.0
+	while not s.course.is_empty() and t2 < 160.0:
+		await get_tree().physics_frame
+		t2 += get_physics_process_delta_time()
+		var q: Vector3 = main.attic.to_local(s.global_position)
+		if q.z < 20.0 and absf(q.x) < 40.0 and q.z > -60.0: hitit = minf(hitit, -q.y)
+	await hold(12.0)
 	Engine.time_scale = 1.0
 	Engine.max_physics_steps_per_frame = 8
+	var land: Vector3 = main.attic.to_global(main.attic.LAND)
+	ok("she'll stand off the Attic", s.course.is_empty() and s.global_position.y > land.y + 5.0 and s.global_position.distance_to(land) > 26.0, "%.0f m off, %.0f above, and never nearer under it than %.0f" % [s.global_position.distance_to(land), s.global_position.y - land.y, hitit])
+	main.has_silk = false
+	p.global_position = s.to_global(Vector3(0, 0.1, 0))
+	var over: Vector3 = (land - p.global_position) * Vector3(1, 0, 1)
+	main.cam_rig.yaw = atan2(-over.x, -over.z)
+	Input.action_press("move_forward")
+	var t3 := 0.0
+	var there := false
+	while t3 < 14.0 and not there:
+		await get_tree().physics_frame
+		t3 += get_physics_process_delta_time()
+		over = (land - p.global_position) * Vector3(1, 0, 1)
+		main.cam_rig.yaw = atan2(-over.x, -over.z)
+		if p.is_on_floor() and fmod(t3, 0.6) > 0.3: Input.action_release("jump")
+		else: Input.action_press("jump")
+		there = p.is_on_floor() and main.attic.here() and absf(p.global_position.y - land.y) < 3.0
+	let_go()
+	ok("and you can glide it", there, "%.0f s, %s" % [t3, main.attic.to_local(p.global_position)])
+	await aboard(Vector3(0, 0.3, 4))
 	# Walking about on her while she's under way.
 	s.set_course(s.ROUNDS, Vector3.ZERO)
 	await hold(5.0)
@@ -544,7 +576,7 @@ func t_sail():
 	s.global_position = Vector3(0, 72, 0)
 	s.course = {}
 	s.unpack(d)
-	ok("she's where you left her", s.global_position.distance_to(at) < 1.0)
+	ok("she's where you left her", Vector2(s.global_position.x - at.x, s.global_position.z - at.z).length() < 1.0)
 	s.unpack({"beaten": true})
 	ok("and it doesn't mind an odd save", s.beaten)
 

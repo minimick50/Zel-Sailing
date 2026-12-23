@@ -32,6 +32,8 @@ const CLOTH := [Color(0.76, 0.17, 0.15), Color(0.93, 0.87, 0.74), Color(0.76, 0.
 const TEMPLE := Vector3(-60.0, 0.0, 100.0)   # the only thing out there that's nearly as high as she is
 const KNOTS := 13.0
 const ROUNDS := "Just round and round"
+const ATTIC := "The Attic"
+const STANDS_OFF := Vector3(0, 0, 54)      # as near to it as Nev likes to go
 const HELM := ["\"I'm Nev. That up the front's Nev as well. Where to?\"", "\"We'd have gone home, only we've not got one. This is nice, though. Where to?\"", "\"HE never let us go anywhere. Where to?\"",
 	"\"Is it right you just WALKED up to him? With a sword? Anyway. Where to?\""]
 const SHOUTS := ["\"Who's THAT? Who's on my SHIP? Is it still level?\"", "\"Don't run! You'll make it SWING!\"", "\"Don't lean on ANYTHING!\"", "\"Is anybody holding the WHEEL?\""]
@@ -92,10 +94,10 @@ func _make() -> void:
 	main._collider(body, Vector3(0, -2.1, -0.2), main._box_shape(Vector3(8.6, 4.2, 28.0)))
 	main._collider(body, Vector3(0, 0.4, 10.75), main._box_shape(Vector3(8.6, 0.8, 5.9)))
 	for side in [-1.0, 1.0]:
-		main._collider(body, Vector3(4.18 * side, 0.7, -2.7), main._box_shape(Vector3(0.24, 1.4, 21.8)))
-		main._collider(body, Vector3(4.18 * side, 1.5, 10.9), main._box_shape(Vector3(0.24, 1.4, 5.6)))
-	main._collider(body, Vector3(0, 0.7, -13.6), main._box_shape(Vector3(8.6, 1.4, 0.24)))
-	main._collider(body, Vector3(0, 1.5, 13.75), main._box_shape(Vector3(8.6, 1.4, 0.24)))
+		main._collider(body, Vector3(4.18 * side, 0.55, -2.7), main._box_shape(Vector3(0.24, 1.1, 21.8)))
+		main._collider(body, Vector3(4.18 * side, 1.35, 10.9), main._box_shape(Vector3(0.24, 1.1, 5.6)))
+	main._collider(body, Vector3(0, 0.55, -13.6), main._box_shape(Vector3(8.6, 1.1, 0.24)))
+	main._collider(body, Vector3(0, 1.35, 13.75), main._box_shape(Vector3(8.6, 1.1, 0.24)))
 	# The Maw's sister, or she was, before somebody had an idea.
 	var hull := Node3D.new()
 	hull.scale = Vector3(1.35, 1.0, 1.25)
@@ -783,6 +785,9 @@ func _ask() -> void:
 			continue
 		names.append(isl.name)
 		spots.append(isl.pos)
+	if main.attic.seen:
+		names.append(ATTIC)
+		spots.append(main.attic.POS + STANDS_OFF)
 	var stop := not course.is_empty()
 	names.append(ROUNDS)
 	if stop:
@@ -805,6 +810,12 @@ func set_course(called_: String, to: Vector3) -> void:
 
 
 func _height_at(at: Vector3) -> float:
+	# Up beside the Attic, but only if that's where she's going, or where she's stopped.
+	var by: Vector3 = main.attic.POS + STANDS_OFF
+	if course.get("name", "") == ATTIC or course.is_empty() and v < 2.0:
+		var off := Vector2(at.x - by.x, at.z - by.z).length()
+		if off < 90.0:
+			return ALT + 25.0 * smoothstep(90.0, 40.0, off)
 	return ALT + 14.0 * smoothstep(135.0, 85.0, Vector2(at.x - TEMPLE.x, at.z - TEMPLE.z).length())
 
 
@@ -833,7 +844,7 @@ func _sail(delta: float) -> void:
 		rotation.y += clampf(over, -0.40 * delta, 0.40 * delta) * clampf(absf(over) * 4.0, 0.05, 1.0)
 		want = minf(KNOTS * clampf(cos(over), 0.18, 1.0), sqrt(3.6 * maxf(left - 4.0, 0.0)) if course.name != ROUNDS else KNOTS * 0.6)
 		if left < 9.0 and course.name != ROUNDS:
-			main.crew.subs.line("Nev", "\"%s. It's straight down. It's all straight down, up here.\"" % course.name)
+			main.crew.subs.line("Nev", "\"%s. It's straight down. It's all straight down, up here.\"" % course.name if course.name != ATTIC else "\"That's as near as I'm going. You'll have to jump it. HE'D have had a fit.\"")
 			main.play_sfx("bell")
 			course = {}
 			main.save_game()
