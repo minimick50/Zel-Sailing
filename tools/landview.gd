@@ -16,6 +16,29 @@ func _ready():
 	main.hud.banner_time = 0.0
 	for w in OS.get_cmdline_user_args():
 		if main.balloon.going and not w.begins_with("up="): main.balloon._get_out(true)
+		if w == "nettie":
+			# Her longest speech, and the fullest page of her book.
+			main.reef.bucket = 2
+			main.reef.marbles = []
+			for s in ["tub", "grass", "riddance"]:
+				for i in 5: main.reef.marbles.append(s + str(i))
+			main.reef.paid = 9
+			main.reef.book = main.reef.BOOK.keys()
+			main.player.global_position = main.reef.floats[0][1] + Vector3(0, 1.3, 1.4)
+			main.cam_rig.yaw = 0.3
+			main.cam_rig.snap()
+			await get_tree().create_timer(1.0).timeout
+			main.reef.talk()
+			main.hud.dialog_chars = 9999.0
+			await get_tree().create_timer(0.4).timeout
+			await snap("nettie_1")
+			main.hud.close_dialog() if main.hud.has_method("close_dialog") else null
+			main.reef._read()
+			main.hud.dialog_page = 2
+			main.hud.dialog_chars = 9999.0
+			await get_tree().create_timer(0.4).timeout
+			await snap("nettie_2")
+			continue
 		if w == "bucket":
 			main.reef.bucket = 1
 			continue

@@ -326,7 +326,7 @@ func _update_marks(delta: float) -> void:
 
 func quench() -> void:
 	## Cold water on hot plate.
-	if dead or dazed > 0.0:
+	if dead or dazed > 0.0 and guard.open > 0.0:
 		return
 	_say("wet")
 	main.play_sfx("splash")

@@ -176,7 +176,7 @@ func _octopus(off: Vector3, delta: float) -> void:
 				from = position
 				# Anywhere but here.
 				var best: Vector3 = mid
-				for q in level.site.get("perches", []):
+				for q in level.perches():
 					if q.distance_to(level.here()) > best.distance_to(level.here()):
 						best = q
 				mid = best

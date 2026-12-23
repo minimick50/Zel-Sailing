@@ -313,6 +313,9 @@ func t_buoys():
 		main.boat.speed = 0.0
 		await hold(0.4)
 		ok("%s: the boat can get alongside" % r.SITES[i].name, r.near_buoy() == i, main.boat.global_position - at)
+		main.race_state = "regatta"
+		ok("  only not in the middle of a race", r.near_buoy() == -1)
+		main.race_state = ""
 		ok("  and it says so", main.hud.prompt.contains("Bucket") if "prompt" in main.hud else true, main.hud.prompt if "prompt" in main.hud else "")
 		await get_tree().process_frame
 		Input.action_press("interact")

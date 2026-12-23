@@ -9,6 +9,7 @@ const Beasts = preload("res://scripts/beasts.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const Kit = preload("res://scripts/dungeonkit.gd")
 const Fighter = preload("res://scripts/fighter.gd")
+const Gear = preload("res://scripts/gear.gd")
 const ShoalScript = preload("res://scripts/shoal.gd")
 const CritterScript = preload("res://scripts/critter.gd")
 const JellyScript = preload("res://scripts/jelly.gd")
@@ -31,7 +32,7 @@ const SITES := [
 		"water": Color(0.05, 0.29, 0.25), "fog": 0.040, "sun": 0.62, "sand": Color(0.58, 0.57, 0.40), "rock": Color(0.42, 0.45, 0.40), "kelp": 210, "grass": 320,
 		"mounds": [[-14, -14, 9.0, 4.2], [15, -8, 8.0, 3.6], [-8, 16, 8.5, 3.0], [22, 17, 9.0, 5.4], [0, -29, 10.0, 6.0], [-29, 5, 8.5, 5.0]],
 		"vents": [Vector2(4, -7), Vector2(-20, -2), Vector2(12, 13), Vector2(-5, -20), Vector2(25, -14)], "marbles": [Vector3(-14, 0.5, -14), Vector3(23, 0.5, 18), Vector3(0, 0.5, -30), Vector3(-30, 0.5, 6), Vector3(9, 6.5, 2)], "chest": Vector2(-15, -26), "loot": ["glass", 150],
-		"perches": [Vector3(-14, 4.2, -14), Vector3(15, 3.6, -8), Vector3(-8, 3.0, 16), Vector3(0, 6.0, -29), Vector3(22, 5.4, 17)]},
+		"perches": [Vector2(-14, -14), Vector2(15, -8), Vector2(-8, 16), Vector2(0, -28), Vector2(20, 15)]},
 	{"id": "riddance", "name": "The Good Riddance", "line": "Lost with all hands. The hands were delighted.", "at": Vector3(212, 0, 100), "deep": 23.0, "danger": 3, "seed": 23,
 		"water": Color(0.03, 0.20, 0.34), "fog": 0.033, "sun": 0.58, "sand": Color(0.60, 0.60, 0.54), "rock": Color(0.40, 0.42, 0.50), "kelp": 26, "grass": 140,
 		"mounds": [[-22, -20, 11.0, 7.0], [24, -24, 10.0, 6.0], [25, 14, 9.0, 4.4], [-25, 15, 9.0, 4.8], [0, 26, 8.0, 2.6]],
@@ -51,6 +52,7 @@ const BOOK := {
 	"arms": ["Mister Arms", "Shy. Leaves a mess when he goes.", "grass"],
 	"lamp": ["Wet Lamp", "Don't touch it when it's on.", "grass"],
 	"him": ["Him", "DON'T.", "grass"],
+	"hats": ["Hats", "There's nobody under them. I'd check, though.", "grass"],
 	"mouth": ["The Mouth", "It's got a pearl. It knows you know.", "grass"],
 	"blanket": ["The Blanket", "It went dark, and then it had gone past.", "riddance"],
 	"stairs": ["Stair Snake", "Lives in the windows. Doesn't pay for the windows.", "riddance"],
@@ -193,7 +195,7 @@ func _buoy(i: int) -> void:
 
 func near_buoy() -> int:
 	## Which one your boat's alongside, or none of them.
-	if bucket <= 0 or not main.player.in_boat:
+	if bucket <= 0 or not main.player.in_boat or main.race_state != "" or main.hud.boss_name != "":
 		return -1
 	for i in [1, 2]:
 		var d: Vector3 = main.boat.global_position - floats[i][1]
@@ -211,7 +213,7 @@ func talk() -> void:
 			"\"I'd go down myself, only Mum says not past my knees. So I need somebody who's allowed. Are you allowed?\"",
 			"\"It's fifteen doubloons. That's to KEEP. It's cheap because it's got a hole in it. It's only a LITTLE hole.\""], ["Buy a bucket  (%d doubloons)" % PRICE, "Not past the knees"], func(c: int):
 				if c == 0:
-					if main.glass < PRICE and not main.boss_defeated:
+					if main.glass < PRICE:
 						main.open_dialog.call_deferred(WHO, ["\"You haven't GOT fifteen. You've got %d. ...All right, you can have it for that. Don't tell anybody.\"\n(You got A BUCKET! Stand at the front of the raft, or by one of the blue barrels out at sea, and put it on.)" % main.glass])
 						main.glass = 0
 						_give()
@@ -533,7 +535,7 @@ func _top(root: Node3D, s: Dictionary) -> void:
 func _rock(heap: Array, root: Node3D, s: Dictionary, g: RandomNumberGenerator, at: Vector3, big: float, solid := true) -> void:
 	if solid:
 		# Not on top of anything you came for.
-		for m in s.marbles + [Vector3(s.chest.x, 0, s.chest.y)] + s.vents.map(func(v): return Vector3(v.x, 0, v.y)):
+		for m in s.marbles + [Vector3(s.chest.x, 0, s.chest.y)] + (s.vents + s.perches).map(func(v): return Vector3(v.x, 0, v.y)):
 			if Vector2(m.x - at.x, m.z - at.z).length() < big + 0.9 and at.y - big < ground(s, m.x, m.z) + 1.0:
 				return
 	var c: Color = (s.rock as Color).lightened(g.randf_range(-0.05, 0.10)).lerp(Color(0.72, 0.42, 0.56), g.randf() * 0.22)
@@ -719,6 +721,7 @@ func _kelp(root: Node3D, s: Dictionary, g: RandomNumberGenerator) -> void:
 			var cell := Vector3i(i % 4, roundi(p.x / 23.0), roundi(p.y / 23.0))
 			if not lots.has(cell):
 				lots[cell] = []
+			root.set_meta("stalks", root.get_meta("stalks", []) + [Transform3D(Basis(), on(s, p.x, p.y))])
 			lots[cell].append(Transform3D(Basis(Vector3.UP, g.randf() * TAU).scaled(Vector3(high * 0.62, high, high * 0.62)), on(s, p.x, p.y, -0.1)))
 	var mats: Array = []
 	for k in 4:
@@ -739,6 +742,49 @@ func _kelp(root: Node3D, s: Dictionary, g: RandomNumberGenerator) -> void:
 		mi.material_override = mats[cell.x]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
+
+
+func perches() -> Array:
+	## Where a shy person might sit.
+	return site.get("perches", []).map(func(q): return on(site, q.x, q.y, 0.02))
+
+
+func _sign(root: Node3D, s: Dictionary, x: float, z: float, up: float, yaw: float, text: String, wrong := false) -> void:
+	## Nettie lets these down on a bit of string. It's as near as she's allowed.
+	var n := Node3D.new()
+	n.position = on(s, x, z, up)
+	n.rotation = Vector3(0, yaw, PI + 0.06 if wrong else 0.05 * sin(x * 3.0))
+	root.add_child(n)
+	var wide := 0.0
+	for line in text.split("\n"):
+		wide = maxf(wide, line.length() * 0.125 + 0.4)
+	var high := 0.36 * text.split("\n").size() + 0.22
+	Toon.add(n, Toon.box(Vector3(wide, high, 0.06)), Color.WHITE, Vector3.ZERO).material_override = Toon.mat_surface(Color(0.86, 0.76, 0.56), 4)
+	for side in [0.0, PI]:
+		var l := Label3D.new()
+		l.text = text
+		l.font = preload("res://fonts/PirataOne-Regular.ttf")
+		l.font_size = 64
+		l.pixel_size = 0.0050
+		l.modulate = Color(0.58, 0.14, 0.12)
+		l.outline_size = 0
+		l.position = Vector3(0, 0, 0.04 if side == 0.0 else -0.04)
+		l.rotation.y = side
+		n.add_child(l)
+	var line_up: float = s.deep - n.position.y
+	for x_ in [-0.4, 0.4]:
+		var cord := Toon.add(root, Toon.cyl(0.012, 0.012, line_up, 5), Color(0.90, 0.84, 0.66), n.position + Vector3(cos(yaw), 0, -sin(yaw)) * wide * x_ + Vector3(0, line_up * 0.5, 0))
+		cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# And a stone, so it stays put.
+	Toon.add(root, Toon.cyl(0.012, 0.012, 0.5, 5), Color(0.90, 0.84, 0.66), n.position - Vector3(0, high * 0.5 + 0.25, 0))
+	Toon.add(root, Toon.model("rf_pebble"), Color(0.52, 0.54, 0.58), n.position - Vector3(0, high * 0.5 + 0.56, 0), Vector3.ZERO, Vector3.ONE * 0.5)
+
+
+func _hat(root: Node3D, item: String, at: Vector3, tip: Vector3, s := 1.0) -> void:
+	var h := Gear.make(root, item)
+	var mid := h.mesh.get_aabb().get_center()
+	h.transform = Transform3D(Basis.from_euler(tip).scaled(Vector3.ONE * s), at) * Transform3D(Basis(), -mid)
+	look_at.append(["hats", root, func(): return at])
 
 
 func _vent(root: Node3D, v: Vector3) -> void:
@@ -831,6 +877,10 @@ func _life_tub(root: Node3D, s: Dictionary, _g: RandomNumberGenerator) -> void:
 	for q in root.get_meta("stars"):
 		var at: Vector3 = q[0]
 		look_at.append(["star", root, func(): return at])
+	_sign(root, s, 4.2, 4.6, 1.5, 0.5, "HELLO FISH")
+	_sign(root, s, -9.5, -1.0, 1.6, -0.5, "THIS WAY UP", true)
+	_sign(root, s, 13.0, 1.5, 1.5, -0.9, "I'M NETTIE. I'M NINE.\nWHAT ARE YOU?")
+	_sign(root, s, 2.0, -9.5, 1.5, 0.1, "BRIDGE. (NOT MINE)")
 	# And the bath.
 	var tin := Color(0.86, 0.88, 0.90)
 	var tub := Node3D.new()
@@ -848,7 +898,18 @@ func _life_grass(root: Node3D, s: Dictionary, _g: RandomNumberGenerator) -> void
 	_shoal(root, "spoons", "rf_fish_c", 46, Color(0.86, 0.92, 0.88), Color(0.36, 0.56, 0.52), Vector3(-4, 7.5, -4), Vector3(16, 1.6, 13), 3.6, 1.4, 1.25)
 	_shoal(root, "best", "rf_fish_b", 9, Color(0.96, 0.96, 0.98), Color(0.12, 0.12, 0.18), on(s, 13, 2, 3.4), Vector3(6, 0.8, 7), 0.8, 1.1, 2.0)
 	_shoal(root, "", "rf_fish_a", 18, Color(0.90, 0.62, 0.30), Color(0.40, 0.20, 0.22), on(s, -20, 8, 3.0), Vector3(6, 1.0, 6), 1.3, 1.0, 1.2)
-	_critter(root, "arms", "octopus", s.perches[0])
+	_critter(root, "arms", "octopus", perches()[0])
+	_sign(root, s, -3.6, 4.4, 1.6, -0.5, "MIND THE GRASS")
+	_sign(root, s, 3.0, -9.0, 1.6, 0.3, "IF YOU CAN SEE HIM\nHE CAN SEE YOU")
+	_sign(root, s, 16.0, -1.0, 1.6, -0.9, "LOST: MARBLES.\nFOUND: HATS.")
+	# Everybody's who ever leaned over the side to have a look.
+	var stalks: Array = root.get_meta("stalks", [])
+	var kinds := ["hat_straw", "hat_sailor", "hat_tricorn", "hat_bowler", "hat_straw", "hat_bicorne", "hat_sailor", "hat_bowler", "hat_tricorn", "hat_sailor", "hat_horned"]
+	for i in kinds.size():
+		var stalk: Transform3D = stalks[(i * 17 + 3) % stalks.size()]
+		_hat(root, kinds[i], stalk.origin + Vector3(0.12 * sin(i * 2.0), 1.3 + 0.9 * (i % 4), 0.12 * cos(i * 2.0)), Vector3(0.35 * sin(i * 1.7), i * 1.3, 0.35 * cos(i * 2.3)), 1.15)
+	_hat(root, "hat_straw", on(s, 8.0, 3.0, 0.16), Vector3(0.1, 0.5, 0.1), 1.2)
+	_hat(root, "hat_tricorn", on(s, -5.0, 9.0, 0.16), Vector3(0.0, 2.0, 0.2), 1.2)
 	_critter(root, "him", "snapfin", Vector3(4, 7.0, -16), 13.0)
 	_critter(root, "mouth", "clam", on(s, 6.0, 20.0, -0.1))
 	_critter(root, "mouth", "clam", on(s, -23.0, -9.0, -0.1))
@@ -863,6 +924,18 @@ func _life_grass(root: Node3D, s: Dictionary, _g: RandomNumberGenerator) -> void
 
 func _life_riddance(root: Node3D, s: Dictionary, _g: RandomNumberGenerator) -> void:
 	_ship(root, s)
+	_sign(root, s, 7.5, 5.0, 1.7, 0.9, "SORRY ABOUT YOUR BOAT")
+	_sign(root, s, -8.5, 9.0, 1.7, -0.6, "I'VE NEVER BEEN ON A BOAT.\nIS IT USUALLY LIKE THIS?")
+	# What fell off on the way down.
+	var iron := Beasts._pal(DressScript.BASE, {7: Color(0.36, 0.20, 0.20), 11: Color(0.20, 0.24, 0.26), 9: Color(0.50, 0.46, 0.32)})
+	for q in [[9.5, -4.0, 0.7, 0.10], [-9.0, 3.0, 2.4, -0.12], [12.0, 6.5, 4.0, 0.2], [-11.5, -8.0, 5.2, 0.05]]:
+		var gun := Toon.sculpt(root, "naval_gun", iron, on(s, q[0], q[1], 0.22))
+		gun.scale = Vector3.ONE * 1.35
+		gun.rotation = Vector3(q[3], q[2], 0.4)
+	for q in [[7.0, -8.0, 0.4], [-7.0, -9.5, 1.8], [10.5, 1.0, 2.9], [-10.0, 6.0, 0.9], [5.5, 14.0, 2.2]]:
+		var keg := Toon.add(root, Toon.model("barrel_body"), Color(0.40, 0.33, 0.25), on(s, q[0], q[1], 0.25), Vector3(84, rad_to_deg(q[2]), 0), Vector3.ONE * 1.1)
+		Toon.add(keg, Toon.model("barrel_hoops"), Color(0.24, 0.26, 0.26))
+	_hat(root, "hat_bicorne", on(s, 3.0, 16.0, 0.16), Vector3(0.0, 1.0, 0.1), 1.2)
 	_shoal(root, "", "rf_fish_c", 40, Color(0.74, 0.84, 0.94), Color(0.20, 0.34, 0.56), Vector3(0, 11.0, 0), Vector3(18, 2.0, 16), 3.4, 1.5, 1.2)
 	_shoal(root, "", "rf_fish_b", 8, Color(0.98, 0.84, 0.42), Color(0.18, 0.22, 0.44), Vector3(6, 6.5, 4), Vector3(8, 1.0, 10), 0.9, 1.1, 1.8)
 	_critter(root, "blanket", "ray", Vector3(0, 13.5, 0), 21.0)
@@ -1086,6 +1159,8 @@ func _process(delta: float) -> void:
 	var head := p.global_position + Vector3(0, 1.7, 0)
 	bubbles.global_position = head
 	bubbles.emitting = fmod(clock, 2.4) < 0.7 and p.health > 0
+	if fmod(clock, 2.4) < delta and p.health > 0 and main.state == "play":
+		main.play_sfx("blub")
 	lamp.global_position = head + Vector3(0, 0.5, 0)
 	lamp.light_energy = 1.7 if bucket >= 3 else 0.0
 	if main.state != "play" or p.health <= 0:
@@ -1107,8 +1182,8 @@ func _process(delta: float) -> void:
 		if Vector2(l.x - v.x, l.z - v.y).length() < 1.6 and l.y < ground(site, v.x, v.y) + 7.0:
 			fresh = true
 	if fresh:
-		if air < HOLDS[bucket] - 1.0 and fmod(clock, 0.35) < delta:
-			main.play_sfx("tick")
+		if air < HOLDS[bucket] - 1.0 and fmod(clock, 0.45) < delta:
+			main.play_sfx("glug")
 		air = minf(air + delta * 26.0, HOLDS[bucket])
 		gasp = 0.0
 		return

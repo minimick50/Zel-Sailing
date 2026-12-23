@@ -5772,7 +5772,7 @@ func _all_tips() -> Array:
 	elif balloon.owned and balloon.got.size() < balloon.KITES.size():
 		tips.append([4, "Kites, up there? There was a lad flew kites off the headland when the Windsmiths were packing up. Every day, one a day. Nobody had the heart to ask him who for.", true])
 	if reef.bucket == 0:
-		tips.append([0, "There's a lass out on a raft, just NORTH of the dock, selling BUCKETS. To put on your HEAD. I told her it'd never work, and she said had I tried it, and I said no, and she looked at me until I went away.", true])
+		tips.append([1, "There's a lass out on a raft, just NORTH of the dock, selling BUCKETS. To put on your HEAD. I told her it'd never work, and she said had I tried it, and I said no, and she looked at me until I went away.", true])
 	elif reef.book.size() < ReefScript.BOOK.size():
 		tips.append([2, "How's the bucket? I hear there's more of those blue barrels about. One up north-west by the little islets, and one past the Plot. There's a ship under that one. The Good Riddance. Everybody was very sad about how well she was named.", true])
 	if balloon.owned and not attic.seen:
@@ -7059,6 +7059,22 @@ func play_sfx(sfx_name: String) -> void:
 	p.play()
 
 
+func _gen_bubbles(each: Array, secs: float, loud: float, rate: int) -> PackedFloat32Array:
+	## [when, how low, how long]. A bubble's a note that's in a hurry to get to the top.
+	var out := PackedFloat32Array()
+	out.resize(int(secs * rate))
+	for b in each:
+		var ph := 0.0
+		var from := int(b[0] * rate)
+		for i in int(b[2] * 2.2 * rate):
+			if from + i >= out.size():
+				break
+			var t: float = i / float(rate) / b[2]
+			ph += TAU * b[1] * (1.0 + 1.5 * pow(minf(t, 1.4), 1.6)) / rate
+			out[from + i] += sin(ph) * exp(-t * 3.0) * minf(t * 14.0, 1.0) * loud
+	return out
+
+
 func _build_audio() -> void:
 	for bus in ["Music", "SFX"]:
 		if AudioServer.get_bus_index(bus) < 0:
@@ -7101,6 +7117,8 @@ func _build_audio() -> void:
 	sfx["boom"] = _wav(boom, rate)
 	sfx["splash"] = _wav(_gen_noise_sweep(0.45, 0.1, 0.5, 0.5), rate)
 	sfx["tick"] = _wav(_gen_notes([1046.5], 0.0, 0.08, 0.2), rate)
+	sfx["glug"] = _wav(_gen_bubbles([[0.0, 210.0, 0.10], [0.075, 260.0, 0.09], [0.14, 235.0, 0.10], [0.215, 330.0, 0.08], [0.28, 420.0, 0.07]], 0.42, 0.42, rate), rate)
+	sfx["blub"] = _wav(_gen_bubbles([[0.0, 300.0, 0.07], [0.11, 380.0, 0.06], [0.17, 340.0, 0.06], [0.31, 470.0, 0.05], [0.39, 430.0, 0.05], [0.52, 560.0, 0.04]], 0.65, 0.13, rate), rate)
 	var thunder := PackedFloat32Array()
 	var ty := 0.0
 	for i in int(rate * 2.0):

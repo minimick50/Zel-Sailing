@@ -201,6 +201,11 @@ func boss():
 	safe()
 	ok("cold water breaks his guard", b.guard.open > 0.0 and b.dazed > 0.0 and b.health == hp - 3, "open %.2f dazed %.2f health %d was %d" % [b.guard.open, b.dazed, b.health, hp])
 	ok("the tank needs time to fill", tk.full > 0.0)
+	b.dazed = 1.5
+	b.guard.open = 0.0
+	b.quench()
+	ok("and it works on him when he's only walked into something", b.guard.open > 0.0, "%.2f" % b.guard.open)
+	b.dazed = 0.0
 	# How long he lasts against somebody who's ready for him.
 	b.dazed = 0.0
 	b.guard.open = 0.0
