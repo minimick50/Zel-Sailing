@@ -93,8 +93,9 @@ func _ready() -> void:
 	main._sign(body, Vector3(4.2, 0, -157.6), "THE WORKINGS. The gate wants the ENGINE and the PUMP both running.\nThey run on ore. The turntable says where the ore goes.\nLeft lever turns it. Right lever sends it.")
 	main.add_interactable(to_global(Vector3(0, 0.6, -10.6)), 2.4, "E  Get in the cart", func(): _ride_down(), func(): return riding == "")
 	main.add_interactable(to_global(PIT + Vector3(0, 0.6, RING + 1.6)), 2.6, "E  Get in the cart", func(): _ride_round(), func(): return riding == "" and not main.mine_beaten)
-	main.add_interactable(to_global(PIT + Vector3(0, 0.6, RING + 9.0)), 2.2, "E  Back up to the air", main.exit_mine, func(): return main.mine_beaten and riding == "")
+	main.add_interactable(to_global(PIT + Vector3(0, 0.6, RING + 9.0)), 2.2, "E  Back up to the air", main.exit_mine, func(): return riding == "")
 	_workings()
+	_ladder(Vector3(-10.35, 0, -161.4))
 	if main.mine_beaten:
 		_prize()
 
@@ -423,6 +424,24 @@ func _workings() -> void:
 	var mid := to_global(Vector3(0, 0, -166))
 	for q in [["maw", Vector3(-6, 1, -171)], ["maw", Vector3(6.4, 1, -171)], ["monkey", Vector3(-6.5, 1, -162)]]:
 		_beast(q[0], to_global(q[1]), mid)
+
+
+func _ladder(at: Vector3) -> void:
+	## For anybody who's thought better of it.
+	var wood := Color(0.50, 0.36, 0.24)
+	for s in [-0.34, 0.34]:
+		Toon.add(self, Toon.box(Vector3(0.10, 8.4, 0.10)), wood, at + Vector3(0, 4.2, s)).material_override = Toon.mat_surface(wood, 4)
+	for k in 17:
+		Toon.add(self, Toon.box(Vector3(0.07, 0.07, 0.66)), wood.lightened(0.08), at + Vector3(0, 0.45 + k * 0.48, 0), Vector3(3.0 * sin(k * 2.3), 0, 0))
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.72, 0.88, 1.0)
+	l.light_energy = 1.6
+	l.omni_range = 6.5
+	l.position = at + Vector3(0.9, 5.4, 0)
+	add_child(l)
+	kit.halo(self, at + Vector3(0.4, 7.2, 0), Color(0.75, 0.90, 1.0, 0.7), 5.0)
+	main._sign(body, at + Vector3(0.7, 0, 1.7), "OUT. (Staff must be sat down before leaving.)")
+	main.add_interactable(to_global(at + Vector3(0.6, 0.6, 0)), 1.9, "E  Climb out", main.exit_mine, func(): return riding == "")
 
 
 func _tub(n: Node3D) -> void:

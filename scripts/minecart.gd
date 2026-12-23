@@ -27,6 +27,7 @@ var clack := 0.0
 var focus := Vector3.INF       # on the round: who you're going round
 var bearing := 0.0
 var hint := Callable()         # on the round, he knows what's coming
+var hopped := false
 var on_event := Callable()     # told "hop", "land", "lost", "beam", "end"
 
 
@@ -190,6 +191,7 @@ func _physics_process(delta: float) -> void:
 		p.buf_jump = 0.0
 		vy = 7.2
 		up = 0.01
+		hopped = true
 		main.play_sfx("swing")
 	if up > 0.0:
 		vy -= 20.0 * delta
@@ -200,6 +202,7 @@ func _physics_process(delta: float) -> void:
 			if track.broken_at(s):
 				_fall()
 				return
+			hopped = false
 			main.play_sfx("clang")
 			main.shake_camera(0.12)
 			shaken = 0.25
@@ -250,6 +253,10 @@ func _place(delta: float) -> void:
 
 
 func _fall() -> void:
+	if v < 8.5:
+		main.hud.show_message("Not fast enough! Pump (forward) on the way in, then hop.", 3.0)
+	elif up <= 0.0 and vy == 0.0 and not hopped:
+		main.hud.show_message("Hop just before the break, not on it.", 2.4)
 	lost = 0.001
 	main.play_sfx("boom")
 	main.play_sfx("clang")
@@ -272,6 +279,7 @@ func _go_over(delta: float) -> void:
 		lost = 0.0
 		up = 0.0
 		vy = 0.0
+		hopped = false
 		s = back_to
 		v = 8.0
 		main.hud.flash(Color(0, 0, 0, 1), 0.7)

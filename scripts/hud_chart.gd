@@ -16,6 +16,7 @@ const RED := Color(0.66, 0.16, 0.12)
 var main: Node
 var fresh := {}
 var _coasts := {}
+var _names: Array = []         # the isles, waiting for somewhere to be written
 var _legend: Array = []
 var _t := 0.0
 
@@ -123,8 +124,10 @@ func _draw() -> void:
 	draw_rect(Rect2(-position, get_parent_control().size), Color(0.03, 0.03, 0.05, 0.55))
 	draw_texture_rect(Kit.parchment, Rect2(Vector2.ZERO, PAGE), false)
 	_draw_grid()
+	_names.clear()
 	for isl in main.islands:
 		_draw_isle(isl)
+	_place_names()
 	_draw_perils()
 	_draw_marks()
 	_draw_errands()
@@ -181,7 +184,10 @@ func _draw_isle(isl: Dictionary) -> void:
 		for p in ring:
 			low = maxf(low, p.y)
 			high = minf(high, p.y)
-	var under := c + Vector2(0, high - 5.0 if n in ["Wolf Skerry", "The Calving"] else low + 13.0)
+	var wide := r
+	for ring in coast:
+		for p in ring:
+			wide = maxf(wide, absf(p.x))
 	if fresh.has(n):
 		var beat := fmod(_t * 0.9, 1.0)
 		draw_arc(c, r + 4.0 + beat * 22.0, 0.0, TAU, 40, Color(RED, 1.0 - beat), 3.0, true)
@@ -198,12 +204,45 @@ func _draw_isle(isl: Dictionary) -> void:
 		_hachures(isl, c)
 		for ring in coast:
 			draw_polyline(_moved(ring, c), Kit.SEPIA, 1.6, true)
-		_note(n, under, Kit.SEPIA, 15)
+		_names.append({"say": n, "at": c, "low": low, "high": high, "wide": wide, "ink": Kit.SEPIA, "size": 15, "font": Kit.BODY})
 	else:
 		for ring in coast:
 			draw_colored_polygon(_moved(ring, c, 1.0, false), Color(0.97, 0.91, 0.75, 0.75))
 			draw_polyline(_moved(ring, c), Color(Kit.SEPIA, 0.8), 1.3, true)
-		_note(n, under, Color(Kit.SEPIA, 0.72), 14, Kit.PLAIN)
+		_names.append({"say": n, "at": c, "low": low, "high": high, "wide": wide, "ink": Color(Kit.SEPIA, 0.72), "size": 14, "font": Kit.PLAIN})
+
+
+func _place_names() -> void:
+	## Each isle's name goes under it, or over it, or beside it: wherever it can be read.
+	var taken: Array = []
+	for wp in get_tree().get_nodes_in_group("whirlpools"):
+		taken.append(Rect2(to_sheet(wp.global_position) + Vector2(-32, -13), Vector2(64, 44)))
+	var isles: Array = _names.map(func(q): return Rect2(q.at + Vector2(-q.wide, q.high), Vector2(q.wide * 2.0, q.low - q.high)))
+	for i in _names.size():
+		var q: Dictionary = _names[i]
+		var w: float = Kit.width(q.say, q.size, q.font) + 8.0
+		var beside: float = q.wide + w * 0.5 + 3.0
+		var mid: float = (q.low + q.high) * 0.5 + 5.0
+		var best := Vector2.ZERO
+		var least := INF
+		var k := 0
+		for off in [Vector2(0, q.low + 13.0), Vector2(0, q.high - 5.0), Vector2(beside, mid), Vector2(-beside, mid), Vector2(w * 0.35, q.low + 13.0), Vector2(-w * 0.35, q.low + 13.0), Vector2(w * 0.35, q.high - 5.0), Vector2(-w * 0.35, q.high - 5.0), Vector2(0, q.low + 27.0)]:
+			var at: Vector2 = q.at + off
+			var box := Rect2(at.x - w * 0.5, at.y - 12.0, w, 16.0)
+			var cost := k * 5.0
+			for t in taken:
+				cost += box.intersection(t).get_area() * 2.0
+			for j in isles.size():
+				if j != i:
+					cost += box.intersection(isles[j]).get_area() * 0.45
+			if not SEA.encloses(box):
+				cost += 900.0
+			k += 1
+			if cost < least:
+				least = cost
+				best = at
+		taken.append(Rect2(best.x - w * 0.5, best.y - 12.0, w, 16.0))
+		_note(q.say, best, q.ink, q.size, q.font)
 
 
 func _hachures(isl: Dictionary, c: Vector2) -> void:

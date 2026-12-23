@@ -142,6 +142,8 @@ func t_work():
 			await hold(0.9)
 		m._send()
 		await hold(2.6)
+	var outs = main.interactables.filter(func(i): return i.prompt == "E  Climb out" and i.pos.distance_to(m.global_position) < 300.0)
+	ok("and you can always climb out", outs.size() == 1 and outs[0].valid.call() and m.to_local(outs[0].pos).distance_to(Vector3(-9.7, 0.6, -161.4)) < 1.0)
 	ok("both fed, and it's running", main.mine_engine and m.fed == [true, true])
 	await hold(1.6)
 	ok("the gate goes up", m.gate_n.position.y > 4.0)

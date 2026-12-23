@@ -137,11 +137,15 @@ func _ready():
 	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()
 	await hold(0.3)
 	c.butt = 0.0
+	c.cross = 0.0
 	var foe = main.spawn_enemy(p.global_position + Vector3(3.4, 0.5, 0), p.global_position, 6.0, Color.WHITE, 1.0)
 	await get_tree().process_frame
 	foe.health = 40
 	var hurt := false
+	await hold(0.8)
+	ok("she won't start it", is_instance_valid(foe) and foe.health == 40 and c.dash <= 0.0)
 	for i in 60:
+		p.attack_timer = 0.1
 		await hold(0.05)
 		p.health = 20
 		if not is_instance_valid(foe) or foe.health < 40: hurt = true; break
@@ -152,6 +156,17 @@ func _ready():
 	p.velocity = Vector3.ZERO
 	await hold(1.6)
 	ok("she can swim", p.swimming and c.visible and absf(c.global_position.y - main.wave_height(c.global_position.x, c.global_position.z)) < 0.8, "%.2f" % (c.global_position.y - main.wave_height(c.global_position.x, c.global_position.z)))
+	# Off a great height.
+	p.global_position = main.mainland.POS + Vector3(-55, 90, -38)
+	p.velocity = Vector3.ZERO
+	await hold(0.1)
+	c._go(Vector3(2, 2.2, 6))
+	await hold(0.4)
+	ok("she doesn't jump off things after you", not c.visible)
+	p.global_position = Vector3(2, 2.2, 6)
+	p.velocity = Vector3.ZERO
+	await hold(0.8)
+	ok("and she's there when you land", c.visible and c.global_position.distance_to(p.global_position) < 8.0, "%.1f m" % c.global_position.distance_to(p.global_position))
 	# Not underground.
 	main.enter_mine()
 	await hold(0.4)

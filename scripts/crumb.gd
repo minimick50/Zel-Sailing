@@ -22,6 +22,7 @@ var still := 0.0
 var may_scratch := false
 var fed := 0.0
 var penned := false
+var cross := 0.0               # somebody's started something
 var mark: Label3D
 
 
@@ -75,6 +76,8 @@ func _physics_process(delta: float) -> void:
 		aboard = false
 		return
 	if not visible:
+		if not (p.is_on_floor() or p.swimming or p.in_boat):
+			return
 		visible = true
 		_come_here()
 	if p.in_boat:
@@ -118,7 +121,8 @@ func _run_about(delta: float) -> void:
 		if afloat:
 			want = want.limit_length(4.6)
 			stuck = 0.0
-		if butt <= 0.0 and main.state == "play":
+		cross = 5.0 if p.attack_timer > 0.0 or p.hurt_t > 0.0 else maxf(cross - delta, 0.0)
+		if butt <= 0.0 and cross > 0.0 and main.state == "play":
 			_pick_a_fight(p)
 		sniff -= delta
 		if sniff <= 0.0 and main.state == "play":
@@ -128,7 +132,13 @@ func _run_about(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, want.z, 40.0 * delta)
 	move_and_slide()
 	if global_position.y < wet - 4.0 or far > 40.0:
-		_come_here()
+		if p.is_on_floor() or p.swimming:
+			_come_here()
+		else:
+			# You're falling off something. She'll be along when you've landed.
+			velocity = Vector3.ZERO
+			visible = false
+			return
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(10.0 * delta, 0.0, 1.0))
 	pose(rig, delta, self, Vector2(velocity.x, velocity.z).length() + (3.0 if afloat else 0.0), is_on_floor() or afloat, 0.58)
 	still = still + delta if Vector2(p.velocity.x, p.velocity.z).length() < 0.3 else 0.0
