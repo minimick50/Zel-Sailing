@@ -1209,8 +1209,9 @@ func _mix_palette() -> void:
 		pal.mid = pal.hor
 	pal_now = pal
 	var haze: Color = (pal.hor as Color).lerp(pal.mid, 0.3)
-	haze_now = haze
-	env.fog_light_color = haze
+	# Land a long way off goes blue, not white: a good deal deeper than the sky behind it.
+	haze_now = haze.lerp(pal.mid, 0.8).darkened(0.18)
+	env.fog_light_color = haze_now
 	env.fog_density = 0.0045 + 0.0022 * overcast
 	env.adjustment_saturation = lerpf(1.12, 1.04, night)
 	env.ambient_light_color = pal.amb

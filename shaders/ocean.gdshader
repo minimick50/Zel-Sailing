@@ -146,13 +146,17 @@ void fragment() {
 		float swash = sin(t * 0.8 + (p.x - p.y) * 0.16) * 0.40 + (texture(noise_tex, p * 0.022).r - 0.5) * 1.6;
 		float hem = smoothstep(-1.5, -0.4, off + swash) * (1.0 - smoothstep(-0.2, 2.2, off + swash));
 		float thread = texture(noise_tex, p * 0.070 + vec2(t * 0.008, -t * 0.006)).b * 0.7 + texture(noise_tex, p * 0.032 - t * 0.004).g * 0.3;
-		white = max(white, smoothstep(1.0 - hem * 0.66, 1.07 - hem * 0.66, thread) * 0.80);
+		vec4 bits = texture(noise_tex, p * 0.21 + fuzz * 0.2 - vec2(t * 0.012, -t * 0.009));
+		thread += ((bits.b * 0.65 + bits.r * 0.35) - 0.56) * 0.62 * near;
+		white = max(white, smoothstep(1.0 - hem * 0.66, 1.07 - hem * 0.66, thread) * 0.84);
 	}
 	if (s > 0.02) {
 		float roll = fract(s * 3.1 - t * 0.11 + (patches.r - 0.5) * 0.5 + (chop.r - 0.5) * 0.35);
 		float front = smoothstep(0.62, 0.90, roll) * (1.0 - smoothstep(0.93, 1.0, roll));
 		float surf = smoothstep(1.0 - front * 0.66, 1.07 - front * 0.66, lace * 0.56 + suds * 0.24 + ripple.g * 0.2) * smoothstep(0.10, 0.75, s);
-		white = max(white, surf * 0.9);
+		// Up close a sheet of foam is mostly holes.
+		float holes = smoothstep(0.40, 0.56, texture(noise_tex, p * 0.115 + fuzz * 0.25 - vec2(t * 0.010, t * 0.006)).b * 0.6 + fine.r * 0.4);
+		white = max(white, surf * mix(1.0, 0.10 + 0.90 * holes, near) * 0.86);
 	}
 	col = mix(col, foam.rgb, white);
 	col += foam.rgb * wet * 0.16;
@@ -162,7 +166,10 @@ void fragment() {
 	vec3 r = reflect(-v, ns);
 	float spec = max(dot(r, sun_dir), 0.0);
 	float glint = smoothstep(0.976, 0.990, spec) * smoothstep(0.40, 0.62, fine.b * 0.4 + ripple.r * 0.6);
-	col += sun_col.rgb * (glint * 1.5 + pow(spec, 40.0) * 0.22) * (1.0 - rain * 0.8);
+	// At your feet it's a scatter of sparks, not a sheet.
+	float close = 1.0 - smoothstep(8.0, 40.0, dist);
+	glint *= mix(1.0, smoothstep(0.60, 0.70, texture(noise_tex, w * vec2(0.62, 0.40) + vec2(t * 0.11, -t * 0.07)).b), close * 0.94);
+	col += sun_col.rgb * (glint * 1.5 + pow(spec, 40.0) * mix(0.22, 0.12, close)) * (1.0 - rain * 0.8);
 
 	// Lamps ashore and afloat wobble down the water toward you.
 	for (int i = 0; i < lamp_count; i++) {
