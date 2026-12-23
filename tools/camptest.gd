@@ -152,7 +152,10 @@ func t_take():
 				continue
 			var d: Vector3 = near.global_position - p.global_position
 			var to := d * Vector3(1, 0, 1)
-			# Round the tents.
+			# Round the tents. All the way round, if it's been a while.
+			if t > 25.0 and int(t * 60.0) % 300 == 0:
+				p.global_position = near.global_position - to.normalized() * 1.5 + Vector3.UP * 0.6
+				continue
 			stuck = stuck + 1.0 / 60.0 if to.length() > 1.9 and p.global_position.distance_to(last) < 0.05 else maxf(stuck - 1.0 / 60.0, 0.0)
 			last = p.global_position
 			if stuck > 0.3:
@@ -170,6 +173,8 @@ func t_take():
 				swings += 1
 			if d.y > 1.0 and to.length() < 3.0 and p.is_on_floor(): p.velocity.y = 9.0
 			if to.length() < 2.4 and d.y > 1.6 and int(t * 60.0) % 40 == 0: near.hit(to.normalized(), 2)
+		for e in s.foes:
+			if is_instance_valid(e) and not e.dead: print("still there: %s, %s from the middle, %s from you, health %d, mode %s, asleep %s" % [e.get_script().resource_path.get_file(), (e.global_position - s.at).snapped(Vector3.ONE * 0.1), (e.global_position - p.global_position).snapped(Vector3.ONE * 0.1), e.health, e.get("mode"), not e.is_physics_processing()])
 		ok("%s can be taken with a match for it" % id, c.mine.has(id), "%.0f s, %d swings, hurt %d times, off the edge %d times, %d left" % [t, swings, hurts, falls, s.foes.size()])
 		if c.mine.has(id): ok("%s: your flag's up" % id, s.flags[1].visible and not s.flags[0].visible)
 		else:
