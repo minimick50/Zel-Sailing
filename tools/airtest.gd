@@ -418,6 +418,9 @@ func t_duel():
 			ok("nobody bothers you up here now", s.phase == "won" and s.foes.is_empty(), s.phase)
 			s.beaten = false
 			main.loft_beaten = false
+		elif won:
+			await hold(2.2)
+			await talk_out()
 		await leave()
 
 func t_off():

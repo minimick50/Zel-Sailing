@@ -53,6 +53,12 @@ def read_glb(path):
     p = j["meshes"][node["mesh"]]["primitives"][0]
     m = {k: get(i) for k, i in p["attributes"].items()}
     m["I"] = get(p["indices"]).reshape(-1, 3).astype(np.uint32)
+    # Some bring their own far-off versions, after the real thing.
+    own = j["meshes"][node["mesh"]].get("extras") or {}
+    if "tris" in own:
+        ends = np.cumsum(own["tris"])
+        m["far"] = [(e, m["I"][a:b]) for e, a, b in zip(own["coarse"], ends[:-1], ends[1:])]
+        m["I"] = m["I"][:ends[0]]
     bones = []
     if "skin" in node:
         ids = j["skins"][node["skin"]]["joints"]
@@ -193,8 +199,10 @@ def pack(path):
     first, kind = weld(V, Q, *attr, *skin)
     T = tidy(kind[T].astype(np.uint32))
     T = cached(T, len(first))
+    far = [(e, tidy(kind[t].astype(np.uint32))) for e, t in m.get("far", [])]
     seen = np.full(len(first), 1 << 40)
-    np.minimum.at(seen, T.ravel(), np.arange(T.size))
+    for at, t in enumerate([T] + [t for _, t in far]):
+        np.minimum.at(seen, t.ravel(), np.arange(t.size) + (at << 24))
     order = np.argsort(seen, kind="stable")
     order = order[:int((seen < (1 << 40)).sum())]
     rank = np.zeros(len(first), np.uint32)
@@ -206,7 +214,7 @@ def pack(path):
     it = np.uint16 if n < 65536 else np.uint32
     group = attr[0][:, :1] if "COLOR_0" in m else np.zeros((n, 1), np.uint8)
     # Sculpts wind their triangles the other way round from Godot.
-    levels = [(e, cached(t, n)[:, [0, 2, 1]].astype(it)) for e, t in lods(P, N, group, T)]
+    levels = [(e, cached(t, n)[:, [0, 2, 1]].astype(it)) for e, t in ([(e, rank[t]) for e, t in far] or lods(P, N, group, T))]
     T = T[:, [0, 2, 1]]
     row = lambda cols: b"" if not cols else np.hstack([np.ascontiguousarray(c).view(np.uint8).reshape(n, -1) for c in cols]).tobytes()
     parts = {"vertex_data": V.tobytes() + Q.tobytes(), "attribute_data": row(attr), "skin_data": row(skin), "index_data": T.astype(it).tobytes()}
