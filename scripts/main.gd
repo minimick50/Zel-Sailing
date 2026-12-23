@@ -6735,6 +6735,7 @@ func progress_rows() -> Array:
 		["Collections", "Acquaintances", "%d / %d" % [fauna.met.size(), fauna.total], fauna.met.size() > 0],
 		["Collections", "Benches sat on", "%d / %d" % [benches.sat.size(), BenchesScript.LIST.size()], benches.sat.size() > 0],
 		["Collections", "Housewarming presents", "%d / %d" % [indoors.houses.gifts.size(), indoors.houses.PLACES], indoors.houses.been.size() > 0],
+		["Collections", "Scenes seen", "%d / %d" % [scenes.reels.seen().size(), scenes.reels.TITLES.size()], scenes.reels.seen().size() > 0],
 		["Collections", "Nettie's book", "%d / %d" % [reef.book.size(), ReefScript.BOOK.size()], reef.bucket > 0],
 		["Collections", "Nettie's marbles", "%d / 15" % reef.marbles.size(), reef.bucket > 0],
 		["Voyage", "Things out of the Attic", "%d / %d given back" % [attic.given.size(), AtticScript.LOST.size()], attic.seen],

@@ -56,6 +56,7 @@ var look_t := 0.0
 var told_off := 0.0
 var busy := false              # playing at something
 var seated := false
+var filming := false           # nobody's in here; it's for a scene
 var crossed := -9999          # when you last came or went
 var sat_t := 0.0
 var mend := 0.0
@@ -122,6 +123,26 @@ func enter(id: String) -> void:
 	houses.arrive(id)
 	_process(0.0)
 	main.save_game()
+
+
+func film(id: String) -> void:
+	## Put somebody's house up to point a camera at, without anybody going in.
+	if inside != "":
+		return
+	filming = true
+	inside = id
+	main.in_cave = true
+	main.night = clampf(inverse_lerp(0.28, 0.36, absf(float(main.tod) - 0.5)), 0.0, 1.0)
+	_air(true)
+	_build(id)
+	_process(0.0)
+
+
+func strike() -> void:
+	if not filming:
+		return
+	_clear_out()
+	main.in_cave = false
 
 
 func leave() -> void:
@@ -207,6 +228,7 @@ func _clear_out() -> void:
 		_get_up()
 	houses.gone(inside)
 	inside = ""
+	filming = false
 	for a in asks:
 		main.interactables.erase(a)
 	_forget()
@@ -898,7 +920,7 @@ func _process(delta: float) -> void:
 		# Carried off by something. Leave the door on the latch.
 		_clear_out()
 		return
-	if main.player.global_position.distance_to(ORIGIN) > 80.0:
+	if not filming and main.player.global_position.distance_to(ORIGIN) > 80.0:
 		# Or blown clean out of the building.
 		_clear_out()
 		main.in_cave = main.player.global_position.y > 200.0

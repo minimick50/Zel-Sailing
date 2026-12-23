@@ -633,6 +633,7 @@ func _pub() -> void:
 	r.person({"person": "ollie", "name": "Port", "at": Vector3(-3.1, 0.06, 2.55), "yaw": 0.0, "act": "drink", "look": {0: Color(0.90, 0.68, 0.56), 1: Color(0.72, 0.36, 0.14), 2: Color(0.70, 0.18, 0.16), 12: Color(0.72, 0.36, 0.14)}, "talk": _talk_port, "thin": true})
 	r.person({"person": "ollie", "name": "Starboard", "at": Vector3(-3.95, 0.06, 1.0), "yaw": -1.9, "act": "drink", "look": {0: Color(0.90, 0.68, 0.56), 1: Color(0.72, 0.36, 0.14), 2: Color(0.20, 0.48, 0.26), 12: Color(0.72, 0.36, 0.14)}, "talk": _talk_port, "thin": true})
 	r.person({"person": "redsail", "name": "", "at": Vector3(-0.75, 0.06, 0.10), "yaw": PI, "act": "sleep", "look": {2: Color(0.44, 0.40, 0.38), 3: Color(0.36, 0.32, 0.30)}, "thin": true})
+	_picture_box(Vector3(5.15, 0, -0.55), PI * 0.5)
 	r.look("asleep", Vector3(-0.75, 0.8, 0.0), 1.0, "Look at the man asleep", ["He's a Redsail. He's taken his hat off, turned his coat inside out and written NOT A REDSAIL on it.\nNan's put a blanket over his knees."])
 	r.look("tab", r.on(0, -1.6, 1.2, 0.5), 1.0, "Read the sign", ["\"NO TAB. NO, NOT YOU EITHER.\"\nUnderneath, smaller: \"Bo owes 400.\""])
 	r.motes(Vector3(10.0, 3.0, 7.0), 40)
@@ -1611,6 +1612,7 @@ func _own() -> void:
 	r.ask(r.on(2, 3.2, 0.9, 1.0), 1.0, "E  Cook something", func(): main.galley.look())
 	r.ask(Vector3(-2.2, 0.6, 1.75), 0.95, "E  Sit by the fire", func(): r.settle(Vector3(-2.38, 0.10, 2.02), PI * 0.28))
 	r.ask(Vector3(0.2, 0.6, 1.5), 0.8, "E  Do the place up", _paint_up)
+	_picture_box(Vector3(3.85, 0, -1.55), PI * 0.5)
 	_shelve()
 	if gifts.size() >= 5:
 		r.cling(pet("cat", Vector3(-3.0, 0.68, -1.45), 0.9, true, {}, 1.1).n, 2)
@@ -1622,6 +1624,96 @@ func _own() -> void:
 		pet("goat", Vector3(-1.75, 0.02, -0.15), 1.9, true, {}, 0.72)
 	if gifts.size() >= PLACES and not partied:
 		_party()
+
+
+func _picture_box(at: Vector3, yaw: float) -> void:
+	## Put your eye to it and turn the handle. It's got everything in it that's happened to you.
+	var n := Node3D.new()
+	n.position = at
+	n.rotation.y = yaw
+	r.room.add_child(n)
+	var red := Color(0.52, 0.14, 0.13)
+	var gold := Color(0.92, 0.70, 0.32)
+	for q in [[Vector3(0.62, 0.14, 0.56), Vector3(0, 0.07, 0), red.darkened(0.3)], [Vector3(0.52, 0.92, 0.46), Vector3(0, 0.60, 0), red], [Vector3(0.62, 0.08, 0.56), Vector3(0, 1.09, 0), red.darkened(0.3)], [Vector3(0.44, 0.40, 0.40), Vector3(0, 1.32, 0.02), red]]:
+		Toon.add(n, Toon.box(q[0]), q[2], q[1]).material_override = Toon.mat_surface(q[2], 4)
+	for q in [[Vector3(0.53, 0.03, 0.47), Vector3(0, 0.98, 0)], [Vector3(0.53, 0.03, 0.47), Vector3(0, 0.22, 0)], [Vector3(0.46, 0.03, 0.42), Vector3(0, 1.51, 0.02)]]:
+		Toon.add(n, Toon.box(q[0]), gold, q[1])
+	for x in [-0.075, 0.075]:
+		Toon.add(n, Toon.cyl(0.055, 0.045, 0.13, 14), gold, Vector3(x, 1.38, -0.24), Vector3(90, 0, 0))
+		Toon.add(n, Toon.cyl(0.036, 0.036, 0.012, 12), Color.WHITE, Vector3(x, 1.38, -0.302), Vector3(90, 0, 0)).material_override = Toon.unshaded(Color(1.0, 0.86, 0.52))
+	Toon.add(n, Toon.cyl(0.018, 0.018, 0.20, 7), Color(0.25, 0.24, 0.28), Vector3(0.34, 0.80, 0), Vector3(0, 0, 90))
+	Toon.add(n, Toon.cyl(0.018, 0.018, 0.24, 7), Color(0.25, 0.24, 0.28), Vector3(0.43, 0.90, 0))
+	Toon.add(n, Toon.sphere(0.042, 10, 6), gold, Vector3(0.43, 1.02, 0))
+	r.writing(n, "WHAT THE\nGULL SAW", Vector3(0, 0.62, -0.236), gold, 76)
+	r.block(at + Vector3(0, 0.75, 0), Vector3(0.62, 1.5, 0.56), yaw)
+	r.ask(at + Basis(Vector3.UP, yaw) * Vector3(0, 0.3, -0.75), 0.85, "E  Look in the picture box", func(): _pictures(0))
+
+
+const PER_PAGE := 8
+
+func _pictures(page: int) -> void:
+	nosed(r.inside + ":pictures")
+	var reels: RefCounted = main.scenes.reels
+	var ids: Array = reels.seen()
+	var lands: Array = reels.landings()
+	if ids.is_empty() and lands.is_empty():
+		main.open_dialog("What the Gull Saw", ["You put your eye to it and turn the handle. It's a picture of a small boat, at the end of a dock, on a nice morning.", "There's a lot of room left on the roll."])
+		return
+	var rows: Array = []
+	var does: Array = []
+	for id in ids.slice(page * PER_PAGE, (page + 1) * PER_PAGE):
+		rows.append(reels.TITLES[id])
+		does.append(_replay.bind(id))
+	if ids.size() > (page + 1) * PER_PAGE:
+		rows.append("Turn the handle  (%d more)" % (ids.size() - (page + 1) * PER_PAGE))
+		does.append(_pictures.bind(page + 1))
+	elif page > 0:
+		rows.append("Back to the beginning")
+		does.append(_pictures.bind(0))
+	if not lands.is_empty() and page == 0:
+		rows.append("Coming ashore...")
+		does.append(_landings.bind(0))
+	rows.append("Stop looking")
+	main.open_dialog("What the Gull Saw", ["You put your eye to it and turn the handle. It's all in here. You'd forgotten your hair did that."], rows, func(c: int):
+		if c >= 0 and c < does.size():
+			does[c].call_deferred())
+
+
+func _landings(page: int) -> void:
+	var lands: Array = main.scenes.reels.landings()
+	var rows: Array = []
+	var does: Array = []
+	for isl in lands.slice(page * PER_PAGE, (page + 1) * PER_PAGE):
+		rows.append(isl.name)
+		does.append(_replay.bind(isl))
+	if lands.size() > (page + 1) * PER_PAGE:
+		rows.append("Turn the handle  (%d more)" % (lands.size() - (page + 1) * PER_PAGE))
+		does.append(_landings.bind(page + 1))
+	rows.append("Stop looking")
+	main.open_dialog("What the Gull Saw", ["Every place you ever stepped off a boat at, from slightly above."], rows, func(c: int):
+		if c >= 0 and c < does.size():
+			does[c].call_deferred())
+
+
+func _replay(what: Variant) -> void:
+	## Out of the house, round the Isles, and back to where you were stood.
+	var house: String = r.inside
+	var at: Vector3 = main.player.global_position - r.ORIGIN
+	var facing: Vector3 = main.player.facing
+	var door: Dictionary = r.out
+	main.renown.count("encores")
+	r.leave()
+	main.scenes.encore = func():
+		if door.has("at"):
+			r.out = door
+		r.enter(house)
+		main.player.global_position = r.ORIGIN + at
+		main.player.facing = facing
+		main.cam_rig.snap()
+	if what is Dictionary:
+		main.scenes.landing(what)
+	else:
+		main.scenes.show_(what)
 
 
 func _shelve() -> void:
@@ -1763,18 +1855,26 @@ func _live_own(_lp: Vector3, delta: float) -> void:
 		main.spawn_burst(r.ORIGIN + Vector3(randf_range(-3, 3), 2.2, randf_range(-2, 2.5)), Color.from_hsv(randf(), 0.55, 1.0), 24, 0.10)
 		if not bits.has("said"):
 			bits["said"] = true
+			if main.scenes.wanted() and main.might.told("scene_party"):
+				main.scenes.show_("party")
+				return
 			main.play_sfx("cheer")
-			main.open_dialog("Everybody", ["SURPRISE!", "\"It's not a surprise, it's a housewarming.\"\n\"It's THEIR house, and we're in it, and they weren't. That's a surprise.\"", "(They've brought a hat. It's paper. You're made to put it on. You find you don't mind.)"], [], func(_c):
-				partied = true
-				main.hats_owned.append("Party Hat")
-				main.hat = "Party Hat"
-				main.apply_hat()
-				main.homestead.rested = maxf(main.homestead.rested, 1.0)
-				main.player.health = main.player.max_health
-				main.renown.review()
-				main.play_sfx("pearl")
-				main.hud.toast("Party Hat. And a night in your own bed does you twice as long, now it's a home.", "quest", 9.0)
-				main.save_game())
+			main.open_dialog("Everybody", ["SURPRISE!", "\"It's not a surprise, it's a housewarming.\"\n\"It's THEIR house, and we're in it, and they weren't. That's a surprise.\"", "(They've brought a hat. It's paper. You're made to put it on. You find you don't mind.)"], [], func(_c): hat_on())
+
+
+func hat_on() -> void:
+	if partied:
+		return
+	partied = true
+	main.hats_owned.append("Party Hat")
+	main.hat = "Party Hat"
+	main.apply_hat()
+	main.homestead.rested = maxf(main.homestead.rested, 1.0)
+	main.player.health = main.player.max_health
+	main.renown.review()
+	main.play_sfx("pearl")
+	main.hud.toast("Party Hat. And a night in your own bed does you twice as long, now it's a home.", "quest", 9.0)
+	main.save_game()
 
 
 # ---------------------------------------------------------------- remembering

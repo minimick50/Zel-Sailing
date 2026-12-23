@@ -1,7 +1,9 @@
 extends CanvasLayer
 ## The bits where you put the controller down. Each plays once, any button gets on with it, and there's
 ## a setting for people who'd rather not.
-## A shot: t (seconds), from, to, look, look2, and any of: say, who, title, line, fov, tod, rain, dip, do, each, talk.
+## A shot: t (seconds), from, to, look, look2, and any of: say, who, title, line, top, fov, tod, rain, dip, do, each, flash,
+## arc (round something: mid, r, r2, a, a2, y, y2), acts (who does what, from here on), sfx ([when, what, where]), shake, cue (a tune).
+## The older ones are in here. The rest are in reels.gd, and the puppets are in puppets.gd.
 
 const Kit = preload("res://scripts/hud_kit.gd")
 const Land = preload("res://scripts/land.gd")
@@ -11,7 +13,14 @@ const Fighter = preload("res://scripts/fighter.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const Lore = preload("res://scripts/isle_lore.gd")
 const PickupScript = preload("res://scripts/pickup.gd")
+const ReelsScript = preload("res://scripts/reels.gd")
+const Gear = preload("res://scripts/gear.gd")
 const CABIN := Vector3(-1700, 240, -1900)
+const BREATHER := 70.0        # nobody wants two on the trot
+# How to hold a face: brow (height, tilt), mouth (width, smile), lid, squint. Added to whatever they came with.
+const MOODS := {
+	"happy": {"tilt": -0.10, "smile": 0.75, "lid": 0.0}, "joy": {"tilt": -0.15, "smile": 0.9, "squint": 1.0}, "shock": {"up": 0.020, "tilt": -0.10, "smile": -0.10, "wide": 0.55, "lid": -0.3},
+	"cross": {"tilt": 0.55, "smile": -0.55, "lid": 0.08, "slant": 0.35}, "sad": {"tilt": -0.55, "smile": -0.60, "lid": 0.12}, "smug": {"tilt": 0.10, "smile": 0.55, "lid": 0.30}, "asleep": {"lid": 1.0}, "": {}}
 const DIP := 0.40
 const NO_ARRIVAL := ["Home Isle", "The Lodger", "Storm Isle", "The Kettle"]
 
@@ -34,9 +43,24 @@ var cast := {}
 var props: Array = []
 var bolt := 0.0
 var look_t := 1.0
+var reels: RefCounted
+var set_: Node3D               # what's been put up out of doors
+var hidden: Array = []         # who's been asked to stand out of shot
+var no_hero := false
+var lamp: OmniLight3D
+var score: AudioStreamPlayer
+var cue := ""
+var encore := Callable()       # where to put you back, if this is a repeat
 
 
 func _ready() -> void:
+	reels = ReelsScript.new()
+	reels.main = main
+	reels.s = self
+	score = AudioStreamPlayer.new()
+	score.bus = "Music"
+	score.volume_db = -60.0
+	add_child(score)
 	layer = 45
 	process_priority = 20      # after everybody's struck their pose
 	board = Control.new()
@@ -64,9 +88,18 @@ func later(id: String) -> void:
 		waiting.append(id)
 
 
+func show_(id: String) -> void:
+	if has_method("_scene_" + id):
+		call("_scene_" + id)
+	else:
+		reels.call(id)
+
+
 func _process(delta: float) -> void:
 	if main.player == null or main.cam_rig == null:
 		return
+	_tune_in(delta)
+	reels.puss_about(delta)
 	if on:
 		_play(delta)
 		return
@@ -86,11 +119,12 @@ func _process(delta: float) -> void:
 		var id: String = waiting.pop_front()
 		if main.might.told("scene_" + id):
 			calm = 0.0
-			call("_scene_" + id)
+			show_(id)
 
 
 func _what_has_happened() -> void:
-	var since := {"meanwhile2": main.fort_freed, "meanwhile3": main.flagship_beaten, "meanwhile4": main.loft_beaten, "meanwhile5": main.boss_defeated and main.credits_shown}
+	var since: Dictionary = reels.due()
+	since.merge({"meanwhile2": main.fort_freed, "meanwhile3": main.flagship_beaten, "meanwhile4": main.loft_beaten, "meanwhile5": main.boss_defeated and main.credits_shown})
 	if main.might.told("scenes_begun"):
 		# Whatever was over and done with before there were any of these stays that way.
 		for id in since:
@@ -116,8 +150,9 @@ func play(list: Array, done := Callable()) -> void:
 	shot = 0
 	t = 0.0
 	bolt = 0.0
+	cue = ""
 	was = get_viewport().get_camera_3d()
-	kept = {"tod": main.tod, "rain": main.rain, "rain_target": main.rain_target, "speed": main.boat.speed}
+	kept = {"tod": main.tod, "last": main.last_tod, "rain": main.rain, "rain_target": main.rain_target, "speed": main.boat.speed}
 	main.state = "opening"
 	main.hud.visible = false
 	main.player.controls_enabled = false
@@ -128,6 +163,13 @@ func play(list: Array, done := Callable()) -> void:
 	main.cam_rig.set_process(false)
 	cam = Camera3D.new()
 	cam.far = 1500.0
+	# Somebody's holding a lamp up, or you'd never see a face after dark.
+	lamp = OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.84, 0.62)
+	lamp.omni_range = 6.5
+	lamp.light_energy = 0.0
+	lamp.position = Vector3(0.7, 0.8, 0.2)
+	cam.add_child(lamp)
 	main.add_child(cam)
 	cam.global_transform = was.global_transform
 	cam.make_current()
@@ -139,11 +181,24 @@ func _cut() -> void:
 	t = 0.0
 	if s.has("tod"):
 		main.tod = s.tod if s.tod >= 0.0 else kept.tod
+		main.last_tod = main.tod
 	if s.has("rain"):
 		main.rain = s.rain
 		main.rain_target = s.rain
+	if s.has("cue"):
+		_strike_up(s.cue)
 	if s.has("do"):
 		s.do.call()
+	for who in s.get("acts", {}):
+		if cast.has(who):
+			(cast[who] as Dictionary).merge(s.acts[who], true)
+			if s.acts[who].has("mood"):
+				_face(cast[who], s.acts[who].mood)
+			if s.acts[who].has("at"):
+				cast[who].n.position = s.acts[who].at
+	for who in cast:
+		if cast[who].has("rig"):
+			cast[who].rig.mat.set_shader_parameter("talk", 1.0 if s.get("who", "") == who else 0.0)
 	if s.has("say"):
 		main.sounds.speak(s.get("who", ""), s.say)
 	_aim(0.0)
@@ -151,11 +206,25 @@ func _cut() -> void:
 
 func _aim(k: float) -> void:
 	var s: Dictionary = shots[shot]
-	if not s.has("from"):
-		return
 	var e := k if s.get("even", false) else smoothstep(0.0, 1.0, k) * 0.35 + k * 0.65
-	var eye: Vector3 = (s.from as Vector3).lerp(s.get("to", s.from), e)
-	var at: Vector3 = (s.look as Vector3).lerp(s.get("look2", s.look), e)
+	var eye := Vector3.ZERO
+	var at := Vector3.ZERO
+	if s.has("arc"):
+		var q: Dictionary = s.arc
+		var a: float = lerpf(q.a, q.get("a2", q.a), e)
+		var r: float = lerpf(q.r, q.get("r2", q.r), e)
+		eye = q.mid + Vector3(sin(a) * r, lerpf(q.y, q.get("y2", q.y), e), cos(a) * r)
+		at = s.get("look", q.mid)
+		at = at.lerp(s.get("look2", at), e)
+	elif s.has("from"):
+		eye = (s.from as Vector3).lerp(s.get("to", s.from), e)
+		at = (s.look as Vector3).lerp(s.get("look2", s.look), e)
+	else:
+		return
+	if s.has("shake"):
+		var j: float = s.shake
+		eye += Vector3(sin(t * 2.1) + 0.5 * sin(t * 5.3), sin(t * 1.7 + 1.0) + 0.5 * sin(t * 4.1), 0.0) * j
+		at += Vector3(sin(t * 1.3 + 2.0), sin(t * 1.9), cos(t * 1.1)) * j * 1.5
 	if eye.distance_to(at) > 0.05:
 		cam.global_transform = Transform3D(Basis.IDENTITY, eye).looking_at(at, Vector3.UP)
 	cam.fov = lerpf(s.get("fov", 55.0), s.get("fov2", s.get("fov", 55.0)), e)
@@ -167,11 +236,13 @@ func _play(delta: float) -> void:
 	t += delta
 	bolt = maxf(bolt - delta * 3.4, 0.0)
 	main.player.invuln = maxf(main.player.invuln, 1.0)
-	main.player.visual.visible = true
+	main.player.visual.visible = not no_hero
 	# Nothing's in the way of anybody. Leave the scenery alone.
 	RenderingServer.global_shader_parameter_set("player_pos", cam.global_position - Vector3.UP)
 	board.queue_redraw()
+	main.weather_timer = maxf(main.weather_timer, 6.0)
 	var s: Dictionary = shots[shot]
+	lamp.light_energy = 0.85 * smoothstep(0.35, 0.9, main.night) if main.indoors.inside == "" and s.get("who", "") != "" else 0.0
 	if t > 0.3 and ["roll", "pause"].any(func(a): return InputMap.has_action(a) and Input.is_action_just_pressed(a)):
 		_end()
 		return
@@ -186,6 +257,14 @@ func _play(delta: float) -> void:
 	_aim(clampf(t / s.t, 0.0, 1.0))
 	if s.has("each"):
 		s.each.call(t, delta)
+	for q in s.get("sfx", []):
+		if t >= q[0] and t - delta < q[0]:
+			if q.size() > 2:
+				main.sounds.at(q[1], q[2], q[3] if q.size() > 3 else 2.0, 200.0)
+			elif main.sfx.has(q[1]):
+				main.play_sfx(q[1])
+			else:
+				main.sounds.here(q[1], 0.0)
 	if s.has("flash"):
 		for at in s.flash:
 			if t >= at and t - delta < at:
@@ -198,9 +277,13 @@ func _play(delta: float) -> void:
 func _end() -> void:
 	on = false
 	visible = false
-	rest = 25.0
+	rest = BREATHER
 	calm = 0.0
+	cue = ""
+	no_hero = false
+	main.indoors.strike()
 	main.tod = kept.tod
+	main.last_tod = kept.last
 	main.rain = kept.rain
 	main.rain_target = kept.rain_target
 	main.sounds.words = 0
@@ -216,6 +299,13 @@ func _end() -> void:
 			p.queue_free()
 	props.clear()
 	cast.clear()
+	for q in hidden:
+		if is_instance_valid(q[0]):
+			q[0].visible = q[1]
+	hidden.clear()
+	if is_instance_valid(set_):
+		set_.queue_free()
+	set_ = null
 	if is_instance_valid(cabin):
 		cabin.queue_free()
 		cabin = null
@@ -223,12 +313,159 @@ func _end() -> void:
 	main.state = "play"
 	main.player.controls_enabled = true
 	main.player.input_lock = 0.3
+	main.player.invuln = 0.0
 	main.player.clear_buffers()
 	shots = []
 	if after.is_valid():
 		var f := after
 		after = Callable()
 		f.call()
+	if encore.is_valid():
+		var back := encore
+		encore = Callable()
+		rest = 6.0
+		back.call()
+
+
+func _strike_up(tune: String) -> void:
+	cue = tune
+	if tune == "":
+		return
+	score.stream = load("res://audio/%s_theme.wav" % tune)
+	score.volume_db = -26.0
+	score.play()
+
+
+func _tune_in(delta: float) -> void:
+	## A scene with its own music has everybody else's turned down.
+	if cue != "":
+		score.volume_db = lerpf(score.volume_db, -9.5, clampf(delta * 2.2, 0.0, 1.0))
+		for p in main.get_children():
+			if p is AudioStreamPlayer and p.bus == &"Music":
+				p.volume_db = minf(p.volume_db, lerpf(p.volume_db, -60.0, clampf(delta * 3.0, 0.0, 1.0)))
+	elif score.playing:
+		score.volume_db = lerpf(score.volume_db, -60.0, clampf(delta * 1.8, 0.0, 1.0))
+		if score.volume_db < -50.0:
+			score.stop()
+
+
+# ---------------------------------------------------------------- who's in it
+
+func stage() -> Node3D:
+	if not is_instance_valid(set_):
+		set_ = Node3D.new()
+		main.add_child(set_)
+	return set_
+
+
+func actor(who: String, person: String, at: Vector3, yaw := 0.0, act := "idle", look := {}, size := 0.96) -> Dictionary:
+	## Somebody, somewhere. "to" walks them, and they'll find their own feet.
+	var f := Fighter.make(stage(), person, "", look)
+	f.scale = Vector3.ONE * size
+	f.auto = false
+	f.position = at
+	f.rotation.y = yaw
+	cast[who] = {"n": f, "rig": f.rig, "act": act, "yaw": yaw, "own": true, "face": _face_now(f.rig.mat)}
+	return cast[who]
+
+
+func borrow(who: String, called := "") -> Dictionary:
+	## Somebody who lives in the house we're in.
+	for one in main.indoors.folk:
+		if str(one.get("name", "")) == who:
+			var f: Node3D = one.f
+			cast[called if called != "" else who] = {"n": f, "rig": f.rig, "act": one.get("act", "idle"), "yaw": f.rotation.y, "lent": one, "face": _face_now(f.rig.mat)}
+			return cast[called if called != "" else who]
+	return {}
+
+
+func hero(at: Vector3, yaw: float, act := "idle") -> Dictionary:
+	## You, or somebody with your coat on.
+	no_hero = true
+	var p: Node3D = main.player
+	var c := actor("you", "hero", at, yaw, act, {}, 1.0)
+	c.rig.mat.set_shader_parameter("pal", p.rig.mat.get_shader_parameter("pal"))
+	if p.HAT_MODELS.has(main.hat) and p.hat_node != null and c.rig.joints.has("head"):
+		var h := Gear.make(c.rig.joint("head"), p.HAT_MODELS[main.hat], p.HAT_PAINT.get(main.hat, {}))
+		h.scale = p.hat_node.scale
+		h.position = p.hat_node.position
+	return c
+
+
+func beast(who: String, kind: String, at: Vector3, yaw := 0.0, act := "stand", over := {}, size := 1.0) -> Dictionary:
+	var n := Node3D.new()
+	n.position = at
+	n.rotation.y = yaw
+	n.scale = Vector3.ONE * size
+	stage().add_child(n)
+	var r := Beasts.make(n, kind, over)
+	cast[who] = {"n": n, "beast": kind, "r": r, "act": act, "yaw": yaw, "stand": 0.58 if kind == "goat" else float(main.fauna.KINDS.get(kind, {}).get("stand", 0.0)), "go": 0.0, "u": randf() * 9.0}
+	return cast[who]
+
+
+func aside(names: Array) -> void:
+	## The real ones, while somebody else is being them.
+	for n in main.get_children():
+		if "who" in n and n is StaticBody3D and str(n.who) in names:
+			hidden.append([n, n.visible])
+			n.visible = false
+
+
+func ground(at: Vector3) -> Vector3:
+	var hit := main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 14.0, at - Vector3.UP * 20.0, 1)) as Dictionary
+	return at if hit.is_empty() else hit.position
+
+
+func clear(eye: Vector3, at: Vector3) -> Vector3:
+	## As near to where you'd like the camera as there's nothing in the way.
+	var ray := PhysicsRayQueryParameters3D.create(at, eye, 1)
+	for q in hidden:
+		if q[0] is CollisionObject3D:
+			ray.exclude += [q[0].get_rid()]
+	var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(ray)
+	return eye if hit.is_empty() else at.lerp(hit.position, 0.86)
+
+
+static func _face_now(m: ShaderMaterial) -> Dictionary:
+	var or_ := func(what: String, none: Variant) -> Variant:
+		var v: Variant = m.get_shader_parameter(what)
+		return none if v == null else v
+	return {"brow": or_.call("brow_shape", Vector4(0.094, 0.0, 0.0125, 0.058)), "mouth": or_.call("mouth_shape", Vector4(-0.118, 0.048, 0.35, 0.0)), "lid": or_.call("lid", Vector2(0.1, 0.0))}
+
+
+func _face(c: Dictionary, mood: String) -> void:
+	if not c.has("rig"):
+		return
+	var q: Dictionary = MOODS.get(mood, {})
+	var m: ShaderMaterial = c.rig.mat
+	var brow: Vector4 = c.face.brow
+	var mouth: Vector4 = c.face.mouth
+	var lid: Vector2 = c.face.lid
+	m.set_shader_parameter("brow_shape", Vector4(brow.x + q.get("up", 0.0), clampf(brow.y * 0.4 + q.get("tilt", brow.y * 0.6), -0.7, 0.7), brow.z, brow.w))
+	m.set_shader_parameter("mouth_shape", Vector4(mouth.x, mouth.y * q.get("wide", 1.0), q.get("smile", mouth.z), mouth.w))
+	m.set_shader_parameter("lid", Vector2(clampf(lid.x + q.get("lid", 0.0), 0.0, 1.0), q.get("slant", lid.y)))
+	m.set_shader_parameter("squint", q.get("squint", 0.0))
+
+
+func _walk_on(c: Dictionary, delta: float) -> float:
+	## Gets them where they're going. How fast they went, for the legs.
+	var n: Node3D = c.n
+	var speed := 0.0
+	var turn: float = c.yaw
+	if c.has("to"):
+		var way: Vector3 = (c.to as Vector3) - n.position
+		way.y = 0.0
+		var pace: float = c.get("pace", 1.5)
+		if way.length() > 0.08:
+			speed = pace
+			n.position += way.normalized() * minf(pace * delta, way.length())
+			if c.get("own", false) or c.has("beast"):
+				n.position.y = lerpf(n.position.y, ground(n.position).y if not c.get("air", false) else (c.to as Vector3).y, clampf(delta * 14.0, 0.0, 1.0))
+			turn = atan2(-way.x, -way.z)
+		else:
+			c.erase("to")
+	n.rotation.y = lerp_angle(n.rotation.y, turn, clampf(delta * 7.0, 0.0, 1.0))
+	return speed
 
 
 func _draw_board() -> void:
@@ -280,6 +517,13 @@ func arrive(isl: Dictionary, note: String) -> bool:
 		return false
 	if get_tree().get_nodes_in_group("enemies").any(func(e): return e.global_position.distance_to(main.player.global_position) < 11.0):
 		return false
+	main.might.told("arrived_" + isl.name)
+	landing(isl, note)
+	rest = 8.0
+	return true
+
+
+func landing(isl: Dictionary, note := "") -> void:
 	var p: Vector3 = main.player.global_position
 	var c: Vector3 = isl.pos
 	var high := 4.0
@@ -297,13 +541,33 @@ func arrive(isl: Dictionary, note: String) -> bool:
 	var far_a := Land.reach(isl, c + a * 50.0) + 24.0
 	var far_b := Land.reach(isl, c + b * 50.0) + 15.0
 	var up := clampf(high * 0.75, 6.0, 26.0)
-	main.might.told("arrived_" + isl.name)
+	# Not from behind a tower. Round a bit, or up a bit, until you can see the place.
+	var mid := c + Vector3.UP * high * 0.45
+	for q in [[0.0, 0.0], [0.0, 5.0], [0.35, 0.0], [-0.35, 0.0], [0.35, 5.0], [-0.35, 5.0], [0.0, 11.0]]:
+		var ea: Vector3 = c + a.rotated(Vector3.UP, q[0]) * far_a + Vector3.UP * (up + q[1])
+		var eb: Vector3 = c + b.rotated(Vector3.UP, q[0]) * far_b + Vector3.UP * (up * 0.62 + 1.0 + q[1])
+		if _far_enough(ea, mid) and _far_enough(eb, mid) and _far_enough(ea.lerp(eb, 0.5), mid):
+			a = a.rotated(Vector3.UP, q[0])
+			b = b.rotated(Vector3.UP, q[0])
+			up += q[1]
+			break
 	play([{"t": 5.2, "from": c + a * far_a + Vector3.UP * up, "to": c + b * far_b + Vector3.UP * (up * 0.62 + 1.0), "look": c + Vector3.UP * high * 0.45, "look2": c + Vector3.UP * high * 0.50,
-		"title": isl.name, "line": Lore.LINES.get(isl.name, ""), "fov": 58.0, "fov2": 50.0}], func():
+		"title": isl.name, "line": Lore.LINES.get(isl.name, ""), "fov": 58.0, "fov2": 50.0}] + _second_look(isl.name), func():
 			if note != "":
 				main.hud.toast(note, "flag", 5.0))
-	rest = 8.0
-	return true
+
+
+func _far_enough(eye: Vector3, at: Vector3) -> bool:
+	## Nothing in the first stretch in front of the camera.
+	var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, at, 1))
+	return hit.is_empty() or (hit.position as Vector3).distance_to(eye) > minf(14.0, eye.distance_to(at) * 0.45)
+
+
+func _second_look(n: String) -> Array:
+	var more: Array = reels.gag(n)
+	if not more.is_empty():
+		more[0]["dip"] = true
+	return more
 
 
 # ---------------------------------------------------------------- the Lodestones
@@ -383,7 +647,13 @@ func ending(done: Callable) -> bool:
 	## After the Squall King, and before the bit with the numbers in it.
 	if not wanted() or not main.might.told("scene_ending"):
 		return false
+	_scene_ending(done)
+	return true
+
+
+func _scene_ending(done := Callable()) -> void:
 	var b: Node3D = main.boat
+	var moored: Vector3 = b.global_position
 	var home: Vector3 = Vector3.ZERO
 	play([
 		{"t": 5.6, "from": Vector3(34, 13, -184), "to": Vector3(20, 8, -194), "look": Vector3(0, 5, -215), "look2": Vector3(0, 9, -215), "tod": 0.24, "rain": 0.0, "say": "The wind dropped. Nobody could remember it ever having done that before."},
@@ -393,8 +663,12 @@ func ending(done: Callable) -> bool:
 		{"t": 5.4, "dip": true, "from": Vector3(142, 19, -18), "to": Vector3(126, 12, -28), "look": Vector3(105, 10, -50), "tod": 0.56, "say": "Breezy Isle got its breeze back, and four of its hats."},
 		{"t": 5.4, "dip": true, "from": Vector3(-130, 10, -30), "to": Vector3(-140, 6, -20), "look": Vector3(-205, 12, 35), "tod": 0.72, "say": "And in the evenings, if you listened, you could hear absolutely nothing going wrong."},
 		{"t": 6.6, "dip": true, "from": home + Vector3(46, 7, 26), "to": home + Vector3(56, 13, 40), "look": home + Vector3(28, 2, 3), "look2": home + Vector3(10, 3, -2), "tod": 0.27, "title": "Gale Isles", "line": "And then, because it was a nice day, a small boat went out again.", "do": func(): b.global_position = main.BOAT_DOCK},
-	], done)
-	return true
+	], func():
+		if encore.is_valid():
+			b.global_position = moored
+		if done.is_valid():
+			done.call())
+	_strike_up("after")
 
 
 # ---------------------------------------------------------------- meanwhile
@@ -487,6 +761,19 @@ func _put(who: String, person: String, at: Vector3, yaw: float, look := {}, act 
 func _act(who: String, s: Dictionary, _delta: float) -> void:
 	## Whoever's talking nods while they do it. Everybody else looks at them, more or less.
 	var c: Dictionary = cast[who]
+	if not is_instance_valid(c.n):
+		return
+	if c.has("beast"):
+		_animal(c, _delta)
+		return
+	if c.get("own", false):
+		var fast := _walk_on(c, _delta)
+		c.n.animate(_delta, c.act if fast < 0.05 else "idle", fast)
+		if fast > 0.05:
+			return
+	elif c.has("lent"):
+		c.lent["act"] = c.act
+		c.lent["yaw0"] = c.yaw
 	if c.has("cat"):
 		var r: Node3D = c.n
 		r.joint("tail").rotation = Vector3(0, 0.6 * sin(main.time * 1.7), 0)
@@ -494,6 +781,8 @@ func _act(who: String, s: Dictionary, _delta: float) -> void:
 		r.pose()
 		return
 	var f: Node3D = c.n
+	if c.act in ["sleep", "lie"]:
+		return
 	var j: Dictionary = f.rig.joints
 	if s.get("who", "") == who and t < s.t - 0.6:
 		j["head"].rotation += Vector3(0.07 * sin(t * 9.0) - 0.03, 0.10 * sin(t * 2.3), 0.04 * sin(t * 3.7))
@@ -506,6 +795,43 @@ func _act(who: String, s: Dictionary, _delta: float) -> void:
 		var to: Vector3 = f.to_local(cast[s.who].n.global_position)
 		j["head"].rotation.y += clampf(atan2(-to.x, -to.z), -0.9, 0.9) * 0.8
 		f.rig.pose()
+
+
+func _animal(c: Dictionary, delta: float) -> void:
+	## Near enough. They've not got long, and nobody's looking at their feet.
+	c.u += delta
+	var u: float = c.u
+	var r: Node3D = c.r
+	var fast := _walk_on(c, delta)
+	c.go = lerpf(c.go, minf(fast / 1.6, 1.0), clampf(delta * 8.0, 0.0, 1.0))
+	var go: float = c.go
+	var js: Dictionary = r.joints
+	var set_to := func(j: String, v: Vector3) -> void:
+		if js.has(j):
+			js[j].rotation = v
+	if js.has("fore_l") and js.has("hind_l"):
+		var lie := 1.0 if c.act == "lie" else 0.0
+		var sat: bool = c.act == "sit"
+		for q in ["l", "r"]:
+			var ph := u * 9.0 + (0.0 if q == "l" else PI)
+			set_to.call("fore_" + q, Vector3(-0.45 if sat else lerpf(0.6 * sin(ph) * go, 1.25, lie), 0, 0))
+			set_to.call("paw_" + q, Vector3(0.0 if sat else lerpf(-0.8 * maxf(cos(ph), 0.0) * go, -2.2, lie), 0, 0))
+			set_to.call("hind_" + q, Vector3(-1.2 if sat else lerpf(-0.6 * sin(ph) * go, -1.15, lie), 0, 0))
+			set_to.call("hock_" + q, Vector3(1.6 if sat else lerpf(0.7 * maxf(-cos(ph), 0.0) * go, 2.1, lie), 0, 0))
+		js["body"].rotation.x = 0.55 if sat else 0.0
+		if c.stand > 0.0 and not sat:
+			js["body"].position.y = c.stand * lerpf(1.0, 0.42, lie) + 0.02 * absf(sin(u * 9.0)) * go
+		set_to.call("head", Vector3((-0.50 if sat else -0.45 * lie) + 0.05 * sin(u * 1.1), 0.45 * sin(u * 0.5) + c.get("turn", 0.0), 0))
+		set_to.call("tail", Vector3(-0.9 if sat else 0.0, 0.6 * sin(u * 1.5), 0))
+		set_to.call("jaw", Vector3(-0.10 - 0.12 * absf(sin(u * 5.0)) if c.beast == "goat" else 0.0, 0, 0))
+	else:
+		set_to.call("head", Vector3(0.10 * sin(u * 1.3) - 0.45 * smoothstep(0.75, 0.95, sin(u * 0.7)), 0.6 * snappedf(sin(u * 0.8), 0.5) + c.get("turn", 0.0), 0))
+		for q in ["l", "r"]:
+			var ph := u * 11.0 + (0.0 if q == "l" else PI)
+			set_to.call("leg_" + q, Vector3(0.6 * sin(ph) * go, 0, 0))
+			if c.act == "fly":
+				set_to.call("wing_" + q, Vector3(0, 0, (0.35 + 0.75 * sin(u * c.get("beat", 9.0))) * (1.0 if q == "r" else -1.0)))
+	r.pose()
 
 
 func _view(which: String) -> Dictionary:

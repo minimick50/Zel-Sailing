@@ -89,6 +89,7 @@ const MEDALS := [
 	["flak", "Under the Radar", "Get aboard the Overhang without being hit once by her guns."],
 	["friends", "On First Name Terms", "Get to know thirty of the Isles' animals."],
 	["benches", "Took the Weight Off", "Sit on every bench in the Isles."],
+	["encore", "Seen It Before", "Watch something over again in a picture box."],
 	["nosy", "Curtain Twitcher", "Have a nose at forty things in other people's houses."],
 	["homes", "Open House", "Be given a housewarming present by everybody."],
 	["darts", "Mind the Wall", "Beat One-Eyed Jem at darts."],
@@ -242,6 +243,7 @@ func _earned(id: String) -> bool:
 		"loft": return m.loft_beaten
 		"benches": return m.benches != null and m.benches.sat.size() >= m.benches.LIST.size()
 		"friends": return m.fauna != null and m.fauna.met.size() >= 30
+		"encore": return int(counts.get("encores", 0)) > 0
 		"nosy": return m.indoors != null and m.indoors.houses.poked.size() >= 40
 		"homes": return m.indoors != null and m.indoors.houses.gifts.size() >= m.indoors.houses.PLACES
 		"darts": return m.indoors != null and int(m.indoors.houses.st.get("darts", 0)) > 0

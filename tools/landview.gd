@@ -6,6 +6,58 @@ var shots_of_house := 0
 func snap(what: String) -> void:
 	for i in 2: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OS.get_environment("SHOTS"), what])
+func reel(id: String) -> void:
+	var sc = main.scenes
+	main.hud._card = {}
+	if main.indoors.inside != "": main.indoors.leave()
+	if main.player.in_boat: main._leave_boat()
+	main.player.global_position = Vector3(6, 2.4, 6)
+	main.boat.global_position = main.BOAT_DOCK
+	match id:
+		"home":
+			main.homestead.owned = true
+			main.homestead.built = ["cottage"]
+			main.homestead._dress()
+			main.crumb.with = true
+		"crake": main.crew.hired = ["bex"]
+		"mire": main.gulper_beaten = true
+		"party":
+			main.indoors.houses.gifts = main.indoors.houses.GIFTS.keys()
+			main.indoors.houses.partied = false
+			main.indoors.doors.append({"id": "own", "at": Vector3(0, 3, 0), "away": Vector3.BACK})
+			main.indoors.enter("own")
+		"sail":
+			main._board_boat()
+			main.boat.global_position = Vector3(66, 0, 34)
+			main.boat.sail_level = 2
+	await get_tree().create_timer(0.7).timeout
+	if id.begins_with("arrive."):
+		for isl in main.islands:
+			if isl.name == id.get_slice(".", 1).replace("_", " "):
+				main.visited.append(isl.name)
+				main._board_boat()
+				main.boat.global_position = isl.pos + Vector3(0, 0, isl.r + 24.0)
+				main.boat.speed = 0.0
+				sc.rest = 0.0
+				await get_tree().create_timer(0.8).timeout
+				if not sc.arrive(isl, ""): print("SCRIPT it wouldn't arrive at ", isl.name, main.state)
+	elif id == "ending": sc.ending(func(): pass)
+	else: sc.show_(id)
+	var done := -1
+	Engine.time_scale = 2.5
+	while sc.on:
+		await get_tree().process_frame
+		if not sc.on: break
+		var long: float = sc.shots[sc.shot].t
+		if sc.shot != done and (long < 1.0 or sc.t >= long * 0.62):
+			done = sc.shot
+			if long >= 1.0:
+				await snap("reel_%s_%02d" % [id.replace("arrive.", "at_"), done])
+			if sc.on and sc.shot == done: sc.t = long
+	Engine.time_scale = 1.0
+	await get_tree().process_frame
+
+
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
@@ -70,7 +122,7 @@ func _ready():
 						await get_tree().create_timer(1.0).timeout
 						print("SCENE " if main.scenes.arrive(isl, "Danger 1") else "SCRIPT it wouldn't: ", main.state, main.player.is_on_floor())
 			elif q[0] == "ending": main.scenes.ending(func(): pass)
-			else: main.scenes.call("_scene_" + q[0])
+			else: main.scenes.show_(q[0])
 			var gone := 0.0
 			var n := 0
 			for at in q[1].split(","):
@@ -83,6 +135,13 @@ func _ready():
 					await get_tree().process_frame
 				await snap("scene_%s_%s" % [q[0].get_slice(".", 1) if "." in q[0] else q[0], at])
 			if main.scenes.on: main.scenes._end()
+			continue
+		if w.begins_with("reel="):
+			# reel=name,name   a picture out of the middle of every shot. arrive.Isle_Name for landings
+			main.scenes.enabled = true
+			for id in main.scenes.reels.TITLES: main.might.told("scene_" + id)
+			for id in w.get_slice("=", 1).split(","):
+				await reel(id)
 			continue
 		if w.begins_with("sit="):
 			# sit=Isle_Name:secs
