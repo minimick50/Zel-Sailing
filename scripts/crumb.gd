@@ -45,8 +45,6 @@ func _ready() -> void:
 	mark.outline_modulate = Color(0.16, 0.09, 0.05)
 	mark.visible = false
 	add_child(mark)
-	main.add_interactable(global_position, 1.7, "E  Scratch Crumb", _scratch, func(): return may_scratch)
-	ask = main.interactables.back()
 	visible = false
 
 
@@ -57,6 +55,9 @@ func _physics_process(delta: float) -> void:
 		_stow_away(delta)
 		return
 	mark.visible = false
+	if ask.is_empty():
+		main.add_interactable(global_position, 1.7, "E  Scratch Crumb", _scratch, func(): return may_scratch)
+		ask = main.interactables.back()
 	if not with:
 		if not penned:
 			stay()

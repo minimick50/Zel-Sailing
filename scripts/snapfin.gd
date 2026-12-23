@@ -98,7 +98,16 @@ func _off_the_beach(delta: float) -> void:
 		if away.length() > 130.0 or Land.ground(isl, global_position) < DRAUGHT:
 			continue
 		lunge = 0.0
-		global_position += away.normalized() * 26.0 * delta
+		# Whichever way it gets deeper. Straight out from the middle can be straight up a spit.
+		var out := away.normalized()
+		var low := INF
+		for k in 8:
+			var way := away.normalized().rotated(Vector3.UP, k * TAU / 8.0)
+			var y: float = Land.ground(isl, global_position + way * 5.0) + (0.0 if k == 0 else 0.15)
+			if y < low:
+				low = y
+				out = way
+		global_position += out * 26.0 * delta
 
 
 func hit(dir: Vector3, dmg: int) -> void:
