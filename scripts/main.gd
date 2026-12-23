@@ -115,6 +115,7 @@ const TheatreScript = preload("res://scripts/theatre.gd")
 const MeadowScript = preload("res://scripts/meadow.gd")
 const CrumbScript = preload("res://scripts/crumb.gd")
 const BalloonScript = preload("res://scripts/balloon.gd")
+const OpeningScript = preload("res://scripts/opening.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -1044,10 +1045,10 @@ func start_game() -> void:
 	if not has_save and get_parent() != get_tree().root:
 		hud.show_message("Welcome to the Gale Isles!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0)
 	elif not has_save:
-		open_dialog("", ["Long ago, three Lodestones kept the breezes of the Gale Isles gentle and kind.",
-			"But one stormy night the lodestones were scattered across the sea, and the winds grew wild.",
-			"Now a dark squall gathers far to the north... and a young sailor on Home Isle is about to set out."],
-			[], func(_c): hud.show_message("Welcome to the Gale Isles!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0))
+		var opening := OpeningScript.new()
+		opening.main = self
+		add_child(opening)
+		opening.begin()
 	else:
 		hud.show_message("Welcome back, sailor!" + ("\nStill in the hold: %s for %s." % [cargo.job.goods, cargo.job.to] if resume_aboard else ""), 3.0)
 	if resume_aboard:

@@ -1,0 +1,150 @@
+extends CanvasLayer
+## The first thing a new sailor sees: the whole of it, from the air, and then the one small isle in
+## the middle of it with them on. Any button gets on with it.
+
+const Kit = preload("res://scripts/hud_kit.gd")
+# [seconds, from, to, looking at (from), looking at (to), what's said]
+const SHOTS := [
+	[7.0, Vector3(128, 42, 205), Vector3(66, 24, 172), Vector3(-30, 10, 60), Vector3(-60, 16, 40), "Long ago, three Lodestones kept the breezes of the Gale Isles gentle and kind."],
+	[6.2, Vector3(-150, 7, 195), Vector3(-118, 5, 128), Vector3(-90, 16, 120), Vector3(-62, 20, 100), "But one stormy night the Lodestones were scattered across the sea, and the winds grew wild."],
+	[6.0, Vector3(58, 20, -96), Vector3(34, 11, -128), Vector3(0, 26, -215), Vector3(0, 32, -215), "Now a dark squall gathers, far to the north..."],
+	[6.4, Vector3(46, 40, 52), Vector3.ZERO, Vector3(0, 4, 0), Vector3.ZERO, "...and a young sailor on Home Isle is about to set out."],
+]
+# and what it's like out: [time of day, rain], or as you find it
+const SKIES := [[], [0.93, 0.95], [0.70, 0.90], []]
+const FLASHES := {1: [1.5, 1.72, 4.1], 2: [2.6, 4.3, 4.45]}
+const DIP := 0.45              # seconds of dark between one and the next
+
+var main: Node
+var on := false
+var shot := 0
+var t := 0.0
+var cam: Camera3D
+var board: Control
+var last := Transform3D()      # where the game's own camera wants to be
+var last_fov := 65.0
+var tod := 0.3
+var bolt := 0.0
+
+
+func _ready() -> void:
+	layer = 45
+	board = Control.new()
+	board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	board.draw.connect(_draw_board)
+	add_child(board)
+	visible = false
+
+
+func begin() -> void:
+	on = true
+	visible = true
+	shot = -1
+	t = 0.0
+	main.state = "opening"
+	main.hud.visible = false
+	main.player.controls_enabled = false
+	tod = main.tod
+	cam = Camera3D.new()
+	cam.fov = 58.0
+	cam.far = 1500.0
+	main.add_child(cam)
+	cam.global_transform = Transform3D(Basis.IDENTITY, SHOTS[0][1]).looking_at(SHOTS[0][3], Vector3.UP)
+	# The game's camera has a moment to find its place, in the dark, and then it waits.
+	main.cam_rig.snap()
+
+
+func _process(delta: float) -> void:
+	if not on:
+		return
+	t += delta
+	board.queue_redraw()
+	if shot < 0:
+		if t < 0.7:
+			return
+		last = main.cam_rig.cam.global_transform
+		last_fov = main.cam_rig.cam.fov
+		cam.make_current()
+		main.cam_rig.set_process(false)
+		shot = 0
+		t = 0.0
+	if t > 0.3 and ["attack", "jump", "interact", "roll", "pause", "ui_accept"].any(func(a): return InputMap.has_action(a) and Input.is_action_just_pressed(a)):
+		_end()
+		return
+	var s: Array = SHOTS[shot]
+	if t >= s[0]:
+		shot += 1
+		t = 0.0
+		if shot >= SHOTS.size():
+			_end()
+			return
+		s = SHOTS[shot]
+	_sky(delta)
+	var k: float = t / s[0]
+	if shot < SHOTS.size() - 1:
+		var eye: Vector3 = (s[1] as Vector3).lerp(s[2], k)
+		cam.global_transform = Transform3D(Basis.IDENTITY, eye).looking_at((s[3] as Vector3).lerp(s[4], k), Vector3.UP)
+	else:
+		# Round and down, until it's looking over your shoulder.
+		var e := smoothstep(0.0, 1.0, k)
+		var from := Transform3D(Basis.IDENTITY, s[1]).looking_at(s[3], Vector3.UP)
+		var way := from.interpolate_with(last, e)
+		way.origin += Vector3(12.0, 3.0, -6.0) * sin(e * PI) * 0.8
+		cam.global_transform = way
+		cam.fov = lerpf(58.0, last_fov, e)
+	# The sea and the sky go by where the camera is.
+	main.cam_rig.global_position = cam.global_position
+
+
+func _sky(delta: float) -> void:
+	var is_: Array = SKIES[shot]
+	main.tod = tod if is_.is_empty() else is_[0]
+	main.rain = 0.0 if is_.is_empty() else is_[1]
+	main.rain_target = main.rain
+	bolt = maxf(bolt - delta * 3.4, 0.0)
+	for at in FLASHES.get(shot, []):
+		if t >= at and t - delta < at:
+			bolt = 0.8
+			main.play_sfx("thunder")
+
+
+func _end() -> void:
+	on = false
+	main.tod = tod
+	main.rain = 0.0
+	main.rain_target = 0.0
+	visible = false
+	main.cam_rig.set_process(true)
+	main.cam_rig.snap()
+	main.cam_rig.cam.make_current()
+	cam.queue_free()
+	main.hud.visible = true
+	main.state = "play"
+	main.player.controls_enabled = true
+	main.player.input_lock = 0.25
+	main.player.clear_buffers()
+	main.hud.show_message("Welcome to the Gale Isles!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0)
+
+
+func _draw_board() -> void:
+	var s := board.get_viewport_rect().size
+	if shot < 0:
+		board.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.03))
+		return
+	var whole: float = SHOTS[shot][0]
+	var final: bool = shot == SHOTS.size() - 1
+	var dark := 1.0 - smoothstep(0.0, DIP, t)
+	if not final:
+		dark = maxf(dark, smoothstep(whole - DIP, whole, t))
+	if dark > 0.0:
+		board.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.03, dark))
+	if bolt > 0.0:
+		board.draw_rect(Rect2(Vector2.ZERO, s), Color(0.86, 0.91, 1.0, bolt * 0.62))
+	var bar := s.y * 0.105 * (1.0 - smoothstep(whole - 1.1, whole - 0.1, t) if final else 1.0)
+	board.draw_rect(Rect2(0, 0, s.x, bar), Color(0.01, 0.01, 0.03))
+	board.draw_rect(Rect2(0, s.y - bar, s.x, bar), Color(0.01, 0.01, 0.03))
+	var a := smoothstep(0.5, 1.3, t) * (1.0 - smoothstep(whole - 1.1, whole - 0.4, t))
+	Kit.text(board, Vector2(s.x * 0.08, s.y * 0.835), SHOTS[shot][5], 28, Color(0.98, 0.95, 0.88, a), HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.84, Kit.BODY, 8)
+	if shot == 0:
+		Kit.text(board, Vector2(0, s.y - bar * 0.38), "any button to skip", 16, Color(1, 1, 1, 0.45 * smoothstep(1.5, 2.5, t) * (1.0 - smoothstep(whole - 1.0, whole - 0.4, t))), HORIZONTAL_ALIGNMENT_RIGHT, s.x - 26.0, Kit.PLAIN)
