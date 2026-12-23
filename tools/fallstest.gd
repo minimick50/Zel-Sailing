@@ -114,6 +114,7 @@ func flap():
 	var y0: float = p.global_position.y
 	print("      state %s controls %s gliding %s coyote %.2f lock %.2f floor %s swim %s y %.1f" % [main.state, p.controls_enabled, p.gliding, p.coyote, p.input_lock, p.is_on_floor(), p.swimming, y0])
 	Input.action_release("jump")
+	p.flapped = false  # that first press may have been it
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	Input.action_press("jump")

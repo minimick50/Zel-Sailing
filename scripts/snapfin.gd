@@ -3,6 +3,8 @@ extends Node3D
 
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
+const Land = preload("res://scripts/land.gd")
+const DRAUGHT := -1.4          # shallower than this and it turns back
 
 var main: Node
 var center := Vector3.ZERO
@@ -67,6 +69,7 @@ func _physics_process(delta: float) -> void:
 		d.y = 0.0
 		dir = d.normalized()
 		global_position += dir * minf(speed * delta, d.length())
+	_off_the_beach(delta)
 	if dir.length() > 0.1:
 		heading = lerp_angle(heading, atan2(-dir.x, -dir.z), clampf(6.0 * delta, 0.0, 1.0))
 	rotation.y = heading
@@ -84,6 +87,18 @@ func _physics_process(delta: float) -> void:
 	rig.joint("flip_l").rotation.z = -0.20 * sin(t * 2.4)
 	rig.pose()
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt_timer * 3.0, 0.0, 1.0)))
+
+
+func _off_the_beach(delta: float) -> void:
+	for isl in main.islands:
+		if isl.get("land", {}).is_empty():
+			continue
+		var away: Vector3 = global_position - isl.pos
+		away.y = 0.0
+		if away.length() > 130.0 or Land.ground(isl, global_position) < DRAUGHT:
+			continue
+		lunge = 0.0
+		global_position += away.normalized() * 26.0 * delta
 
 
 func hit(dir: Vector3, dmg: int) -> void:

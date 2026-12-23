@@ -41,7 +41,7 @@ func _ready():
 	ok("about a third of toads leave a leg", got >= 10 and got <= 35, "%d of 60" % got)
 	# The pot.
 	var pots: int = main.interactables.filter(func(i): return i.prompt == "E  Cook something").size()
-	ok("there are pots about", pots == 7, str(pots))
+	ok("there are pots about", pots == 7 + main.camps.sites.size(), str(pots))
 	g.larder = {}
 	g.look()
 	ok("the pot lists everything", main.hud.dialog_options.size() == g.MENU.size() + 1)
