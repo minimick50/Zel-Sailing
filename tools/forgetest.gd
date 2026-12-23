@@ -195,9 +195,11 @@ func boss():
 	b.global_position = f.to_global(tk.spot)
 	var hp: int = b.health
 	f._douse(tk)
-	await hold(0.6)
+	for i in 36:
+		await get_tree().physics_frame
+		if b.dazed <= 0.0: b.global_position = f.to_global(tk.spot)     # and he stands there and takes it
 	safe()
-	ok("cold water breaks his guard", b.guard.open > 0.0 and b.dazed > 0.0 and b.health == hp - 3)
+	ok("cold water breaks his guard", b.guard.open > 0.0 and b.dazed > 0.0 and b.health == hp - 3, "open %.2f dazed %.2f health %d was %d" % [b.guard.open, b.dazed, b.health, hp])
 	ok("the tank needs time to fill", tk.full > 0.0)
 	# How long he lasts against somebody who's ready for him.
 	b.dazed = 0.0
