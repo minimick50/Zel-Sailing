@@ -140,7 +140,7 @@ def canopy(name, seed, leaves=74):
     h.add(P, N, b, T)
     # A plainer ball to stand in for the lot, as bright as the leaves are on the whole.
     v, t = shell[1]
-    p = out_to(v) * 1.05
+    p = out_to(v) * 0.98
     ball = np.asarray(t if T[0][0] == Q[0][0] else t[:, ::-1], np.uint32) + h.n
     h.add(p, slope(p), 0.74 + 0.16 * np.clip((p[:, 1] + 0.5) / 1.3, 0, 1), np.zeros((0, 3), np.uint32))
     # Leaves, no two on top of one another.
@@ -161,7 +161,7 @@ def canopy(name, seed, leaves=74):
         up = np.clip((p[1] + 0.4) / 1.4, 0, 1)
         leaf(h, p, n, along, rnd.uniform(0.40, 0.58), rnd.uniform(0.24, 0.33), rnd.uniform(0.10, 0.19), rnd.uniform(0.74, 0.92) + 0.08 * up, rnd)
     coat = [t[:2] for t in h.T[2:]]
-    h.far = [(0.045, np.vstack([ball] + coat[::4])), (0.14, ball)]
+    h.far = [(0.06, np.vstack([ball] + coat[::2])), (0.22, np.vstack([ball] + coat[::6]))]
     h.save(name)
 
 
@@ -202,7 +202,7 @@ def pine_tier():
             h.add(pts, nn, [b * 0.86, b * 0.94, b * 0.96, b * 0.94, min(b * 1.10, 1.0)], tri)
             h.add([L, R, tip], [unit(-up + d * 0.4)] * 3, b * 0.60, [(0, 1, 2) if tri[0][1] == 2 else (0, 2, 1)])
     rows = [t for t in h.T[2:] if len(t) == 4]
-    h.far = [(0.045, np.vstack([cone] + rows[:17])), (0.14, cone)]
+    h.far = [(0.06, np.vstack([cone] + rows[:17] + rows[29:])), (0.22, np.vstack([cone] + rows[:17:2]))]
     h.save("pine_tier")
 
 
