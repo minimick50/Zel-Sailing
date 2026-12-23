@@ -64,6 +64,11 @@ func _ready():
 			main.crumb.met = true
 			main.crumb.with = true
 			continue
+		if w == "asleep":
+			main.attic.beaten = true
+			main.attic._bed_down(main.attic.TOP + Vector3(1.4, 1.25, -1.0))
+			for l in main.attic.lamps: main.attic._glow(l, true)
+			continue
 		if w == "loft":
 			main.loft_beaten = true
 			main.airship.beaten = true

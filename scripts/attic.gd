@@ -46,6 +46,7 @@ var given: Array = []          # and who's got theirs back
 var things := {}
 var lamps: Array = []          # {node, at, lit, smoke, glass, light, hop}
 var moth: Node3D
+var rest: Node3D               # and where she sleeps, now
 var fight := false
 var gone := 0.0
 var been := false
@@ -73,6 +74,10 @@ func build() -> void:
 	main._sign(base, LAND + Vector3(-6.4, 0.26, 4.2), "\"THE ATTIC\"\nEverything that's ever been put somewhere safe.\nNobody's sure what's holding it up. Best not to bring it up.")
 	Join.run(base, [], 22.0)
 	_lost()
+	if beaten:
+		_bed_down(TOP + Vector3(1.4, 1.25, -1.0))
+		for l in lamps:
+			_glow(l, true)
 	motes = CPUParticles3D.new()
 	motes.amount = 70
 	motes.lifetime = 7.0
@@ -359,13 +364,17 @@ func _lamp(i: int) -> void:
 	main.add_interactable(to_global(at + Vector3(0, 0.6, 0)), 2.5, "E  Light the lamp", func(): light_up(l), func(): return not l.lit and l.cold <= 0.0)
 
 
+func _glow(l: Dictionary, on: bool) -> void:
+	l.lit = on
+	l.flame.visible = on
+	l.light.visible = on
+	l.glass.material_override.albedo_color = Color(1.0, 0.86, 0.50, 0.62) if on else Color(0.80, 0.90, 0.95, 0.28)
+
+
 func light_up(l: Dictionary) -> void:
 	if l.lit or l.cold > 0.0:
 		return
-	l.lit = true
-	l.flame.visible = true
-	l.light.visible = true
-	l.glass.material_override.albedo_color = Color(1.0, 0.86, 0.50, 0.62)
+	_glow(l, true)
 	main.play_sfx("pop")
 	main.spawn_burst(to_global(l.at + Vector3(0, 1.8, 0)), Color(1.0, 0.82, 0.46), 10, 0.1)
 	if is_instance_valid(moth):
@@ -373,11 +382,8 @@ func light_up(l: Dictionary) -> void:
 
 
 func snuff(l: Dictionary, sec := 9.0) -> void:
-	l.lit = false
+	_glow(l, false)
 	l.cold = sec
-	l.flame.visible = false
-	l.light.visible = false
-	l.glass.material_override.albedo_color = Color(0.80, 0.90, 0.95, 0.28)
 	main.FX.smoke(main, to_global(l.at + Vector3(0, 2.0, 0)), 0.6, 4, Color(0.42, 0.40, 0.42))
 
 
@@ -576,7 +582,17 @@ func _physics_process(delta: float) -> void:
 		if l.lit:
 			l.flame.scale = Vector3(1, 1.0 + 0.14 * sin(t * 31.0 + l.at.x), 1)
 			l.light.light_energy = 2.2 + 0.4 * sin(t * 17.0 + l.at.z)
-	if main.state != "play" or p.cart != null:
+	if is_instance_valid(rest):
+		rest.visible = near < 95.0
+		MothletScript.flutter(rest.get_child(0), -0.10 + 0.05 * sin(t * 1.3), 1.0, t * 0.5)
+	if main.state != "play":
+		return
+	if p.cart != null:
+		# Off in the Up? She'll go back to the window.
+		if fight:
+			gone += delta
+			if gone > 1.5:
+				_give_up()
 		return
 	for i in things.keys():
 		if p.global_position.distance_to(things[i].global_position + Vector3(0, 0.4, 0)) < 1.5:
@@ -650,6 +666,22 @@ func _begin() -> void:
 			"She looks at you. She looks at your coat. She looks at your coat for quite a long time.\n(She can't help herself with a light. There's a match by every lamp.)"])
 
 
+func _bed_down(at: Vector3) -> void:
+	## In the middle of the rug, with the lamps on.
+	rest = Node3D.new()
+	rest.position = at
+	rest.rotation.y = 2.6
+	add_child(rest)
+	var r := Beasts.make(rest, "mothilda")
+	r.scale = Vector3.ONE * MothildaScript.SPAN
+	MothletScript.flutter(r, -0.10, 1.0, 0.0)
+	main.add_interactable(to_global(at), 3.4, "E  Scratch Mothilda", func():
+		main.play_sfx("whirr")
+		main.spawn_burst(rest.global_position + Vector3.UP * 1.2, Color(0.97, 0.92, 0.84), 18, 0.2)
+		main.open_dialog("", [["She's very soft, and quite dusty. So are you, now.", "She purrs. You didn't know they did that. Neither did she.", "She's looking at your scarf. She's trying very hard not to.",
+			"She's asleep, with her eyes open. She's dreaming about cardigans.", "There's a new name tape in the jumper. It's got YOUR name on it. It isn't your jumper."][randi() % 5]]))
+
+
 func spawn_moths(n: int) -> void:
 	var have := get_tree().get_nodes_in_group("mothlets").size()
 	for i in mini(n, 4 - have):
@@ -682,7 +714,10 @@ func _give_up() -> void:
 
 func on_moth_beaten() -> void:
 	fight = false
+	var lies: Vector3 = moth.position
+	moth.queue_free()
 	moth = null
+	_bed_down(lies)
 	var first := not beaten
 	beaten = true
 	main.moth_beaten = true

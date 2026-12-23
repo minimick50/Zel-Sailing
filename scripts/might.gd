@@ -341,11 +341,19 @@ func storm_open() -> bool:
 	return main.boss_defeated or (main.pearls >= main.PEARLS_TOTAL and toward_storm() >= STORM_NEEDS)
 
 
+func _can_reach(id: String) -> bool:
+	## No use sending anybody up there without something to go up in.
+	match id:
+		"mothilda": return main.balloon.owned
+		"loft": return main.airship.there()
+	return true
+
+
 func next_foe() -> String:
 	## The gentlest great foe still standing that has a fixed address.
 	var best := ""
 	for k in GREAT:
-		if GREAT[k][5] and GREAT[k][3] != null and not has_beaten(k) and (best == "" or GREAT[k][2] < GREAT[best][2]):
+		if GREAT[k][5] and GREAT[k][3] != null and not has_beaten(k) and _can_reach(k) and (best == "" or GREAT[k][2] < GREAT[best][2]):
 			best = k
 	return best
 

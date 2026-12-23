@@ -396,10 +396,3 @@ func clear() -> void:
 		shade.queue_free()
 		shade = null
 	dead = true
-
-
-func _process(_delta: float) -> void:
-	if dead and not is_physics_processing() and rig != null:
-		# Asleep, more or less.
-		var k := Time.get_ticks_msec() * 0.001
-		Mothlet.flutter(rig, -0.10 + 0.05 * sin(k * 1.3), 1.0, k * 0.5)

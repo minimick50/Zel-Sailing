@@ -349,6 +349,7 @@ func t_duel():
 		await hold(1.6)
 		if go == 0:
 			ok("down she goes", a.beaten and not a.fight and main.moth_beaten and main.has_silk)
+			ok("and there she'll stay", is_instance_valid(a.rest) and a.moth == null)
 			ok("every lamp's lit", a.lamps.all(func(q): return q.lit))
 			await hold(1.4)
 			ok("and she's got something for you", main.state == "dialog")
