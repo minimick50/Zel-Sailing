@@ -984,6 +984,7 @@ func on_loft_beaten() -> void:
 	phase = "won"
 	beaten = true
 	main.loft_beaten = true
+	raid_day = main.day_count      # they'll give you today
 	main.hud.set_boss("", 0.0)
 	main.glass += PAY
 	main.balloon.fit_screw()

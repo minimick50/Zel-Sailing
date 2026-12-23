@@ -40,7 +40,7 @@ func _ready():
 	s = main.airship
 	fit()
 	var only := OS.get_cmdline_user_args()
-	var parts := ["there", "flak", "guns", "bounce", "crew", "loft"] if name == "AirTest" else ["duel", "off", "after", "sail", "raid"]
+	var parts := ["there", "flak", "guns", "bounce", "crew", "loft"] if name == "AirTest" else ["duel", "off", "after"] if name == "AirTestTwo" else ["sail", "raid"]
 	for part in ["there", "flak", "guns", "bounce", "crew", "loft", "duel", "off", "after", "sail", "raid"] if not only.is_empty() else parts:
 		if only.is_empty() or part in only: await call("t_" + part)
 	print("[done] ok=%d fail=%d" % [good, bad])
@@ -411,6 +411,7 @@ func t_duel():
 			await hold(2.2)
 			ok("and he's got something to say", main.state == "dialog")
 			await talk_out()
+			ok("and they'll give you today", s.raid_day == main.day_count)
 			ok("the money, the cap and the screw", main.loft_beaten and b.screw != null and main.hats_owned.has("Loft's Flying Cap"))
 			ok("he's one of the great foes", main.might.has_beaten("loft"))
 			await aboard(Vector3(0, 0.3, -2))
@@ -575,6 +576,7 @@ func t_sail():
 		var off := 0.0
 		var fell := false
 		while not s.course.is_empty() and t < 160.0:
+			s.raid_day = main.day_count      # nobody's coming today
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
 			var l: Vector3 = s.to_local(p.global_position)
@@ -597,6 +599,7 @@ func t_sail():
 	var t2 := 0.0
 	var hitit := 99.0
 	while not s.course.is_empty() and t2 < 160.0:
+		s.raid_day = main.day_count
 		await get_tree().physics_frame
 		t2 += get_physics_process_delta_time()
 		var q: Vector3 = main.attic.to_local(s.global_position)
@@ -625,6 +628,7 @@ func t_sail():
 	ok("and you can glide it", there, "%.0f s, %s" % [t3, main.attic.to_local(p.global_position)])
 	await aboard(Vector3(0, 0.3, 4))
 	# Walking about on her while she's under way.
+	s.raid_day = main.day_count
 	s.set_course(s.ROUNDS, Vector3.ZERO)
 	await hold(5.0)
 	p.global_position = s.to_global(Vector3(0, 0.1, 6))
