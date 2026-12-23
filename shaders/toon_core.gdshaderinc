@@ -64,6 +64,75 @@ uniform float sway_floor = 0.0;
 // Flags ripple away from the pole edge (UV.x = 0).
 uniform float flutter = 0.0;
 
+#ifdef MEADOW
+// How high the ground is, whether it's free, and which way it leans.
+uniform sampler2D lay : filter_linear, repeat_disable;
+uniform vec4 lay_box = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec3 hero = vec3(0.0, -99.0, 0.0);
+uniform vec2 wind = vec2(1.0, 0.0);
+uniform float blow = 1.0;
+uniform float reach = 26.0;
+uniform float plot = 0.5;
+uniform vec2 eye = vec2(0.0);
+uniform vec4 tip : source_color = vec4(0.6, 0.7, 0.3, 1.0);
+varying float rise;
+varying float wave;
+
+void vertex() {
+	// UV: across the blade, and up it. UV2: which blade of the clump.
+	surf = 1;
+	tint = vec3(1.0);
+	trod = 0.0;
+	vec3 spot = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 id = vec3(floor(spot.xz / plot + 0.5), UV2.x);
+	float r1 = hash3(id + 0.37);
+	float r2 = hash3(id.yxz + 5.11);
+	float r3 = hash3(id.zxy + 9.73);
+	vec3 root = spot;
+	root.xz += (vec2(r1, r2) - 0.5) * plot * 1.9;
+	vec4 at = textureLod(lay, (root.xz - lay_box.xy) / lay_box.zw, 0.0);
+	root.y = at.r;
+	float up = sqrt(max(1.0 - at.b * at.b - at.a * at.a, 0.0));
+	// The same sums the ground does to decide where its grass stops.
+	vec3 q = vec3(root.x, 0.0, root.z);
+	float a = vnoise(q * 0.8);
+	float b = vnoise(q * 3.2 + 4.0);
+	float line = grass_line + (a - 0.5) * 0.45 + (b - 0.5) * 0.18;
+	float lean = up + (vnoise(root * 0.7) - 0.5) * 0.17 + (b - 0.5) * 0.07;
+	float room = smoothstep(0.01, 0.07, lean - cling) * smoothstep(0.02, 0.22, root.y - line) * smoothstep(0.45, 0.8, at.g);
+	room *= 1.0 - smoothstep(reach * 0.62, reach, distance(root.xz, eye));
+	// Thick here, thin there.
+	float lush = vnoise(q * 0.23 + 13.0);
+	room *= smoothstep(0.02, 0.30, lush + (r3 - 0.5) * 0.30);
+	float high = (0.21 + 0.20 * r3 * r3 + 0.26 * smoothstep(0.42, 0.78, lush)) * room;
+	float t = UV.y;
+	float turn = r2 * 6.2832;
+	vec2 across = vec2(cos(turn), sin(turn));
+	// Gusts go over it in long waves.
+	float roll = dot(root.xz, wind);
+	wave = vnoise(vec3(root.xz * 0.11 - wind * TIME * 0.62 * (0.5 + blow), 2.0));
+	wave = smoothstep(0.42, 0.82, wave) * blow;
+	float shake = 0.10 * sin(TIME * (2.2 + r1) + roll * 0.9 + r3 * 6.0) + 0.10;
+	vec2 push = wind * (shake + 0.75 * wave) + vec2(across.y, -across.x) * (0.18 + 0.22 * r1);
+	vec2 off = root.xz - hero.xz;
+	float by = 1.0 - smoothstep(0.25, 1.0, length(off));
+	by *= 1.0 - smoothstep(0.6, 1.6, abs(root.y - hero.y));
+	push += normalize(off + 0.001) * by * 1.7;
+	float lie = clamp(length(push), 0.0, 1.5);
+	vec3 p = root;
+	p.xz += across * UV.x * (0.036 + 0.022 * r3) * (1.0 - t * t) * step(0.001, room);
+	p.xz += push * high * t * t * 0.9;
+	p.y += high * t * (1.0 - 0.30 * lie * t) - 0.07 * (1.0 - t);
+	if (room < 0.06) {
+		p = root - vec3(0.0, 2.0, 0.0);
+	}
+	VERTEX = p - spot;
+	NORMAL = normalize(vec3(at.b, up, at.a));
+	rise = t;
+	world_pos = root;
+	world_nrm = NORMAL;
+}
+#else
 void vertex() {
 	tint = COLOR.rgb;
 	// A trodden path is slot 1 on the land.
@@ -92,6 +161,7 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
+#endif
 
 float gull_crest(vec2 uv) {
 	// A ring with a seabird in it, centred on the cloth. 1 inside the paint.
@@ -291,6 +361,22 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 	return col;
 }
 
+#ifdef MEADOW
+void fragment() {
+	// The ground's own paint at the root, sunnier towards the tip.
+	float n = vnoise(world_pos * 0.35) * 0.65 + vnoise(world_pos * vec3(2.2, 0.7, 2.2)) * 0.35;
+	vec3 col = grass_paint(albedo2.rgb * (1.0 - grain * 0.5 + grain * n), world_pos, 1.0, 1.0);
+	col *= mix(vec3(0.86, 0.9, 1.02), vec3(1.05, 1.02, 0.95), 0.96);
+	col *= mix(0.77, 1.07, rise);
+	col = mix(col, tip.rgb, rise * rise * (0.34 + 0.40 * wave));
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
+	ALBEDO = col;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+#else
 void fragment() {
 	// The sun looks through a box, not a lens, so this leaves shadows whole.
 	if (can_fade && PROJECTION_MATRIX[3][3] < 0.5 && occluding(world_pos, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy)) {
@@ -322,6 +408,7 @@ void fragment() {
 	SPECULAR = 0.0;
 	EMISSION = emission_color.rgb * emission_color.a + flash.rgb * flash.a + ALBEDO * (lit_up + shine);
 }
+#endif
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);

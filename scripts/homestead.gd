@@ -152,6 +152,7 @@ func raise_(id: String) -> bool:
 	main.might.iron -= p.iron
 	built.append(id)
 	_put_up(p, true)
+	main.meadow.again("plot")
 	main.save_game()
 	main.hud.show_card(p.name, p.say)
 	return true

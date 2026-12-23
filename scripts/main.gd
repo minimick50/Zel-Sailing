@@ -112,6 +112,7 @@ const MainlandScript = preload("res://scripts/mainland.gd")
 const FallsScript = preload("res://scripts/falls.gd")
 const CampsScript = preload("res://scripts/camps.gd")
 const TheatreScript = preload("res://scripts/theatre.gd")
+const MeadowScript = preload("res://scripts/meadow.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -221,6 +222,7 @@ var mainland: Node3D
 var falls: Node3D
 var camps: Node3D
 var theatre: Node3D
+var meadow: Node3D
 var laird_beaten := false
 var lens_lit: Array = []
 var hunts: Node
@@ -738,6 +740,9 @@ func _ready() -> void:
 	mine = MuckleScript.new()
 	mine.main = self
 	add_child(mine)
+	meadow = MeadowScript.new()
+	meadow.main = self
+	add_child(meadow)
 	cargo = CargoScript.new()
 	cargo.main = self
 	add_child(cargo)
@@ -1531,7 +1536,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 	var c_rock: Color = ground.get("rock", ROCK)
 	var body := StaticBody3D.new()
 	var land := Land.at(center)
-	islands.append({"pos": center, "r": r, "name": island_name, "body": body, "tint": c_grass, "shore": c_sand, "land": land})
+	islands.append({"pos": center, "r": r, "name": island_name, "body": body, "tint": c_grass, "shore": c_sand, "land": land, "mound": r * 0.31 if hill else 0.0})
 	body.set_meta("ground", ground)
 	body.set_meta("land", land)
 	body.position = center
