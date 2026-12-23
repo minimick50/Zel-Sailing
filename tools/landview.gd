@@ -80,6 +80,25 @@ func _ready():
 			await snap("boat_%s" % q[2])
 			main._leave_boat()
 			continue
+		if w.begins_with("up="):
+			# up=x,y,z:yaw[:pitch]
+			var q := w.get_slice("=", 1).split(":")
+			var at := q[0].split(",")
+			main.balloon.owned = true
+			main.balloon.spoke = true
+			if not main.balloon.going:
+				main.player.global_position = main.balloon.global_position + Vector3(1.9, 0.4, 0)
+				main.balloon._get_in()
+			main.balloon.global_position = Vector3(float(at[0]), float(at[1]), float(at[2]))
+			main.balloon.landed = false
+			main.cam_rig.yaw = deg_to_rad(float(q[1]))
+			if q.size() > 2: main.cam_rig.pitch = deg_to_rad(float(q[2]))
+			main.balloon._place()
+			main.cam_rig.snap()
+			await get_tree().create_timer(0.5).timeout
+			main.cam_rig.snap()
+			await snap("up_%s" % q[0].replace(",", "_"))
+			continue
 		if w.begins_with("show="):
 			# show=foe:seconds:foe:seconds
 			var q := w.get_slice("=", 1).split(":")

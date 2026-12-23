@@ -252,6 +252,7 @@ func t_keys():
 	m._ride_down()
 	await hold(0.5)
 	for a in ["boomerang", "bomb", "lock", "whistle", "grapple", "interact", "swap_arm", "warp", "shield", "roll", "attack", "map", "map", "papers"]:
+		await get_tree().process_frame
 		Input.action_press(a)
 		await hold(0.1)
 		Input.action_release(a)

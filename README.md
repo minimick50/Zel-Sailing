@@ -27,6 +27,7 @@ Download the zip for your system from the
 The latest things to go and find. An old save picks all of these up where it left off.
 
 - **The Mainland:** it isn't, but nobody's had the heart. By far the biggest isle in the game, south-west past Windspire, with a harbour, a tor you can climb, a tarn, a waterfall, woods, a tunnel through the rock, a moor with a ring of standing stones, and a tower you walk out to. Ishbel Muckle has lost six goats on it. Bring them home and something up on the moor will want a word: the Laird, a ram the size of a cart. Beat him and you can ride him. Then the Redsails send a letter about the rent: they land on up to four beaches at once, after the goats, and it goes up every time you see them off.
+- **The Up:** beat the Thunderhawk, then see Zuzu at Driftmarket about a balloon. There's no wheel. There's a different wind at every height, so you steer by picking how high to be. There are some very old kites up there, with something written on them.
 - **Crumb.** Bring all six of Ishbel's goats home, put to sea, and keep an eye on your lunch.
 - **Muckle's Mine:** a boarded-up door in the side of the Mainland's tunnel, for once the Laird's sat down and your powder's up to it. You go down three hundred metres of old rails in a mine cart: hop the breaks, duck the beams, shoot the kegs. At the bottom is the Undermanager, who's a mole, and you fight him from the cart. Then the roof comes in. There's something in it for your guns.
 - **Grass.** Proper grass, on every isle that has any. It bends out of your way, and you can see the gusts go over it. (Turn Graphics down to Low if it's too much for your machine.)
@@ -58,6 +59,7 @@ The latest things to go and find. An old save picks all of these up where it lef
 | Sword (3-hit combo, 3rd is a spin) | Left click / J | X |
 | Charged spin | Hold attack, then release | Hold X, then release |
 | Roll | Shift | B |
+| Balloon: up / down / get out | Space / Shift / E | A / B / Y |
 | Mine cart: pump, brake / hop / duck | W, S / Space / Shift | Left stick / A / B |
 | Shield (hold) | F | RB |
 | Lock on to enemy | C or middle mouse | Right stick click |

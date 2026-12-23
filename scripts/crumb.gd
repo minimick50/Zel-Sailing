@@ -84,6 +84,9 @@ func _physics_process(delta: float) -> void:
 	if p.in_boat:
 		_sail(delta)
 		return
+	if p.cart != null:
+		_balance(delta)
+		return
 	if aboard:
 		aboard = false
 		collision_mask = 1
@@ -199,6 +202,20 @@ func _sail(delta: float) -> void:
 		sniff = 1.0
 		_smell(b.global_position, SEA_NOSE, true)
 	face = look.normalized() if look.length() > 0.1 else face
+	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(6.0 * delta, 0.0, 1.0))
+	pose(rig, delta, self, 0.0, true, 0.58)
+	ask.pos = global_position
+
+
+func _balance(delta: float) -> void:
+	## Up on the rim of the basket. Naturally.
+	aboard = true
+	may_scratch = false
+	collision_mask = 0
+	velocity = Vector3.ZERO
+	var b: Node3D = main.player.cart
+	global_position = b.global_transform * (b.hull.basis * Vector3(0.70, 1.16, -0.70))
+	face = face.lerp(Vector3(b.v.x, 0, b.v.z).normalized() if Vector2(b.v.x, b.v.z).length() > 0.5 else face, clampf(2.0 * delta, 0.0, 1.0)).normalized()
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(6.0 * delta, 0.0, 1.0))
 	pose(rig, delta, self, 0.0, true, 0.58)
 	ask.pos = global_position

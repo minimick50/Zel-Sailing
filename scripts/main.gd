@@ -114,6 +114,7 @@ const CampsScript = preload("res://scripts/camps.gd")
 const TheatreScript = preload("res://scripts/theatre.gd")
 const MeadowScript = preload("res://scripts/meadow.gd")
 const CrumbScript = preload("res://scripts/crumb.gd")
+const BalloonScript = preload("res://scripts/balloon.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -225,6 +226,7 @@ var camps: Node3D
 var theatre: Node3D
 var meadow: Node3D
 var crumb: Node3D
+var balloon: Node3D
 var laird_beaten := false
 var lens_lit: Array = []
 var hunts: Node
@@ -630,6 +632,8 @@ func _ready() -> void:
 	add_child(falls)
 	theatre = TheatreScript.new()
 	theatre.main = self
+	balloon = BalloonScript.new()
+	balloon.main = self
 	camps = CampsScript.new()
 	camps.main = self
 	add_child(camps)
@@ -4791,6 +4795,9 @@ func _update_interaction() -> void:
 		prompt = player.cart.prompt()
 		if Input.is_action_just_pressed("warp") and not galley.bag.is_empty():
 			galley.eat_something()
+		elif Input.is_action_just_pressed("bomb") and has_bombs and bombs > 0 and player.cart == balloon and not balloon.landed and get_tree().get_nodes_in_group("bombs").size() < 3:
+			bombs -= 1
+			balloon.bombs_away()
 	else:
 		var best = null
 		var best_d := 999.0
@@ -6674,7 +6681,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6811,6 +6818,8 @@ func _load_game() -> void:
 	theatre.unpack(bills if typeof(bills) == TYPE_DICTIONARY else {})
 	var kid = data.get("crumb", {})
 	crumb.unpack(kid if typeof(kid) == TYPE_DICTIONARY else {})
+	var bag = data.get("balloon", {})
+	balloon.unpack(bag if typeof(bag) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})

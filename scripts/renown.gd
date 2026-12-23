@@ -82,6 +82,7 @@ const MEDALS := [
 	["rent", "Paid in Full", "See off Rent Day with all six goats."],
 	["laird", "Tenancy Dispute", "Make the Laird sit down."],
 	["kid", "Got Your Goat", "Be chosen by one."],
+	["kites", "Dear Sky", "Bring in every one of Ott's kites."],
 	["ham", "Exit, Pursued by a Goat", "Get five roses for five different plays at Driftmarket."],
 	["mole", "Exit Interview", "Have the Undermanager let go."],
 	["kegs", "Everything Must Go", "Shoot every keg on the way down Muckle's Mine in one ride."],
@@ -226,6 +227,7 @@ func _earned(id: String) -> bool:
 		"laird": return m.laird_beaten
 		"kid": return m.crumb != null and m.crumb.met
 		"mole": return m.mine_beaten
+		"kites": return m.balloon != null and m.balloon.got.size() >= m.balloon.KITES.size()
 		"ham": return m.theatre != null and m.theatre.full_houses() >= 5
 		"kegs": return m.mine_kegs >= m.mine.KEGS.size()
 		"heights": return m.heights != null and m.heights.done.size() >= m.HeightsScript.TOPS.size()
