@@ -58,6 +58,30 @@ func _ready():
 			Input.action_release("move_forward")
 			f._clear()
 			continue
+		if w.begins_with("rent="):
+			# rent=lot:x,z:yaw:seconds - that lot ashore, seen from there
+			var q := w.get_slice("=", 1).split(":")
+			var r = main.mainland.rent
+			main.mainland.home = main.mainland.HERD.map(func(h): return h.id)
+			main.mainland.beaten = true
+			main.might.grades.blade = 4
+			main.might.grades.coat = 4
+			r.begin()
+			r.lot = int(q[0])
+			r.wait = 0.1
+			var at := q[1].split(",")
+			main.player.global_position = main.mainland.on(Vector2(float(at[0]), float(at[1])), 0.4)
+			main.player.get_up_on()
+			main.cam_rig.yaw = deg_to_rad(float(q[2]))
+			main.cam_rig.snap()
+			main.player.invuln = 60.0
+			await get_tree().create_timer(float(q[3])).timeout
+			main.player.invuln = 0.0
+			await get_tree().process_frame
+			await snap("rent_" + q[0])
+			r._tidy()
+			main.player.get_down()
+			continue
 		if w == "laird":
 			main.mainland.called = true
 			main.player.max_health = 90

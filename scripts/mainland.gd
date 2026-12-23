@@ -11,6 +11,8 @@ const NpcScript = preload("res://scripts/npc.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const GoatScript = preload("res://scripts/goat.gd")
 const LairdScript = preload("res://scripts/laird.gd")
+const RentScript = preload("res://scripts/rent.gd")
+const SteedScript = preload("res://scripts/steed.gd")
 const StreamShader = preload("res://shaders/stream.gdshader")
 
 const POS := Vector3(-205, 0, 292)
@@ -44,6 +46,20 @@ var laird: Node3D
 var sitting: Node3D            # him, afterwards
 var warned := false
 var whistle_t := 0.0
+var rent: Node3D
+var horn := false               # the Laird comes when you point
+var horn_t := 0.0
+const BLOWN := 40.0
+
+
+func _init() -> void:
+	rent = RentScript.new()
+
+
+func _ready() -> void:
+	rent.main = main
+	rent.den = self
+	add_child(rent)
 
 
 func build() -> void:
@@ -437,6 +453,20 @@ func talk() -> void:
 		main.open_dialog(WHO, ["All six! And you've still got your trousers. Most don't.", "He'll not like it, though. That was him, just now, up at the stones on the moor. He thinks they're HIS.",
 			"I'd go and have it out with him. He runs in a straight line, and he can't stop. Never could. Stand in front of one of them stones, and don't be there when he is.\n(He's danger 5. Your blade and coat are good for %d.)" % main.might.ready_for()])
 		return
+	if rent.on:
+		main.open_dialog(WHO, ["Not NOW!"])
+		return
+	if rent.ready_to():
+		main.open_dialog(WHO, ["There's been a letter. From THEM. I've put it under the goat dish. Did you want to see it, or did you just come for a chat?" if rent.level == 0 else "Another letter's come. They've underlined things."], ["Show me the letter", "Just a chat"], func(c: int):
+			if c == 0:
+				rent.offer.call_deferred()
+			else:
+				_chat.call_deferred())
+		return
+	_chat()
+
+
+func _chat() -> void:
 	main.open_dialog(WHO, [["He's been down for his tea. He wiped his feet.", "They follow him about, you know. The goats. He pretends he hasn't noticed.", "People say this is an island. I say, look at the SIZE of it."][randi() % 3],
 		"You just whistle, if you want him. He'll come. He'll make out he was passing.\n(Press Y on dry land to call the Laird, and Y again to get down. It's on the pause menu, too.)"])
 
@@ -509,6 +539,9 @@ func can_call(from_menu := false) -> bool:
 func whistle() -> void:
 	## Y. He was only passing.
 	var p: Node3D = main.player
+	if horn and main.lock_target != null and is_instance_valid(main.lock_target) and not p.riding and not main.in_cave and not main.arena.active and not p.swimming:
+		_through(main.lock_target)
+		return
 	if p.riding:
 		p.get_down()
 		return
@@ -522,8 +555,28 @@ func whistle() -> void:
 	p.get_up_on()
 
 
+func _through(foe: Node3D) -> void:
+	## You point. He's been waiting for somebody to point.
+	if horn_t > 0.0:
+		main.hud.show_message("He's getting his breath back.  %d seconds." % ceili(horn_t), 1.4)
+		return
+	horn_t = BLOWN
+	main.play_sfx("bellow")
+	var p: Node3D = main.player
+	var way: Vector3 = ((foe.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
+	if way.length() < 0.5:
+		way = p.facing
+	var s := SteedScript.new()
+	main.add_child(s)
+	s.global_position = p.global_position - way * 9.0 + way.cross(Vector3.UP) * 1.2
+	way = ((foe.global_position - s.global_position) * Vector3(1, 0, 1)).normalized()
+	s.rotation.y = atan2(-way.x, -way.z)
+	s.go_through(main, way)
+
+
 func _process(delta: float) -> void:
 	whistle_t = maxf(whistle_t - delta, 0.0)
+	horn_t = maxf(horn_t - delta, 0.0)
 	var p: Node3D = main.player
 	if Input.is_action_just_pressed("whistle") and main.state == "play" and not p.in_boat:
 		whistle()
@@ -554,7 +607,7 @@ func _process(delta: float) -> void:
 
 
 func pack() -> Dictionary:
-	return {"met": met, "home": home, "beaten": beaten}
+	return {"met": met, "home": home, "beaten": beaten, "horn": horn, "rent": rent.pack()}
 
 
 func unpack(d: Dictionary) -> void:
@@ -563,3 +616,6 @@ func unpack(d: Dictionary) -> void:
 	beaten = bool(d.get("beaten", false))
 	called = home.size() == HERD.size()
 	main.laird_beaten = beaten
+	horn = bool(d.get("horn", false))
+	var r: Variant = d.get("rent", {})
+	rent.unpack(r if typeof(r) == TYPE_DICTIONARY else {})

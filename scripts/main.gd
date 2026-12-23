@@ -6202,6 +6202,8 @@ func objective_text() -> String:
 		return gallery.hud_text()
 	if raid_state == "on":
 		return raid_hud_text()
+	if mainland and mainland.rent.on:
+		return "Rent Day: %d of 6 goats safe      Lot %d of %d" % [mainland.rent.left(), maxi(mainland.rent.lot, 1), mainland.rent.lots()]
 	if cargo and cargo.active():
 		return cargo.hud_text()
 	if castaways and castaways.active():
@@ -6274,6 +6276,8 @@ func _objective_spot() -> Array:
 		return [regatta.next_gate(), "the next gate", false]
 	if race_state != "" and race_index < race_rings.size():
 		return [race_rings[race_index].global_position, "the golden ring", false]
+	if mainland.rent.on:
+		return mainland.rent.spot()
 	if raid_state == "on":
 		return [Vector3.ZERO, "Home Isle", false]
 	if cargo and cargo.active():
@@ -6511,6 +6515,7 @@ func progress_rows() -> Array:
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Laird", "sat down", laird_beaten],
+		["Foes", "Rent Days seen off", "%d  (most goats kept: %d)" % [mainland.rent.level, mainland.rent.best], mainland.rent.level > 0],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
 		["Collections", "Built on the Plot", "%d / %d" % [homestead.built.size(), HomesteadScript.PLANS.size()], homestead.owned],
 		["Collections", "Daybook pages", "%d / %d" % [pages.size(), DaybookScript.PAGES.size()], not pages.is_empty()],

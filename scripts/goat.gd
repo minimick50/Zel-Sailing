@@ -12,7 +12,7 @@ var id := ""
 var title := ""
 var over := {}
 var home := Vector3.ZERO
-var state := "out"             # out, follow, pen
+var state := "out"             # out, follow, pen; and on Rent Day: carried, loose, gone
 var slot := 0
 var face := Vector3(0, 0, -1)
 var t := 0.0
@@ -51,9 +51,17 @@ func _physics_process(delta: float) -> void:
 	if far > 130.0 and state != "follow":
 		return
 	t += delta
+	if state == "gone":
+		return
+	if state == "carried":
+		# Under somebody's arm, and not taking it well.
+		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(9.0 * delta, 0.0, 1.0))
+		pose(rig, delta, self, 9.0, false, 0.58)
+		return
 	velocity.y -= 24.0 * delta
 	var want := Vector3.ZERO
 	match state:
+		"loose": want = _trot_home(delta)
 		"follow": want = _keep_up(delta, far)
 		_: want = _loaf(delta, 0.0 if state == "out" else 2.6)
 	velocity.x = move_toward(velocity.x, want.x, 40.0 * delta)
@@ -114,6 +122,41 @@ func _keep_up(delta: float, far: float) -> Vector3:
 	if stuck > 1.8 or far > 18.0:
 		_pop_up()
 	return dir * pace
+
+
+func pick_up() -> void:
+	state = "carried"
+	velocity = Vector3.ZERO
+
+
+func put_down(at: Vector3) -> void:
+	state = "loose"
+	global_position = at + Vector3.UP * 0.3
+	velocity = Vector3.UP * 3.0
+	stuck = 0.0
+	amble_t = 2.0
+	bleat()
+
+
+func _trot_home(delta: float) -> Vector3:
+	## It knows where it lives. If there's a cliff in the way, it knows about that as well.
+	amble_t -= delta
+	if amble_t > 0.0:
+		return Vector3.ZERO
+	var to: Vector3 = (den.pen_spot(slot) - global_position) * Vector3(1, 0, 1)
+	if to.length() < 1.6:
+		state = "pen"
+		amble = global_position
+		return Vector3.ZERO
+	face = to.normalized()
+	stuck = stuck + delta if Vector2(velocity.x, velocity.z).length() < 1.5 else maxf(stuck - delta * 0.5, 0.0)
+	if is_on_floor() and stuck > 0.25:
+		velocity.y = HOP
+	if stuck > 2.0 or to.length() > 60.0:
+		stuck = 0.0
+		state = "pen"
+		_go(den.pen_spot(slot))
+	return face * 5.5
 
 
 func _pop_up() -> void:
