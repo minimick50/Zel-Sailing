@@ -113,6 +113,7 @@ const FallsScript = preload("res://scripts/falls.gd")
 const CampsScript = preload("res://scripts/camps.gd")
 const TheatreScript = preload("res://scripts/theatre.gd")
 const MeadowScript = preload("res://scripts/meadow.gd")
+const CrumbScript = preload("res://scripts/crumb.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -223,6 +224,7 @@ var falls: Node3D
 var camps: Node3D
 var theatre: Node3D
 var meadow: Node3D
+var crumb: Node3D
 var laird_beaten := false
 var lens_lit: Array = []
 var hunts: Node
@@ -618,6 +620,10 @@ func _ready() -> void:
 	mainland = MainlandScript.new()
 	mainland.main = self
 	add_child(mainland)
+	crumb = CrumbScript.new()
+	crumb.main = self
+	crumb.den = mainland
+	add_child(crumb)
 	falls = FallsScript.new()
 	falls.main = self
 	add_child(falls)
@@ -6667,7 +6673,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6802,6 +6808,8 @@ func _load_game() -> void:
 	camps.unpack(tents if typeof(tents) == TYPE_DICTIONARY else {})
 	var bills = data.get("theatre", {})
 	theatre.unpack(bills if typeof(bills) == TYPE_DICTIONARY else {})
+	var kid = data.get("crumb", {})
+	crumb.unpack(kid if typeof(kid) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})

@@ -505,7 +505,15 @@ func talk() -> void:
 func _chat() -> void:
 	main.open_dialog(WHO, [["He's been down for his tea. He wiped his feet.", "They follow him about, you know. The goats. He pretends he hasn't noticed.", "People say this is an island. I say, look at the SIZE of it."][randi() % 3],
 		"It's gone very quiet in the mine. We've had a card. It says he's \"pursuing other opportunities\"." if main.mine_beaten else "If you're bored, there's the family mine, off the side of the tunnel. We shut it. Something's moved in since and it keeps sending us TIMESHEETS. Take a good gun, and hold on to the cart.",
-		"You just whistle, if you want him. He'll come. He'll make out he was passing.\n(Press Y on dry land to call the Laird, and Y again to get down. It's on the pause menu, too.)"])
+		"You just whistle, if you want him. He'll come. He'll make out he was passing.\n(Press Y on dry land to call the Laird, and Y again to get down. It's on the pause menu, too.)"], [] if not main.crumb.met else (["Leave Crumb with you for a bit", "Best be off"] if main.crumb.with else ["Come on, Crumb", "Best be off"]), func(c: int):
+			if c != 0 or not main.crumb.met:
+				return
+			if main.crumb.with:
+				main.crumb.stay()
+				main.open_dialog.call_deferred(WHO, ["In you go, you little article. She'll have the gate off by Thursday."])
+			else:
+				main.crumb.come()
+				main.open_dialog.call_deferred(WHO, ["She's been sat facing the dock since you left. Don't tell her I said."]))
 
 
 # ---------------------------------------------------------------- the Laird

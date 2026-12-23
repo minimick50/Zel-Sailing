@@ -58,6 +58,28 @@ func _ready():
 			Input.action_release("move_forward")
 			f._clear()
 			continue
+		if w.begins_with("crumb"):
+			# crumb: she's with you from here on
+			main.crumb.met = true
+			main.crumb.with = true
+			continue
+		if w.begins_with("boat="):
+			# boat=x,z:heading:yaw
+			var q := w.get_slice("=", 1).split(":")
+			main._board_boat()
+			main.boat.global_position = Vector3(float(q[0].split(",")[0]), 0, float(q[0].split(",")[1]))
+			main.boat.heading = deg_to_rad(float(q[1]))
+			main.boat.anchored = false
+			main.boat.sail_level = 2
+			await get_tree().create_timer(1.2).timeout
+			main.cam_rig.yaw = main.boat.heading + deg_to_rad(float(q[2]))
+			main.cam_rig.distance = 7.0
+			main.cam_rig.snap()
+			await get_tree().create_timer(0.3).timeout
+			main.cam_rig.yaw = main.boat.heading + deg_to_rad(float(q[2]))
+			await snap("boat_%s" % q[2])
+			main._leave_boat()
+			continue
 		if w.begins_with("show="):
 			# show=foe:seconds:foe:seconds
 			var q := w.get_slice("=", 1).split(":")
@@ -179,5 +201,6 @@ func _ready():
 				if bits.size() > 4:
 					await get_tree().create_timer(float(bits[4])).timeout
 				main.cam_rig.snap()
+				if main.crumb.with: print("SCRIPT crumb at ", main.crumb.global_position, " you ", main.player.global_position, " seen ", main.crumb.visible, " ", main.crumb.state)
 				await snap("%s_%s" % [bits[0], bits[1].replace(",", "_")])
 	get_tree().quit()

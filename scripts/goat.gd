@@ -164,12 +164,17 @@ func _pop_up() -> void:
 	stuck = 0.0
 	var p: Node3D = main.player
 	var back := Vector3(sin(main.cam_rig.yaw), 0, cos(main.cam_rig.yaw))
+	var space := get_world_3d().direct_space_state
 	for d in [7.0, 4.5, 2.5, 0.6]:
 		var at: Vector3 = p.global_position + back.rotated(Vector3.UP, 0.3 * (slot - 2)) * d
-		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 4.0, at + Vector3.DOWN * 6.0, 1))
-		if not hit.is_empty() and hit.normal.y > 0.6 and absf(hit.position.y - p.global_position.y) < 3.5:
-			_go(hit.position + Vector3.UP * 0.1)
-			return
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 4.0, at + Vector3.DOWN * 6.0, 1))
+		if hit.is_empty() or hit.normal.y < 0.6 or absf(hit.position.y - p.global_position.y) > 3.5:
+			continue
+		# Somewhere there's a clear run to you from.
+		if d > 1.0 and not space.intersect_ray(PhysicsRayQueryParameters3D.create(hit.position + Vector3.UP * 0.7, p.global_position + Vector3.UP * 0.9, 1)).is_empty():
+			continue
+		_go(hit.position + Vector3.UP * 0.1)
+		return
 
 
 func _go(at: Vector3) -> void:
