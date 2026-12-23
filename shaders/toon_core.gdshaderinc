@@ -24,6 +24,8 @@ uniform vec4 land_earth : source_color = vec4(0.5, 0.4, 0.3, 1.0);
 uniform float cling = 0.80;
 // Ground with a fire under it.
 uniform float embers = 0.0;
+// And ground that only looks like grass to a map.
+uniform bool snowy = false;
 varying float trod;
 // Sculpted models keep a palette slot in COLOR.r, baked soft shadow in COLOR.g
 // and brightness in COLOR.b (0.5 is as painted). Plain meshes read as white.
@@ -232,7 +234,26 @@ vec3 cloth(vec3 col, vec2 uv) {
 	return col;
 }
 
+vec3 snow_paint(vec3 col, vec3 p, float up, float near) {
+	// Drifts, blue in the hollows; the wind's fingermarks; and a glint here and there.
+	float lie = vnoise(p * vec3(0.17, 0.0, 0.17) + 9.0);
+	float drift = sin(p.x * 0.55 + p.z * 1.05 + vnoise(p * vec3(0.30, 0.0, 0.30)) * 7.0) * 0.5 + 0.5;
+	col *= mix(vec3(0.60, 0.69, 0.82), vec3(0.83, 0.835, 0.84), smoothstep(0.22, 0.74, drift * 0.45 + lie * 0.62));
+	if (near <= 0.0) {
+		return col;
+	}
+	float comb = sin(p.x * 3.1 + p.z * 5.2 + vnoise(p * vec3(0.8, 0.0, 0.8)) * 6.0) * 0.5 + 0.5;
+	col *= 1.0 - 0.055 * smoothstep(0.62, 0.95, comb) * near * up;
+	vec3 cell = floor(p * 7.0);
+	float r = hash3(cell);
+	float dot_ = 1.0 - smoothstep(0.05, 0.16, length(fract(p * 7.0) - 0.5));
+	return col + vec3(0.35) * step(0.955, r) * dot_ * near * (0.5 + 0.5 * sin(TIME * 2.2 + r * 900.0));
+}
+
 vec3 grass_paint(vec3 col, vec3 p, float up, float near) {
+	if (snowy) {
+		return snow_paint(col, p, up, near);
+	}
 	// Sunny and shady patches, then little painted blade flecks.
 	float patch = vnoise(p * vec3(0.13, 0.0, 0.13) + 3.1);
 	col = mix(col * vec3(0.84, 0.9, 0.9), col * vec3(1.02, 1.01, 0.90), smoothstep(0.3, 0.7, patch));

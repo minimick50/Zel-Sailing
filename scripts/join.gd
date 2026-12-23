@@ -41,7 +41,7 @@ static func run(root: Node3D, keep: Array = [], cell := 16.0, small := SMALL, ow
 		var surface := int(m.get_shader_parameter("surface")) if m.get_shader_parameter("surface") != null else 0
 		var plain: bool = m.shader == Toon.TOON_SHADER and m.get_shader_parameter("use_pal") == null
 		var bends: bool = m.get_shader_parameter("sway") != null
-		for p in ["grain", "shade_tint", "albedo2", "can_fade", "emblem_color"]:
+		for p in ["grain", "shade_tint", "albedo2", "can_fade", "emblem_color", "snowy"]:
 			plain = plain and m.get_shader_parameter(p) == null
 		var xf: Transform3D = home * n.global_transform
 		var range_: float = n.visibility_range_end

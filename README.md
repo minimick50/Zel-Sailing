@@ -31,6 +31,7 @@ The latest things to go and find. An old save picks all of these up where it lef
 - **The Overhang:** a Redsail airship, going round and round out east, a long way up. You'll want the Up to get to her, and Captain Redmane and the Thunderhawk out of the way first. Her guns are set for the height you're at, so keep changing it, or shoot them out, or drop something on them. Then land on the deck and see her commander, who's been up there for eleven years and would really rather you didn't mention it. Beat him and she's yours: tell Nev at the wheel which isle, and stand on the deck and watch it all go by.
 - **Crumb.** Bring all six of Ishbel's goats home, put to sea, and keep an eye on your lunch.
 - **Muckle's Mine:** a boarded-up door in the side of the Mainland's tunnel, for once the Laird's sat down and your powder's up to it. You go down three hundred metres of old rails in a mine cart: hop the breaks, duck the beams, shoot the kegs. At the bottom is the Undermanager, who's a mole, and you fight him from the cart. Then the roof comes in. There's something in it for your guns.
+- **Leaves:** every tree has some now. Emberwick's got a fire under it, and you can see it through the cracks. Rimehold's snow has drifted.
 - **A proper opening** to a new game: the whole of the Isles from the air, before you're put down on the smallest bit of it.
 - **Small things:** butterflies, gulls on the sand, and crabs that would rather you didn't.
 - **People.** Driftmarket has passers-by now, and there turn out to be more Muckles. They've all got something to say.

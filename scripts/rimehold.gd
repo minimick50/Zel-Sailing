@@ -59,7 +59,8 @@ func _drifts(body: StaticBody3D, r: float, count: int, rng: RandomNumberGenerato
 		var a := rng.randf() * TAU
 		var d := r * sqrt(rng.randf()) * 0.68
 		var s := rng.randf_range(0.7, 1.9)
-		Toon.add(body, Toon.sphere(1.0, 14, 7), Color(0.84, 0.89, 0.96), Vector3(cos(a) * d, 1.80, sin(a) * d), Vector3(0, rng.randf() * 360.0, 0), Vector3(s * 1.3, 0.22 * s, s))
+		var heap := Toon.add(body, Toon.sphere(1.0, 20, 9), LOOK.grass, Vector3(cos(a) * d, 1.80, sin(a) * d), Vector3(0, rng.randf() * 360.0, 0), Vector3(s * 1.3, 0.22 * s, s))
+		heap.material_override = Toon.mat_snow(LOOK.grass)
 
 
 func _build_main_isle(rng: RandomNumberGenerator) -> void:

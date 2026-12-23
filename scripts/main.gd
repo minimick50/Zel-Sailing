@@ -1618,6 +1618,15 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 		var paint := {"sand": c_sand, "earth": c_earth, "grass": c_grass, "rock": c_rock}
 		Land.raise_(self, body, land, paint, look.get("snow", false))
 		Land.plant(self, body, land, ground, paint, not look.is_empty())
+	if look.has("snow"):
+		for n in body.get_children():
+			if not n is MeshInstance3D or not n.material_override is ShaderMaterial:
+				continue
+			var m: ShaderMaterial = n.material_override
+			if m.get_shader_parameter("albedo") == c_grass:
+				m.set_shader_parameter("surface", 1)
+			if m.get_shader_parameter("surface") in [1, 6, 7]:
+				m.set_shader_parameter("snowy", true)
 	if r >= 8.0 and not look.has("snow"):
 		var ff := CPUParticles3D.new()
 		ff.amount = int(r * 1.6)

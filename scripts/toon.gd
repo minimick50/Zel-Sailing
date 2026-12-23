@@ -203,6 +203,15 @@ static func sculpt(parent: Node3D, model_name: String, colors: Array, pos := Vec
 	return mi
 
 
+static func mat_snow(color: Color) -> ShaderMaterial:
+	var key := "snow|%s" % color
+	if not _cache.has(key):
+		var m := mat_surface(color, 1)
+		m.set_shader_parameter("snowy", true)
+		_cache[key] = m
+	return _cache[key]
+
+
 static func mat_surface(color: Color, surface: int) -> ShaderMaterial:
 	## A unique toon material with the detail type chosen by hand.
 	var m := mat_unique(color)
