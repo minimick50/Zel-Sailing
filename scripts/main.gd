@@ -3791,6 +3791,9 @@ func _build_emberwick() -> void:
 	var c := EMBER_POS
 	var r := 17.0
 	var isl := _island(c, r, false, "Emberwick Isle")
+	for n in isl.get_children():
+		if n is MeshInstance3D and n.material_override is ShaderMaterial and n.material_override.get_shader_parameter("surface") in [6, 7]:
+			n.material_override.set_shader_parameter("embers", 1.0)
 	var basalt := Color(0.3, 0.27, 0.28)
 	_terrain_shape(isl, Toon.cyl(2.2, 7.0, 8.0, 14), Vector3(0, 1.85 + 4.0, -4.5))
 	_terrain_shape(isl, Toon.cyl(1.2, 2.3, 1.4, 14), Vector3(0, 1.85 + 8.6, -4.5))

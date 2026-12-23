@@ -22,6 +22,8 @@ uniform vec4 land_sand : source_color = vec4(0.8, 0.7, 0.5, 1.0);
 uniform vec4 land_earth : source_color = vec4(0.5, 0.4, 0.3, 1.0);
 // How flat it has to be for anything to stay on it. Snow is less fussy than grass.
 uniform float cling = 0.80;
+// Ground with a fire under it.
+uniform float embers = 0.0;
 varying float trod;
 // Sculpted models keep a palette slot in COLOR.r, baked soft shadow in COLOR.g
 // and brightness in COLOR.b (0.5 is as painted). Plain meshes read as white.
@@ -333,7 +335,15 @@ vec3 land_paint(vec3 rock, vec3 p, float up, float near, float k) {
 	return mix(col, col * vec3(0.50, 0.58, 0.55), tide * 0.85);
 }
 
-vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
+float cracks(vec3 p) {
+	// Wandering lines, thick here and none at all over there. 1 in the middle of one.
+	vec3 q = vec3(p.x, p.y * 0.5, p.z);
+	float line = abs(vnoise(q * 0.46 + vnoise(q * 1.5) * 0.55) - 0.5);
+	float some = smoothstep(0.44, 0.60, vnoise(q * 0.12 + 21.0));
+	return clamp(1.0 - line / 0.075, 0.0, 1.0) * some;
+}
+
+vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist, inout float hot) {
 	// Fine detail fades out with distance so far isles stay clean, not noisy.
 	float near = 1.0 - smoothstep(25.0, 70.0, dist);
 	float gr = surf == 4 ? grain * 0.5 : grain;
@@ -372,6 +382,15 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist) {
 		float g = vnoise(vec3(q.x * 0.8, q.y * 14.0, 0.0)) * 0.6 + vnoise(vec3(q.x * 2.5, q.y * 30.0, 3.0)) * 0.4;
 		col *= 0.95 + smoothstep(0.3, 0.8, g) * 0.08 * near;
 	}
+	if (embers > 0.0 && (surf == 7 || surf == 6) && p.y > 1.3) {
+		float c = cracks(p) * smoothstep(0.35, 0.7, up);
+		// Scorched either side, and lit from underneath, on and off, like breathing.
+		col *= 1.0 - 0.55 * smoothstep(0.0, 0.55, c);
+		float glow = smoothstep(0.62, 0.82, c) * embers;
+		float breath = 0.72 + 0.28 * sin(TIME * 1.1 + vnoise(p * 0.2) * 14.0);
+		col = mix(col, mix(vec3(0.92, 0.20, 0.05), vec3(1.0, 0.66, 0.22), smoothstep(0.80, 0.96, c)), glow);
+		hot = glow * breath * 1.7;
+	}
 	// Warm the tops, cool the undersides a touch.
 	col *= mix(vec3(0.86, 0.9, 1.02), vec3(1.05, 1.02, 0.95), clamp(nrm.y * 0.5 + 0.5, 0.0, 1.0));
 	return col;
@@ -409,11 +428,11 @@ void fragment() {
 		base = slot.rgb * COLOR.b * 2.0;
 		shine = max(slot.a - 1.0, 0.0);
 	}
-	vec3 col = painted(base, world_pos, world_nrm, dist);
+	float lit_up = 0.0;
+	vec3 col = painted(base, world_pos, world_nrm, dist, lit_up);
 	if (surf == 5) {
 		col = cloth(albedo.rgb, UV);
 	}
-	float lit_up = 0.0;
 	if (has_face && abs(UV.x) < 1.0) {
 		col = face_paint(col, UV, TIME, lit_up);
 	}
