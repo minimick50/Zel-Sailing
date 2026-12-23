@@ -7264,7 +7264,7 @@ func _build_audio() -> void:
 	music_market.volume_db = -80.0
 	music_market.bus = "Music"
 	add_child(music_market)
-	for id in ["land", "mine", "show"]:
+	for id in ["land", "mine", "show", "attic"]:
 		var tune := AudioStreamPlayer.new()
 		tune.stream = load("res://audio/%s_theme.wav" % id)
 		tune.volume_db = -80.0
@@ -7299,11 +7299,13 @@ func _update_music(delta: float) -> void:
 	_tune("show", show_on, -9.5, k)
 	_tune("mine", mine_on, -11.0, k)
 	_tune("land", land_on, -11.0, k)
+	var attic_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 80.0 and attic.here(14.0)
+	_tune("attic", attic_on, -10.0, k)
 	tunes.mine.pitch_scale = move_toward(tunes.mine.pitch_scale, 1.14 if mine.riding == "out" else 1.0, delta * 0.2)
 	var cave_on: bool = in_cave and not boss_on and not mine_on and not (quiet and quiet.inside)
 	if cave_on and not music_cave.playing:
 		music_cave.play()
-	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0 and not land_on
+	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0 and not land_on and not attic_on
 	if sky_on and not music_sky.playing:
 		music_sky.play()
 	music_sky.volume_db = lerpf(music_sky.volume_db, -11.0 if sky_on else -80.0, k)
@@ -7337,7 +7339,7 @@ func _update_music(delta: float) -> void:
 		music_frost.stop()
 	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if boss_on else -80.0, k)
 	music_cave.volume_db = lerpf(music_cave.volume_db, -11.0 if cave_on else -80.0, k)
-	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing or show_on or land_on else -12.0, k)
+	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing or show_on or land_on or attic_on else -12.0, k)
 	if not cave_on and music_cave.playing and music_cave.volume_db < -60.0:
 		music_cave.stop()
 	if not boss_on and music_boss.playing and music_boss.volume_db < -60.0:

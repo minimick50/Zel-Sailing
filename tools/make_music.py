@@ -123,6 +123,11 @@ def voice(kind, f, length, vel=1.0):
         ph = 2 * np.pi * f * np.cumsum(vib) / SR
         y = np.sin(ph) + 0.07 * np.sin(2 * ph) + 0.42 * np.sin(3 * ph) + 0.20 * np.sin(5 * ph) + 0.08 * np.sin(7 * ph)
         y *= 0.8 * env(n, 0.018, 0.06, 0.85, 0.05, length)
+    elif kind == "box":
+        # A steel tooth on a small drum with pins in it. Rings a bit sharp of itself.
+        y = sum(np.sin(2 * np.pi * f * k * t) * a * np.exp(-t * d) for k, a, d in ((1.0, 0.8, 2.6), (2.0, 0.16, 4.5), (3.01, 0.10, 7), (6.27, 0.13, 16), (10.4, 0.05, 30)))
+        y += np.convolve(np.random.uniform(-1, 1, n), np.ones(3) / 3, "same") * np.exp(-t * 160) * 0.10
+        y *= env(n, 0.0015, 0.05, 1.0, 0.9, length)
     elif kind == "block":
         y = (np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.51 * t)) * np.exp(-t * 55)
     else:
@@ -412,6 +417,44 @@ def show_theme():
     return render(ev, 24 * 8 * e)
 
 
+def attic_theme():
+    """The Attic: a music box somebody put somewhere safe. A waltz. One tooth's gone."""
+    e = 0.44
+    A = [("F", [(84, 2), (81, 1)]), ("Dm", [(81, 2), (77, 1)]), ("Gm", [(79, 1), (82, 1), (86, 1)]), ("C7", [(84, 3)]),
+         ("F", [(84, 1), (86, 1), (88, 1)]), ("Dm", [(89, 2), (86, 1)]), ("C7", [(82, 1), (79, 1), (76, 1)]), ("F", [(77, 3)])]
+    B = [("Bb", [(86, 2), (82, 1)]), ("F", [(84, 2), (81, 1)]), ("Gm", [(82, 1), (79, 1), (82, 1)]), ("D7", [(81, 3)]),
+         ("Gm", [(82, 2), (86, 1)]), ("Bbm", [(85, 2), (82, 1)]), ("F", [(84, 1), (81, 1), (77, 1)]), ("C7", [(79, 3)])]
+    C = B[:6] + [("C7", [(79, 1), (82, 1), (76, 1)]), ("F", [(77, 3)])]
+    low = {"F": (53, 60, 65, 69), "Dm": (50, 57, 65, 69), "Gm": (55, 58, 62, 67), "C7": (48, 58, 64, 67), "Bb": (46, 58, 62, 65), "D7": (50, 57, 60, 66), "Bbm": (46, 58, 61, 65)}
+    rng = np.random.default_rng(3)
+    ev = []
+    for b, (ch, notes) in enumerate(A + B + A + C):
+        t0, pos = b * 3 * e, 0
+        for m, ln in notes:
+            late = rng.uniform(-0.012, 0.016)
+            if not (b == 18 and pos == 1):     # that's the one
+                ev.append((max(t0 + pos * e + late, 0), "box", mtof(m), ln * e * 1.1, 0.24))
+                if b >= 16:
+                    # Second time round there's another row of teeth joins in.
+                    ev.append((max(t0 + pos * e + late + 0.02, 0), "box", mtof(m - 12), ln * e, 0.09))
+                    if ln >= 2:
+                        ev.append((t0 + (pos + 1) * e, "box", mtof(m + 12), e * 0.8, 0.05))
+            pos += ln
+        c = low[ch]
+        ev.append((t0, "box", mtof(c[0]), 3 * e, 0.20))
+        for k in (1, 2):
+            for m in c[1:3] if k == 1 else c[2:4]:
+                ev.append((t0 + k * e + rng.uniform(0, 0.01), "box", mtof(m), e * 0.9, 0.075))
+        for m in c[1:4]:
+            ev.append((t0, "pad", mtof(m), 3 * e, 0.016))
+        if b >= 8 and b % 8 in (0, 1, 4, 5):
+            ev.append((t0, "clarinet", mtof(c[2]), 2.8 * e, 0.035))
+        # And a clock, still going.
+        for k in range(3):
+            ev.append((t0 + k * e, "block", 1750 if (b * 3 + k) % 2 else 1420, 0.06, 0.028))
+    return render(ev, 32 * 3 * e)
+
+
 def mire_theme():
     """Lanternmire: a slow lilt in six, plucked strings like dripping water, a wandering flute."""
     e = 0.27
@@ -609,7 +652,7 @@ def sky_theme():
     return render(ev, len(prog) * 8 * e8)
 
 
-THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
+THEMES = {"sea": sea_theme, "boss": boss_theme, "cave": cave_theme, "sky": sky_theme, "frost": frost_theme, "mire": mire_theme, "market": market_theme, "quiet": quiet_theme, "fight": fight_theme, "land": land_theme, "mine": mine_theme, "attic": attic_theme, "show": show_theme, "shanty_solo": shanty_solo, "shanty_chorus": shanty_chorus}
 if __name__ == "__main__":
     np.random.seed(7)
     for name in sys.argv[1:] or THEMES:

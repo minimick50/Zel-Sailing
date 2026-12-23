@@ -53,5 +53,12 @@ func _ready():
 	await at("curtain up", "show")
 	main.theatre.stop()
 	await at("and down again", "market")
+	p.global_position = main.attic.to_global(main.attic.LAND + Vector3(0, 0.4, 0))
+	main.attic.beaten = true
+	await at("the Attic", "attic")
+	p.global_position = main.attic.to_global(main.attic.LAND + Vector3(0, -30, 60))
+	main.has_glider = true
+	Input.action_press("jump")
+	await at("and off the end of it", "sky")
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)
