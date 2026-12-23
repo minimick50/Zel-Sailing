@@ -182,7 +182,7 @@ func climb(keys: PackedStringArray) -> void:
 					await get_tree().physics_frame
 					await get_tree().physics_frame
 					Input.action_release("jump")
-				if Vector2(to.x, to.z).length() < 0.9: at += 1
+				if Vector2(to.x, to.z).length() < (1.6 if at == pts.size() - 1 else 0.9): at += 1
 				if OS.get_environment("DBG") != "" and int(t * 60.0) % 12 == 0 and t < 9.0: print("   %.1fs (%.1f, %.1f) y %.1f  to %d" % [t, p.global_position.x - isl.pos.x, p.global_position.z - isl.pos.z, p.global_position.y, at], "  bump " + str(p.get_last_slide_collision().get_collider().name) + str(p.get_last_slide_collision().get_normal().snapped(Vector3.ONE * 0.1)) if p.get_last_slide_collision() else "")
 			Input.action_release("move_forward")
 			await hold(0.15)

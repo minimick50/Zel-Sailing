@@ -144,9 +144,9 @@ void fragment() {
 	if (off < 4.0) {
 		// Lace along the waterline, washing in and out.
 		float swash = sin(t * 0.8 + (p.x - p.y) * 0.16) * 0.40 + (texture(noise_tex, p * 0.022).r - 0.5) * 1.6;
-		float hem = smoothstep(-1.5, -0.4, off + swash) * (1.0 - smoothstep(-0.2, 3.0, off + swash));
+		float hem = smoothstep(-1.5, -0.4, off + swash) * (1.0 - smoothstep(-0.2, 2.2, off + swash));
 		float thread = texture(noise_tex, p * 0.070 + vec2(t * 0.008, -t * 0.006)).b * 0.7 + texture(noise_tex, p * 0.032 - t * 0.004).g * 0.3;
-		white = max(white, smoothstep(1.0 - hem * 0.74, 1.07 - hem * 0.74, thread) * 0.88);
+		white = max(white, smoothstep(1.0 - hem * 0.66, 1.07 - hem * 0.66, thread) * 0.80);
 	}
 	if (s > 0.02) {
 		float roll = fract(s * 3.1 - t * 0.11 + (patches.r - 0.5) * 0.5 + (chop.r - 0.5) * 0.35);

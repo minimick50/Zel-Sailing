@@ -538,7 +538,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, target.x, ACCEL * 0.5 * delta)
 		velocity.z = move_toward(velocity.z, target.z, ACCEL * 0.5 * delta)
 	else:
-		var speed := WALK_SPEED * (0.6 if slowed > 0.0 else 1.0)
+		var speed: float = WALK_SPEED * (0.6 if slowed > 0.0 else 1.0) * main.heights.legs()
 		var grip := 1.0
 		speed *= main.stair.pace()
 		if diving:
@@ -584,7 +584,7 @@ func _physics_process(delta: float) -> void:
 	gliding = main.has_glider and controls_enabled and not swimming and not diving and not is_on_floor() and velocity.y < 0.0 \
 		and roll_timer <= 0.0 and Input.is_action_pressed("jump")
 	if gliding:
-		velocity.y = maxf(velocity.y, -2.2)
+		velocity.y = maxf(velocity.y, -2.2 * main.heights.wings())
 		var gtarget := dir * WALK_SPEED * 1.35
 		velocity.x = move_toward(velocity.x, gtarget.x, ACCEL * 0.6 * delta)
 		velocity.z = move_toward(velocity.z, gtarget.z, ACCEL * 0.6 * delta)

@@ -6,7 +6,8 @@ const Land = preload("res://scripts/land.gd")
 const Lore = preload("res://scripts/isle_lore.gd")
 const Keys = preload("res://scripts/key_names.gd")
 const ROSE = preload("res://art/hud/rose.png")
-const WORLD := 650.0
+const WORLD := 700.0
+const NORTH := 0.045           # how much more of it is above the middle than below
 const PAGE := Vector2(860, 650)
 const SEA := Rect2(38, 40, 572, 572)
 const BLUE := Color(0.25, 0.42, 0.52)
@@ -37,7 +38,7 @@ func refresh(delta: float, open: bool) -> void:
 
 
 func to_sheet(p: Vector3) -> Vector2:
-	return SEA.position + Vector2((p.x / WORLD + 0.5) * SEA.size.x, (p.z / WORLD + 0.5 + 0.105) * SEA.size.y)
+	return SEA.position + Vector2((p.x / WORLD + 0.5) * SEA.size.x, (p.z / WORLD + 0.5 + NORTH) * SEA.size.y)
 
 
 func _coast(isl: Dictionary, r: float) -> Array:

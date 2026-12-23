@@ -107,6 +107,7 @@ const RaiderScript = preload("res://scripts/raider.gd")
 const EntranceScript = preload("res://scripts/entrance.gd")
 const BellScript = preload("res://scripts/bell.gd")
 const Land = preload("res://scripts/land.gd")
+const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
 # kind, isle, where on it, how far it wanders, what sort, and what has to be true for it to be there.
@@ -121,6 +122,19 @@ const STRAYS := [
 	["hush", "Lenswick", Vector3(-6.5, 3, -5), 6.5, "", ""], ["spine", "Lenswick", Vector3(6, 3, 8), 5.0, "", ""],
 	["hush", "Lanternmire", Vector3(-10, 3, -6), 6.0, "", ""], ["hush", "Lanternmire", Vector3(10.5, 3, 4), 6.0, "", ""],
 	["maw", "Rimehold", Vector3(12, 3, 1.5), 4.5, "snow", ""], ["maw", "Rimehold", Vector3(-6, 3, 8.5), 5.0, "snow", ""], ["hush", "Rimehold", Vector3(8, 3, 12), 5.5, "cold", ""],
+	["maw", "Breezy Isle", Vector3(-19, 0, 6), 4.0, "sand", ""], ["spine", "Breezy Isle", Vector3(2, 0, -22), 5.0, "", ""],
+	["spine", "Stone Isle", Vector3(20, 0, -5), 4.0, "", ""], ["spine", "Stone Isle", Vector3(-8, 0, 23), 4.5, "", ""],
+	["spine", "Ruin Isle", Vector3(-6, 0, -30), 5.0, "", ""], ["maw", "Ruin Isle", Vector3(30, 0, 6), 3.6, "sand", ""],
+	["spine", "Gull Rock", Vector3(-27, 0, -10), 6.0, "", ""], ["spine", "Gull Rock", Vector3(10, 0, -24), 4.0, "", ""],
+	["spine", "The Plot", Vector3(22, 0, -14), 5.0, "", ""], ["hush", "Lenswick", Vector3(32, 0, 7), 5.0, "", ""], ["maw", "Lenswick", Vector3(20, 0, 40), 4.5, "sand", ""],
+	["monkey", "Hookspire", Vector3(26, 0, 4), 6.0, "", ""], ["spine", "Hookspire", Vector3(9, 0, 25), 4.5, "", ""],
+	["monkey", "Redsail Fort", Vector3(27, 0, -19), 5.5, "", "!fort_freed"], ["spine", "Redsail Fort", Vector3(-11, 0, -21), 4.0, "", ""],
+	["maw", "Wreckers' Reach", Vector3(40, 0, 3), 4.0, "sand", ""], ["monkey", "Wreckers' Reach", Vector3(55, 0, 0), 3.6, "", ""], ["spine", "Wreckers' Reach", Vector3(-24, 0, 7), 4.0, "", ""],
+	["maw", "Emberwick Isle", Vector3(-26, 0, -6), 4.5, "ash", ""], ["spine", "Emberwick Isle", Vector3(-18, 0, -25), 5.0, "", ""], ["maw", "Emberwick Isle", Vector3(-20, 0, 15), 4.5, "ash", ""],
+	["hush", "Lanternmire", Vector3(-38, 0, -13), 4.5, "", ""], ["hush", "Lanternmire", Vector3(-20, 0, 20), 5.0, "", ""], ["hush", "Lanternmire", Vector3(0, 0, -26), 5.0, "", ""],
+	["spine", "Clinker's Rock", Vector3(-8, 0, 18), 4.0, "", ""],
+	["maw", "Rimehold", Vector3(-6, 0, -26), 5.0, "snow", ""], ["hush", "Rimehold", Vector3(-30, 0, -30), 5.0, "cold", ""], ["hush", "Rimehold", Vector3(-15, 0, -40), 3.6, "cold", ""],
+	["maw", "Wolf Skerry", Vector3(22, 0, -13), 3.6, "snow", ""], ["hush", "The Calving", Vector3(-16, 0, -12), 5.0, "cold", ""],
 	["maw", "Wolf Skerry", Vector3(3.6, 3, -0.4), 6.0, "snow", ""], ["hush", "The Calving", Vector3(5, 3, 5), 6.0, "cold", ""], ["hush", "The Calving", Vector3(-5, 3, 3), 6.0, "cold", ""],
 ]
 const KeyNames = preload("res://scripts/key_names.gd")
@@ -206,6 +220,8 @@ var daybook: Node
 var homestead: Node3D
 var regatta: Node3D
 var bell: Node3D
+var heights: Node3D
+var dressing: Node3D
 var photo: CanvasLayer
 var entrance: CanvasLayer
 var lodger: Node3D
@@ -439,7 +455,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 40
+const CHEST_TOTAL := 56
 const CHARMS_TOTAL := 18
 # Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -576,6 +592,9 @@ func _ready() -> void:
 	regatta = RegattaScript.new()
 	regatta.main = self
 	add_child(regatta)
+	heights = HeightsScript.new()
+	heights.main = self
+	add_child(heights)
 	bell = BellScript.new()
 	bell.main = self
 	add_child(bell)
@@ -653,7 +672,9 @@ func _ready() -> void:
 	var dress := DressScript.new()
 	dress.main = self
 	add_child(dress)
+	dressing = dress
 	dress.build()
+	heights.build()
 	rng.state = dice
 	daybook = DaybookScript.new()
 	daybook.main = self
@@ -4201,7 +4222,9 @@ func _place_strays() -> void:
 		for isl in islands:
 			if isl.name == q[1]:
 				var at: Vector3 = isl.pos + q[2]
-				spawn_stray(q[0], at, Vector3(at.x, isl.pos.y + 1.85, at.z), q[3], q[4])
+				var floor_: float = maxf(Land.ground(isl, at), 1.85)
+				at.y = floor_ + 1.15
+				spawn_stray(q[0], at, Vector3(at.x, floor_, at.z), q[3], q[4])
 
 
 func _record_spawn(again: Callable, node: Node3D, pos: Vector3) -> void:
@@ -5587,7 +5610,7 @@ func _all_tips() -> Array:
 	if not homestead.owned and pearls >= 1:
 		tips.append([4 if glass < HomesteadScript.DEED else 2, "There's an isle for sale, out south-east. Empty. A hundred and fifty doubloons for the deed, and then you can put up whatever you like. I'd have it myself, but I'd have to row there.", true])
 	elif homestead.owned and homestead.built.size() < HomesteadScript.PLANS.size() and planks >= 8:
-		tips.append([4, "Got planks to spare? The plans are on the table, out at your Plot. (%d of %d built)" % [homestead.built.size(), HomesteadScript.PLANS.size()], true])
+		tips.append([4, "Got planks to spare? The plans are on the table, out at your Plot. (%d of %d built)" % [homestead.built.size(), HomesteadScript.PLANS.size()], [heights.done.size(), HeightsScript.TOPS.size()], true])
 	if not daybook.done() and pearls >= 1:
 		tips.append([4, "Bits of an old book keep blowing about. Windsmiths' handwriting, terrible. There's a page on most of the isles, if you look round the back of things. Quill'd give his other glove for the set. (%d of %d)" % [pages.size(), DaybookScript.PAGES.size()], true])
 	if not many_beaten and (tide_slain or pearls >= 3):
@@ -6064,6 +6087,8 @@ func apply_sail() -> void:
 		boat.set_sail(DEEP_DYE[0], DEEP_DYE[1])
 	elif sail_dye == "Chequers":
 		boat.set_sail(Color(0.95, 0.94, 0.90), Color(0.13, 0.13, 0.17))
+	elif sail_dye == "Skyline":
+		boat.set_sail(Color(0.62, 0.84, 0.96), Color(0.98, 0.62, 0.40))
 	elif sail_dye == "Good Neighbour":
 		boat.set_sail(Color(0.96, 0.80, 0.52), Color(0.80, 0.34, 0.36))
 	elif sail_dye == "White Ensign":
@@ -6096,10 +6121,12 @@ func _dye_menu(row := -1) -> void:
 		names.append("Chequers")
 	if stair.best >= 15:
 		names.append("Deepwell")
+	if heights.done.size() >= HeightsScript.TOPS.size():
+		names.append("Skyline")
 	if favours.done.size() >= FavoursScript.ENOUGH:
 		names.append("Good Neighbour")
 	for n in names:
-		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or n == "White Ensign" or n == "Good Neighbour" or n == "Chequers" or sail_dyes.has(n):
+		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or n == "White Ensign" or n == "Good Neighbour" or n == "Skyline" or n == "Chequers" or sail_dyes.has(n):
 			options.append(("Use %s" % n) + ("  (now)" if n == sail_dye else ""))
 			actions.append(["use", n])
 		else:
@@ -6483,6 +6510,7 @@ func progress_rows() -> Array:
 		["Collections", "Cracked sea stacks", "%d / %d" % [stacks_broken.size(), STACK_SPOTS.size()], stacks_broken.size() > 0],
 		["Collections", "Cannon Gallery best", "%d" % gallery_best, gallery_best > 0],
 		["Voyage", "The Lodger", "Lamp lit, dinner cancelled" if lodger.saved else ("Lamp lit" if lodger.lamp else "Lamp out"), visited.has("The Lodger")],
+		["Collections", "Cairns with your stone on", "%d / %d" % [heights.done.size(), HeightsScript.TOPS.size()], not heights.done.is_empty()],
 		["Collections", "Regatta courses won", "%d / %d" % [regatta.wins(), RegattaScript.COURSES.size()], not regatta.best.is_empty()],
 		["Collections", "Ring Race best", "%.1f s" % race_best, race_best > 0.0],
 		["", "Time played", "%dh %02dm" % [mins / 60, mins % 60], true],
@@ -6549,7 +6577,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6674,6 +6702,8 @@ func _load_game() -> void:
 	regatta.unpack(cups if typeof(cups) == TYPE_DICTIONARY else {})
 	var knells: Variant = data.get("bell", {})
 	bell.unpack(knells if typeof(knells) == TYPE_DICTIONARY else {})
+	var tops: Variant = data.get("heights", {})
+	heights.unpack(tops if typeof(tops) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})
 	favours.unpack(asks if typeof(asks) == TYPE_DICTIONARY else {})
 	var grudges: Variant = data.get("grudges", {})
