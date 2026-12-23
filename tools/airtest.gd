@@ -40,8 +40,8 @@ func _ready():
 	s = main.airship
 	fit()
 	var only := OS.get_cmdline_user_args()
-	var parts := ["there", "flak", "guns", "bounce", "crew", "loft"] if name == "AirTest" else ["duel", "off", "after", "sail"]
-	for part in ["there", "flak", "guns", "bounce", "crew", "loft", "duel", "off", "after", "sail"] if not only.is_empty() else parts:
+	var parts := ["there", "flak", "guns", "bounce", "crew", "loft"] if name == "AirTest" else ["duel", "off", "after", "sail", "raid"]
+	for part in ["there", "flak", "guns", "bounce", "crew", "loft", "duel", "off", "after", "sail", "raid"] if not only.is_empty() else parts:
 		if only.is_empty() or part in only: await call("t_" + part)
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)
@@ -475,6 +475,76 @@ func t_off():
 	ok("and away", not b.landed and b.global_position.distance_to(s.global_position) > 9.0, "%.0f m" % b.global_position.distance_to(s.global_position))
 	out()
 	await leave()
+
+func t_raid():
+	## Under way, and here they come. One lot shot down, one lot let in and fought, and then paid.
+	await ready_her()
+	s.beaten = true
+	main.loft_beaten = true
+	s.raids = 0
+	s.raid_day = -1
+	s.phase = "watch"
+	fit()
+	await aboard(Vector3(0, 0.3, 4))
+	await hold(0.4)
+	s.set_course(s.ROUNDS, Vector3.ZERO)
+	for i in 1800:
+		if s.phase == "raid": break
+		await get_tree().physics_frame
+	ok("once you're under way, they come for her", s.phase == "raid", s.phase)
+	for i in 900:
+		if not get_tree().get_nodes_in_group("raidballoons").is_empty(): break
+		await get_tree().physics_frame
+	var bags: Array = get_tree().get_nodes_in_group("raidballoons")
+	ok("by the bagful", bags.size() >= 1, "%d, %.0f m off" % [bags.size(), bags[0].global_position.distance_to(s.global_position) if bags.size() else 0.0])
+	ok("she heaves to for it", s.v < 7.0)
+	var coins: int = main.glass
+	var n := 0
+	for b2 in bags:
+		while is_instance_valid(b2) and not b2.dead and n < 40:
+			main.might.strike(b2, Vector3.RIGHT, 3.0, "gun")
+			n += 1
+			await hold(0.14)
+	ok("shoot them, and nobody gets out", s.foes.is_empty() and main.glass > coins and s.popped == bags.size(), "%d shots" % n)
+	for i in 1500:
+		if s.wave == 2 and not get_tree().get_nodes_in_group("raidballoons").filter(func(q): return q.mode == "in").is_empty(): break
+		await get_tree().physics_frame
+	ok("then there's more", s.wave == 2)
+	p.invuln = 99.0
+	for i in 2400:
+		if s.foes.size() >= 3: break
+		await get_tree().physics_frame
+	await hold(2.0)
+	var there := 0
+	for e in s.foes:
+		if is_instance_valid(e) and not e.dead and absf(s.to_local(e.global_position).x) < 4.5 and absf(s.to_local(e.global_position).y) < 3.0: there += 1
+	ok("leave them, and they're on your deck", there >= 2, "%d of %d" % [there, s.foes.size()])
+	ok("the right tune for it", main.music_fight.playing)
+	p.invuln = 0.0
+	coins = main.glass
+	for i in 3000:
+		for e in s.foes:
+			if is_instance_valid(e) and not e.dead and s.to_local(e.global_position).y < 2.0: e.hit(Vector3.UP, 999)
+		p.health = 60
+		if s.phase == "won": break
+		await get_tree().physics_frame
+	ok("seen off, and paid", s.phase == "won" and s.raids == 1 and main.glass >= coins + 100, "%d" % (main.glass - coins))
+	for i in 200: await get_tree().physics_frame
+	ok("and she's off again", s.v > 2.0, "%.1f" % s.v)
+	for i in 1500: await get_tree().physics_frame
+	ok("not twice in a day", s.phase == "won", s.phase)
+	# And if you leave them to it.
+	main.day_count += 1
+	for i in 1800:
+		if s.phase == "raid" and not get_tree().get_nodes_in_group("raidballoons").is_empty(): break
+		await get_tree().physics_frame
+	ok("next day, though", s.phase == "raid")
+	p.global_position = Vector3(0, 3, 0)
+	await hold(3.2)
+	ok("go, and it's over, and nothing's owed", s.phase == "watch" and s.raids == 1 and get_tree().get_nodes_in_group("raidballoons").is_empty(), s.phase)
+	s.raids = 9
+	ok("they get worse, up to a point", s.raid_danger() == s.DANGER + 3)
+	s.course = {}
 
 func t_sail():
 	## She's yours. Out to a few isles, stood on deck, walking about.

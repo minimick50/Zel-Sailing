@@ -10,6 +10,7 @@ const Bunting = preload("res://scripts/bunting.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const FlakScript = preload("res://scripts/flakgun.gd")
+const RaidScript = preload("res://scripts/raidballoon.gd")
 const LoftScript = preload("res://scripts/loft.gd")
 const PirateScript = preload("res://scripts/pirate.gd")
 const MusketeerScript = preload("res://scripts/musketeer.gd")
@@ -34,6 +35,7 @@ const KNOTS := 13.0
 const ROUNDS := "Just round and round"
 const ATTIC := "The Attic"
 const STANDS_OFF := Vector3(0, 0, 54)      # as near to it as Nev likes to go
+const RAID_AFTER := 14.0         # seconds under way before anybody comes for her
 const HELM := ["\"I'm Nev. That up the front's Nev as well. Where to?\"", "\"We'd have gone home, only we've not got one. This is nice, though. Where to?\"", "\"HE never let us go anywhere. Where to?\"",
 	"\"Is it right you just WALKED up to him? With a sword? Anyway. Where to?\""]
 const SHOUTS := ["\"Who's THAT? Who's on my SHIP? Is it still level?\"", "\"Don't run! You'll make it SWING!\"", "\"Don't lean on ANYTHING!\"", "\"Is anybody holding the WHEEL?\""]
@@ -72,6 +74,13 @@ var course := {}               # to, and name
 var v := 0.0
 var crew: Array = []
 var helm := {}
+var raids := 0                 # seen off, so far
+var raid_day := -1             # the last morning they tried
+var under_way := 0.0
+var wave := 0
+var waves := 0
+var wave_wait := 0.0
+var popped := 0
 
 
 func _ready() -> void:
@@ -491,9 +500,15 @@ func _physics_process(delta: float) -> void:
 		"won":
 			if not aboard():
 				phase = "watch"
+			elif v > 6.0 and main.day_count != raid_day:
+				under_way += delta
+				if under_way > RAID_AFTER:
+					_raid()
+		"raid":
+			_run_raid(delta)
 	if on and p.is_on_floor() and not main.balloon.going and not _moored():
 		_moor()
-	if phase in ["crew", "duel"]:
+	if phase in ["crew", "duel", "raid"]:
 		gone = 0.0 if aboard() and p.cart == null else gone + delta
 		if gone > 2.5 or p.health <= 0:
 			_stand_easy()
@@ -655,6 +670,11 @@ func call_hands() -> void:
 
 func _stand_easy() -> void:
 	## You've gone, one way or another. They'll be ready next time. They'll say they were.
+	if phase == "raid":
+		for b in get_tree().get_nodes_in_group("raidballoons"):
+			b.queue_free()
+		if main.player.health > 0:
+			main.hud.show_message("\"We saw them off! Without you! Both of us! It was mostly the other Nev!\"", 3.5)
 	if phase == "duel" and main.player.health > 0:
 		main.hud.show_message("\"And STAY down there! Actually, what's it like? Is it nice?\"", 3.5)
 	for e in foes:
@@ -809,6 +829,83 @@ func set_course(called_: String, to: Vector3) -> void:
 	main.crew.subs.line("Nev", "\"%s it is! Mind yourself. HE'S not here to shout at you, so I've got to do it.\"" % (called_ if called_ != ROUNDS else "Round and round"))
 
 
+func raid_danger() -> int:
+	return DANGER + mini(raids, 6) / 2
+
+
+func _raid() -> void:
+	## They'd like it back. They've sent a few of them to say so.
+	phase = "raid"
+	raid_day = main.day_count
+	under_way = 0.0
+	wave = 0
+	waves = mini(2 + raids / 2, 5)
+	wave_wait = 2.6
+	popped = 0
+	gone = 0.0
+	foes = []
+	main.play_sfx("horn")
+	main.shake_camera(0.2)
+	main.hud.show_message("\"BAGS! Bags coming in! It's THEM! They want it BACK!\"\nShoot them down before they're over the deck.", 4.5)
+
+
+func _run_raid(delta: float) -> void:
+	foes = foes.filter(func(e): return is_instance_valid(e) and not e.dead)
+	for e in foes:
+		if to_local(e.global_position).y < -7.0:
+			e.hit(Vector3.DOWN, 99)
+	var coming := get_tree().get_nodes_in_group("raidballoons").filter(func(b): return b.mode in ["in", "over"])
+	if not foes.is_empty() or not coming.is_empty():
+		return
+	wave_wait -= delta
+	if wave_wait > 0.0:
+		return
+	if wave >= waves:
+		_raid_won()
+		return
+	wave += 1
+	wave_wait = 1.6
+	var n := mini(1 + (raids + wave) / 2, 4)
+	for i in n:
+		var b := RaidScript.new()
+		b.main = main
+		b.ship = self
+		b.set_meta("danger", raid_danger())
+		b.kinds = [[0, 0, 1], [0, 2, 0], [1, 0, 0]][(wave + i) % 3]
+		b.load_ = 2 if n > 2 else 3
+		b.spot = Vector3(randf_range(-1.6, 1.6), 0, lerpf(-9.0, 4.5, (i + 0.5) / n))
+		main.add_child(b)
+		var a := (PI * 0.5 if i % 2 == 0 else -PI * 0.5) + randf_range(-0.5, 0.5)
+		b.global_position = to_global(Vector3(sin(a) * 88.0, 15.0 + 4.0 * i, cos(a) * 88.0 - 8.0))
+	main.play_sfx("bell")
+	if wave > 1:
+		main.hud.show_message("More of them!  (%d of %d)" % [wave, waves], 2.2)
+
+
+func raider_down(kind: int, at: Vector3) -> void:
+	var e: Node3D = PirateScript.new() if kind == 0 else MusketeerScript.new() if kind == 1 else main.STRAY_SCRIPTS.monkey.new()
+	_enlist(e, Vector3(clampf(at.x, -3.0, 3.0), at.y, clampf(at.z, -12.0, 6.5)))
+	e.set_meta("danger", raid_danger())
+
+
+func raid_burst(aboard_: int) -> void:
+	popped += 1
+	main.glass += 10 * aboard_
+
+
+func _raid_won() -> void:
+	phase = "won"
+	raids += 1
+	var pay := 90 + 40 * mini(raids, 8) + 15 * popped
+	var ore := 2 + mini(raids, 6) / 2
+	main.glass += pay
+	main.might.iron += ore
+	main.play_sfx("pearl")
+	main.play_sfx("cheer")
+	main.save_game()
+	main.hud.show_message("\"And DON'T come back! ...They'll come back. Not till tomorrow, though.\"\n(+%d doubloons, +%d storm iron)" % [pay, ore], 5.0)
+
+
 func _height_at(at: Vector3) -> float:
 	# Up beside the Attic, but only if that's where she's going, or where she's stopped.
 	var by: Vector3 = main.attic.POS + STANDS_OFF
@@ -825,7 +922,7 @@ func _sail(delta: float) -> void:
 	crew[1].get_meta("ask").pos = to_global(Vector3(2.0, 0, -11.5))
 	var was := global_transform
 	var want := 0.0
-	if not course.is_empty():
+	if not course.is_empty() and phase != "raid":
 		if course.name == ROUNDS:
 			# A bit further round than she's got.
 			var a := atan2((global_position.z - MIDDLE.z) / ROUND.y, (global_position.x - MIDDLE.x) / ROUND.x)
@@ -902,13 +999,15 @@ func on_loft_beaten() -> void:
 
 
 func pack() -> Dictionary:
-	return {"beaten": beaten, "seen": seen, "clean": clean, "at": [global_position.x, global_position.z, rotation.y] if beaten else []}
+	return {"beaten": beaten, "seen": seen, "clean": clean, "raids": raids, "raid_day": raid_day, "at": [global_position.x, global_position.z, rotation.y] if beaten else []}
 
 
 func unpack(d: Dictionary) -> void:
 	beaten = bool(d.get("beaten", false))
 	seen = bool(d.get("seen", false))
 	clean = bool(d.get("clean", false))
+	raids = maxi(int(d.get("raids", 0)), 0)
+	raid_day = int(d.get("raid_day", -1))
 	main.loft_beaten = beaten
 	var at: Variant = d.get("at", [])
 	if beaten and typeof(at) == TYPE_ARRAY and at.size() == 3 and absf(float(at[0])) < 420.0 and absf(float(at[1])) < 420.0:

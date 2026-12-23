@@ -176,6 +176,22 @@ func _ready():
 				await get_tree().create_timer(0.2).timeout
 				await snap("air_ride_%s" % q[1].replace(",", "_"))
 				continue
+			if q[0] == "raid":
+				# air=raid:x,z:yaw:pitch:secs:raids so far
+				s.beaten = true
+				main.loft_beaten = true
+				var r := q[1].split(",")
+				main.player.global_position = s.to_global(Vector3(float(r[0]), 0.3, float(r[1])))
+				await get_tree().create_timer(0.5).timeout
+				s.raids = int(q[5])
+				s._raid()
+				s.wave_wait = 0.1
+				main.cam_rig.yaw = s.rotation.y + deg_to_rad(float(q[2]))
+				main.cam_rig.pitch = deg_to_rad(float(q[3]))
+				main.cam_rig.snap()
+				await get_tree().create_timer(float(q[4])).timeout
+				await snap("air_raid_%s" % q[4])
+				continue
 			if q[0] == "boss":
 				var at := q[1].split(",")
 				if s.phase != "duel":

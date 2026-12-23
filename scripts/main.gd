@@ -6658,6 +6658,7 @@ func progress_rows() -> Array:
 		["Foes", "Air Commodore Loft", "living in a cellar", loft_beaten],
 		["Foes", "Mothilda", "sat down with a jumper", moth_beaten],
 		["Foes", "Redsail camps yours", "%d / %d%s" % [camps.mine.size(), CampsScript.LIST.size(), "" if camps.taken <= camps.mine.size() else "  (%d taken in all)" % camps.taken], camps.taken > 0],
+		["Foes", "Raids on the Overhang seen off", "%d" % airship.raids, airship.raids > 0],
 		["Foes", "Rent Days seen off", "%d  (most goats kept: %d)" % [mainland.rent.level, mainland.rent.best], mainland.rent.level > 0],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
 		["Collections", "Built on the Plot", "%d / %d" % [homestead.built.size(), HomesteadScript.PLANS.size()], homestead.owned],
@@ -7305,7 +7306,7 @@ func _update_music(delta: float) -> void:
 	var cave_on: bool = in_cave and not boss_on and not mine_on and not (quiet and quiet.inside)
 	if cave_on and not music_cave.playing:
 		music_cave.play()
-	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0 and not land_on and not attic_on
+	var sky_on: bool = not boss_on and not in_cave and state != "title" and player.global_position.y > 30.0 and not land_on and not attic_on and airship.phase != "raid"
 	if sky_on and not music_sky.playing:
 		music_sky.play()
 	music_sky.volume_db = lerpf(music_sky.volume_db, -11.0 if sky_on else -80.0, k)
@@ -7321,7 +7322,7 @@ func _update_music(delta: float) -> void:
 	music_mire.volume_db = lerpf(music_mire.volume_db, -10.5 if mire_on else -80.0, k)
 	if not mire_on and music_mire.playing and music_mire.volume_db < -60.0:
 		music_mire.stop()
-	var fight_on: bool = not boss_on and not in_cave and state != "title" and (sea_fight() or regatta.state == "race" or lodger.fight != "" or mainland.rent.on)
+	var fight_on: bool = not boss_on and not in_cave and state != "title" and (sea_fight() or regatta.state == "race" or lodger.fight != "" or mainland.rent.on or airship.phase == "raid")
 	if fight_on and not music_fight.playing:
 		music_fight.play()
 	music_fight.volume_db = lerpf(music_fight.volume_db, -9.5 if fight_on else -80.0, k * (1.0 if fight_on else 0.35))
