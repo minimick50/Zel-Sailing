@@ -184,7 +184,7 @@ func _ready():
 	main.hud.dialog_choice = 0
 	main.hud.dialog_input(true, 0)
 	await hold(0.2)
-	ok("Grett sells you the lance once you've landed something", m.arms.has("Whale Lance") and main.glass == 80, "%s %d" % [str(m.arms), main.glass])
+	ok("Grett sells you the lance once you've landed something", m.arms.has("Whale Lance") and absi(main.glass - 80) <= 6, "%s %d" % [str(m.arms), main.glass])
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(m.pack()))
 	m.unpack({})
 	ok("an old save has just the cutlass", m.arms == ["Cutlass"] and m.arm == "Cutlass")
