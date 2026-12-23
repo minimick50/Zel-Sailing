@@ -191,7 +191,9 @@ func t_boss():
 	print("      %.0f s, %d shots, hurt %d times, threw back %d, spent %s" % [t, shots, hurts, backs, kinds])
 	ok("he can be beaten with a match for him", not is_instance_valid(b) or b.dead)
 	ok("and it takes some doing", t > 25.0)
-	await hold(5.0)
+	for i in 100:
+		if m.riding == "out": break
+		await hold(0.1)
 	ok("then the roof goes", m.riding == "out", m.riding)
 
 func t_out():
@@ -266,6 +268,15 @@ func t_keys():
 		p.health = 24
 		if i > 250 and m.cart.s < 76.0 and m.cart.lost <= 0.0: m.cart.s = 78.0
 		if main.hud.prompt_label.text != "": said[main.hud.prompt_label.text] = true
+	m.cart.s = 80.0
+	m.cart.up = 0.0
+	m.cart.lost = 0.0
+	p.input_lock = 0.3   # as after a pause, or a word with somebody
+	await hold(0.6)
+	Input.action_press("jump")
+	await hold(0.12)
+	Input.action_release("jump")
+	ok("and you can still hop after stopping to talk", m.cart.up > 0.0, "%.2f" % m.cart.up)
 	ok("and it tells you what's coming", said.has("Space  Hop!") and said.has("Shift  Duck!"), str(said.keys()))
 
 func t_save():

@@ -111,6 +111,7 @@ const Land = preload("res://scripts/land.gd")
 const MainlandScript = preload("res://scripts/mainland.gd")
 const FallsScript = preload("res://scripts/falls.gd")
 const CampsScript = preload("res://scripts/camps.gd")
+const TheatreScript = preload("res://scripts/theatre.gd")
 const HeightsScript = preload("res://scripts/heights.gd")
 const Wardrobe = preload("res://scripts/wardrobe.gd")
 const STRAY_SCRIPTS := {"spine": preload("res://scripts/spinejack.gd"), "maw": preload("res://scripts/burrowmaw.gd"), "hush": preload("res://scripts/hushlight.gd"), "monkey": preload("res://scripts/powdermonkey.gd")}
@@ -219,6 +220,7 @@ var lenswick: Node3D
 var mainland: Node3D
 var falls: Node3D
 var camps: Node3D
+var theatre: Node3D
 var laird_beaten := false
 var lens_lit: Array = []
 var hunts: Node
@@ -617,6 +619,8 @@ func _ready() -> void:
 	falls = FallsScript.new()
 	falls.main = self
 	add_child(falls)
+	theatre = TheatreScript.new()
+	theatre.main = self
 	camps = CampsScript.new()
 	camps.main = self
 	add_child(camps)
@@ -4769,6 +4773,8 @@ func _update_interaction() -> void:
 			_try_cannon()
 		elif Input.is_action_just_pressed("anchor"):
 			boat.toggle_anchor()
+	elif theatre.on:
+		prompt = ""
 	elif player.cart != null:
 		prompt = player.cart.prompt()
 		if Input.is_action_just_pressed("warp") and not galley.bag.is_empty():
@@ -6656,7 +6662,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -6789,6 +6795,8 @@ func _load_game() -> void:
 	mainland.unpack(moor if typeof(moor) == TYPE_DICTIONARY else {})
 	var tents: Variant = data.get("camps", {})
 	camps.unpack(tents if typeof(tents) == TYPE_DICTIONARY else {})
+	var bills = data.get("theatre", {})
+	theatre.unpack(bills if typeof(bills) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
@@ -7077,6 +7085,34 @@ func _build_audio() -> void:
 			v *= 0.62 + 0.38 * sin(TAU * q[3] * t)
 			cry.append((v * 0.34 + randf_range(-0.05, 0.05)) * minf(t * 26.0, 1.0) * pow(1.0 - u, 0.7) * q[4])
 		sfx[q[0]] = _wav(cry, rate)
+	# A small, damp audience: clapping and a whoop or two, or the other thing.
+	var ovation := PackedFloat32Array()
+	ovation.resize(int(rate * 1.7))
+	for c in 150:
+		var from := int(rate * (0.02 + 1.35 * pow(randf(), 0.8)))
+		var loud := randf_range(0.05, 0.17)
+		var last := 0.0
+		for i in 190:
+			last += 0.55 * (randf_range(-1, 1) - last)
+			ovation[from + i] += last * loud * exp(-i / 42.0) * minf(i / 6.0, 1.0)
+	for w in [[0.12, 520.0], [0.46, 610.0]]:
+		var turn := 0.0
+		for i in int(rate * 0.42):
+			var u: float = i / (rate * 0.42)
+			turn += TAU * w[1] * (1.0 + 0.55 * sin(PI * u * 0.8)) / rate
+			ovation[int(rate * w[0]) + i] += (sin(turn) + 0.4 * sin(2.0 * turn)) * 0.045 * sin(PI * u)
+	sfx["cheer"] = _wav(ovation, rate)
+	var jeer := PackedFloat32Array()
+	var throats := [138.0, 151.0, 117.0, 166.0, 184.0]
+	var hum := [0.0, 0.0, 0.0, 0.0, 0.0]
+	for i in int(rate * 1.15):
+		var u: float = i / (rate * 1.15)
+		var v := 0.0
+		for k in 5:
+			hum[k] += TAU * throats[k] * (1.06 - 0.22 * u + 0.012 * sin(u * 31.0 + k)) / rate
+			v += sin(hum[k]) + 0.5 * sin(2.0 * hum[k]) + 0.13 * sin(3.0 * hum[k])
+		jeer.append(v * 0.055 * smoothstep(0.0, 0.16, u) * smoothstep(1.0, 0.6, u))
+	sfx["boo"] = _wav(jeer, rate)
 	# Ice: a dry crack, then a scatter of glassy pings.
 	var ice := PackedFloat32Array()
 	var pings := [[2637.0, 0.00], [3520.0, 0.03], [3136.0, 0.07], [4186.0, 0.10], [2349.0, 0.15], [3951.0, 0.21], [2960.0, 0.28]]

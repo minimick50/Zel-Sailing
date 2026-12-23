@@ -60,7 +60,7 @@ func build() -> void:
 		_rail(q[0], q[1])
 	# The hulls' own outer rails.
 	for q in [[Vector3(-10.4, 0, -16.35), Vector3(5.6, 0, -16.35)], [Vector3(7.5, 0, -10.0), Vector3(7.5, 0, -16.2)], [Vector3(-11.8, 0, -10.6), Vector3(-10.6, 0, -16.2)],
-			[Vector3(19.7, 0, -9.0), Vector3(19.7, 0, 5.6)], [Vector3(13.6, 0, 7.0), Vector3(19.4, 0, 7.0)], [Vector3(14.6, 0, -9.6), Vector3(18.8, 0, -9.6)],
+			[Vector3(19.7, 0, -9.0), Vector3(19.7, 0, 1.5)], [Vector3(19.7, 0, 3.3), Vector3(19.7, 0, 5.6)], [Vector3(13.6, 0, 7.0), Vector3(19.4, 0, 7.0)], [Vector3(14.6, 0, -9.6), Vector3(18.8, 0, -9.6)],
 			[Vector3(-19.7, 0, -7.8), Vector3(-19.7, 0, 6.6)], [Vector3(-19.4, 0, -9.0), Vector3(-13.6, 0, -9.0)], [Vector3(-18.8, 0, 7.6), Vector3(-14.6, 0, 7.6)]]:
 		_rail(q[0], q[1])
 	_house(Vector3(-4.0, DECK, -13.5), PI, 2.15, {})
@@ -78,6 +78,7 @@ func build() -> void:
 	hung = Node3D.new()
 	hung.position = crane + Vector3(0, 1.75, 1.31)
 	base.add_child(hung)
+	main.theatre.build()
 	_rigging()
 	_clutter()
 	_people()

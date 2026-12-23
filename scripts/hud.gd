@@ -764,14 +764,16 @@ func _process(delta: float) -> void:
 			dialog_panel.queue_redraw()
 	_goal = _find_goal() if playing else null
 	chart.refresh(delta, map_open and playing)
-	plate.visible = not shut
+	# Nobody goes to a play to look at a compass.
+	var bare: bool = main.theatre != null and main.theatre.on
+	plate.visible = not shut and not bare
 	draw_layer.visible = not shut
-	compass.visible = not shut and not dialog_open
+	compass.visible = not shut and not dialog_open and not bare
 	if compass.visible:
 		compass.refresh(delta)
 	if playing and not get_tree().paused:
 		_watch(delta)
-	controls_label.visible = not shut and not dialog_open and controls_label.modulate.a > 0.0 and (_listing or _lesson_time > 0.0)
+	controls_label.visible = not shut and not bare and not dialog_open and controls_label.modulate.a > 0.0 and (_listing or _lesson_time > 0.0)
 	if controls_label.visible and _lesson_time > 0.0 and _lesson_time < 1.0:
 		controls_label.queue_redraw()
 	_refresh_plate()
@@ -1061,7 +1063,7 @@ func _draw_hud() -> void:
 	_draw_banner()
 	if boss_name != "":
 		_draw_boss()
-	else:
+	elif not main.theatre.on:
 		_draw_objective()
 	_draw_toasts()
 	if dialog_open:

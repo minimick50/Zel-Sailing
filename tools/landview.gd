@@ -58,6 +58,16 @@ func _ready():
 			Input.action_release("move_forward")
 			f._clear()
 			continue
+		if w.begins_with("show="):
+			# show=foe:seconds:foe:seconds
+			var q := w.get_slice("=", 1).split(":")
+			for i in q.size() / 2:
+				main.player.global_position = main.theatre.global_position + Vector3(24, 1.5, 0.6)
+				if not main.theatre.on: main.theatre.start(q[i * 2])
+				await get_tree().create_timer(float(q[i * 2 + 1])).timeout
+				await snap("show_%s_%s" % [q[i * 2], q[i * 2 + 1]])
+				main.theatre.stop()
+			continue
 		if w.begins_with("mine="):
 			# mine=room:x,z:yaw | mine=down:metres | mine=out:metres | mine=boss:seconds
 			var q := w.get_slice("=", 1).split(":")

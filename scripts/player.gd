@@ -360,8 +360,11 @@ func recoil() -> void:
 
 
 const HAT_MODELS := {"Straw Hat": "hat_straw", "Sailor Cap": "hat_sailor", "Tricorn": "hat_tricorn",
-	"Ember Circlet": "hat_ember", "Gale Crown": "hat_gale",
+	"Ember Circlet": "hat_ember", "Gale Crown": "hat_gale", "Paper Crown": "hat_gale",
 	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne", "Diver's Helm": "hat_diver"}
+
+
+const HAT_PAINT := {"Paper Crown": {8: Color(0.95, 0.90, 0.74), 3: Color(0.95, 0.90, 0.74), 9: Color(0.88, 0.20, 0.22), 5: Color(0.22, 0.52, 0.72), 11: Color(0.95, 0.90, 0.74)}}
 
 
 func set_hat(hat_name: String) -> void:
@@ -372,8 +375,8 @@ func set_hat(hat_name: String) -> void:
 		return
 	var on := HAT_MODELS.has(hat_name)
 	if on:
-		hat_node = Gear.make(head_node, HAT_MODELS[hat_name])
-		if hat_name in ["Ember Circlet", "Gale Crown"]:
+		hat_node = Gear.make(head_node, HAT_MODELS[hat_name], HAT_PAINT.get(hat_name, {}))
+		if hat_name in ["Ember Circlet", "Gale Crown", "Paper Crown"]:
 			# Crowns sit over the hair rather than hiding it.
 			hat_node.scale = Vector3.ONE * 1.12
 			hat_node.position = Vector3(0, -0.034, -0.002)
@@ -752,6 +755,7 @@ func _in_cart(delta: float) -> void:
 	## The cart says where. You say what gets shot.
 	velocity = Vector3.ZERO
 	attack_timer = maxf(attack_timer - delta, 0.0)
+	input_lock = maxf(input_lock - delta, 0.0)
 	blocking = false
 	gliding = false
 	swimming = false

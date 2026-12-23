@@ -521,6 +521,9 @@ func _running(at_once: bool) -> void:
 
 func on_boss_beaten() -> void:
 	boss = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.get_script() == BatScript:
+			e.hit(Vector3.UP, 99)       # they know when to leave
 	main.hud.set_boss("", 0.0)
 	if riding == "round":
 		_ride_out()

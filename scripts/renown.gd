@@ -81,6 +81,7 @@ const MEDALS := [
 	["camps", "Camp Followers", "Have every Redsail camp yours at the same time."],
 	["rent", "Paid in Full", "See off Rent Day with all six goats."],
 	["laird", "Tenancy Dispute", "Make the Laird sit down."],
+	["ham", "Exit, Pursued by a Goat", "Get five roses for five different plays at Driftmarket."],
 	["mole", "Exit Interview", "Have the Undermanager let go."],
 	["kegs", "Everything Must Go", "Shoot every keg on the way down Muckle's Mine in one ride."],
 	["podium", "First Loser", "Finish second in a race. Somebody has to."],
@@ -223,6 +224,7 @@ func _earned(id: String) -> bool:
 		"rent": return m.mainland != null and m.mainland.rent.best >= 6
 		"laird": return m.laird_beaten
 		"mole": return m.mine_beaten
+		"ham": return m.theatre != null and m.theatre.full_houses() >= 5
 		"kegs": return m.mine_kegs >= m.mine.KEGS.size()
 		"heights": return m.heights != null and m.heights.done.size() >= m.HeightsScript.TOPS.size()
 		"podium": return m.regatta != null and m.regatta.second
