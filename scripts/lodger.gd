@@ -440,7 +440,10 @@ func _fight_on(delta: float) -> void:
 	foes = foes.filter(func(e): return is_instance_valid(e) and not e.dead)
 	if foes.is_empty():
 		wait -= delta
-		if wait <= 0.0:
+		# A claw that's on its way down finishes what it was doing.
+		if not stomp.is_empty():
+			_help(delta)
+		elif wait <= 0.0:
 			if wave >= WAVES.size():
 				_won()
 				return

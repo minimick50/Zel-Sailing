@@ -156,7 +156,22 @@ func locked(c: Dictionary) -> String:
 	return ""
 
 
+func _matters(s: Node) -> bool:
+	return s.is_in_group("prizes") or s == main.wanted_ship
+
+
+func company() -> bool:
+	## A ship close by with somebody on it who'd be missed.
+	for s in get_tree().get_nodes_in_group("sloops"):
+		if _matters(s) and not s.dead and s.global_position.distance_to(main.boat.global_position) < 110.0:
+			return true
+	return false
+
+
 func hail() -> void:
+	if company():
+		main.open_dialog(WHO, ["Is that ship with YOU? No? Then I should see to it, if I were you. I'm not having it in the photographs."])
+		return
 	if main.cargo.active() or main.castaways.active():
 		main.open_dialog(WHO, ["Not with that aboard! Deliver it first. Racing's for the unburdened."])
 		return
@@ -180,10 +195,11 @@ func hail() -> void:
 
 func start(c: Dictionary) -> void:
 	stop()
-	# Anything that was after you is told to wait.
+	# Any raider that was after you is told to wait. Captains and cutters are left be.
 	for g in ["sloops", "mines"]:
 		for s in get_tree().get_nodes_in_group(g):
-			s.queue_free()
+			if not _matters(s):
+				s.queue_free()
 	course = c
 	state = "line"
 	main.race_state = "regatta"

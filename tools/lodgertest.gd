@@ -166,6 +166,18 @@ func pot(L, p):
 	L.talk()
 	await say(0)
 	ok("let them come", L.fight == "on")
+	# Everybody gone while a claw's still in the air: it mustn't stop there.
+	var up := 0.0
+	while L.stomp.is_empty() and up < 14.0:
+		await frames(1)
+		up += 1.0 / 60.0
+		safe()
+	for e in L.foes:
+		if is_instance_valid(e): e.queue_free()
+	L.wait = 0.2
+	var began: bool = not L.stomp.is_empty()
+	await hold(3.2)
+	ok("a claw comes down even if there's nobody left under it", began and L.wave == 2 and (L.stomp.is_empty() or L.stomp.t < 2.0), "wave %d" % L.wave)
 	var most := 0
 	var stomps := 0
 	var was := false

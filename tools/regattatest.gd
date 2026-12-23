@@ -68,6 +68,28 @@ func rules():
 	main.boat.global_position = R.POS + Vector3(8, 0, 6)
 	main.boat.speed = 0.0
 	await hold(0.3)
+	# Not with a prize half taken. She'd be gone when you got back.
+	var cutter: Node3D = main.PrizeScript.new()
+	cutter.main = main
+	cutter.position = main.boat.global_position + Vector3(60, 0, 0)
+	main.add_child(cutter)
+	cutter.set_physics_process(false)     # or she'd sail off by herself
+	var thug: Node3D = main.SloopScript.new()
+	thug.main = main
+	thug.position = main.boat.global_position + Vector3(0, 0, 90)
+	main.add_child(thug)
+	ok("no racing with a prize alongside", R.company())
+	cutter.global_position += Vector3(120, 0, 0)
+	ok("once she's well off it's all right", not R.company())
+	R.start(R.COURSES[0])
+	await get_tree().process_frame
+	ok("raiders are cleared off and prizes aren't", is_instance_valid(cutter) and not is_instance_valid(thug))
+	R.stop()
+	cutter.queue_free()
+	main.boat.anchored = false
+	main.boat.global_position = R.POS + Vector3(6, 0, 0)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	ok("alongside you can", R.can_hail() and main.hud.prompt_label.text.contains("committee"), main.hud.prompt_label.text)
 	R.hail()
 	ok("six courses on the list", main.state == "dialog")
