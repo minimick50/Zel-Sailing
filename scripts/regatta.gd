@@ -7,6 +7,7 @@ const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Bunting = preload("res://scripts/bunting.gd")
 const RacerScript = preload("res://scripts/racer.gd")
+const EchoScript = preload("res://scripts/echo.gd")
 
 const POS := Vector3(50, 0, -66)
 const WHO := "Commodore Tibbs"
@@ -75,6 +76,15 @@ var barge_t := 0.0
 var gold: ShaderMaterial
 var pale: ShaderMaterial
 var spun := 0.0
+var tracks := {}               # course: where you were, all the way round your best run
+var splits := {}               # course: what the clock said at each buoy on it
+var haunted := true            # bring your best run along
+var echo: Node3D
+var log_now := PackedInt32Array()
+var log_t := 0.0
+var split_now: Array = []
+var gap_text := ""
+var gap_t := 0.0
 var glow: OmniLight3D
 var lantern: StandardMaterial3D = Toon.unshaded(Color(1.0, 0.86, 0.52)).duplicate()
 
@@ -185,10 +195,17 @@ func hail() -> void:
 		var had: int = int(best.get(c.id, 0))
 		var extra := "not sailed yet" if had == 0 else "%s   %.1f s" % [PLACES[had - 1], float(times.get(c.id, 0.0))]
 		rows.append({"text": c.name, "extra": extra, "price": 0, "note": c.about if shut == "" else shut, "can": shut == ""})
+	var had_run := not tracks.is_empty()
+	if had_run:
+		rows.append("Leave my echo ashore  (it sails your best run with you)" if haunted else "Bring my echo along  (it sails your best run with you)")
 	rows.append("Just admiring the flags")
 	main.open_dialog(WHO, pages, rows, func(k: int):
 		if k < COURSES.size() and open_to_you(k) and locked(COURSES[k]) == "":
-			start(COURSES[k]))
+			start(COURSES[k])
+		elif had_run and k == COURSES.size():
+			haunted = not haunted
+			main.hud.toast("Your echo's %s." % ("coming along" if haunted else "staying ashore"), "quest", 3.0)
+			main.save_game())
 
 
 # ---------------------------------------------------------------- getting ready
@@ -251,6 +268,16 @@ func start(c: Dictionary) -> void:
 	main.hud.flash(Color(0, 0, 0, 1), 0.8)
 	main.hud.show_message("%s. %s\nGet your sail up, and wait for the gun." % [c.name, "One lap." if int(c.laps) == 1 else "Two laps."], 3.0)
 	_light()
+	log_now.clear()
+	log_t = 0.0
+	split_now.clear()
+	gap_t = 0.0
+	if haunted and tracks.has(c.id):
+		echo = EchoScript.new()
+		echo.main = main
+		echo.fleet = self
+		echo.path = EchoScript.unsquash(tracks[c.id])
+		add_child(echo)
 
 
 func _gate(at: Vector3, way: Vector3, line: bool) -> Node3D:
@@ -376,6 +403,11 @@ func _physics_process(delta: float) -> void:
 				main.hud.show_message("GO!", 1.0)
 		"race":
 			clock += delta
+			gap_t = maxf(gap_t - delta, 0.0)
+			# The first note's at the gun, and then twice a second.
+			if clock >= log_t:
+				log_t += EchoScript.STEP
+				EchoScript.note(log_now, boat.global_position, boat.heading)
 			_your_gate(boat)
 			if state != "race":
 				return
@@ -432,6 +464,12 @@ func _your_gate(boat: Node3D) -> void:
 	main.play_sfx("chime")
 	main.spawn_burst(boat.global_position + Vector3.UP * 2.0, Color(1, 0.9, 0.4), 16, 0.14)
 	passed += 1
+	split_now.append(snappedf(clock, 0.01))
+	var then: Array = splits.get(course.id, [])
+	if haunted and passed <= then.size() and passed > 1:
+		var gap: float = clock - float(then[passed - 1])
+		gap_text = "%.1f s %s your best" % [absf(gap), "ahead of" if gap <= 0.0 else "behind"]
+		gap_t = 3.0
 	if passed > last_gate():
 		_finish()
 		return
@@ -481,6 +519,10 @@ func _finish() -> void:
 	var quickest: float = float(times.get(course.id, 9999.0))
 	best[course.id] = mini(p, had)
 	times[course.id] = minf(clock, quickest)
+	if clock < quickest or not tracks.has(course.id):
+		EchoScript.note(log_now, main.boat.global_position, main.boat.heading)
+		tracks[course.id] = EchoScript.squash(log_now)
+		splits[course.id] = split_now.duplicate()
 	var coin := 0
 	var iron := 0
 	if p <= 3:
@@ -547,6 +589,9 @@ func stop() -> void:
 	gusts.clear()
 	gates.clear()
 	ways.clear()
+	if is_instance_valid(echo):
+		echo.queue_free()
+	echo = null
 	if state != "":
 		state = ""
 		course = {}
@@ -565,23 +610,30 @@ func hud_text() -> String:
 			var lap := ""
 			if int(course.laps) > 1:
 				lap = "   Lap %d / %d" % [clampi((maxi(passed, 1) - 1) / n + 1, 1, int(course.laps)), int(course.laps)]
-			return "%s of 4%s   Gate %d / %d   %.1f s" % [PLACES[place() - 1], lap, mini(passed + 1, last_gate() + 1), last_gate() + 1, clock]
+			return "%s of 4%s   Gate %d / %d   %s" % [PLACES[place() - 1], lap, mini(passed + 1, last_gate() + 1), last_gate() + 1, gap_text if gap_t > 0.0 else "%.1f s" % clock]
 		"after":
 			return "Finished!"
 	return ""
 
 
 func pack() -> Dictionary:
-	return {"best": best, "times": times, "keel": keel, "wax": wax, "second": second, "seen": seen}
+	return {"best": best, "times": times, "keel": keel, "wax": wax, "second": second, "seen": seen, "tracks": tracks, "splits": splits, "haunted": haunted}
 
 
 func unpack(d: Dictionary) -> void:
 	best = {}
 	times = {}
+	tracks = {}
+	splits = {}
+	haunted = bool(d.get("haunted", true))
 	for c in COURSES:
 		if Dictionary(d.get("best", {})).has(c.id):
 			best[c.id] = int(d.best[c.id])
 			times[c.id] = float(Dictionary(d.get("times", {})).get(c.id, 0.0))
+		var run := str(Dictionary(d.get("tracks", {})).get(c.id, ""))
+		if run != "":
+			tracks[c.id] = run
+			splits[c.id] = Array(Dictionary(d.get("splits", {})).get(c.id, []))
 	keel = bool(d.get("keel", false))
 	wax = bool(d.get("wax", false))
 	second = bool(d.get("second", false))

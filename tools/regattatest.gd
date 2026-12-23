@@ -1,7 +1,7 @@
 extends Node
 ## Dev-only: the Regatta. Every course is clear water, every rival gets round, a decent
 ## sailor in the right boat can win and one who dawdles can't, and the prizes add up.
-## Parts: rules, and one per course.
+## Parts: rules, echo (your own best run, sailed beside you), and one per course.
 var main
 var bad := 0
 var good := 0
@@ -32,10 +32,107 @@ func _ready():
 	main.weather_timer = 9999.0
 	var which := OS.get_cmdline_user_args()
 	if which.is_empty() or "rules" in which: await rules()
+	if which.is_empty() or "echo" in which: await echo(main.regatta)
+	if "echopic" in which: await echopic(main.regatta)
 	for c in main.regatta.COURSES:
 		if c.id in which: await sail(c)
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)
+
+func lap(R, secs: float, wide: float) -> void:
+	## Round the first course on rails, so there's a run to remember.
+	main.boat.set_physics_process(false)
+	R.count = 0.0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var from: Vector3 = main.boat.global_position
+	var stops: Array = []
+	for i in R.last_gate() + 1: stops.append(R.gates[i % R.gates.size()])
+	var each := secs / stops.size()
+	for g in stops:
+		var t := 0.0
+		while t < each and R.state == "race":
+			t += 1.0 / 60.0
+			var k := minf(t / each, 1.0)
+			main.boat.global_position = from.lerp(g, k) + Vector3(wide * sin(k * PI), 0, 0)
+			main.boat.heading = 1.0
+			await get_tree().physics_frame
+		from = g
+	main.boat.set_physics_process(true)
+
+func echo(R):
+	main.player.in_boat = true
+	var c: Dictionary = R.COURSES[0]
+	R.start(c)
+	ok("nothing to chase the first time", R.echo == null)
+	await lap(R, 9.0, 0.0)
+	var first: float = R.times[c.id]
+	ok("your run's written down", R.state == "after" and R.tracks.has(c.id) and R.splits[c.id].size() == R.last_gate() + 1, "%.1f s, %d letters, %d buoys" % [first, R.tracks[c.id].length(), R.splits[c.id].size()])
+	R.start(c)
+	ok("and next time it sails with you", is_instance_valid(R.echo) and absf(R.echo.length() - first) < 0.8, "%.1f s long" % R.echo.length())
+	# Half way round, it's half way round.
+	R.count = 0.0
+	await hold(0.1)
+	var E: Node3D = R.echo
+	var worst := 0.0
+	for i in R.splits[c.id].size() - 1:
+		E._be(R.splits[c.id][i])
+		var g: Vector3 = R.gates[i % R.gates.size()]
+		worst = maxf(worst, Vector2(E.global_position.x - g.x, E.global_position.z - g.z).length())
+	ok("it's at each buoy when you were", worst < R.REACH + 9.0, "%.1f m out at worst" % worst)
+	ok("it's nobody the rivals need worry about", not R.racers.has(E) and R.place() <= 4)
+	R.stop()
+	await get_tree().process_frame
+	ok("it goes home when you do", R.echo == null and not is_instance_valid(E))
+	var kept: String = R.tracks[c.id]
+	R.start(c)
+	await lap(R, 13.0, 4.0)
+	ok("a slower run doesn't replace it", R.tracks[c.id] == kept and is_equal_approx(R.times[c.id], first))
+	ok("and you're told how far behind you were", R.gap_text.ends_with("behind your best"), R.gap_text)
+	R.start(c)
+	await lap(R, 6.5, 0.0)
+	ok("a quicker one does", R.tracks[c.id] != kept and R.times[c.id] < first and R.gap_text.ends_with("ahead of your best"), "%.1f s, %s" % [R.times[c.id], R.gap_text])
+	R.stop()
+	var was: String = R.tracks[c.id]
+	var note: Dictionary = JSON.parse_string(JSON.stringify(R.pack()))
+	R.tracks = {}
+	R.splits = {}
+	R.unpack(note)
+	ok("it's in the save", R.tracks[c.id] == was and R.splits[c.id].size() > 2 and R.haunted, "%d letters in all" % JSON.stringify(R.pack()).length())
+	R.haunted = false
+	R.start(c)
+	ok("unless you leave it ashore", R.echo == null)
+	R.stop()
+	R.haunted = true
+	R.unpack({"best": {c.id: 1}, "times": {c.id: 44.0}})
+	R.start(c)
+	ok("an old save's no trouble", R.echo == null and R.on())
+	R.stop()
+
+func echopic(R):
+	## Just its portrait, off a made-up run.
+	var c: Dictionary = R.COURSES[0]
+	main._board_boat()
+	await get_tree().physics_frame
+	R.start(c)
+	var list := PackedInt32Array()
+	for i in 40: R.EchoScript.note(list, R.gates[0].lerp(R.gates[1], i / 39.0), atan2(-R.ways[0].x, -R.ways[0].z))
+	R.tracks[c.id] = R.EchoScript.squash(list)
+	R.start(c)
+	R.count = 0.0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	R.clock = 5.0
+	R.echo.strength = 1.0
+	R.echo._be(5.0)
+	main.boat.global_position = R.echo.global_position - R.ways[0] * 9.0 + R.ways[0].cross(Vector3.UP) * 7.0
+	main.boat.sail_level = 2
+	for i in 8: await get_tree().physics_frame
+	main.cam_rig.snap()
+	for i in 3:
+		R.clock = 5.0
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(OS.get_environment("SHOTS") + "/echo.png")
 
 func rules():
 	var R = main.regatta
