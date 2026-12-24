@@ -114,27 +114,6 @@ def pl_wall_end():
     done(m)
 
 
-def pl_steps():
-    """Seven steps, two metres up, worn in the middle. Going up toward +z."""
-    m = Place("pl_steps")
-    st = []
-    for i in range(7):
-        y = 2.0 / 7 * (i + 1)
-        z = 0.02 + i * 0.40
-        slab = box((0, y / 2 - 0.08, z + 0.24), (1.12, y / 2 + 0.08, 0.235), 0.045, (0, (-1) ** i * 0.8, 0)).plus(lambda p, y=y: 0.035 * np.exp(-(p[:, 0] / 0.45) ** 2) * (p[:, 1] > y - 0.12))
-        st.append(slab)
-    g = np.random.default_rng(5)
-    for s in (-1, 1):
-        for i in range(8):
-            z = 0.02 + i * 0.36
-            h = 0.30 + z * 0.74
-            st.append(rock_((s * (1.30 + g.uniform(-0.03, 0.05)), h * 0.5 - 0.06, z + 0.16), (0.20, h * 0.5 + 0.06, 0.20), i + 20 * (s + 1), 0.06))
-    f = U(*st)
-    m.add(f, STONE, None, 0.036, 2600, tone=clumps(st, 0.13, 6, 0.95), crease=32)
-    m.add(both(moss_on(f, 0.30, 0.028, 0.05, 1.0), F(lambda p: np.minimum(1.18 - np.abs(p[:, 0]), 0.0) + 0.02 + 0.10 * np.sin(p[:, 2] * 7))), MOSS, None, 0.040, 600)
-    done(m)
-
-
 def pl_flags():
     """Four flagstones, near enough level."""
     m = Place("pl_flags")
@@ -1028,7 +1007,7 @@ def em_cone():
     m.bake(rays=36, reach=2.4, ground=-0.1).save()
 
 
-ALL = [kn_knoll, kn_temple, em_cone, pl_wall, pl_wall_end, pl_steps, pl_flags, pl_colonnade, pl_arch, pl_corner, pl_floor, pl_shrine, pl_rocks_a, pl_rocks_b, pl_needle, pl_fence, pl_ropefence, pl_boardwalk, pl_jetty,
+ALL = [kn_knoll, kn_temple, em_cone, pl_wall, pl_wall_end, pl_flags, pl_colonnade, pl_arch, pl_corner, pl_floor, pl_shrine, pl_rocks_a, pl_rocks_b, pl_needle, pl_fence, pl_ropefence, pl_boardwalk, pl_jetty,
        pl_rowboat, pl_pots, pl_dryrack, pl_cart, pl_haystack, pl_washing, pl_lamp, pl_bunting, pl_watchtower, pl_gate, pl_table, pl_crane, pl_croft, pl_barn, pl_shed, pl_stilt, pl_hut, pl_towerstump,
        tr_oak, tr_palmtrunk, tr_fronds, tr_leafy, tr_slim, tr_cypress, pl_fallentree]
 
