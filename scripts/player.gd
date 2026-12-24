@@ -375,7 +375,7 @@ func recoil() -> void:
 
 const HAT_MODELS := {"Straw Hat": "hat_straw", "Sailor Cap": "hat_sailor", "Tricorn": "hat_tricorn",
 	"Ember Circlet": "hat_ember", "Gale Crown": "hat_gale", "Paper Crown": "hat_gale",
-	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne", "Diver's Helm": "hat_diver", "Loft's Flying Cap": "hat_flyer", "Woolly Hat": "hat_woolly", "Party Hat": "hat_party"}
+	"Horned Helm": "hat_horned", "Wolf Hood": "hat_wolf", "Bo's Bowler": "hat_bowler", "Admiral's Bicorne": "hat_bicorne", "Diver's Helm": "hat_diver", "Loft's Flying Cap": "hat_flyer", "Woolly Hat": "hat_woolly", "Party Hat": "hat_party", "Judge's Wig": "hat_wig"}
 
 
 const HAT_PAINT := {"Paper Crown": {8: Color(0.95, 0.90, 0.74), 3: Color(0.95, 0.90, 0.74), 9: Color(0.88, 0.20, 0.22), 5: Color(0.22, 0.52, 0.72), 11: Color(0.95, 0.90, 0.74)}}
@@ -410,7 +410,7 @@ func set_hat(hat_name: String) -> void:
 			# Crowns sit over the hair rather than hiding it.
 			hat_node.scale = People.HAT * 1.16
 			hat_node.position = Vector3(0, -0.034, -0.002)
-		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm", "Loft's Flying Cap", "Woolly Hat", "Party Hat"]:
+		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm", "Loft's Flying Cap", "Woolly Hat", "Party Hat", "Judge's Wig"]:
 			hat_node.scale = People.HAT * 1.12
 			hat_node.position = Vector3(0, -0.028, -0.004)
 		else:
@@ -1540,7 +1540,7 @@ func take_damage(amount: int, from_dir: Vector3, unblockable := false) -> bool:
 	health = maxi(health - main.might.soak(amount, from_dir), 0)
 	invuln = 1.2
 	hurt_t = 0.45
-	knock = from_dir.normalized() * 9.0
+	knock = from_dir.normalized() * (4.5 if main.trials.steady() else 9.0)
 	velocity.y = 5.0
 	hop_t = 0.0
 	main.on_player_hurt(from_dir)

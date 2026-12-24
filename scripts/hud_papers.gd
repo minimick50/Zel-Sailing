@@ -54,7 +54,7 @@ func _ready() -> void:
 
 func show_page(p: String) -> void:
 	page = p
-	visible = p in ["gear", "errands", "daybook", "renown", "medals"]
+	visible = p in ["gear", "errands", "daybook", "trials", "renown", "medals"]
 	for b in knots:
 		b.visible = p == "renown"
 	turner.visible = p == "medals"
@@ -101,6 +101,8 @@ func _draw() -> void:
 		_draw_ropes()
 	elif page == "medals":
 		_draw_medals()
+	elif page == "trials":
+		_draw_trials()
 	elif page == "gear":
 		_draw_gear()
 	elif page == "errands":
@@ -205,6 +207,45 @@ func _draw_errands() -> void:
 		Kit.text(self, Vector2(524, y), g.dish(id).name, 18, Kit.SEPIA)
 		Kit.text(self, Vector2(524, y + 17), g.dish(id).what, 14, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
 		y += 40.0
+
+
+func _draw_trials() -> void:
+	## Sixteen stones, what you've had off each, and what you'd want for better.
+	var tr = main.trials
+	_head("Trials", "%d of %d stones, %d gold" % [tr.won(), tr.LIST.size(), tr.golds()])
+	for i in tr.LIST.size():
+		var q: Dictionary = tr.LIST[i]
+		var known: bool = main.visited.has(q.isle) or tr.best.has(q.id)
+		var m := int(tr.best.get(q.id, 0))
+		var at := Vector2(92 + (i % 2) * 356, 146 + (i / 2) * 47)
+		var ink := Kit.SEPIA if m > 0 else Color(Kit.SEPIA, 0.6 if known else 0.38)
+		draw_circle(at, 12.5, Color(0.36, 0.26, 0.14, 0.9 if m > 0 else 0.25))
+		draw_circle(at, 10.5, tr.TINTS[m] if m > 0 else Color(0.90, 0.83, 0.66))
+		if m > 0:
+			var pts := PackedVector2Array()
+			for k in 26:
+				var u := k / 25.0
+				pts.append(at + Vector2(cos(u * 11.0), sin(u * 11.0)) * (1.0 + 6.4 * u))
+			draw_polyline(pts, Color(0.30, 0.20, 0.08, 0.7), 1.3, true)
+		Kit.text(self, at + Vector2(22, 0), q.name if known else "A stone you haven't found", 19, ink)
+		var line := str(q.isle)
+		if m > 0:
+			line = "%s        %s" % [q.isle, tr.value(q, float(tr.marks.get(q.id, 0.0)))]
+			if m < 3:
+				line += "        %s for %s" % [tr.value(q, float(q.marks[m])), tr.MEDALS[m + 1].to_lower()]
+		Kit.text(self, at + Vector2(22, 17), line if known or m > 0 else "", 14, Color(Kit.SEPIA, 0.8 if m > 0 else 0.5), HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+	draw_line(Vector2(76, 520), Vector2(784, 520), Color(Kit.SEPIA, 0.3), 1.0)
+	var got: Array = [["rosette", 4, "Rosette for your sail"], ["steady", 8, "Steady Feet"], ["iron", 12, "Five storm iron"], ["court", 16, "The Last Trial"]]
+	for i in 4:
+		var x := 88.0 + i * 178.0
+		var has: bool = tr.had.has(got[i][0])
+		draw_arc(Vector2(x, 548), 8.0, 0.0, TAU, 22, Color(Kit.SEPIA, 0.9 if has else 0.4), 1.6, true)
+		if has:
+			draw_circle(Vector2(x, 548), 5.0, Color(0.72, 0.50, 0.16))
+		Kit.text(self, Vector2(x + 16, 546), "%d stones" % got[i][1], 15, Kit.SEPIA if has else Kit.FADED)
+		Kit.text(self, Vector2(x + 16, 563), got[i][2], 14, Kit.SEPIA if has else Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+	var last := "It's been judged. Your best is %s." % tr.court._clock(tr.court.best) if tr.beaten else "There's a new line at the bottom of every stone." if tr.had.has("court") else "The Windsmiths would like to see all sixteen."
+	Kit.text(self, Vector2(76, 598), last, 17, RED if tr.had.has("court") and not tr.beaten else Kit.FADED)
 
 
 func _draw_ropes() -> void:

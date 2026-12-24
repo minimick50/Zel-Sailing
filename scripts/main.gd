@@ -267,6 +267,7 @@ var indoors: Node3D            # everybody's front door
 var haste := 1.0               # how quickly the day goes by
 var has_silk := false          # sewn into the cape
 var laird_beaten := false
+var judge_beaten := false
 var lens_lit: Array = []
 var hunts: Node
 var galley: Node
@@ -1032,7 +1033,7 @@ const SLEEP_AT := 80.0
 const WAKE_AT := 68.0
 const BOB_AT := 140.0
 # Boss fights look after themselves.
-const NO_NAP := ["barnacle", "captain", "crake", "gulper", "jarl", "laird", "loft", "mothilda", "shipback", "thunderhawk", "undermanager", "boss"]
+const NO_NAP := ["adjudicator", "barnacle", "captain", "crake", "gulper", "jarl", "laird", "loft", "mothilda", "shipback", "thunderhawk", "undermanager", "boss"]
 var nap_t := 0.0
 
 
@@ -5849,6 +5850,10 @@ func _all_tips() -> Array:
 		tips.append([3, "There was a lens-grinder once, away to the SOUTH-EAST past Ruin Isle. Lenswick. Went to find a star and never came back for her tea. You can still see something flashing down there of an afternoon.", true])
 	if pearls >= 1 and camps.mine.size() < 3:
 		tips.append([3, "The Redsails have pitched camps on half the isles out there, round the back, where they think nobody walks. There's always one with a HORN. Get him first, from as far off as you can manage, or you'll be fighting his cousins.", false])
+	if not trials.met:
+		tips.append([2, "There's a STONE up behind the village, with a hole in it. There's one on every isle with any size to it. My gran used to say they were for looking through. My other gran used to say they were for ENTERING.", true])
+	elif trials.won() < TrialsScript.LIST.size():
+		tips.append([4, "%d of the sixteen stones, is it? Nobody's ever done the lot. Nobody who's come back and mentioned it." % trials.won(), false])
 	if has_glider and falls.best.is_empty():
 		tips.append([4, "You've got the cape now, so you'll have seen the boards. On top of the hills. The Society for Falling Off Things. It's one fellow, and nobody's met him, only heard him go past.", false])
 	if not mainland.met and pearls >= 1:
@@ -6699,7 +6704,7 @@ func completion() -> float:
 		[stacks_broken.size(), STACK_SPOTS.size()], [bottles.size(), BOTTLES_TOTAL], [1 if bottle_reward else 0, 1],
 		[fish_log.size(), FishingScript.ORDER.size()], [1 if fish_reward else 0, 1], [1 if race_won else 0, 1],
 		[1 if has_bombs else 0, 1], [1 if swift_sail else 0, 1], [shop_hearts, 2],
-		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if moth_beaten else 0, 1], [attic.given.size(), AtticScript.LOST.size()], [reef.book.size(), ReefScript.BOOK.size()], [reef.marbles.size(), 15], [mini(fauna.met.size(), 60), 60], [benches.sat.size(), BenchesScript.LIST.size()], [indoors.houses.gifts.size(), indoors.houses.PLACES], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
+		[1 if quill_paid else 0, 1], [1 if tide_slain else 0, 1], [1 if many_beaten else 0, 1], [lens_lit.size(), 3], [mainland.home.size(), 6], [falls.golds(), FallsScript.HILLS.size()], [trials.won(), TrialsScript.LIST.size()], [mini(camps.taken, CampsScript.LIST.size()), CampsScript.LIST.size()], [1 if laird_beaten else 0, 1], [1 if mine_beaten else 0, 1], [1 if loft_beaten else 0, 1], [1 if moth_beaten else 0, 1], [attic.given.size(), AtticScript.LOST.size()], [reef.book.size(), ReefScript.BOOK.size()], [reef.marbles.size(), 15], [mini(fauna.met.size(), 60), 60], [benches.sat.size(), BenchesScript.LIST.size()], [indoors.houses.gifts.size(), indoors.houses.PLACES], [1 if vault_cleared else 0, 1], [fort_towers.size(), TOWER_SPOTS.size()], [1 if fort_freed else 0, 1], [1 if gallery_won else 0, 1], [1 if has_grapple else 0, 1], [1 if hold_cleared else 0, 1], [1 if reach_cleared else 0, 1], [rime_seals.size(), 3], [1 if jarl_beaten else 0, 1], [1 if has_ram else 0, 1], [mire_lamps.size(), 4], [1 if gulper_beaten else 0, 1], [1 if has_harpoon else 0, 1], [game_best.size(), 3], [figures.size(), 4], [1 if shipback_beaten else 0, 1], [mini(dice_wins, 3), 3], [mini(castaways_saved, 3), 3], [mini(voyages_done, VOYAGE_GOAL), VOYAGE_GOAL], [wanted_done.size(), WANTED.size()],
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1], [1 if tide.beaten else 0, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
@@ -6785,6 +6790,7 @@ func progress_rows() -> Array:
 		["Foes", "Old Gulper", "beaten", gulper_beaten],
 		["Foes", "The Sexton", "evicted", quiet_beaten],
 		["Foes", "The Laird", "sat down", laird_beaten],
+		["Foes", "The Adjudicator", "having a go", judge_beaten],
 		["Foes", "Air Commodore Loft", "living in a cellar", loft_beaten],
 		["Foes", "Mothilda", "sat down with a jumper", moth_beaten],
 		["Foes", "Redsail camps yours", "%d / %d%s" % [camps.mine.size(), CampsScript.LIST.size(), "" if camps.taken <= camps.mine.size() else "  (%d taken in all)" % camps.taken], camps.taken > 0],
@@ -6793,6 +6799,7 @@ func progress_rows() -> Array:
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
 		["Collections", "Built on the Plot", "%d / %d" % [homestead.built.size(), HomesteadScript.PLANS.size()], homestead.owned],
 		["Collections", "Daybook pages", "%d / %d" % [pages.size(), DaybookScript.PAGES.size()], not pages.is_empty()],
+		["Voyage", "The Seaward Trials", "%d / %d  (%d gold)" % [trials.won(), TrialsScript.LIST.size(), trials.golds()], trials.met],
 		["Collections", "Golds for falling off things", "%d / %d" % [falls.golds(), FallsScript.HILLS.size()], not falls.best.is_empty()],
 		["Collections", "Meals cooked", "%d / %d" % [galley.cooked.size(), GalleyScript.MENU.size()], not galley.cooked.is_empty()],
 		["Collections", "Favours done", "%d / %d" % [favours.done.size(), FavoursScript.LIST.size()], not favours.done.is_empty() or not favours.active.is_empty()],
@@ -7051,6 +7058,7 @@ func _load_game() -> void:
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
 	var goes: Variant = data.get("trials", {})
 	trials.unpack(goes if typeof(goes) == TYPE_DICTIONARY else {})
+	judge_beaten = trials.beaten
 	var tops: Variant = data.get("heights", {})
 	heights.unpack(tops if typeof(tops) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})
@@ -7443,7 +7451,7 @@ func _build_audio() -> void:
 	music_market.volume_db = -80.0
 	music_market.bus = "Music"
 	add_child(music_market)
-	for id in ["land", "mine", "show", "attic", "reef", "home", "night", "ember", "fort", "hearth", "pub"]:
+	for id in ["land", "mine", "show", "attic", "reef", "home", "night", "ember", "fort", "hearth", "pub", "trial", "judge"]:
 		var tune := AudioStreamPlayer.new()
 		tune.stream = load("res://audio/%s_theme.wav" % id)
 		tune.volume_db = -80.0
@@ -7468,8 +7476,13 @@ func _build_audio() -> void:
 
 
 func _update_music(delta: float) -> void:
-	var boss_on: bool = hud.boss_name != ""
-	if boss_on and not music_boss.playing:
+	var judge_on: bool = trials.phase == "court"
+	var trial_on: bool = trials.on != "" and not judge_on
+	_tune("trial", trial_on, -11.0, clampf(delta * 1.5, 0.0, 1.0))
+	_tune("judge", judge_on and hud.boss_name != "", -9.0, clampf(delta * 1.5, 0.0, 1.0))
+	var boss_on: bool = hud.boss_name != "" or judge_on or trial_on      # either way, everybody else pipes down
+	var fighting: bool = boss_on and not judge_on and not trial_on
+	if fighting and not music_boss.playing:
 		music_boss.play()
 	var k := clampf(delta * 1.5, 0.0, 1.0)
 	var show_on: bool = theatre.on
@@ -7534,12 +7547,12 @@ func _update_music(delta: float) -> void:
 	_tune("home", home_on, -11.0, k)
 	_tune("night", night_on, -10.5, k)
 	var elsewhere: bool = fort_on or ember_on or home_on or night_on
-	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if boss_on else -80.0, k)
+	music_boss.volume_db = lerpf(music_boss.volume_db, -10.0 if fighting else -80.0, k)
 	music_cave.volume_db = lerpf(music_cave.volume_db, -11.0 if cave_on else -80.0, k)
 	music_sea.volume_db = lerpf(music_sea.volume_db, -80.0 if boss_on or in_cave or sky_on or frost_on or mire_on or market_on or fight_on or singing or show_on or land_on or attic_on or elsewhere else -12.0, k)
 	if not cave_on and music_cave.playing and music_cave.volume_db < -60.0:
 		music_cave.stop()
-	if not boss_on and music_boss.playing and music_boss.volume_db < -60.0:
+	if not fighting and music_boss.playing and music_boss.volume_db < -60.0:
 		music_boss.stop()
 
 

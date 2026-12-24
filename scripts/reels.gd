@@ -9,6 +9,7 @@ const Gear = preload("res://scripts/gear.gd")
 const PuppetsScript = preload("res://scripts/puppets.gd")
 const HousesScript = preload("res://scripts/houses.gd")
 const LairdScript = preload("res://scripts/laird.gd")
+const FolkScript = preload("res://scripts/folk.gd")
 
 # What they're called on the picture box, in the order they'd come.
 const TITLES := {
@@ -16,7 +17,7 @@ const TITLES := {
 	"fort": "The Hat Question", "meanwhile2": "It Isn't", "reach": "It Is Now", "brine": "Soup", "stone3": "It Stops Humming", "lamps": "Four", "mire": "Bonny", "coil": "No", "jarl": "Is There Soup",
 	"dark": "Just Sea", "mer6": "A Large Hand", "pub2": "How Jem Did It", "bell": "In Tune", "forge": "Clocking Off", "laird": "Apologies for Absence", "mine": "Notice", "storm": "A Door in the Weather",
 	"meanwhile3": "He Slipped", "descent": "Four Rungs", "meanwhile4": "Is It a Code", "cellar": "Up", "moth": "Somebody's In", "crewnight": "Pudding's Soup", "ending": "Absolutely Nothing Going Wrong", "meanwhile5": "All of It, Pimm",
-	"crake": "The Accounts", "cat": "A Safer Cushion", "party": "Not a Surprise", "golden": "Everybody", "puppets1": "Puppets: How the Wind Was Tidied Away", "puppets2": "Puppets: Where Did It Go, Though", "puppets3": "Puppets: Sorry About the Toad"}
+	"judged": "Having a Go", "crake": "The Accounts", "cat": "A Safer Cushion", "party": "Not a Surprise", "golden": "Everybody", "puppets1": "Puppets: How the Wind Was Tidied Away", "puppets2": "Puppets: Where Did It Go, Though", "puppets3": "Puppets: Sorry About the Toad"}
 
 const MA := {1: Color(0.95, 0.94, 0.92), 2: Color(0.24, 0.32, 0.46), 12: Color(0.60, 0.24, 0.26), 9: Color(0.90, 0.82, 0.62)}
 const PIMM := {0: Color(0.95, 0.76, 0.64), 1: Color(0.80, 0.50, 0.22), 2: Color(0.20, 0.24, 0.36), 5: Color(0.86, 0.82, 0.72), 12: Color(0.76, 0.17, 0.15), 13: Color(0, 0, 0, 0), 14: Color(0, 0, 0, 0)}
@@ -49,7 +50,7 @@ func due() -> Dictionary:
 	var all := {
 		"sail": p.in_boat and far > 58.0, "night": m.night > 0.85 and m.visited.size() >= 2 and not m.in_cave, "home": m.homestead.has("cottage"),
 		"fort": m.fort_freed, "reach": m.reach_cleared, "lamps": m.mire_lamps.size() >= 4 and not m.gulper_beaten, "mire": m.gulper_beaten, "jarl": m.jarl_beaten, "coil": m.tide_slain, "dark": m.many_beaten,
-		"bell": m.quiet_beaten, "forge": m.forge_beaten, "laird": m.laird_beaten, "mine": m.mine_beaten, "descent": m.loft_beaten, "moth": m.moth_beaten,
+		"bell": m.quiet_beaten, "forge": m.forge_beaten, "laird": m.laird_beaten, "judged": m.judge_beaten, "mine": m.mine_beaten, "descent": m.loft_beaten, "moth": m.moth_beaten,
 		"pub1": m.pearls >= 2, "brine": m.pearls >= 3, "pub2": m.tide_slain and m.many_beaten, "mer6": m.many_beaten and not m.tide.beaten, "cellar": m.loft_beaten and _seen("meanwhile4") and m.day_count > 4,
 		"crewnight": m.crew.hired.size() >= 5 and m.night > 0.6, "crake": m.tide.beaten, "cat": m.tide.beaten and _seen("crake"), "golden": m.golden,
 		"puppets1": m.pages.size() >= 4, "puppets2": m.pages.size() >= 8, "puppets3": m.pages.size() >= 12}
@@ -818,6 +819,36 @@ func moth() -> void:
 	s.play([wide("", Vector3(17, 2.6, 5.5), Vector3(9.8, 3.0, -2.2), {"tod": 0.90, "rain": 0.0, "cue": "after", "t": 3.4}), near("Captain Brine", "Mam. There's a light on. Up THERE.", 0.5, 2.6, {"acts": {"Captain Brine": {"act": "lookout", "mood": "shock"}}}),
 		{"t": 5.0, "from": Vector3(14, 3.0, 3.0), "look": up * 0.5 + Vector3(0, 30, 0), "look2": up + Vector3(0, 6, 0), "fov": 46.0, "fov2": 24.0, "say": "(It's very small, and very warm, and it's a long way up.)"},
 		near("Old Mrs Brine", "That's just the Attic, love. Somebody's in.", 0.5, 2.3, {"acts": {"Old Mrs Brine": {"mood": "happy"}}}), home_again()])
+
+
+func judged() -> void:
+	## It's never been on this side of it before.
+	var c := on("Breezy Isle", 28.4, 7.4)
+	var out := Vector3(-0.35, 0, 0.94)
+	for town in main.get_children():
+		if town.get_script() == FolkScript:
+			for one in town.folk:
+				if one.get("name", "") == "Farmer Oatley" and is_instance_valid(one.get("f")):
+					s.hidden.append([one.f, one.f.visible])
+					one.f.visible = false
+	var side := out.cross(Vector3.UP)
+	var o: Vector3 = s.ground(c + side * 2.6 + out * 0.6 + Vector3.UP * 3.0)
+	s.actor("Farmer Oatley", "mags", o, atan2(side.x, side.z), "idle", {0: Color(0.86, 0.62, 0.48), 1: Color(0.70, 0.52, 0.30), 2: Color(0.34, 0.46, 0.30), 12: Color(0.88, 0.74, 0.44)}, 1.05)
+	var j: Dictionary = s.beast("judge", "adjudicator", c, atan2(-out.x, -out.z), "stand", {}, 0.80)
+	for k in 6:
+		var a := k * 1.05 + 0.3
+		s.beast("hen%d" % k, "hen", s.ground(c + (out * cos(a) + side * sin(a)) * (2.1 + 0.4 * (k % 3)) + Vector3.UP * 3.0), k * 2.1, "stand", [{}, {0: Color(0.95, 0.93, 0.88), 2: Color(0.86, 0.84, 0.80)}, {0: Color(0.28, 0.22, 0.24), 2: Color(0.16, 0.24, 0.22)}][k % 3], 1.15)
+	# And one that's found somewhere to sit.
+	var up: Dictionary = s.beast("top", "hen", c + Vector3.UP * 3.42, atan2(-out.x, -out.z) + 0.4, "lie", {0: Color(0.95, 0.93, 0.88), 2: Color(0.86, 0.84, 0.80)}, 1.15)
+	up.stand = 0.0
+	var mid := c + Vector3.UP * 1.7
+	var eye := func(f: float, r: float, h: float) -> Vector3: return s.clear(c + out * f + side * r + Vector3.UP * h, mid)
+	s.play([wide("Nobody on Breezy Isle saw it arrive. It's quite hard to miss.", eye.call(8.6, -3.4, 2.6), mid + side * 0.8, {"tod": 0.40, "rain": 0.0, "cue": "after", "t": 4.8, "sfx": [[1.2, "cluck"], [3.0, "cluck"]]}),
+		near("Farmer Oatley", "It's hens. You put them in the pen.", 0.5, 2.4, {"yaw": atan2(side.x, side.z) - 0.5}),
+		{"t": 5.0, "from": eye.call(4.6, 1.2, 2.5), "to": eye.call(4.0, 1.0, 2.6), "look": c + Vector3.UP * 2.75, "fov": 40.0, "who": "The Adjudicator", "say": "WHAT IS IT OUT OF.", "sfx": [[0.2, "groan"]]},
+		near("Farmer Oatley", "...It's hens.", 0.5, 2.1, {"yaw": atan2(side.x, side.z) - 0.5}),
+		{"t": 5.6, "from": eye.call(3.6, -1.6, 3.3), "to": eye.call(3.3, -1.4, 3.4), "look": c + Vector3.UP * 3.1, "fov": 38.0, "say": "(It got three in. It doesn't know about the other one.)", "sfx": [[2.0, "cluck"]]},
+		{"t": 5.2, "from": eye.call(4.4, 0.6, 2.4), "to": eye.call(5.4, 0.8, 2.2), "look": c + Vector3.UP * 2.6, "fov": 40.0, "who": "The Adjudicator", "say": "I WOULD GIVE THAT... A GO.", "sfx": [[0.2, "groan"], [3.4, "cheer"]]}, home_again()])
 
 
 func crewnight() -> void:

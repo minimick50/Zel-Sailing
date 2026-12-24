@@ -14,6 +14,7 @@ const FOES := {
 	"The Rime Jarl": ["jarl", 7.0, 2.2, "He came down to complain. He's still complaining."],
 	"The Sexton": ["sexton", 6.8, 2.2, "There's a plot with your name on it."],
 	"The Laird": ["laird", 7.6, 2.0, "All of this is his."],
+	"The Adjudicator": ["adjudicator", 9.6, 3.4, "It's seen better entrants. It says that to everybody."],
 	"The Foreman": ["foreman", 7.4, 2.4, "It has not been told."],
 	"Air Commodore Loft": ["loft", 4.6, 1.5, "He isn't looking down. Please don't mention down."],
 	"Mothilda": ["mothilda", 8.4, 0.6, "She'd like it known that she's cold."],

@@ -337,6 +337,17 @@ func _draw_marks() -> void:
 			var cp: Vector3 = ch.global_position
 			if absf(cp.x) < 400.0 and absf(cp.z) < 400.0 and cp.y < 100.0:
 				_mark("c_cross", cp, "Unopened chest", 0.72)
+	if main.trials.met:
+		# A ring for each stone you know of, in the colour of what you've had off it.
+		for q in main.trials.LIST:
+			if main.trials.stones.has(q.id) and _known(q.isle):
+				var c := to_sheet(main.trials.stones[q.id].at)
+				var m := int(main.trials.best.get(q.id, 0))
+				draw_circle(c, 5.4, Color(0.22, 0.16, 0.10, 0.9))
+				draw_circle(c, 4.0, main.trials.TINTS[m] if m > 0 else Color(0.93, 0.87, 0.72))
+				draw_circle(c, 1.5, Color(0.22, 0.16, 0.10, 0.9))
+				if not _legend.any(func(l): return l[1] == "Trial stones"):
+					_legend.append(["trial", "Trial stones", 1.0, Color.WHITE])
 	for fs in get_tree().get_nodes_in_group("fallen_stars"):
 		_mark("quest", fs.global_position, "Fallen star", 0.62 + 0.06 * sin(_t * 8.0))
 
@@ -457,6 +468,10 @@ func _draw_margin() -> void:
 		var at := Vector2(x + 26, y)
 		if l[0] == "ring":
 			draw_arc(at, 9.0, 0.0, TAU, 28, Color(0.82, 0.50, 0.10), 2.8, true)
+		elif l[0] == "trial":
+			draw_circle(at, 7.0, Color(0.22, 0.16, 0.10, 0.9))
+			draw_circle(at, 5.3, main.trials.TINTS[3])
+			draw_circle(at, 2.0, Color(0.22, 0.16, 0.10, 0.9))
 		elif l[0] == "bucket":
 			_pail(at)
 		else:

@@ -107,6 +107,7 @@ var floor_: StaticBody3D
 var stones := {}               # id: {"at", "yaw", "medal"}
 var count := 0
 var court: Node3D
+var court_best := 0.0
 var flames: Array = []
 
 
@@ -168,6 +169,7 @@ func build() -> void:
 	court = CourtScript.new()
 	court.main = main
 	court.trials = self
+	court.best = court_best
 	add_child(court)
 	if not main.places.done:
 		await main.places.finished
@@ -288,7 +290,7 @@ func _paint(isle: String) -> Dictionary:
 		"Rimehold": return {0: Color(0.62, 0.66, 0.72), 1: Color(0.40, 0.44, 0.52), 2: Color(0.92, 0.95, 1.0), 5: Color(0.45, 0.92, 1.0, 1.6)}
 		"Gull Rock": return {0: Color(0.80, 0.78, 0.71), 1: Color(0.54, 0.53, 0.50), 5: Color(1.0, 0.80, 0.42, 1.5)}
 		"Redsail Fort": return {0: Color(0.60, 0.55, 0.52), 1: Color(0.36, 0.33, 0.34), 5: Color(1.0, 0.46, 0.30, 1.6)}
-	return {0: Color(0.64, 0.62, 0.56), 1: Color(0.40, 0.39, 0.38), 5: Color(0.55, 1.0, 0.88, 1.5)}
+	return {0: Color(0.54, 0.52, 0.47), 1: Color(0.35, 0.34, 0.34), 5: Color(0.55, 1.0, 0.88, 1.5)}
 
 
 func lay(under: Node3D, paint: Dictionary, face := true) -> StaticBody3D:
@@ -519,7 +521,7 @@ func _standing() -> void:
 
 
 func pack() -> Dictionary:
-	return {"best": best, "marks": marks, "had": had, "beaten": beaten, "met": met}
+	return {"best": best, "marks": marks, "had": had, "beaten": beaten, "met": met, "court": court.best if court else 0.0}
 
 
 func unpack(d: Dictionary) -> void:
@@ -535,3 +537,4 @@ func unpack(d: Dictionary) -> void:
 	had = Array(d.get("had", []))
 	beaten = bool(d.get("beaten", false))
 	met = bool(d.get("met", false))
+	court_best = float(d.get("court", 0.0))

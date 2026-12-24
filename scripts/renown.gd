@@ -77,6 +77,9 @@ const MEDALS := [
 	["bell", "Ask Not for Whom", "Settle all four scores at the Grudge Bell."],
 	["heights", "Head for Heights", "Put a stone on every cairn."],
 	["falls", "Terminal Velocity", "Get gold for falling off all eight hills."],
+	["trials", "All Comers", "Get a medal at every one of the Seaward Trials."],
+	["trialgold", "They Did Look", "Get gold at every one of the Seaward Trials."],
+	["judge", "Overruled", "Be judged, and disagree."],
 	["goats", "Herd Instinct", "Bring all six of Ishbel's goats home."],
 	["camps", "Camp Followers", "Have every Redsail camp yours at the same time."],
 	["rent", "Paid in Full", "See off Rent Day with all six goats."],
@@ -234,6 +237,9 @@ func _earned(id: String) -> bool:
 		"cup": return m.regatta != null and m.regatta.won_all()
 		"bell": return m.bell != null and m.bell.settled() >= 4
 		"falls": return m.falls != null and m.falls.golds() >= m.FallsScript.HILLS.size()
+		"trials": return m.trials != null and m.trials.won() >= m.TrialsScript.LIST.size()
+		"trialgold": return m.trials != null and m.trials.golds() >= m.TrialsScript.LIST.size()
+		"judge": return m.judge_beaten
 		"goats": return m.mainland != null and m.mainland.home.size() >= 6
 		"camps": return m.camps != null and m.camps.mine.size() >= m.CampsScript.LIST.size()
 		"rent": return m.mainland != null and m.mainland.rent.best >= 6

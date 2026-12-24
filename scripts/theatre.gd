@@ -41,6 +41,7 @@ const PLAYS := {
 	"mothilda": ["Something in the Wardrobe", ["An attic! It's mostly the cupboard under the stairs, but UP.", "She only wanted something warm. She'd had eleven of them.", "She's got a job with us now. She does the curtains. We've got fewer curtains."]],
 	"many": ["Arms, and the Man", ["We've eight arms for this one. Two are Gerald's.", "\"Hands to yourself!\" our hero cried. It had never been told before.", "It let go of nearly everything."]],
 	"king": ["The Weather, a Tragedy", ["He was the wind! He was the rain! He was, at times, a light drizzle.", "He wore a crown of storms. This one's a colander.", "And it was fine by the Thursday."]],
+	"adjudicator": ["Marks Out of Ten", ["A court! All rise. Not you, madam, you're holding up the scenery.", "\"NOBODY MOVE,\" it said, and nobody did, and that was most of the second act.", "It gave us all a four. We've put it on the poster. FOUR, it says."]],
 	"crake": ["The Admiral Regrets", ["He'd set aside the whole afternoon. He'd even had it ironed.", "\"I have never lost,\" he said, and then there was a pause.", "He's asked us not to do this one. So we do it twice on Sundays."]],
 }
 const SPEECH := ["HAVE AT YOU!", "NOT TODAY, SIR!", "BEHOLD! AN ELBOW!", "I KNEW YOUR MOTHER!", "FOR THE MORTGAGE!", "YOU'LL NEVER GUESS WHAT I HAD FOR LUNCH!", "UNHAND THAT PUDDING!", "IS THIS THING SHARP? IT IS!"]

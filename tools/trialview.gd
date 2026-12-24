@@ -20,6 +20,12 @@ func _ready() -> void:
 	add_child(cam)
 	for id in OS.get_cmdline_user_args():
 		var tr: Node3D = main.trials
+		if id == "court":
+			await _court(tr, cam)
+			continue
+		if id == "menu":
+			await _menu(tr)
+			continue
 		var q: Dictionary = TrialsScript.info(id)
 		var s: Dictionary = tr.stones[id]
 		main.player.respawn(tr.beside(id))
@@ -52,6 +58,69 @@ func _ready() -> void:
 		tr._clear()
 		main.cam_rig.cam.make_current()
 	get_tree().quit()
+
+
+func _court(tr: Node3D, cam: Camera3D) -> void:
+	for q in tr.LIST:
+		tr.best[q.id] = 1 + randi() % 3
+	tr.had.append("court")
+	tr.court.begin("bread")
+	while not is_instance_valid(tr.court.judge):
+		await get_tree().process_frame
+	var j: CharacterBody3D = tr.court.judge
+	main.player.max_health = 60
+	main.player.health = 60
+	for i in 30:
+		await get_tree().process_frame
+	await _snap("court_0")
+	cam.make_current()
+	main.hud.visible = false
+	cam.global_position = j.global_position + Vector3(3.5, 3.4, 8.5)
+	cam.look_at(j.global_position + Vector3.UP * 2.7)
+	await _snap("court_1")
+	cam.global_position = tr.court.POS + Vector3(20, 17, 24)
+	cam.look_at(tr.court.POS + Vector3.UP * 2)
+	await _snap("court_2")
+	for q in [["gavel", 0.62, 3], ["floor", 0.85, 4], ["drums", 0.72, 5], ["wind", 1.9, 6]]:
+		main.player.global_position = j.home + Vector3(2.0, 0.1, 7.0)
+		j._tidy()
+		if q[0] == "wind":
+			j.push = Vector3.BACK
+			j.arrows.global_position = j.home + Vector3.UP * 0.12
+			j.arrows.rotation.y = atan2(0, -1)
+			j.arrows.visible = true
+		j._begin(q[0], {"gavel": 1.5, "drums": 2.2, "floor": 2.5, "wind": 3.2}[q[0]])
+		while j.mode == q[0] and j.timer > q[1]:
+			await get_tree().process_frame
+		cam.global_position = j.home + Vector3(6, 6.0, 17)
+		cam.look_at(j.home + Vector3.UP * 1.6)
+		await _snap("court_%d" % q[2])
+		for i in 20:
+			await get_tree().process_frame
+	j.health = 60
+	j._begin("walk", 0.4)
+	while tr.court.hear != "answer":
+		await get_tree().process_frame
+	await _snap("court_7")
+	tr.court.rest()
+	main.cam_rig.cam.make_current()
+
+
+func _menu(tr: Node3D) -> void:
+	tr.met = true
+	for q in tr.LIST.slice(0, 11):
+		tr.best[q.id] = 1 + randi() % 3
+		tr.marks[q.id] = float(q.marks[tr.best[q.id] - 1])
+	for i in main.islands:
+		main.visited.append(i.name)
+	tr._standing()
+	main.hud.visible = true
+	main.set_paused(true)
+	main.hud.menu.show_page("trials")
+	await _snap("menu_0")
+	main.set_paused(false)
+	main.hud.map_open = true
+	await _snap("menu_1")
 
 
 func _snap(n: String) -> void:
