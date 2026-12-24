@@ -15,7 +15,8 @@ func set_up() -> void:
 	for way in isl.land.get("path", []):
 		for i in way.size() / 3:
 			var at := Vector2(way[i * 3], way[i * 3 + 1])
-			if at.distance_to(from_) > 7.0 and at.distance_to(from_) < float(q.reach):
+			# Not the top of the mountain. Nobody's ordered anything up there.
+			if at.distance_to(from_) > 7.0 and at.distance_to(from_) < float(q.reach) and way[i * 3 + 2] < global_position.y + 5.5:
 				can.append(at)
 	var picked: Array = [from_]
 	while picked.size() <= int(q.n) and not can.is_empty():

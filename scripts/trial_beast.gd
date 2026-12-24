@@ -7,10 +7,15 @@ const SCARE := 5.2
 var pen := Vector3.ZERO
 var gate := Vector3.ZERO
 var home_r := 16.0
+var pen_r := 2.1
 var flock: Array = []
 var is_in := false
 var stubborn := false
 var graze_t := 0.0
+var leap := 0.0
+var leap_from := Vector3.ZERO
+var leap_to := Vector3.ZERO
+var bored := 0.0
 
 
 func _process(delta: float) -> void:
@@ -30,6 +35,12 @@ func _think(delta: float) -> void:
 	if call_t <= 0.0:
 		call_t = randf_range(3.0, 8.0)
 		main.sounds.at(k.voice, global_position, 0.0)
+	if leap > 0.0:
+		leap -= delta
+		var u := clampf(1.0 - leap / 0.7, 0.0, 1.0)
+		global_position = leap_from.lerp(leap_to, u) + Vector3.UP * 5.2 * u * (1.0 - u)
+		speed = k.run
+		return
 	if is_in:
 		# Well, it's all right in here, actually.
 		graze_t -= delta
@@ -49,9 +60,9 @@ func _think(delta: float) -> void:
 		way -= off / maxf(d, 0.1) * (1.3 - d / near)
 		fast = lerpf(k.run, k.run * 0.55, d / near)
 	var to_gate := flat(gate)
-	if to_gate.length() < 4.5 and fast > 0.0 and way.normalized().dot(to_gate.normalized()) > -0.25:
+	if to_gate.length() < 6.5 and fast > 0.0 and way.normalized().dot(to_gate.normalized()) > -0.25:
 		# It's seen the gate. That was its idea, by the way.
-		way = way.normalized() * 0.35 + to_gate.normalized()
+		way = way.normalized() * 0.45 + to_gate.normalized()
 		if to_gate.length() < 1.3:
 			way = flat(pen)
 	elif fast > 0.0:
@@ -62,7 +73,7 @@ func _think(delta: float) -> void:
 				mid += b.global_position
 				n += 1
 		if n > 0:
-			way += flat(mid / n).limit_length(1.0) * 0.35
+			way += flat(mid / n).limit_length(1.0) * 0.5
 	var out_ := (global_position - pen) * Vector3(1, 0, 1)
 	if out_.length() > home_r:
 		way -= out_.normalized() * 1.4
@@ -81,10 +92,34 @@ func _think(delta: float) -> void:
 		speed = k.walk * 0.7 if flat(goal).length() > 0.5 else 0.0
 	if speed > 0.0:
 		_go(delta)
-	if ((global_position - pen) * Vector3(1, 0, 1)).length() < 2.1:
+	# Stuck behind something, or up something. It'll sort itself out, in its own way.
+	var odd := absf(global_position.y - pen.y) > 3.0
+	bored = bored + delta * (2.5 if fast > 0.0 else 1.0) if stuck > 0.3 or odd else maxf(bored - delta, 0.0)
+	if bored > 2.6:
+		_hop_it()
+	if ((global_position - pen) * Vector3(1, 0, 1)).length() < pen_r:
 		is_in = true
 		graze_t = 0.0
 		goal = pen
+
+
+func _hop_it() -> void:
+	bored = 0.0
+	stuck = 0.0
+	var way := flat(gate)
+	for far in [2.4, 3.4, 4.6, 1.6]:
+		for a in [0.0, 0.5, -0.5, 1.0, -1.0]:
+			var at: Vector3 = global_position + way.normalized().rotated(Vector3.UP, a) * minf(far, way.length())
+			at.y = pen.y
+			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 3.0, at + Vector3.DOWN * 4.0, 1))
+			if hit.is_empty() or hit.normal.y < 0.8 or absf(hit.position.y - pen.y) > 1.9 or flat(gate).length() > 4.0 and hit.position.distance_to(gate) < 3.4:
+				continue
+			leap_from = global_position
+			leap_to = hit.position
+			leap = 0.7
+			face = way.normalized()
+			main.sounds.at(k.voice, global_position, 2.0)
+			return
 
 
 func scare() -> void:

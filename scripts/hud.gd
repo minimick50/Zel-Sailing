@@ -715,7 +715,7 @@ func goal_point() -> Variant:
 
 
 func _find_goal() -> Variant:
-	if main.in_cave or main.state == "title":
+	if main.in_cave or main.state == "title" or main.trials.on != "":
 		return null
 	if main.has_method("objective_target"):
 		var g: Variant = main.call("objective_target")

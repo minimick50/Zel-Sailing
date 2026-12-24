@@ -111,6 +111,7 @@ const Land = preload("res://scripts/land.gd")
 const PlacesScript = preload("res://scripts/places.gd")
 const MainlandScript = preload("res://scripts/mainland.gd")
 const FallsScript = preload("res://scripts/falls.gd")
+const TrialsScript = preload("res://scripts/trials.gd")
 const CampsScript = preload("res://scripts/camps.gd")
 const TheatreScript = preload("res://scripts/theatre.gd")
 const MeadowScript = preload("res://scripts/meadow.gd")
@@ -243,6 +244,7 @@ var smithy: Node3D
 var lenswick: Node3D
 var mainland: Node3D
 var falls: Node3D
+var trials: Node3D
 var camps: Node3D
 var theatre: Node3D
 var meadow: Node3D
@@ -673,6 +675,9 @@ func _ready() -> void:
 	falls = FallsScript.new()
 	falls.main = self
 	add_child(falls)
+	trials = TrialsScript.new()
+	trials.main = self
+	add_child(trials)
 	theatre = TheatreScript.new()
 	theatre.main = self
 	balloon = BalloonScript.new()
@@ -823,6 +828,7 @@ func _ready() -> void:
 	undergrowth.main = self
 	add_child(undergrowth)
 	places.build()
+	trials.build()
 	undergrowth.build()
 	wildlife = WildlifeScript.new()
 	wildlife.main = self
@@ -6357,6 +6363,8 @@ func apply_sail() -> void:
 		boat.set_sail(Color(0.95, 0.94, 0.90), Color(0.13, 0.13, 0.17))
 	elif sail_dye == "Skyline":
 		boat.set_sail(Color(0.62, 0.84, 0.96), Color(0.98, 0.62, 0.40))
+	elif sail_dye == "Rosette":
+		boat.set_sail(Color(0.96, 0.93, 0.84), Color(0.16, 0.46, 0.50))
 	elif sail_dye == "Good Neighbour":
 		boat.set_sail(Color(0.96, 0.80, 0.52), Color(0.80, 0.34, 0.36))
 	elif sail_dye == "White Ensign":
@@ -6394,7 +6402,7 @@ func _dye_menu(row := -1) -> void:
 	if favours.done.size() >= FavoursScript.ENOUGH:
 		names.append("Good Neighbour")
 	for n in names:
-		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or n == "White Ensign" or n == "Good Neighbour" or n == "Skyline" or n == "Chequers" or sail_dyes.has(n):
+		if n == "Classic" or n == "Golden" or n == "Corsair" or n == "Trader" or n == "Hunter" or n == "Castaway" or n == "Lifeline" or n == "White Ensign" or n == "Good Neighbour" or n == "Skyline" or n == "Rosette" or n == "Chequers" or sail_dyes.has(n):
 			options.append(("Use %s" % n) + ("  (now)" if n == sail_dye else ""))
 			actions.append(["use", n])
 		else:
@@ -6447,6 +6455,8 @@ func objective_text() -> String:
 	var race := race_hud_text()
 	if race != "":
 		return race
+	if trials and trials.on != "":
+		return trials.line()
 	if gallery and gallery.state != "":
 		return gallery.hud_text()
 	if raid_state == "on":
@@ -6870,7 +6880,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "indoors": indoors.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "trials": trials.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "indoors": indoors.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -7039,6 +7049,8 @@ func _load_game() -> void:
 	indoors.unpack(homes if typeof(homes) == TYPE_DICTIONARY else {})
 	var drops: Variant = data.get("falls", {})
 	falls.unpack(drops if typeof(drops) == TYPE_DICTIONARY else {})
+	var goes: Variant = data.get("trials", {})
+	trials.unpack(goes if typeof(goes) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
 	heights.unpack(tops if typeof(tops) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})

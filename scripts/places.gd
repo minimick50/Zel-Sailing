@@ -43,6 +43,7 @@ const PIECES := {
 	"pl_hut": {"r": 2.9, "door": Vector3(0, 0.9, -3.2), "base": [4.2, 5.0], "solid": [[Vector3(4.0, 2.2, 4.8), Vector3(0, 1.1, 0)], [Vector3(2.2, 1.4, 4.8), Vector3(0, 2.7, 0)]], "level": 0.95, "smoke": Vector3(0, 3.7, 0.6)},
 	"pl_towerstump": {"r": 2.7, "solid": "tower", "level": 0.7},
 	"pl_fallentree": {"r": 2.4, "solid": [[Vector3(5.6, 0.75, 0.75), Vector3(0.1, 0.36, 0)], [0.8, 1.4, Vector3(-2.8, 0, 0)]], "level": 0.5},
+	"sw_stone": {"r": 1.25, "solid": [[Vector3(1.2, 3.0, 0.62), Vector3(0, 1.5, 0)], [Vector3(1.7, 0.30, 1.3), Vector3(0, 0.10, -0.05)]], "level": 0.6, "far": 260.0},
 	# These come in rows, three metres at a time.
 	"pl_wall": {"row": true, "solid": [[Vector3(3.0, 1.0, 0.5), Vector3(0, 0.45, 0)]], "level": 0.9, "far": 150.0},
 	"pl_wall_end": {"r": 0.9, "solid": [[Vector3(1.6, 0.7, 0.5), Vector3(-0.1, 0.3, 0)]], "level": 0.5, "far": 120.0},
@@ -201,6 +202,7 @@ var glass := {}
 var why := {}
 var top := 0.0                 # and how high the highest bit of the last place it looked was
 var tick := 0.0
+var stones := {}               # isle: where its trial stone went
 var g := RandomNumberGenerator.new()
 
 
@@ -305,6 +307,9 @@ func _isle(isl: Dictionary, list: Array) -> void:
 			"tree": _tree_at(p, q[1], Vector2(q[2], q[3]), q[4])
 			"jetty": _jetty(p, deg_to_rad(q[1]))
 			_: _piece(p, q)
+	var trial: Dictionary = main.TrialsScript.at_isle(isl.name)
+	if not trial.is_empty():
+		_trial_stone(p, trial)
 	# Nothing grows up through the floor.
 	for n in p.tufts:
 		var at := Vector2(n.position.x - p.here.x, n.position.z - p.here.z)
@@ -315,8 +320,46 @@ func _isle(isl: Dictionary, list: Array) -> void:
 	Join.run(p.root, [], 22.0)
 
 
+func _trial_stone(p: Plot, trial: Dictionary) -> void:
+	## It wants somewhere to stand, and so do you, in front of it.
+	var how: Dictionary = PIECES.sw_stone
+	var want := Vector2(trial.stone[0], trial.stone[1])
+	var mid := Vector2(trial.mid[0], trial.mid[1])
+	var level := _land(p, mid)
+	for low in [0.9, 1.8, 9.0]:
+		if _stone_near(p, how, want, mid, level - low):
+			return
+	dropped.append([p.isl.name, "sw_stone", want.x, want.y, why])
+
+
+func _stone_near(p: Plot, how: Dictionary, want: Vector2, mid: Vector2, low: float) -> bool:
+	var d := 0.0
+	while d < 13.0:
+		var n := 1 if d == 0.0 else int(6.0 + d * 2.0)
+		for i in n:
+			var at := want + Vector2.from_angle(i * TAU / n + d) * d
+			var y := _suits(p, at, how.r, how)
+			if y < -8.0 or y < low:
+				continue
+			for turn in [0.0, 0.6, -0.6, 1.2, -1.2, 2.0, -2.0, PI]:
+				var look: Vector2 = (mid - at).normalized().rotated(turn)
+				var front := _suits(p, at + look * 1.9, 0.8, how)
+				if front < -8.0 or absf(front - y) > 0.5 or _suits(p, at + look * 3.4, 0.6, how) < -8.0:
+					continue
+				var yaw := atan2(-look.x, -look.y)
+				_stand(p, "sw_stone", Vector3(at.x, y - 0.03, at.y), yaw, 1.0, {5: Color(0.55, 1.0, 0.88, 1.3)})
+				stones[p.isl.name] = {"at": p.here + Vector3(at.x, y, at.y), "yaw": yaw}
+				p.busy.append([at, how.r])
+				p.busy.append([at + look * 1.9, 1.2])
+				p.mown.append([at, 1.5])
+				p.mown.append([at + look * 1.6, 1.2])
+				return true
+		d += 0.7
+	return false
+
+
 func _knock(count: Array) -> void:
-	main.play_sfx("crate")
+	main.play_sfx("hit")
 	count[0] += 1
 	main.open_dialog("The door", [KNOCKS[absi(count[0]) % KNOCKS.size()]])
 

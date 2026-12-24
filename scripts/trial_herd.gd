@@ -5,6 +5,7 @@ const FaunaScript = preload("res://scripts/fauna.gd")
 const BeastScript = preload("res://scripts/trial_beast.gd")
 const SIDE := 2.62             # out to the middle of each fence
 
+var big := 1.0                 # sheep want more of it than hens do
 var pen := Vector3.ZERO
 var way := Vector3.BACK        # out through the gate
 var flock: Array = []
@@ -12,6 +13,7 @@ var home_in := 0
 
 
 func set_up() -> void:
+	big = q.get("big", 1.0)
 	var mid: Vector3 = trials.middle(q.id)
 	pen = _room(mid)
 	way = ((mid - pen) * Vector3(1, 0, 1)).normalized() if mid.distance_to(pen) > 1.0 else Vector3.BACK
@@ -23,21 +25,21 @@ func set_up() -> void:
 	var a0 := atan2(way.x, way.z)
 	for i in range(1, 6):
 		var a := a0 + i * TAU / 6.0
-		var o := Vector3(sin(a), 0, cos(a)) * SIDE
+		var o := Vector3(sin(a), 0, cos(a)) * SIDE * big
 		var hit := ground(pen + o, 2.5, 3.0)
 		if not hit.is_empty():
 			o.y = hit.position.y - pen.y
-		prop("pl_fence", o, a, 1.0, {}, body)
-		main._collider(body, o + Vector3(0, 0.45, 0), main._box_shape(Vector3(3.0, 1.0, 0.14)), Vector3(0, rad_to_deg(a), 0))
+		prop("pl_fence", o, a, big, {}, body)
+		main._collider(body, o + Vector3(0, 0.45, 0), main._box_shape(Vector3(3.0 * big, 1.0, 0.14)), Vector3(0, rad_to_deg(a), 0))
 	beam(pen, Color(0.55, 0.95, 0.70), 7.0)
 	var k: Dictionary = FaunaScript.KINDS[q.beast]
 	for i in int(q.n):
 		var at := Vector3.INF
 		for go in 60:
 			var a := a0 + g.randf_range(-1.5, 1.5)
-			var o := pen + Vector3(sin(a), 0, cos(a)) * g.randf_range(6.5, 13.0)
+			var o := pen + Vector3(sin(a), 0, cos(a)) * g.randf_range(5.8, 10.5)
 			var hit := ground(o, 3.0, 5.0)
-			if not hit.is_empty() and hit.normal.y > 0.85 and hit.position.y > 0.7 and absf(hit.position.y - pen.y) < 2.6 and clear(hit.position, 0.6) and flock.all(func(b): return b.home.distance_to(hit.position) > 1.6):
+			if not hit.is_empty() and hit.normal.y > 0.85 and hit.position.y > 0.7 and absf(hit.position.y - pen.y) < 1.9 and clear(hit.position, 0.6) and flock.all(func(b): return b.home.distance_to(hit.position) > 1.6):
 				at = hit.position
 				break
 		if at == Vector3.INF:
@@ -51,8 +53,9 @@ func set_up() -> void:
 		b.isl = isl
 		b.home = at
 		b.pen = pen
-		b.gate = pen + way * (SIDE + 0.2)
-		b.home_r = 17.0
+		b.gate = pen + way * (SIDE * big + 0.2)
+		b.pen_r = 2.1 * big
+		b.home_r = 11.5
 		b.flock = flock
 		b.stubborn = i == int(q.n) - 1
 		add_child(b)
@@ -61,28 +64,37 @@ func set_up() -> void:
 
 func _room(mid: Vector3) -> Vector3:
 	## Somewhere flat enough to put a pen.
-	var best := mid
+	var best := Vector3.INF
 	var least := 99.0
-	for r in [3.0, 4.5, 6.0, 7.5, 9.0, 11.0]:
+	for r in [3.0, 4.5, 6.0, 7.5, 9.0, 11.0, 13.0]:
 		for i in 14:
-			var o := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 14.0) * r
+			var o: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 14.0) * r
 			var low := 99.0
 			var high := -99.0
 			for j in 9:
-				var e := Vector3.ZERO if j == 8 else Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 8.0) * 3.0
+				var e := Vector3.ZERO if j == 8 else Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 8.0) * 3.0 * big
 				var hit := ground(mid + o + e, 3.0, 6.0)
 				var y: float = hit.position.y if not hit.is_empty() else -9.0
 				low = minf(low, y)
 				high = maxf(high, y)
-			if low < 0.7 or high - low > 1.1:
+			if low < 0.7 or high - low > 1.3:
 				continue
 			var at := Vector3(mid.x + o.x, (low + high) * 0.5, mid.z + o.z)
-			if not clear(at + Vector3.UP * 0.3, 3.1):
+			if not clear(at + Vector3.UP * 0.4, 3.0 * big):
 				continue
-			var bad := (high - low) + absf(r - 6.0) * 0.08 + (0.6 if at.distance_to(global_position) < 4.5 else 0.0)
+			var tight := 0
+			for j in 12:
+				var e := Vector3.FORWARD.rotated(Vector3.UP, j * TAU / 12.0) * (5.2 if j % 2 == 0 else 7.6)
+				var hit := ground(at + e, 3.0, 6.0)
+				if hit.is_empty() or hit.position.y < 0.7 or absf(hit.position.y - at.y) > 1.8 or not clear(hit.position, 0.7):
+					tight += 1
+			var bad := tight * 0.22 + (high - low) + absf(r - 6.0) * 0.08 + (0.6 if at.distance_to(global_position) < 4.5 else 0.0)
 			if bad < least:
 				least = bad
 				best = at
+	if best == Vector3.INF:
+		push_warning("no room for a pen")
+		return mid
 	return best
 
 

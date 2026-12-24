@@ -1,12 +1,15 @@
 extends "res://scripts/trial.gd"
-## Grandmother Stone is having five minutes. She's dropped her wool. If you're moving when she looks
-## up, she never said anything, but you put it back.
+## Grandmother Stone is having five minutes. She's dropped her wool. There's a basket for it, and you
+## can carry three. If you're moving when she looks up, whatever's in your arms goes back where it was.
 
 const TINTS := [Color(0.82, 0.28, 0.24), Color(0.20, 0.50, 0.56), Color(0.92, 0.72, 0.28), Color(0.52, 0.36, 0.60)]
 const TUNE := [1.0, 1.122, 1.26, 1.0, 1.26, 1.335, 1.498, 1.26, 1.122, 1.0]
 
 var gran: Node3D
-var wool: Array = []           # {"at", "node", "got"}
+const ARMS := 3
+
+var wool: Array = []           # {"at", "node", "got", "home"}
+var basket: Node3D
 var mood := "hum"              # hum, stir, look
 var left := 3.4
 var note := 0
@@ -46,20 +49,31 @@ func set_up() -> void:
 			Toon.add(n, Toon.torus(0.20, 0.25, 18, 5), c.lightened(0.18), Vector3.ZERO, Vector3(40 * k, 70 * k, 20 * k))
 		# The end of it, going off towards her. She'll know.
 		Toon.add(n, Toon.box(Vector3(0.025, 0.02, maxf(r - 1.4, 0.3))), c.lightened(0.1), Vector3(-cos(a), 0, -sin(a)) * (r - 1.4) * 0.5 + Vector3(0, -0.22, 0), Vector3(0, rad_to_deg(atan2(cos(a), sin(a))), 0))
-		wool.append({"at": n.position, "node": n, "got": false})
+		wool.append({"at": n.position, "node": n, "got": false, "home": false})
+	basket = Node3D.new()
+	add_child(basket)
+	basket.position = Vector3(0, 0, EDGE - 0.5)
+	Toon.add(basket, Toon.cyl(0.62, 0.46, 0.46, 18), Color(0.70, 0.52, 0.30), Vector3(0, 0.23, 0))
+	Toon.add(basket, Toon.torus(0.55, 0.67, 24, 6), Color(0.56, 0.40, 0.22), Vector3(0, 0.46, 0))
+	Toon.add(basket, Toon.torus(0.52, 0.58, 24, 5), Color(0.56, 0.40, 0.22), Vector3(0, 0.46, 0), Vector3(90, 0, 0))
+	beam(basket.global_position, Color(1.0, 0.82, 0.45), 4.0)
 
 
 func from() -> Vector3:
-	return global_position + Vector3(0, 0.05, EDGE)
+	return global_position + Vector3(1.3, 0.05, EDGE - 0.6)
 
 
 func start() -> void:
 	mood = "hum"
-	left = 3.0
+	left = 2.2
 
 
 func have() -> int:
-	return wool.filter(func(w): return w.got).size()
+	return wool.filter(func(w): return w.home).size()
+
+
+func held() -> Array:
+	return wool.filter(func(w): return w.got and not w.home)
 
 
 func play(delta: float) -> void:
@@ -98,14 +112,26 @@ func play(delta: float) -> void:
 				_eyes(false)
 				mood = "hum"
 				note = 0
-				left = maxf(g.randf_range(1.9, 3.6) - looks * 0.04, 1.4)
+				left = maxf(g.randf_range(1.3, 2.7) - looks * 0.03, 1.0)
 	for w in wool:
-		w.node.position.y = w.at.y + 0.05 * absf(sin(t * 3.0 + w.at.x))
-		if not w.got and mood != "look" and flat(w.node.global_position).length() < 1.0:
+		w.node.position.y = w.at.y + (0.0 if w.home else 0.05 * absf(sin(t * 3.0 + w.at.x)))
+		if not w.got and mood != "look" and held().size() < ARMS and flat(w.node.global_position).length() < 1.0:
 			w.got = true
 			w.node.visible = false
-			main.sounds.note("pop", you(), 0.9 + 0.06 * have())
+			main.sounds.note("pop", you(), 0.9 + 0.10 * held().size())
 			main.spawn_burst(you() + Vector3.UP * 0.8, Color(1.0, 0.86, 0.60), 8, 0.09)
+			if held().size() == ARMS:
+				say("ARMS FULL")
+	if mood != "look" and flat(basket.global_position).length() < 1.5 and not held().is_empty():
+		for w in held():
+			w.home = true
+			w.node.visible = true
+			w.node.reparent(basket)
+			w.at = Vector3(0.22 * cos(have() * 2.4), 0.40 + 0.05 * have(), 0.22 * sin(have() * 2.4))
+			w.node.position = w.at
+			for c in w.node.get_children().slice(-1):
+				c.visible = false
+		main.sounds.note("chime", basket.global_position, 0.8 + 0.05 * have())
 	score = t
 	over = have() >= wool.size()
 	if t > float(q.marks[0]) * 1.5:
@@ -122,12 +148,9 @@ func _eyes(open: bool) -> void:
 
 func _caught() -> void:
 	caught += 1
-	var back := 0
-	for w in wool:
-		if w.got and back < 2:
-			w.got = false
-			w.node.visible = true
-			back += 1
+	for w in held():
+		w.got = false
+		w.node.visible = true
 	say(["I SAW THAT", "AHEM", "PUT IT BACK", "YOUNG PERSON", "I WASN'T ASLEEP"][caught % 5], global_position + Vector3.UP * 4.7)
 	main.play_sfx("boom")
 	main.shake_camera(0.35)
@@ -147,4 +170,4 @@ func wet() -> void:
 
 
 func line() -> String:
-	return "Wool  %d of %d      %s      %s" % [have(), wool.size(), clock(t), {"hum": "She's humming", "stir": "She's stopped humming", "look": "DON'T MOVE"}[mood]]
+	return "In the basket  %d of %d%s      %s      %s" % [have(), wool.size(), "" if held().is_empty() else "      Carrying  %d" % held().size(), clock(t), {"hum": "She's humming", "stir": "She's stopped humming", "look": "DON'T MOVE"}[mood]]
