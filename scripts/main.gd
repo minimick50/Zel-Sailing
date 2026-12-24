@@ -1161,7 +1161,8 @@ func _while_you_were_out() -> void:
 	old_voyage = false
 	might.told("reels_begun")
 	might.told("scenes_begun")
-	# There's a new end to it, whoever you've already seen off.
+	# There's a new start to it and a new end, whoever you've already seen off.
+	brine_heard = -1
 	credits_shown = false
 	for id in ["ending", "crake", "cat", "pub1", "brine", "meanwhile1"]:
 		might.lessons.erase("scene_" + id)
