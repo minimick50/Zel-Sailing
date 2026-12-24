@@ -99,6 +99,7 @@ func _fight() -> void:
 	ok("one of them goes for the horn", s.horn != null and s.horn.errand != Vector3.INF)
 	for i in 400:
 		await wait(1)
+		if i % 50 == 0 and is_instance_valid(s.horn): print("      runner ", (s.horn.global_position - s.at).snapped(Vector3.ONE * 0.1), " to ", ((s.horn.errand - s.at) as Vector3).snapped(Vector3.ONE * 0.1), " ", s.horn.mode, " wall ", s.horn.is_on_wall(), " dead ", s.horn.dead, " hp ", s.horn.health)
 		if s.horn_done:
 			break
 	ok("and gets there", s.horn_done)

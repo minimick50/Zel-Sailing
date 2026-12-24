@@ -126,9 +126,13 @@ func _ready():
 	p.facing = Vector3(0, 0, -1)
 	var from: Vector3 = p.global_position
 	p._attack(true)
-	for i in 40: await get_tree().physics_frame
+	# The clock stops for a moment on a good hit, so wait till it's over and not so many ticks.
+	for i in 600:
+		await get_tree().physics_frame
+		if p.rush_t <= 0.0 and p.knock.length() < 0.1: break
 	ok("held and let go, it goes through both of them", pair.all(func(e): return not is_instance_valid(e) or e.health < 400) and p.global_position.distance_to(from) > 3.5, "%.1f m, %s" % [p.global_position.distance_to(from), pair.map(func(e): return e.health if is_instance_valid(e) else 0)])
-	for e in pair: e.queue_free()
+	for e in pair:
+		if is_instance_valid(e): e.queue_free()
 	# A beat late, and a roll calls it off.
 	m.take_up("Boarding Axe")
 	stand()

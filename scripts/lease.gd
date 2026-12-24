@@ -488,12 +488,32 @@ func trouble(n: String, quiet_horn := false) -> void:
 	if men.is_empty():
 		s.horn_done = true
 		return
+	# There's one either side, for people who've got themselves stuck behind the furniture.
 	s.horn = men[0]
 	s.horn.errand = s.at + Basis(Vector3.UP, s.yaw) * Vector3(-2.3, 0, -1.2)
+	var found := false
+	for e in men:
+		for off in [Vector3(-2.3, 0, -1.2), Vector3(2.5, 0, -1.2), Vector3(0, 0, -2.6), Vector3(-2.7, 0, 1.2), Vector3(2.7, 0, 1.2), Vector3(0, 0, 3.0)]:
+			var to: Vector3 = s.at + Basis(Vector3.UP, s.yaw) * off
+			if not found and to.distance_to(e.global_position) > 2.4 and _clear_run(e.global_position, to):
+				s.horn = e
+				s.horn.errand = to
+				found = true
 	s.horn.errand_done = func(): _horn(n)
 	main.hitmarks.shout("THE HORN!", s.horn.global_position + Vector3.UP * 2.6)
 	if main.might.told("lease_horn"):
 		main.hud.toast("One of them's running for the horn. Stop him, or there'll be more.", "c_foe", 6.0)
+
+
+func _clear_run(a: Vector3, b: Vector3) -> bool:
+	## Could a man in a hurry do that in a straight line?
+	var side := ((b - a) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP) * 0.42
+	var space := get_world_3d().direct_space_state
+	for up in [0.2, 0.6, 1.2]:
+		for w in [Vector3.ZERO, side, -side]:
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(a + w + Vector3.UP * up, b + w + Vector3.UP * up, 1)).is_empty():
+				return false
+	return true
 
 
 func _horn(n: String) -> void:

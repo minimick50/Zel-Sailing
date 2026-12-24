@@ -117,12 +117,14 @@ func _physics_process(delta: float) -> void:
 					errand_done.call()
 			else:
 				var on := way.normalized()
-				# Something in the way? Round it, one side and then the other.
+				# Something in the way? Over it, or round it, one side and then the other.
 				if round_t > 0.0:
 					round_t -= delta
 					on = on.rotated(Vector3.UP, round_way)
 				elif is_on_wall():
 					round_t = 0.5
+					if is_on_floor():
+						velocity.y = 7.2
 					round_way = 1.35 if round_way <= 0.0 else -1.35
 				move = on * 4.3
 				face = _turn(face, on, clampf(10.0 * delta, 0.0, 1.0))

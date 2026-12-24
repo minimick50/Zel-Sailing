@@ -71,7 +71,7 @@ func _ready():
 	for e in get_tree().get_nodes_in_group("enemies"): e.queue_free()
 	c.told_of = {}
 	for e in get_tree().get_nodes_in_group("chests"): c.told_of[e.get_instance_id()] = main.time + 500.0
-	for g in ["pages", "pearls", "feathers"]:
+	for g in ["pages", "washing", "bottles"]:
 		for e in get_tree().get_nodes_in_group(g): c.told_of[e.get_instance_id()] = main.time + 500.0
 	c.scent_t = 0.0
 	await hold(1.2)
