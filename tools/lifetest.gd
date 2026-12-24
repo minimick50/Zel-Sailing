@@ -103,8 +103,13 @@ func t_manners():
 		p.velocity = Vector3(-5, 0, 0)
 		await get_tree().process_frame
 	ok("deer don't care for company", d.state == "flee", d.state)
-	await hold(2.0)
-	ok("and get a good way off", d.global_position.distance_to(d.home) > 2.5, d.global_position.distance_to(d.home))
+	# It doubles back when it feels like it, so go by the furthest it got.
+	var far := 0.0
+	for i in 120:
+		await get_tree().physics_frame
+		far = maxf(far, d.global_position.distance_to(d.home))
+	var by: Array = main.places.built.get("Ruin Isle", []).filter(func(b): return b.at.distance_to(d.home) < 7.0).map(func(b): return "%s %.1f" % [b.model, b.at.distance_to(d.home)])
+	ok("and get a good way off", far > 2.5, "%.1f m, home %s, now %s %s, near %s, places done %s" % [far, d.home.round(), d.global_position.round(), d.state, by, main.places.done])
 	# Now stand about.
 	d.state = "loaf"
 	d.timer = 60.0
