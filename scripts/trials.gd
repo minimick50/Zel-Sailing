@@ -8,6 +8,8 @@ const Toon = preload("res://scripts/toon.gd")
 const Land = preload("res://scripts/land.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const DressScript = preload("res://scripts/dress.gd")
+const Fighter = preload("res://scripts/fighter.gd")
+const PlacesScript = preload("res://scripts/places.gd")
 const CourtScript = preload("res://scripts/court.gd")
 const KINDS := {"run": preload("res://scripts/trial_run.gd"), "herd": preload("res://scripts/trial_herd.gd"), "hush": preload("res://scripts/trial_hush.gd"),
 	"chimes": preload("res://scripts/trial_chimes.gd"), "aim": preload("res://scripts/trial_aim.gd"), "gust": preload("res://scripts/trial_gust.gd"),
@@ -109,6 +111,7 @@ var count := 0
 var court: Node3D
 var court_best := 0.0
 var flames: Array = []
+var crowd: Array = []          # whoever's come down to watch
 
 
 static func info(id: String) -> Dictionary:
@@ -184,7 +187,7 @@ func build() -> void:
 		n.rotation.y = s.yaw
 		stones[q.id] = {"at": s.at, "yaw": s.yaw, "medal": n}
 		_hang(q.id)
-		main.add_interactable(s.at + Vector3(sin(s.yaw + PI), 0, cos(s.yaw + PI)) * 0.9, 2.1, "E  Read the stone", ask.bind(q.id), func(): return on == "" and not main.player.in_boat and not main.player.riding)
+		main.add_interactable(s.at + Vector3(sin(s.yaw + PI), 0, cos(s.yaw + PI)) * 1.35, 2.0, "E  Read the stone", ask.bind(q.id), func(): return on == "" and not main.player.in_boat and not main.player.riding)
 
 
 func _hang(id: String) -> void:
@@ -279,16 +282,51 @@ func _raise(q: Dictionary, isl: Dictionary) -> void:
 	ground = Node3D.new()
 	add_child(ground)
 	ground.global_position = Vector3(isl.pos.x + q.sea[0], TOP - 6.0, isl.pos.z + q.sea[1])
+	_gather(q, isl)
 	if q.kind == "ice":
 		return
 	lay(ground, _paint(q.isle), q.kind != "hush" and q.kind != "beat")
+
+
+func _gather(q: Dictionary, isl: Dictionary) -> void:
+	## Whoever lives there comes down to the edge to see how you get on, and brings somebody.
+	var s: Dictionary = stones[q.id]
+	var out: Vector3 = ((ground.global_position - s.at) * Vector3(1, 0, 1)).normalized()
+	var who: Array = PlacesScript.NEIGHBOURS.get(isl.name, []).map(func(n): return [n.person, n.look, float(n.get("size", 1.0))])
+	for n in [["mags", {0: Color(0.80, 0.58, 0.46), 1: Color(0.26, 0.17, 0.12), 2: Color(0.52, 0.30, 0.24), 12: Color(0.86, 0.80, 0.62)}, 0.98], ["ollie", {0: Color(0.92, 0.72, 0.58), 1: Color(0.72, 0.42, 0.20), 2: Color(0.30, 0.44, 0.52), 12: Color(0.84, 0.62, 0.28)}, 0.82], ["wren", {1: Color(0.90, 0.89, 0.86), 2: Color(0.38, 0.44, 0.34), 12: Color(0.70, 0.38, 0.32)}, 0.94], ["pell", {0: Color(0.52, 0.35, 0.26), 1: Color(0.14, 0.11, 0.11), 2: Color(0.66, 0.50, 0.30), 12: Color(0.30, 0.46, 0.48)}, 1.0]]:
+		who.append(n)
+	var space := get_world_3d().direct_space_state
+	var took: Array = []
+	for far in [2.2, 3.4, 4.6, 6.0, 7.4]:
+		for a in [0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+			if took.size() >= mini(who.size(), 5):
+				return
+			var at: Vector3 = s.at + out.rotated(Vector3.UP, a) * far
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.4, at + Vector3.DOWN * 3.0, 1))
+			if hit.is_empty() or hit.normal.y < 0.84 or hit.position.y < 1.0 or absf(hit.position.y - s.at.y) > 1.8 or took.any(func(o): return o.distance_to(hit.position) < 1.0):
+				continue
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(hit.position + Vector3.UP, hit.position + Vector3.UP + out * 1.4, 1)).is_empty():
+				continue
+			var one: Array = who[took.size()]
+			var f: Node3D = Fighter.crew(self, one[0], "idle", Vector3.ZERO, 0.0, one[2], one[1])
+			f.global_position = hit.position
+			var to: Vector3 = ground.global_position - hit.position
+			f.rotation.y = atan2(-to.x, -to.z) + randf_range(-0.2, 0.2)
+			took.append(hit.position)
+			crowd.append(f)
+
+
+func _crowd(act: String) -> void:
+	for i in crowd.size():
+		if is_instance_valid(crowd[i]):
+			crowd[i].act = act if act == "idle" or i % 3 != 2 else "idle"
 
 
 func _paint(isle: String) -> Dictionary:
 	match isle:
 		"Emberwick Isle": return {0: Color(0.40, 0.36, 0.38), 1: Color(0.24, 0.22, 0.25), 5: Color(1.0, 0.50, 0.18, 1.8), 6: Color(0.40, 0.30, 0.20)}
 		"Rimehold": return {0: Color(0.62, 0.66, 0.72), 1: Color(0.40, 0.44, 0.52), 2: Color(0.92, 0.95, 1.0), 5: Color(0.45, 0.92, 1.0, 1.6)}
-		"Gull Rock": return {0: Color(0.80, 0.78, 0.71), 1: Color(0.54, 0.53, 0.50), 5: Color(1.0, 0.80, 0.42, 1.5)}
+		"Gull Rock": return {0: Color(0.64, 0.62, 0.56), 1: Color(0.44, 0.43, 0.41), 5: Color(1.0, 0.80, 0.42, 1.5)}
 		"Redsail Fort": return {0: Color(0.60, 0.55, 0.52), 1: Color(0.36, 0.33, 0.34), 5: Color(1.0, 0.46, 0.30, 1.6)}
 	return {0: Color(0.54, 0.52, 0.47), 1: Color(0.35, 0.34, 0.34), 5: Color(0.55, 1.0, 0.88, 1.5)}
 
@@ -356,6 +394,7 @@ func _physics_process(delta: float) -> void:
 	if main.state != "play":
 		return
 	t += delta
+	p.invuln = maxf(p.invuln, 0.15)      # nobody else gets a go
 	match phase:
 		"rise":
 			p.controls_enabled = false
@@ -388,10 +427,11 @@ func _physics_process(delta: float) -> void:
 					p.clear_buffers()
 					main.play_sfx("horn")
 					main.hud.show_message("GO", 0.8)
+					_crowd("wave")
+					get_tree().create_timer(2.4).timeout.connect(_crowd.bind("idle"))
 					game.start()
 		"go":
 			game.t += delta
-			p.invuln = maxf(p.invuln, 0.15)      # nobody else gets a go
 			if ground != null and (p.swimming or p.global_position.y < 0.15 and p.velocity.y <= 0.0 and not p.is_on_floor() and p.global_position.y < -0.4):
 				game.wet()
 				if not game.over:
@@ -426,6 +466,10 @@ func _finish() -> void:
 	phase = "after"
 	t = 0.0
 	game.set_meta("medal", m)
+	if m > 0:
+		_crowd("dance" if m == 3 else "wave")
+		if not crowd.is_empty():
+			main.sounds.at("cheer", crowd[0].global_position, 6.0, 90.0)
 	if not game.out and (not marks.has(on) or (x < float(marks[on]) if q.get("low", false) else x > float(marks[on]))):
 		marks[on] = x
 	if m > was:
@@ -486,6 +530,10 @@ func _clear() -> void:
 		main.spawn_burst(ground.global_position * Vector3(1, 0, 1), Color(0.9, 0.97, 1.0), 20, 0.4)
 		ground.queue_free()
 	ground = null
+	for f in crowd:
+		if is_instance_valid(f):
+			f.queue_free()
+	crowd.clear()
 	flames = flames.filter(func(f): return is_instance_valid(f) and not f.is_queued_for_deletion())
 
 

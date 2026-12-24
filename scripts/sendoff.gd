@@ -15,6 +15,7 @@ const LAST := {
 	"The Sexton": "He's having a lie down. He's earned it.",
 	"The Laird": "Some of this is his.",
 	"The Foreman": "It has been told.",
+	"The Adjudicator": "The court will take a short recess. It'll be about a century.",
 	"Air Commodore Loft": "He'd love to come down, if it's all the same to you.",
 	"Mothilda": "Somebody's lent her a blanket.",
 	"The Squall King": "The weather's under new management.",

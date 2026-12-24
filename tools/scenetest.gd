@@ -121,7 +121,7 @@ func run(id: String, how: Callable) -> Array:
 				if not hit.is_empty(): wrong.append("shot %d: something's in front of %s" % [seen, s.who])
 				if S.cam.is_position_behind(head) or not get_viewport().get_visible_rect().grow(20).has_point(S.cam.unproject_position(head)): wrong.append("shot %d: %s isn't in it" % [seen, s.who])
 				if eye.distance_to(head) < 0.9: wrong.append("shot %d: right up %s's nose (%.1f)" % [seen, s.who, eye.distance_to(head)])
-			elif s.get("who", "") != "" and not s.who in ["B. Flounce", "Everybody", "Mr Loft, from inside", "The Undermanager", "The Foreman", "Admiral Crake", "Pimm", "Captain Redmane", "Air Commodore Loft"]: wrong.append("shot %d: who's %s?" % [seen, s.who])
+			elif s.get("who", "") != "" and not s.who in ["B. Flounce", "Everybody", "Mr Loft, from inside", "The Undermanager", "The Foreman", "The Adjudicator", "Admiral Crake", "Pimm", "Captain Redmane", "Air Commodore Loft"]: wrong.append("shot %d: who's %s?" % [seen, s.who])
 			if not s.t < 1.0 and s.has("look"):
 				var eye: Vector3 = S.cam.global_position
 				if main.indoors.inside == "" and eye.y < 200.0:

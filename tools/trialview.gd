@@ -23,6 +23,29 @@ func _ready() -> void:
 		if id == "court":
 			await _court(tr, cam)
 			continue
+		if id.begins_with("barn"):
+			# The things on roofs, and the bird in the barn, and what's floating off the point.
+			var k := int(id.substr(4))
+			var v: Dictionary = main.trimmings.vanes[k % main.trimmings.vanes.size()]
+			var at: Vector3 = v.n.global_position
+			main.player.respawn(at + Vector3(4, 1, 6))
+			main.hud.visible = false
+			cam.make_current()
+			for i in 14:
+				await get_tree().process_frame
+			cam.global_position = at + Vector3(3.6, 1.2, 4.6)
+			cam.look_at(at + Vector3.UP * 0.4)
+			await _snap(id + "_0")
+			cam.global_position = at + Vector3(9, 3.5, 13)
+			cam.look_at(at + Vector3.UP * 1.0)
+			await _snap(id + "_1")
+			var b: Dictionary = main.trimmings.floats[k % main.trimmings.floats.size()]
+			cam.global_position = b.n.global_position + Vector3(3, 2.2, 5)
+			for i in 14:
+				await get_tree().process_frame
+			cam.look_at(b.n.global_position + Vector3.UP * 1.6)
+			await _snap(id + "_2")
+			continue
 		if id == "menu":
 			await _menu(tr)
 			continue
@@ -55,6 +78,13 @@ func _ready() -> void:
 			cam.global_position = mid + Vector3(9.0, 9.5, 13.0)
 			cam.look_at(mid)
 			await _snap(id + "_3")
+			if not tr.crowd.is_empty():
+				main.hud.visible = false
+				var c: Vector3 = tr.crowd[0].global_position
+				var off: Vector3 = ((mid - c) * Vector3(1, 0, 1)).normalized()
+				cam.global_position = c + off * 5.0 + off.cross(Vector3.UP) * 2.0 + Vector3.UP * 1.8
+				cam.look_at(c + Vector3.UP * 1.2)
+				await _snap(id + "_4")
 		tr._clear()
 		main.cam_rig.cam.make_current()
 	get_tree().quit()

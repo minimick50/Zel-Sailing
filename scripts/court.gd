@@ -290,6 +290,7 @@ func rest() -> void:
 	going = false
 	hear = ""
 	if is_instance_valid(judge):
+		judge.set_physics_process(false)      # or it'll put its name back up on the way out
 		judge.queue_free()
 	judge = null
 	main.hud.set_boss("", 0.0)

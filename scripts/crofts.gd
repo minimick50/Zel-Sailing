@@ -8,9 +8,9 @@ const Places = preload("res://scripts/places.gd")
 
 # whose, which isle, what sort of building, about where it is, where you'd knock, and what it says
 const DOORS := [
-	["winnie", "Home Isle", "pl_croft", Vector2(15.8, 31.4), Vector3(0.55, 0.45, -3.35), "E  Knock at Winnie Thatch's"],
+	["winnie", "Home Isle", "pl_croft", Vector2(15.8, 31.4), Vector3(0.55, 0.45, -3.75), "E  Knock at Winnie Thatch's"],
 	["ragna", "Rimehold", "pl_hut", Vector2(-38.4, 15.6), Vector3(0, 0.45, -3.0), "E  Go into the bath-house"],
-	["flo", "The Mainland", "pl_croft", Vector2(-42.6, 27.4), Vector3(0.55, 0.45, -3.35), "E  Knock at Auntie Flo's"],
+	["flo", "The Mainland", "pl_croft", Vector2(-42.6, 27.4), Vector3(0.55, 0.45, -3.75), "E  Knock at Auntie Flo's"],
 	["joan", "Hookspire", "pl_shed", Vector2(-25.0, -28.0), Vector3(0, 0.45, -3.0), "E  Go up to the rigging loft"],
 ]
 const DRIPS := 9

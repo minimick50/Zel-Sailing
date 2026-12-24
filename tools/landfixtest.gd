@@ -414,7 +414,9 @@ func part_spots() -> void:
 			bad_spots.append("%s is %.2f off the ground at %s" % [n.style if is_npc else n.chest_id, gap, n.global_position])
 	for it in main.interactables:
 		if it.prompt.contains("Read") and not it.prompt.contains("board"):
-			var gap: float = it.pos.y - ground.call(it.pos + Vector3(0.5, 0, 0.5), [] as Array[RID])
+			# A signpost has a post in the way, so look beside it. A trial stone's read from in front, sometimes with a drop beside.
+			var aside := Vector3.ZERO if it.prompt == "E  Read the stone" else Vector3(0.5, 0, 0.5)
+			var gap: float = it.pos.y - ground.call(it.pos + aside, [] as Array[RID])
 			if absf(gap) > 0.7:
 				bad_spots.append("sign is %.2f off the ground at %s" % [gap, it.pos])
 		if it.prompt in ["E  Climb out", "E  Bucket on, and down", "E  Pat"]: continue     # you swim to these, or it walks to you

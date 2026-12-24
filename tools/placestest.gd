@@ -61,7 +61,8 @@ func _ready() -> void:
 					var at := a.lerp(b, float(k) / n)
 					at.y = Land.y_at(isl.land, at.x, at.z)
 					if hits.call(isl.pos + at):
-						blocked.append("%s %s" % [isl.name, at.round()])
+						var by: Array = main.places.built.get(isl.name, []).filter(func(b): return b.off.distance_to(Vector2(at.x, at.z)) < 4.0).map(func(b): return "%s %.1f m off" % [b.model, b.off.distance_to(Vector2(at.x, at.z))])
+						blocked.append("%s %s %s" % [isl.name, at.snapped(Vector3.ONE * 0.1), by])
 	ok("the paths are clear %s" % [blocked], blocked.is_empty())
 	for q in main.places.dropped:
 		print("[places] no room: %s" % [q])

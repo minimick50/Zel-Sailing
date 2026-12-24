@@ -112,6 +112,7 @@ const PlacesScript = preload("res://scripts/places.gd")
 const MainlandScript = preload("res://scripts/mainland.gd")
 const FallsScript = preload("res://scripts/falls.gd")
 const TrialsScript = preload("res://scripts/trials.gd")
+const TrimmingsScript = preload("res://scripts/trimmings.gd")
 const CampsScript = preload("res://scripts/camps.gd")
 const TheatreScript = preload("res://scripts/theatre.gd")
 const MeadowScript = preload("res://scripts/meadow.gd")
@@ -245,6 +246,7 @@ var lenswick: Node3D
 var mainland: Node3D
 var falls: Node3D
 var trials: Node3D
+var trimmings: Node3D
 var camps: Node3D
 var theatre: Node3D
 var meadow: Node3D
@@ -679,6 +681,9 @@ func _ready() -> void:
 	trials = TrialsScript.new()
 	trials.main = self
 	add_child(trials)
+	trimmings = TrimmingsScript.new()
+	trimmings.main = self
+	add_child(trimmings)
 	theatre = TheatreScript.new()
 	theatre.main = self
 	balloon = BalloonScript.new()
@@ -830,6 +835,7 @@ func _ready() -> void:
 	add_child(undergrowth)
 	places.build()
 	trials.build()
+	trimmings.build()
 	undergrowth.build()
 	wildlife = WildlifeScript.new()
 	wildlife.main = self
@@ -5420,7 +5426,7 @@ func _update_raid(delta: float) -> void:
 	if raid_tick > 0.0:
 		return
 	raid_tick = 0.5
-	if raid_done or died_timer >= 0.0 or (raid_state == "" and (pearls < 2 or boss_defeated)):
+	if raid_done or died_timer >= 0.0 or (raid_state == "" and (pearls < 2 or boss_defeated or trials.on != "")):
 		return
 	var d := Vector2(player.global_position.x, player.global_position.z).length()
 	if raid_state == "":
@@ -6759,6 +6765,7 @@ func progress_rows() -> Array:
 		["Voyage", "Lenswick's lights", "%d / 3" % lens_lit.size(), visited.has("Lenswick")],
 		["Voyage", "Ishbel's goats", "%d / 6 home" % mainland.home.size(), mainland.met],
 		["Collections", "Acquaintances", "%d / %d" % [fauna.met.size(), fauna.total], fauna.met.size() > 0],
+		["Collections", "Lookouts climbed", "%d / %d" % [trimmings.climbed.size(), TrimmingsScript.VIEWS.size()], not trimmings.climbed.is_empty()],
 		["Collections", "Benches sat on", "%d / %d" % [benches.sat.size(), BenchesScript.LIST.size()], benches.sat.size() > 0],
 		["Collections", "Housewarming presents", "%d / %d" % [indoors.houses.gifts.size(), indoors.houses.PLACES], indoors.houses.been.size() > 0],
 		["Collections", "Scenes seen", "%d / %d" % [scenes.reels.seen().size(), scenes.reels.TITLES.size()], scenes.reels.seen().size() > 0],
@@ -6887,7 +6894,7 @@ func save_game() -> void:
 	if crew != null and tide != null:
 		fleet_saved = {"crew": crew.pack(), "tide": tide.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
-		"fleet": fleet_saved, "papers": renown.pack(), "trials": trials.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "indoors": indoors.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
+		"fleet": fleet_saved, "papers": renown.pack(), "trials": trials.pack(), "trimmings": trimmings.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "indoors": indoors.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
 		"glass": glass, "pearls": collected_pearls, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
@@ -7059,6 +7066,8 @@ func _load_game() -> void:
 	var goes: Variant = data.get("trials", {})
 	trials.unpack(goes if typeof(goes) == TYPE_DICTIONARY else {})
 	judge_beaten = trials.beaten
+	var extras: Variant = data.get("trimmings", {})
+	trimmings.unpack(extras if typeof(extras) == TYPE_DICTIONARY else {})
 	var tops: Variant = data.get("heights", {})
 	heights.unpack(tops if typeof(tops) == TYPE_DICTIONARY else {})
 	var asks: Variant = data.get("favours", {})

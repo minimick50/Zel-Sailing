@@ -30,7 +30,7 @@ const PIECES := {
 	"pl_cart": {"r": 1.3, "solid": [[Vector3(1.5, 1.0, 1.7), Vector3(0, 0.5, 0.05)]], "level": 0.3, "far": 100.0},
 	"pl_haystack": {"r": 1.4, "solid": [[1.1, 1.8, Vector3.ZERO]], "level": 0.5},
 	"pl_washing": {"r": 1.9, "solid": [[0.1, 2.0, Vector3(-2, 0, 0)], [0.1, 2.0, Vector3(2, 0, 0)]], "level": 0.4, "far": 120.0},
-	"pl_lamp": {"r": 0.45, "way": true, "solid": [[0.12, 2.2, Vector3.ZERO]], "level": 0.5, "far": 110.0, "lamp": Vector3(0.05, 1.95, -0.48)},
+	"pl_lamp": {"r": 0.45, "way": true, "off": 0.85, "solid": [[0.12, 2.2, Vector3.ZERO]], "level": 0.5, "far": 110.0, "lamp": Vector3(0.05, 1.95, -0.48)},
 	"pl_bunting": {"r": 1.0, "way": true, "solid": [[0.1, 2.6, Vector3(-2.5, 0, 0)], [0.1, 2.6, Vector3(2.5, 0, 0)]], "level": 0.4, "far": 130.0},
 	"pl_watchtower": {"r": 2.0, "solid": [[0.22, 4.2, Vector3(-1.2, 0, -1.2)], [0.22, 4.2, Vector3(1.2, 0, -1.2)], [0.22, 4.2, Vector3(-1.2, 0, 1.2)], [0.22, 4.2, Vector3(1.2, 0, 1.2)], [Vector3(2.9, 0.16, 2.9), Vector3(0, 4.28, 0)]], "level": 0.6, "lamp": Vector3(0.9, 5.5, -1.1)},
 	"pl_gate": {"r": 1.2, "way": true, "span": true, "solid": [[0.22, 3.4, Vector3(-1.7, 0, 0)], [0.22, 3.4, Vector3(1.7, 0, 0)]], "level": 1.0, "lamp": Vector3(1.12, 2.5, 0)},
@@ -438,7 +438,8 @@ func _suits(p: Plot, at: Vector2, r: float, how: Dictionary, yaw := 0.0) -> floa
 				if not how.get("span", false) and Land.off_path(p.isl.get("land", {}), leg) < 1.1 + b[0]:
 					why["path"] = why.get("path", 0) + 1
 					return -9.0
-	if not how.get("way", false) and Land.off_path(p.isl.get("land", {}), at) < r + 0.9:
+	# By the path isn't on the path.
+	if (how.has("off") or not how.get("way", false)) and Land.off_path(p.isl.get("land", {}), at) < how.get("off", r + 0.9):
 		why["path"] = why.get("path", 0) + 1
 		return -9.0
 	var shape := CylinderShape3D.new()
