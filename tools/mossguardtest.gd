@@ -41,19 +41,21 @@ func _process(d):
 				print("front sword: hp %d -> %d shield=%s" % [h0, foe.health, foe.has_shield])
 				foe.hurt = 0; foe.hit(foe.face, 2)
 				print("back sword: hp -> %d" % foe.health)
-				foe.health = 8     # enough to live through the counter
+				foe.health = 8     # enough to live through the shove
 				step = 2; t = 0
 		2:
-			if is_instance_valid(foe) and foe.off_guard() and m.counter_target() == foe:
+			if is_instance_valid(foe) and foe.off_guard() and foe.global_position.distance_to(p.global_position) < 2.6:
 				var h0 = foe.health
-				p._attack()
-				print("counter started=%s" % (p.countering > 0))
+				p.facing = ((foe.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
+				m.shover.cool = 0.0
+				m.shover.press()
 				set_meta("h0", h0)
 				step = 3; t = 0
 			elif t > 10: print("FAIL never wound up, mode=", foe.mode, " dist ", foe.global_position.distance_to(p.global_position)); step = 4; t = 0
 		3:
 			if t > 0.8:
-				print("after counter: hp %d -> %d mode=%s hp_player=%d" % [get_meta("h0"), foe.health, foe.mode, p.health])
+				print("after a shove: hp %d -> %d mode=%s hp_player=%d" % [get_meta("h0"), foe.health, foe.mode, p.health])
+				if foe.health >= get_meta("h0"): print("FAIL the shove did nothing with its arm up")
 				step = 4; t = 0
 		4:
 			if t > 2.0:
@@ -62,16 +64,16 @@ func _process(d):
 		5:
 			aim(foe.global_position)
 			if t > 0.4:
-				var tg = m.grapple.target
-				print("grapple target is foe=%s" % (tg != null and tg.get("enemy") == foe))
-				var ok = m.grapple.fire()
-				print(" fired=", ok)
+				foe.hurt = 0.0
+				print("rope will take: ", foe.can_rope())
+				foe.snag((p.global_position - foe.global_position).normalized())
 				step = 6; t = 0
 		6:
 			if t > 0.2 and not has_meta("ms"):
 				set_meta("ms", 1); await shot("mossguard_yank.png")
 			if t > 1.0:
-				print("after grapple: shield=%s mode=%s" % [foe.has_shield, foe.mode])
+				print("after the rope: shield=%s mode=%s" % [foe.has_shield, foe.mode])
+				if foe.has_shield: print("FAIL it's still got its shield")
 				var h0 = foe.health
 				var dir = (foe.global_position - p.global_position); dir.y = 0; dir = dir.normalized()
 				foe.hurt = 0; foe.hit(dir, 2)

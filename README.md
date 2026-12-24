@@ -37,6 +37,7 @@ Redsails', and there's a letter about it.
 - **The last battle.** With eight isles or more, call the fleet out: a barge with a windmill on it, eleven wrestlers and one oar, a boat that's on fire on purpose, a balloon. Three lines of the Admiral's ships, and then the Red Meridian. Every isle that's come can do one thing, once, when you run its signal up.
 - **Rope.** From the start. Throw one end at a thing and the other at another thing. Trip a man, tie two of them together, swing off a balcony, climb a wall, go hand over hand across a gap, pull a gun off its tower with the boat. Fire runs along it.
 - **Shove.** Into the sea, into each other, into a wall, into a keg. Catch somebody with their arm up and they'll drop what they're holding.
+- **A different swing.** The third cut sends people backwards. Hold it, let go, and you run straight through whoever's there.
 - **Your crew come ashore.** Point them at somebody, or have them wait.
 - **Three strongholds.** The Counting House, the Records Office and the Impound, each with people walking up and down in it, a bell, and more than one way in. Get to the bottom without the bell going and whatever lives there is still asleep.
 - **The Ferret.** A ferry between any isles that are their own again. Your boat comes along behind on a string. Now and then somebody would like to see your ticket.

@@ -1,6 +1,6 @@
 extends Node
 ## The guard of a great foe. While it holds, plain swings slide off. Third swings,
-## charged swings, counters, shot and bombs wear it down, and when it goes the foe
+## running cuts, shoves, shot and bombs wear it down, and when it goes the foe
 ## reels for a few seconds and every blow hurts more. Leave it alone and it comes back.
 
 const FX = preload("res://scripts/fx.gd")

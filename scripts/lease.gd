@@ -260,7 +260,7 @@ func _flagpole(s: Dictionary) -> void:
 	var red := Toon.flag(n, Vector2(2.7, 1.6), Leases.RED, Vector3(0, 6.35, 0.06), -60.0, Leases.CREAM, 1, Color(0.12, 0.1, 0.12), 0.0, 0.25)
 	var teal := Toon.flag(n, Vector2(2.7, 1.6), Color(0.20, 0.44, 0.52), Vector3(0, 6.35, 0.06), -60.0, Color(0.97, 0.84, 0.46))
 	for f in [red, teal]:
-		f.visibility_range_end = 0.0
+		f.visibility_range_end = 340.0
 	s["flags"] = [red, teal]
 	s["mast"] = n
 
@@ -341,7 +341,7 @@ func _posts(s: Dictionary) -> Array:
 		for k in 24:
 			var q: Vector3 = s.at + turn * (off * [1.0, 0.75, 0.5][k]) if k < 3 else s.at + turn * Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (1.9 + 0.17 * k)
 			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 9.0, q + Vector3.DOWN * 4.0, 1))
-			if not hit.is_empty() and absf(hit.position.y - s.at.y) < 1.3 and hit.normal.y > 0.7 and out.all(func(o): return o.distance_to(hit.position) > 0.9):
+			if not hit.is_empty() and absf(hit.position.y - s.at.y) < 1.3 and hit.normal.y > 0.7 and out.all(func(o): return o.distance_to(hit.position) > 0.9) and _roomy(hit.position):
 				at = hit.position
 				break
 		if at == Vector3.INF:
@@ -349,6 +349,18 @@ func _posts(s: Dictionary) -> Array:
 		out.append(at)
 	s["posts"] = out
 	return out
+
+
+func _roomy(at: Vector3) -> bool:
+	## Is there anything there already?
+	var q := PhysicsShapeQueryParameters3D.new()
+	var man := CapsuleShape3D.new()
+	man.radius = 0.40
+	man.height = 1.6
+	q.shape = man
+	q.transform.origin = at + Vector3.UP * 0.95
+	q.collision_mask = 1
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func _dress(n: String) -> void:

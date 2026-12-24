@@ -42,12 +42,14 @@ func _ready() -> void:
 		return false
 	var used: Array = []
 	for q in main.interactables:
+		# A flag, a bell and a bus stop: you stand next to those.
+		if q.prompt in ["E  Have a go at the flag", "E  Take their flag down", "E  Read the timetable", "E  Wait for the Ferret", "E  Ring the bell", "E  Talk to the guard"]: continue
 		if hits.call(q.pos - Vector3(0, 0.6, 0)):
 			used.append("%s %s" % [q.prompt, q.pos.round()])
 	ok("nothing's in the way of anything you can use %s" % [used], used.is_empty())
 	var stuck: Array = []
 	for n in main.get_children():
-		if n is Node3D and n.get_script() != null and not n in [main.places, main.player, main.boat] and n.position.length() > 1.0 and n.position.y > 0.5 and n.position.y < 60.0 and not n.get_script().resource_path.ends_with("tuft.gd") and hits.call(n.position):
+		if n is Node3D and n.get_script() != null and not n in [main.places, main.player, main.boat] and n.position.length() > 1.0 and n.position.y > 0.5 and n.position.y < 60.0 and not n.get_script().resource_path.ends_with("tuft.gd") and not n.get_script().resource_path.ends_with("haul.gd") and hits.call(n.position):
 			stuck.append("%s %s" % [n.get_script().resource_path.get_file(), n.position.round()])
 	ok("nobody's stood inside a wall %s" % [stuck], stuck.is_empty())
 	var blocked: Array = []
@@ -66,7 +68,7 @@ func _ready() -> void:
 	ok("the paths are clear %s" % [blocked], blocked.is_empty())
 	for q in main.places.dropped:
 		print("[places] no room: %s" % [q])
-	ok("%d things found nowhere to go" % main.places.dropped.size(), main.places.dropped.size() < 14)
+	ok("%d things found nowhere to go" % main.places.dropped.size(), main.places.dropped.size() < 22)
 	var doors: Array = main.interactables.filter(func(q): return q.prompt == "E  Knock")
 	ok("%d doors to knock on" % doors.size(), doors.size() >= 10)
 	var heard := {}

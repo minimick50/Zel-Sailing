@@ -360,22 +360,22 @@ func barn():
 			Input.action_press("jump")
 			await frames(3)
 			Input.action_release("jump")
-		if b.can_grapple() and b.plates > 0: hooked = true
+		if b.can_rope() and b.plates > 0: hooked = true
 	ok("jump it and it doesn't", hop and p.health == hp, "%d to %d" % [hp, p.health])
-	ok("and its claws are stuck, so you can hook a plate", hooked)
+	ok("and its claws are stuck, so you can rope a plate", hooked)
 	ok("the ring's gone", main.get_children().filter(func(n): return n.get_script() == b.ShockScript).is_empty())
 	# Losing plates.
 	var was: int = get_tree().get_nodes_in_group("enemies").size()
 	b.mode = "recoil"
 	b.timer = 2.0
-	b.on_grappled()
+	b.snag()
 	ok("one plate off, no fuss", b.plates == 2 and not b.called)
-	b.on_grappled()
+	b.snag()
 	await hold(0.2)
 	ok("two off, and two of its subjects turn up", b.plates == 1 and get_tree().get_nodes_in_group("enemies").size() == was + 2)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e != b and e.global_position.distance_to(ground) < 14.0: e.queue_free()
-	b.on_grappled()
+	b.snag()
 	b.timer = 0.0
 	await hold(0.2)
 	# Sideways.

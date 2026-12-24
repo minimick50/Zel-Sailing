@@ -96,9 +96,11 @@ func _voyage_line(b: Node3D) -> String:
 			return "W  again for full sail      A / D  Turn the wheel" if b.sail_level == 1 else "Off we go!      A / D  Turn the wheel"
 		2:
 			var goal = main.objective_target()
-			if goal == null:
-				return ""
 			var place: String = main.objective_place()
+			if goal == null or place == from_isle:
+				# Wherever you're meant to be, you're at sea now, and it's the sea you're learning.
+				place = "Breezy Isle" if from_isle != "Breezy Isle" else "Home Isle"
+				goal = main.lease._isle(place).pos
 			var off := _turn_to(b, goal)
 			if absf(off) > 0.45:
 				return ("A  Turn left" if off > 0.0 else "D  Turn right") + (" for %s" % place if place != "" else "")

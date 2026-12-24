@@ -26,7 +26,7 @@ func _process(d):
 				p.global_position = Vector3(0, 3, 3)
 				m._board_boat()
 				p.max_health = 40; p.health = 40
-				m.pearls = 1; m.tod = 0.4; m.sloops_sunk = 2
+				m.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}; m.tod = 0.4; m.sloops_sunk = 2
 				step = 1; t = 0
 		1:
 			if t > 0.5:

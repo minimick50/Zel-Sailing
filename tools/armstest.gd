@@ -114,15 +114,21 @@ func _ready():
 	ok("the cutlass's third sends them backwards", c.global_position.distance_to(was) > 1.0, "%.1f m" % c.global_position.distance_to(was))
 	c.queue_free()
 	stand()
-	var line: Array = []
-	for z in [-2.0, -3.6]: line.append(await dummy(Vector3(0.2, 0, z)))
+	p._attack(true)
+	var bare: Vector3 = p.global_position
+	for i in 40: await get_tree().physics_frame
+	print("      with nobody in the way: %.1f m" % p.global_position.distance_to(bare))
+	stand()
+	await get_tree().physics_frame
+	var pair: Array = []
+	for z in [-2.0, -3.6]: pair.append(await dummy(Vector3(0.2, 0, z)))
 	stand()
 	p.facing = Vector3(0, 0, -1)
 	var from: Vector3 = p.global_position
 	p._attack(true)
 	for i in 40: await get_tree().physics_frame
-	ok("held and let go, it goes through both of them", line.all(func(e): return e.health < 400) and p.global_position.distance_to(from) > 3.5, "%.1f m, %s" % [p.global_position.distance_to(from), line.map(func(e): return e.health)])
-	for e in line: e.queue_free()
+	ok("held and let go, it goes through both of them", pair.all(func(e): return not is_instance_valid(e) or e.health < 400) and p.global_position.distance_to(from) > 3.5, "%.1f m, %s" % [p.global_position.distance_to(from), pair.map(func(e): return e.health if is_instance_valid(e) else 0)])
+	for e in pair: e.queue_free()
 	# A beat late, and a roll calls it off.
 	m.take_up("Boarding Axe")
 	stand()

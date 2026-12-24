@@ -598,7 +598,7 @@ func _lesson_rows() -> Array:
 		"walk":
 			return [[["WASD"], "Move"], [["Mouse"], "Look"], [["Space"], "Jump"], [["E"], "Talk, read, board"]]
 		"fight":
-			return [[["Click"], "Sword"], [["Shift"], "Roll"], [["F"], "Shield (hold)"], [["C"], "Lock on"]]
+			return [[["Click"], "Sword"], [["Shift"], "Roll"], [["F"], "Shield (hold)"], [["Q"], "Shove"]]
 		"sail":
 			return [[["W", "S"], "Raise, lower the sail"], [["A", "D"], "Turn the wheel"], [["R"], "Anchor"], [["M"], "Sea chart"]]
 	return []

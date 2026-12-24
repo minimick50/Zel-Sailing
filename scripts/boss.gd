@@ -2,7 +2,7 @@ extends "res://scripts/enemy.gd"
 ## The Squall King: final boss of Storm Isle.
 ## Hops after you, does big leaps that send out a shockwave (jump over it!), and
 ## calls in little bogtoads when hurt. He carries a guard that plain swings barely
-## touch: spin, shoot or counter it down and he reels. Below two thirds he brings
+## touch: run through it, shoot it or shove it down and he reels. Below two thirds he brings
 ## the lightning; below a third he leaps three times running and throws rings of it.
 
 const Bolt = preload("res://scripts/bolt.gd")
@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 		main.hud.set_boss(TITLE if active else "", float(health) / max_hp)
 	if active and not main.boss_intro_done:
 		main.boss_intro_done = true
-		main.hud.show_message("The Squall King rises!\nJump over his shockwaves. Break his guard with spins, shot and counters!", 5.0)
+		main.hud.show_message("The Squall King rises!\nJump over his shockwaves. Break his guard with running cuts, shoves and shot!", 5.0)
 		main.shake_camera(0.6)
 		main.play_sfx("thunder")
 		leap_timer = 3.0

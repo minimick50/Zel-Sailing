@@ -375,7 +375,7 @@ func t_scenes():
 	await go("Home Isle", Vector3(6, 5, 6))
 	await hold(1.2)
 	ok("a quiet moment", s.quiet_moment(), [main.state, p.is_on_floor()])
-	for id in ["stone1", "stone2", "stone3", "storm", "meanwhile1", "meanwhile2", "meanwhile3", "meanwhile4", "meanwhile5"]:
+	for id in ["isle_home", "isle1", "isle4", "storm", "meanwhile1", "meanwhile2", "meanwhile3", "meanwhile4", "meanwhile5"]:
 		s.waiting.clear()
 		s.call("_scene_" + id)
 		await get_tree().process_frame
@@ -400,12 +400,13 @@ func t_scenes():
 	ok("a roll gets you out of it, and on to the next thing", not s.on and done[0])
 	ok("it's only ever told once", not s.ending(func(): pass))
 	s.rest = 0.0
-	main.might.lessons.erase("scene_stone1")
-	s.stone(1)
+	main.might.lessons.erase("scene_isle1")
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
+	s.isle_won("Breezy Isle", "fought", false)
 	for i in 40:
 		await hold(0.1)
 		if s.on: break
-	ok("pick up a stone and it starts by itself", s.on)
+	ok("win an isle and it starts by itself", s.on)
 	await hold(0.4)
 	var at: int = s.shot
 	await tap("jump")

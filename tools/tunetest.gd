@@ -64,8 +64,7 @@ func _ready():
 	p.global_position = main.attic.to_global(main.attic.LAND + Vector3(0, 0.4, 0))
 	main.attic.beaten = true
 	await at("the Attic", "attic")
-	p.global_position = main.attic.to_global(main.attic.LAND + Vector3(0, -30, 60))
-	Input.action_press("jump")
-	await at("and off the end of it", "sky")
+	p.global_position = main.sky.ISLES[0].c + Vector3(0, 1.0, 0)
+	await at("and down on the sky isles", "sky")
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)

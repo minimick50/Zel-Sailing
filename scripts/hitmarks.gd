@@ -1,6 +1,6 @@
 extends Control
 ## Marks drawn over the picture during a fight: a red arc on the side a blow
-## came from, and a row of health pips above whatever you are locked on to.
+## came from, and a row of health pips above whatever you hit last.
 
 const Kit = preload("res://scripts/hud_kit.gd")
 const HURT_TIME := 0.6

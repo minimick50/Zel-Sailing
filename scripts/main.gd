@@ -381,6 +381,7 @@ const WASHING := [
 	["A Pillowcase With a Duck On", Vector3(15, 5.2, 134), Color(0.96, 0.90, 0.70)], ["A Sock, Also Left", Vector3(-150, 5.4, 107), Color(0.80, 0.30, 0.26)], ["Half a Pair of Curtains", Vector3(-45, 5.3, 65), Color(0.52, 0.36, 0.60)],
 	["The Vicar's Nightshirt", Vector3(145, 5.3, 50), Color(0.92, 0.92, 0.96)], ["A Cardigan, With an Elbow Out", Vector3(40, 5.3, -110), Color(0.40, 0.58, 0.36)], ["The Other Half of the Curtains", Vector3(25, 7.4, 129.4), Color(0.52, 0.36, 0.60)]]
 const CAVE_MOUTH := Vector3(-108.5, 1.85, -29.4)
+var stakes: Array = []         # [where, which way's the sea]
 var landed := {}               # what you've brought in, and where to
 var bought_back := 0            # doubloons for things you haven't got any more
 var old_voyage := false        # a voyage from before there was a lease to read
@@ -510,7 +511,7 @@ var hat := ""
 const HAT_PRICES := {"Straw Hat": 80, "Sailor Cap": 120}
 var flagship: Node3D
 const BOUNTY_GOAL := 5
-const CHEST_TOTAL := 71
+const CHEST_TOTAL := 72
 const CHARMS_TOTAL := 23
 # Perches off the old islands, to be got at with a rope: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
@@ -842,7 +843,10 @@ func _ready() -> void:
 		lease.build()
 		ferry.build()
 		for d in [dungeon, vault, hold]:
-			d.ways_in())
+			d.ways_in()
+		for q in stakes:
+			rope.add_point(q[0] + Vector3(0, 1.2, 0), _foothold(q[0], q[1]))
+		meadow.start_over())
 	places.build()
 	trials.build()
 	trimmings.build()
@@ -3540,6 +3544,16 @@ func _read_trade_board(origin: String) -> void:
 		save_game())
 
 
+func _foothold(stake: Vector3, out: Vector3) -> Vector3:
+	## Somewhere by a stake to stand, now that everything else has been put down round it.
+	for k in 14:
+		var way := out.rotated(Vector3.UP, PI + (k % 2 * 2 - 1) * 0.45 * ((k + 1) / 2)) * (1.2 + 0.08 * k)
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(stake + way + Vector3.UP * 3.0, stake + way + Vector3.DOWN * 3.0, 1))
+		if not hit.is_empty() and hit.normal.y > 0.75 and hit.position.y > 0.6 and lease._roomy(hit.position):
+			return hit.position + Vector3.UP * 0.3
+	return stake - out * 1.2 + Vector3.UP * 0.3
+
+
 func on_cargo_delivered(amount: int, on_time: bool, cond: int, goods: String, to: String) -> void:
 	glass += amount
 	landed["cargo:" + to] = int(landed.get("cargo:" + to, 0)) + 1
@@ -3831,7 +3845,7 @@ func _build_perches() -> void:
 		Toon.add(self, Toon.cyl(0.08, 0.1, 1.1, 6), WOOD, stake + Vector3(0, 0.55, 0))
 		var mark := Toon.add(self, Toon.torus(0.14, 0.24), brass, stake + Vector3(0, 1.2, 0), Vector3(90, 0, 0))
 		mark.rotation.y = atan2(out.x, out.z)
-		rope.add_point(stake + Vector3(0, 1.2, 0), stake - out * 1.2 + Vector3(0, 0.3, 0))
+		stakes.append([stake, out])
 
 
 # Round the back, the only side of the volcano that no thrown fire has to cross.

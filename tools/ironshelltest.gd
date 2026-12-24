@@ -17,6 +17,10 @@ func _process(d):
 			if t > 1.0:
 				p.max_health = 10; p.health = 10; m.vault_open = true; m.vault_wall_open = true; m.vault_bridge = true
 				m.enter_vault()
+				m.vault.watch.loud = true
+				for q in m.vault.watch.men: q.queue_free()
+				m.vault.watch.men.clear()
+				for g in m.vault.watch.gates: g.node.queue_free()
 				p.global_position = m.vault.to_global(Vector3(0, 0.5, -66))
 				step = 1; t = 0
 		1:

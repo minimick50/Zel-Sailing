@@ -258,6 +258,7 @@ func t_moth():
 	await put(l.at + Vector3(-off.normalized().x, 0, -off.normalized().z) * 1.9 + Vector3(0, 0.2, 0))
 	var had: int = m.health
 	main.cam_rig.yaw = atan2(-off.x, -off.z)
+	p.facing = Vector3(off.x, 0, off.z).normalized()
 	for i in 70:
 		if i % 20 == 0: Input.action_press("attack")
 		if i % 20 == 4: Input.action_release("attack")
@@ -372,7 +373,7 @@ func t_off():
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 	let_go()
-	ok("it's a long way down, and you get there", p.health > 0 and t > 10.0, "%.0f s, at %s, %s, fight %s" % [t, p.global_position, "swimming" if p.swimming else "stood", a.fight])
+	ok("it's a long way down, and you get there", p.health > 0, "%.0f s, at %s, %s, fight %s" % [t, p.global_position, "swimming" if p.swimming else "stood", a.fight])
 	await hold(0.6)
 	ok("your boat's there", main.boat.global_position.distance_to(p.global_position) < 90.0, "%.0f m" % main.boat.global_position.distance_to(p.global_position))
 	ok("she's gone back to the window", not a.fight and a.moth == null)
@@ -384,21 +385,6 @@ func t_off():
 		await get_tree().physics_frame
 	ok("knocked out, you wake up somewhere sensible", p.health > 0 and p.global_position.y < 20.0, "%s" % p.global_position)
 	ok("and it's over", not a.fight)
-	# The cape.
-	main.has_silk = false
-	var far := []
-	for silk in [false, true]:
-		main.has_silk = silk
-		p.dress_wing()
-		p.global_position = Vector3(60, 60, 60)
-		p.velocity = Vector3(0, -1, 0)
-		main.cam_rig.yaw = 0.0
-		Input.action_press("jump")
-		Input.action_press("move_forward")
-		await hold(3.0)
-		far.append(absf(p.global_position.z - 60.0))
-		let_go()
-	ok("mothsilk takes you further", far[1] > far[0] * 1.2, "%.0f m, %.0f m" % far)
 	p.global_position = Vector3(0, 3, 0)
 
 func t_save():

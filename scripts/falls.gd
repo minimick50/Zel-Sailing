@@ -5,6 +5,7 @@ extends Node3D
 ## time for the quoit at the bottom.
 
 const Toon = preload("res://scripts/toon.gd")
+const Join = preload("res://scripts/join.gd")
 const Land = preload("res://scripts/land.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const DressScript = preload("res://scripts/dress.gd")
@@ -379,11 +380,14 @@ func _string_up(h: Dictionary, isl: Dictionary) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 260.0
 	add_child(mi)
+	var up := Node3D.new()      # everything holding it up, to be made into one thing
+	add_child(up)
 	var tints := [Color(0.84, 0.30, 0.24), Color(0.95, 0.76, 0.34), Color(0.24, 0.50, 0.56), Color(0.93, 0.88, 0.76)]
 	for i in range(1, pts.size() - 1):
 		var n := Node3D.new()
 		n.position = pts[i]
-		add_child(n)
+		up.add_child(n)
+		n.set_meta("fixed", true)
 		for g in 3:
 			var off := Vector3(cos(g * TAU / 3.0 + i), 0, sin(g * TAU / 3.0 + i)) * 0.62
 			var ball := Toon.add(n, Toon.sphere(0.72, 16, 9), tints[(i + g) % 4], off + Vector3.UP * (2.3 + 0.35 * g), Vector3.ZERO, Vector3(1, 1.22, 1))
@@ -393,7 +397,8 @@ func _string_up(h: Dictionary, isl: Dictionary) -> void:
 	for k2 in [-1.0, 1.0]:
 		var wood := Color(0.44, 0.32, 0.22)
 		var d0: Vector3 = ((pts[1] - pts[0]) * Vector3(1, 0, 1)).normalized().cross(Vector3.UP)
-		Toon.add(self, Toon.cyl(0.07, 0.10, 3.6, 7), wood, post + d0 * 0.75 * k2 - Vector3.UP * 1.6, Vector3(rad_to_deg(d0.z * 0.18 * k2), 0, -rad_to_deg(-d0.x * 0.18 * k2)))
+		Toon.add(up, Toon.cyl(0.07, 0.10, 3.6, 7), wood, post + d0 * 0.75 * k2 - Vector3.UP * 1.6, Vector3(rad_to_deg(d0.z * 0.18 * k2), 0, -rad_to_deg(-d0.x * 0.18 * k2)))
+	Join.run(up, [], 400.0, 600)
 
 
 func _through(i: int) -> void:

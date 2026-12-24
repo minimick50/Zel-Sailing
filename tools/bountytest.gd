@@ -24,7 +24,7 @@ func _process(d):
 		1:
 			if t > 1.0:
 				await shot("bounty.png")
-				m.pearls = 1; m.sloops_sunk = 3
+				m.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}; m.sloops_sunk = 3
 				m._read_bounty(); print("dialog: ", m.hud.dialog_pages if "dialog_pages" in m.hud else "")
 				var g0 = m.glass
 				m.sloops_sunk = 5

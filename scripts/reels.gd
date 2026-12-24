@@ -13,11 +13,11 @@ const FolkScript = preload("res://scripts/folk.gd")
 
 # What they're called on the picture box, in the order they'd come.
 const TITLES := {
-	"stone1": "It Hums", "sail": "A Very Small Boat", "meanwhile1": "Somebody", "night": "The Lights Go On", "stone2": "It Hums Again", "pub1": "The Size of That Boat", "home": "A Door of Your Own",
-	"fort": "The Hat Question", "meanwhile2": "It Isn't", "reach": "It Is Now", "brine": "Soup", "stone3": "It Stops Humming", "lamps": "Four", "mire": "Bonny", "coil": "No", "jarl": "Is There Soup",
+	"isle_home": "It Was Yours Anyway", "sail": "A Very Small Boat", "isle1": "Under New Management", "meanwhile1": "Somebody", "night": "The Lights Go On", "isle4": "Four", "pub1": "The Size of That Boat", "home": "A Door of Your Own",
+	"fort": "The Hat Question", "meanwhile2": "It Isn't", "reach": "It Is Now", "brine": "Soup", "isle8": "Something on the Water", "lamps": "Four Lamps", "mire": "Bonny", "coil": "No", "jarl": "Is There Soup",
 	"dark": "Just Sea", "mer6": "A Large Hand", "pub2": "How Jem Did It", "bell": "In Tune", "forge": "Clocking Off", "laird": "Apologies for Absence", "mine": "Notice", "storm": "A Door in the Weather",
 	"meanwhile3": "He Slipped", "descent": "Four Rungs", "meanwhile4": "Is It a Code", "cellar": "Up", "moth": "Somebody's In", "crewnight": "Pudding's Soup", "ending": "Absolutely Nothing Going Wrong", "meanwhile5": "All of It, Pimm",
-	"judged": "Having a Go", "crake": "The Accounts", "cat": "A Safer Cushion", "party": "Not a Surprise", "golden": "Everybody", "puppets1": "Puppets: How the Wind Was Tidied Away", "puppets2": "Puppets: Where Did It Go, Though", "puppets3": "Puppets: Sorry About the Toad"}
+	"judged": "Having a Go", "isle_all": "Not a Table Left", "crake": "The Accounts", "cat": "A Safer Cushion", "party": "Not a Surprise", "golden": "Everybody", "puppets1": "Puppets: How the Wind Was Tidied Away", "puppets2": "Puppets: Where Did It Go, Though", "puppets3": "Puppets: Sorry About the Toad"}
 
 const MA := {1: Color(0.95, 0.94, 0.92), 2: Color(0.24, 0.32, 0.46), 12: Color(0.60, 0.24, 0.26), 9: Color(0.90, 0.82, 0.62)}
 const PIMM := {0: Color(0.95, 0.76, 0.64), 1: Color(0.80, 0.50, 0.22), 2: Color(0.20, 0.24, 0.36), 5: Color(0.86, 0.82, 0.72), 12: Color(0.76, 0.17, 0.15), 13: Color(0, 0, 0, 0), 14: Color(0, 0, 0, 0)}

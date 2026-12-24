@@ -22,6 +22,7 @@ var slide := 0.0
 var look := {}                 # what X would do it to
 var out := 0.0                 # how much rope there is between you and the other end
 var swinging := false
+var look_t := 0.0
 var lead: MeshInstance3D
 var lead_mesh := ImmediateMesh.new()
 var mark: Label3D
@@ -153,14 +154,17 @@ func seek() -> Dictionary:
 	var best := {}
 	var score := 1e9
 	var list: Array = []
+	# Most of the world's a long way off. Ask that first.
+	var most_ := (far + 4.0) * (far + 4.0)
 	for q in points:
-		list.append([q.pos, {"kind": "spot", "pos": q.pos, "land": q.land}, 15.0])
+		if eye.distance_squared_to(q.pos) < most_:
+			list.append([q.pos, {"kind": "spot", "pos": q.pos, "land": q.land}, 15.0])
 	for n in get_tree().get_nodes_in_group("cleats"):
-		if not (n.has_method("can_rope") and not n.can_rope()):
+		if eye.distance_squared_to(n.global_position) < most_ * 1.6 and not (n.has_method("can_rope") and not n.can_rope()):
 			list.append([point_of(n), {"kind": "thing", "node": n}, 17.0])
 	if not aboard:
 		for n in get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("loose"):
-			if n.get("dead") != true and n is Node3D and not n.is_in_group("cleats"):
+			if n is Node3D and eye.distance_squared_to(n.global_position) < most_ and n.get("dead") != true and not n.is_in_group("cleats"):
 				list.append([point_of(n), {"kind": "thing", "node": n}, 11.0])
 		if p.global_position.distance_to(main.boat.global_position) < far:
 			list.append([main.boat.global_position + Vector3.UP * 1.2, {"kind": "boat"}, 13.0])
@@ -382,10 +386,13 @@ func _process(delta: float) -> void:
 		_tube(lead_mesh, _hang(at({"kind": "boat"} if main.player.in_boat else {"kind": "you"}), flying.tip, 0.5, []), 0.035)
 	# Only say so when it's likely to be what you want.
 	var show_it := false
-	if can_use() and (held != null or main.player.aiming or main.player.in_boat) or (can_use() and not points.is_empty() and Engine.get_process_frames() % 2 == 0):
-		look = seek()
-	elif not can_use():
+	look_t -= delta
+	if not can_use():
 		look = {}
+		look_t = 0.0
+	elif look_t <= 0.0:
+		look_t = 0.05 if held != null or main.player.aiming else 0.12
+		look = seek()
 	if not look.is_empty() and alive(look):
 		show_it = held != null or main.player.aiming or look.has("land") or (look.kind == "thing" and is_instance_valid(look.node) and look.node.is_in_group("cleats"))
 	mark.visible = show_it and main.state == "play"

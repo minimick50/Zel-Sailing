@@ -32,7 +32,7 @@ func _process(d):
 				p.global_position = Vector3(0, 3, 3)
 				m._board_boat()
 				p.max_health = 40; p.health = 40
-				m.bounty_claimed = true; m.tod = 0.4; m.pearls = 3
+				m.bounty_claimed = true; m.tod = 0.4; m.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought", "Stone Isle": "fought", "Gull Rock": "fought", "Ruin Isle": "fought", "Hookspire": "fought", "Emberwick Isle": "fought"}
 				m.sloop_timer = 9999
 				m._maybe_spawn_flagship()
 				fs = m.flagship
@@ -85,26 +85,24 @@ func _process(d):
 			for i in 2: m.hud.dialog_input(true, 0)
 			if fs.phase == "board" and not has_meta("rs"):
 				set_meta("rs", 1)
-				print("RESET seen: local=", p.global_position - fs.global_position, " vel=", p.velocity, " countering=", p.countering, " floor=", p.is_on_floor(), " prev=", get_meta("prev", null))
-			set_meta("prev", [p.global_position - fs.global_position, p.countering, cap.mode if is_instance_valid(cap) else ""])
+				print("RESET seen: local=", p.global_position - fs.global_position, " vel=", p.velocity, " floor=", p.is_on_floor(), " prev=", get_meta("prev", null))
+			set_meta("prev", [p.global_position - fs.global_position, cap.mode if is_instance_valid(cap) else ""])
 			if not is_instance_valid(cap) or cap.dead:
-				print("captain beaten t=%.1f counters=%d hooks=%d swings=%d player hp=%d/%d" % [t, counters, hooks, swings, p.health, p.max_health])
+				print("captain beaten t=%.1f shoves=%d ropes=%d swings=%d player hp=%d/%d" % [t, counters, hooks, swings, p.health, p.max_health])
 				step = 7; t = 0
 				return
 			p.health = maxi(p.health, 10)
 			var to = cap.global_position - p.global_position; to.y = 0
-			if m.counter_target() == cap:
-				p.facing = to.normalized(); p._attack(); counters += 1
+			if cap.off_guard() and to.length() < 2.4 and m.shover.ready_():
+				p.facing = to.normalized(); m.shover.press(); counters += 1
 			elif cap.mode == "staggered" and to.length() < 2.6:
 				p.facing = to.normalized(); p._attack(); swings += 1
-			elif cap.can_grapple() and to.length() > 4.0 and not m.grapple.busy():
-				m.cam_rig.yaw = atan2(-to.x, -to.z)
-				if m.grapple.target != null and m.grapple.target.get("enemy") == cap:
-					m.grapple.fire(); hooks += 1
+			elif cap.can_rope() and to.length() > 4.0 and hooks < 3 and m.rope.held == null:
+				m.rope._landed({"kind": "thing", "node": cap}); cap.snag(-to.normalized()); m.rope.cancel(); hooks += 1
 			elif fmod(t, 0.6) < d and to.length() < 2.6:
 				p.facing = to.normalized(); p._attack(); swings += 1
 			if fmod(t, 5.0) < d: print(" t=%.0f cap hp=%d mode=%s phase=%s crew=%d state=%s dist=%.1f cap=%s p=%s paused=%s" % [t, cap.health, cap.mode, fs.phase, fs.crew.size(), m.state, to.length(), cap.global_position, p.global_position, get_tree().paused])
-			if t > 90: print("FAIL duel timeout cap hp=", cap.health); get_tree().quit()
+			if t > 170: print("FAIL duel timeout cap hp=", cap.health); get_tree().quit()
 		7:
 			if t > 0.5 and not has_meta("w"):
 				set_meta("w", 1)

@@ -42,15 +42,7 @@ func begin() -> void:
 	visible = true
 	shot = -1
 	t = 0.0
-	# One of the tables, with somebody sat at it.
-	var s: Dictionary = main.lease.sites.get("Breezy Isle", {})
-	if not s.is_empty():
-		var out := Basis(Vector3.UP, s.yaw) * Vector3(0, 0, -1)
-		var side := out.cross(Vector3.UP)
-		shots[1][1] = s.at + out * 8.6 + side * 4.4 + Vector3.UP * 3.0
-		shots[1][2] = s.at + out * 6.2 + side * 1.6 + Vector3.UP * 2.1
-		shots[1][3] = s.at + Vector3.UP * 1.3
-		shots[1][4] = s.at + Vector3.UP * 1.3
+	_find_a_table()
 	main.state = "opening"
 	main.hud.visible = false
 	main.player.controls_enabled = false
@@ -62,6 +54,31 @@ func begin() -> void:
 	cam.global_transform = Transform3D(Basis.IDENTITY, shots[0][1]).looking_at(shots[0][3], Vector3.UP)
 	# The game's camera has a moment to find its place, in the dark, and then it waits.
 	main.cam_rig.snap()
+
+
+func _find_a_table() -> void:
+	## One of theirs, with somebody sat at it and nothing in the way.
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	for n in ["Hookspire", "Stone Isle", "Ruin Isle", "Lenswick", "Gull Rock", "Clinker's Rock", "Breezy Isle"]:
+		var s: Dictionary = main.lease.sites.get(n, {})
+		if s.is_empty():
+			continue
+		var out := Basis(Vector3.UP, s.yaw) * Vector3(0, 0, -1)
+		for turn in [1.0, -1.0]:
+			var side := out.cross(Vector3.UP) * float(turn)
+			var from: Vector3 = s.at + out * 8.0 + side * 4.0 + Vector3.UP * 2.9
+			var to: Vector3 = s.at + out * 6.0 + side * 1.5 + Vector3.UP * 2.1
+			var mid: Vector3 = s.at + Vector3.UP * 1.4
+			var clear := true
+			for eye in [from, from.lerp(to, 0.5), to]:
+				for aim in [mid, mid + side * 1.4, mid - side * 1.4]:
+					clear = clear and space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye.lerp(aim, 0.72), 1)).is_empty()
+			if clear:
+				shots[1][1] = from
+				shots[1][2] = to
+				shots[1][3] = mid
+				shots[1][4] = mid
+				return
 
 
 func _process(delta: float) -> void:
@@ -154,6 +171,10 @@ func _draw_board() -> void:
 	board.draw_rect(Rect2(0, 0, s.x, bar), Color(0.01, 0.01, 0.03))
 	board.draw_rect(Rect2(0, s.y - bar, s.x, bar), Color(0.01, 0.01, 0.03))
 	var a := smoothstep(0.5, 1.3, t) * (1.0 - smoothstep(whole - 1.1, whole - 0.4, t))
-	Kit.text(board, Vector2(s.x * 0.08, s.y * 0.835), shots[shot][5], 28, Color(0.98, 0.95, 0.88, a), HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.84, Kit.BODY, 8)
+	var words: String = shots[shot][5]
+	var wide := s.x * 0.76
+	var at := Vector2(s.x * 0.12, s.y * (0.835 if Kit.width(words, 28, Kit.BODY) < wide else 0.795))
+	board.draw_multiline_string_outline(Kit.BODY, at, words, HORIZONTAL_ALIGNMENT_CENTER, wide, 28, 3, 8, Color(0.05, 0.04, 0.07, a))
+	board.draw_multiline_string(Kit.BODY, at, words, HORIZONTAL_ALIGNMENT_CENTER, wide, 28, 3, Color(0.98, 0.95, 0.88, a))
 	if shot == 0:
 		Kit.text(board, Vector2(0, s.y - bar * 0.38), "any button to skip", 16, Color(1, 1, 1, 0.45 * smoothstep(1.5, 2.5, t) * (1.0 - smoothstep(whole - 1.0, whole - 0.4, t))), HORIZONTAL_ALIGNMENT_RIGHT, s.x - 26.0, Kit.PLAIN)

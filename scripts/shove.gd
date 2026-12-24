@@ -89,7 +89,7 @@ func push(e: Node3D, dir: Vector3, hard: float, by_blade := false) -> void:
 	if by_blade:
 		pass
 	elif arm_up:
-		main.renown.count("caught")
+		main.renown.on_counter()
 		main.might.strike(e, dir, 3.0, "shove")
 		main.hitmarks.shout(["BUTTERFINGERS", "NOT LIKE THAT", "OFF BALANCE", "TOO SLOW"][randi() % 4], e.global_position + Vector3.UP * (1.6 + wide))
 	else:

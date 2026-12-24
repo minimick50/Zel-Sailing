@@ -49,7 +49,7 @@ func things() -> void:
 	var n := 0
 	for isl in main.islands:
 		if not isl.get("land", {}).is_empty(): n += 1
-	ok("every isle has its own land", n == 24, "%d" % n)
+	ok("every isle has its own land", n == 25, "%d" % n)
 	var lost: Array = []
 	for q in main.interactables:
 		var s := sunk(q.pos, 0.7)

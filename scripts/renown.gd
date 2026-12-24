@@ -13,7 +13,7 @@ const KNOTS := {
 		["arm", "Long Arm", "Your sword reaches half a stride further."],
 		["riposte", "Riposte", "Block a blow, and your next cut within two seconds does double."],
 		["whirl", "Head Start", "The running cut winds up in half the time."],
-		["breath", "Second Breath", "A counter gives you a bar of health back, once every ten seconds."],
+		["breath", "Second Breath", "Catch somebody with their arm up and you get a bar of health back, once every ten seconds."],
 	],
 	"powder": [
 		["hands", "Quick Hands", "Every gun reloads a fifth faster."],
@@ -46,10 +46,10 @@ const MEDALS := [
 	["reflect", "Return to Sender", "Knock five shots back where they came from."],
 	["isle", "Notice Served", "Win back an isle that isn't your own."],
 	["ways", "By Any Means", "Win isles back all four ways."],
-	["supper", "Let Them Eat Nothing", "Sink ten Redsail suppers."],
+	["starve", "Let Them Eat Nothing", "Sink ten Redsail suppers."],
 	["moan", "Strongly Worded", "Make ten complaints."],
 	["king", "Fine Weather", "Beat the Squall King."],
-	["cellar", "Below Stairs", "Clear all three dungeons."],
+	["cellar", "Below Stairs", "Clear out all three of the Redsails' strongholds."],
 	["serpent", "It Was This Big", "Beat the Tidecoil."],
 	["ghost", "Rest in Pieces", "Sink the Phantom Ship."],
 	["cold", "Cold Hands", "Beat the Rime Jarl."],
@@ -210,7 +210,7 @@ func _earned(id: String) -> bool:
 		"reflect": return c.call("reflect") >= 5
 		"isle": return m.lease.abroad() >= 1
 		"ways": return ["fought", "starved", "bought", "locals"].all(func(w): return m.lease.mine.values().has(w)) or c.call("ways") >= 1
-		"supper": return c.call("suppers") >= 10
+		"starve": return c.call("suppers") >= 10
 		"moan": return c.call("complaints") >= 10
 		"king": return m.boss_defeated
 		"cellar": return m.cave_cleared and m.vault_cleared and m.hold_cleared

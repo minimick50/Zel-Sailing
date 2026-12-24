@@ -29,6 +29,8 @@ var frozen_crew := false
 var truce := false              # stood by a flag, being paid by the hour
 var errand := Vector3.INF      # somewhere he's got to get to first
 var errand_done := Callable()
+var round_t := 0.0
+var round_way := 0.0
 var dropped: Node3D = null     # his sword, if it isn't in his hand
 var fled := 0.0                # seconds of running away left in him
 
@@ -114,8 +116,16 @@ func _physics_process(delta: float) -> void:
 				if errand_done.is_valid():
 					errand_done.call()
 			else:
-				move = way.normalized() * 4.3
-				face = _turn(face, way.normalized(), clampf(10.0 * delta, 0.0, 1.0))
+				var on := way.normalized()
+				# Something in the way? Round it, one side and then the other.
+				if round_t > 0.0:
+					round_t -= delta
+					on = on.rotated(Vector3.UP, round_way)
+				elif is_on_wall():
+					round_t = 0.5
+					round_way = 1.35 if round_way <= 0.0 else -1.35
+				move = on * 4.3
+				face = _turn(face, on, clampf(10.0 * delta, 0.0, 1.0))
 		"approach":
 			if not aware:
 				mode = "idle"

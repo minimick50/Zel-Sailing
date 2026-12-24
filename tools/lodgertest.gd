@@ -206,7 +206,7 @@ func pot(L, p):
 	await hold(0.3)
 	L.talk()
 	var said: String = await say()
-	ok("and a shield for it", main.has_pane and said.contains("PANE!"))
+	ok("and a shield for it", main.has_pane and said.contains("PANE"))
 	p.blocking = true
 	p.facing = Vector3(0, 0, -1)
 	ok("it covers your side", p.blocks(Vector3(1, 0, 0.1)))

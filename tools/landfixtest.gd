@@ -383,7 +383,7 @@ func part_spots() -> void:
 			if absf(gap) > 0.7:
 				bad_spots.append("sign is %.2f off the ground at %s" % [gap, it.pos])
 		if it.prompt in ["E  Climb out", "E  Bucket on, and down", "E  Pat"]: continue     # you swim to these, or it walks to you
-		if it.prompt in ["E  Climb up", "Light all 4 wind crystals with your sword!"] or shut.any(func(v): return v.distance_to(it.pos) < 0.5):
+		if it.prompt in ["E  Climb up", "Light all 4 wind crystals with your sword!"] or it.prompt in ["E  Down the hole you made", "E  In where the cover was", "E  In by the water gate"] or shut.any(func(v): return v.distance_to(it.pos) < 0.5):
 			continue
 		var open := 0
 		for k in 12:

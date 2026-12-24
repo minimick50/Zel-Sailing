@@ -137,6 +137,13 @@ func again(key: String) -> void:
 		maps[key].todo = maps[key].all.duplicate()
 
 
+func start_over() -> void:
+	## Everything's been put down now, and some of it was grass when we last looked.
+	for key in maps:
+		if maps[key].has("all"):
+			maps[key].todo = maps[key].all.duplicate()
+
+
 func _choose(from: Vector3) -> void:
 	isle = {}
 	if not wanted() or main.in_cave or from.y < -4.0 or from.y > 75.0:

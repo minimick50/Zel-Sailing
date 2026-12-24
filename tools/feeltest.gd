@@ -72,7 +72,10 @@ func t_talk():
 		await wait(0.4)
 		await tap("interact")
 	ok("the story is over", main.state == "play" and main.brine_heard == 0)
+	ok("then sends you to the table", main.objective_text().contains("table by the flagpole"), main.objective_text())
+	main.lease.mine = {"Home Isle": "fought"}
 	ok("then sends you to the boat", main.objective_text().contains("Board your boat") and main.objective_target().distance_to(main.boat.global_position) < 1.0, main.objective_text())
+	main.lease.mine = {}
 	main._talk_captain()
 	ok("second chat is one page", main.hud.dialog_pages.size() == 1 and not main.hud.dialog_options.any(func(o): return o.contains("Race")), main.hud.dialog_pages[0])
 	main.hud.dialog_chars = 999.0
@@ -398,7 +401,7 @@ func t_tips():
 	main.lease.mine = {}
 	var tips: Array = main.captain_tips()
 	var far := tips.filter(func(t): return t.contains("Phantom Ship") or t.contains("Sky Temple") or t.contains("Rimehold"))
-	ok("a new sailor isn't sent to the fort", far.is_empty() and tips[0].contains("straw fellow"), "%d tips" % tips.size())
+	ok("a new sailor isn't sent to the fort", far.is_empty() and (tips[0].contains("straw fellow") or tips[0].contains("rope")), "%d tips, %s, first %s" % [tips.size(), far, tips[0]])
 	var a: Array = main.pause_hints()
 	ok("pause advice holds still", a == main.pause_hints() and a.size() == 2, a)
 	var one: String = main._captain_tip()

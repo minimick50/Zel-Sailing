@@ -1,6 +1,6 @@
 extends Node
 ## Proves the fixes to life at sea: wanted captains, dialogs under fire, the ring
-## race, the conch, castaways, cargo across a reload, the harpoon, the Phantom,
+## race, castaways, cargo across a reload, the harpoon, the Phantom,
 ## waterspouts, boss bars ashore, stopping distances and the pad buttons.
 const SAVE := "user://seaward_trials_save.json"
 const OPEN_SEA := Vector3(-120, 0, 215)
@@ -139,7 +139,10 @@ func wanted():
 
 func merchants():
 	sail(OPEN_SEA)
-	var m = main.spawn_merchant_raid()
+	var m = null
+	for i in 12:
+		m = main.spawn_merchant_raid()
+		if m != null: break
 	if m == null:
 		check("raid spawned", false)
 		return
@@ -263,11 +266,10 @@ func harpooning():
 	await run(1.5)
 	check("the fish waits for a dialog", h.mode == "hooked" and h.dist == d0)
 	await close()
-	await tap("warp")
-	check("conch menu opens", main.state == "dialog")
-	await close(0)
-	await get_tree().process_frame
-	check("the conch lets the fish go", h.mode == "ready" and main.boat.tow == Vector3.ZERO and (not is_instance_valid(f) or f.hook == null), h.mode)
+	main._teleport(main.HOME_SPAWN, 0.0)
+	main._leave_boat()
+	await run(1.6)
+	check("getting out lets the fish go", h.mode == "ready" and main.boat.tow == Vector3.ZERO and (not is_instance_valid(f) or f.hook == null), h.mode)
 	if is_instance_valid(f):
 		f.queue_free()
 

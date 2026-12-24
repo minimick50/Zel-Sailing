@@ -684,7 +684,7 @@ func _north(words: String, secs := 5.6) -> Dictionary:
 func _scene_storm() -> void:
 	play([_north("There's a storm up here that's been in the same place for as long as anybody's had weather.", 5.0),
 		{"t": 5.2, "from": Vector3(-30, 9, -150), "to": Vector3(-14, 7, -172), "look": Vector3(0, 12, -215), "look2": Vector3(0, 9, -215), "tod": 0.70, "rain": 0.6, "say": "The Redsails don't collect from it. They sent a man once. It sent back his hat.", "flash": [0.8, 3.4]},
-		{"t": 4.2, "from": Vector3(9, 4.6, -196), "to": Vector3(6, 3.8, -202), "look": Vector3(0, 4.0, -215), "tod": 0.70, "rain": 0.6, "say": "There's an isle in the middle, and there's somebody on it with a crown, and he's not expecting company.", "flash": [1.9]},
+		{"t": 6.2, "from": Vector3(9, 4.6, -196), "to": Vector3(6, 3.8, -202), "look": Vector3(0, 4.0, -215), "tod": 0.70, "rain": 0.6, "say": "There's an isle in the middle, and there's somebody on it with a crown, and he's not expecting company.", "flash": [1.9]},
 		_back()])
 
 

@@ -9,7 +9,7 @@ const FOR := {
 	"shellback": "Block a Shellback's charge with your shield (hold F), then strike while it's dizzy.",
 	"mossguard": "A Mossguard's shield only covers the front. Get round behind it while it turns.",
 	"pirate": "Block a pirate's slash with your shield (hold F) and he'll stagger, wide open.",
-	"captain": "Redmane parries plain swings. Block a slash or counter the windup, then lay in. When the pistol comes up, step aside at the last.",
+	"captain": "Redmane parries plain swings. Block a slash, or shove him on the windup, then lay in. When the pistol comes up, step aside at the last.",
 	"musketeer": "See a thin red line? Roll. Then rush in while the musket reloads.",
 	"rimewolf": "Wolves crouch before they leap. Roll sideways, not back.",
 	"sporeling": "Pop Sporelings before they reach you. One hit does it.",

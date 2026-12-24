@@ -1,5 +1,5 @@
 extends Node
-## Dev-only: pictures of the newer places and screens. Args: any of cave vault hold ferry tickets pages book opening puppets sky wire.
+## Dev-only: pictures of the newer places and screens. Args: any of cave vault hold ferry tickets pages book opening puppets sky wire doors swing.
 var OUT := OS.get_environment("OUT") + "/"
 var main: Node
 var cam: Camera3D
@@ -102,7 +102,8 @@ func _tickets() -> void:
 	f.gone = 60.0
 	f.hold_up = 61.0
 	main.hud.visible = false
-	await wait(75)
+	main.player.invuln = 999.0
+	await wait(66)
 	look(f.to_global(Vector3(-8.0, 5.6, -7.6)), f.to_global(Vector3(0.4, 1.2, 0.0)), 60.0)
 	await snap("ferry_tickets")
 	f._give_up()
@@ -150,9 +151,14 @@ func _opening() -> void:
 	o.main = main
 	main.add_child(o)
 	o.begin()
-	for i in 400:
+	for i in 20:
 		await get_tree().process_frame
-		if o.shot == 1 and o.t > 3.0:
+		if o.shot == 0:
+			break
+	o.t = 6.9
+	for i in 30:
+		await get_tree().process_frame
+		if o.shot == 1 and o.t > 2.0:
 			break
 	await snap("open_table")
 	o._end()
@@ -186,3 +192,46 @@ func _wire() -> void:
 	var p: Vector3 = main.player.global_position
 	look(p + Vector3(5, 1.6, 5), p + Vector3(0, 0.6, 0), 60.0)
 	await snap("wire_ride")
+
+
+func _doors() -> void:
+	main.hud.visible = false
+	var ways: Array = main.interactables.filter(func(i): return i.prompt in ["E  Into the drain", "E  Down the hole you made", "E  In where the cover was", "E  Down the old crane well", "E  In by the water gate"])
+	for i in ways.size():
+		var at: Vector3 = ways[i].pos
+		var mid := Vector3.ZERO
+		for isl in main.islands:
+			if Vector2(isl.pos.x - at.x, isl.pos.z - at.z).length() < 70.0 and isl.name in ["Stone Isle", "Ruin Isle", "Hookspire"]:
+				mid = isl.pos
+		var out: Vector3 = ((at - mid) * Vector3(1, 0, 1)).normalized()
+		main.player.global_position = at + out.cross(Vector3.UP) * 3.0 + Vector3.UP
+		await wait(6)
+		look(at + out * 7.0 + out.cross(Vector3.UP) * 2.4 + Vector3.UP * 2.6, at + Vector3.UP * 0.4, 58.0)
+		await snap("door_%d" % i)
+
+
+func _swing() -> void:
+	main.hud.visible = false
+	var p: Node3D = main.player
+	p.global_position = Vector3(2, 2.4, 20)
+	await wait(10)
+	for q in [[3, false, 2], [3, true, 1], [3, true, 2], [0, false, 2]]:
+		p.global_position = Vector3(2, p.global_position.y, 20)
+		p.facing = Vector3(0, 0, 1)
+		p.attack_timer = 0.0
+		await wait(6)
+		var foe: Node3D = main.spawn_pirate(p.global_position + Vector3(0.2, 0.1, 2.0), p.global_position, 9.0)
+		await wait(3)
+		if q[0] == 0:
+			main.shover.cool = 0.0
+			main.shover.press()
+		else:
+			p.combo = 2
+			p.combo_window = 1.0
+			p._attack(q[1])
+		await wait(q[2])
+		look(p.global_position + Vector3(4.6, 1.9, 1.6), p.global_position + Vector3(0, 1.0, 1.2), 52.0)
+		await snap("swing_%d_%s_%d" % [q[0], q[1], q[2]])
+		await wait(8)
+		if is_instance_valid(foe):
+			foe.queue_free()

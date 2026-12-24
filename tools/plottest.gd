@@ -141,6 +141,8 @@ func _ready():
 	main.crew.refresh()
 	var strong: int = main.player.max_health
 	main.save_game()
+	main.lease.mine = {"Home Isle": "fought"}     # or there's a fee for landing
+	main.save_game()
 	var coins: int = main.glass
 	var day2: int = main.day_count
 	main.queue_free()
