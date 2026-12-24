@@ -6,6 +6,7 @@ const Toon = preload("res://scripts/toon.gd")
 var main: Node
 var velocity := Vector3.ZERO
 var life := 6.0
+var mark: Node3D               # somebody else it might land on
 var color := Color(0.35, 0.7, 1.0)
 
 
@@ -25,6 +26,11 @@ func _physics_process(delta: float) -> void:
 	if d.length() < 2.3:
 		main.sea_bite(Vector3(velocity.x, 0, velocity.z).normalized())
 		main.spawn_burst(global_position, Color(0.6, 0.85, 1.0), 26, 0.25)
+		main.play_sfx("splash")
+		queue_free()
+		return
+	if mark != null and is_instance_valid(mark) and mark.has_method("struck") and global_position.distance_to(mark.global_position + Vector3.UP) < 3.0:
+		mark.struck()
 		main.play_sfx("splash")
 		queue_free()
 		return

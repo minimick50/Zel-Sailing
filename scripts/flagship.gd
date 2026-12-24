@@ -289,8 +289,6 @@ func _process(delta: float) -> void:
 				main.hud.set_boss("", 0.0)
 		"duel":
 			var p: Vector3 = main.player.global_position - global_position
-			if main.player.countering > 0.0:
-				return
 			if main.player.in_boat or p.y < DECK_Y - 1.0 or absf(p.x) > 4.0 or absf(p.z) > 13.0 or main.player.health <= 0:
 				_reset_duel()
 

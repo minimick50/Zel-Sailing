@@ -109,7 +109,6 @@ func enter(id: String) -> void:
 	if is_instance_valid(main.phantom):
 		main.phantom.leaving = true
 	main.hud.flash(Color(0, 0, 0, 1), 0.9)
-	main.set_lock(null)
 	_air(true)
 	_build(id)
 	main._teleport(ORIGIN + (spec.get("start", Vector3(0, 0.1, float(spec.get("d", 6.0)) * 0.5 - 1.1)) as Vector3), float(spec.get("yaw", 0.0)))

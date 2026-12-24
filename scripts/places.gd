@@ -402,6 +402,29 @@ func clear_front(p: Plot, model: String, want: Vector2) -> Dictionary:
 	return {}
 
 
+func force_front(p: Plot, model: String, want: Vector2) -> Dictionary:
+	## There has to be one. The levellest dry bit there is, whatever else is there.
+	var best := {}
+	var least := 99.0
+	for k in 400:
+		var at := want + Vector2.from_angle(k * 2.39996) * 0.9 * sqrt(float(k))
+		var low := 99.0
+		var high := -99.0
+		for i in 9:
+			var y := _floor(p, at + (Vector2.ZERO if i == 8 else Vector2.from_angle(i * TAU / 8.0) * 2.0))
+			low = minf(low, y)
+			high = maxf(high, y)
+		if low > 1.0 and high - low + k * 0.004 < least:
+			least = high - low + k * 0.004
+			best = {"at": p.here + Vector3(at.x, high, at.y), "yaw": atan2(-at.x, -at.y)}
+	if not best.is_empty():
+		var q: Vector3 = best.at - p.here
+		_block(p, PIECES[model], q, best.yaw)
+		p.busy.append([Vector2(q.x, q.z), PIECES[model].r])
+		p.mown.append([Vector2(q.x, q.z), PIECES[model].r + 0.6])
+	return best
+
+
 func find_for(p: Plot, model: String, want: Vector2, most := 8.0, yaw := 0.0) -> Dictionary:
 	## And for anything that isn't fussy which way it faces.
 	var how: Dictionary = PIECES[model]
@@ -505,7 +528,8 @@ func _suits(p: Plot, at: Vector2, r: float, how: Dictionary, yaw := 0.0) -> floa
 	ask.shape = shape
 	ask.collision_mask = 1
 	ask.transform = Transform3D(Basis(), p.here + Vector3(at.x, high + 1.5, at.y))
-	if not p.space.intersect_shape(ask, 1).is_empty():
+	# Somebody walking past isn't scenery.
+	if p.space.intersect_shape(ask, 6).any(func(h): return h.collider is StaticBody3D and not h.collider is AnimatableBody3D):
 		why["solid"] = why.get("solid", 0) + 1
 		return -9.0
 	top = high

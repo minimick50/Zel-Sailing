@@ -58,7 +58,7 @@ const GREAT := {
 	"many": ["many_beaten", "Old Many", 6, Vector3(-60, 0, 236), "the Long Dark, far to the south", true],
 	"adjudicator": ["judge_beaten", "The Adjudicator", 7, Vector3(20, 0, 280), "the last line on any of the sixteen trial stones", false],
 	"king": ["boss_defeated", "The Squall King", 6, Vector3(0, 0, -215), "Storm Isle, in the middle of the weather", true],
-	"crake": ["crake_beaten", "Admiral Crake", 7, Vector3(236, 0, 206), "the Red Meridian", false],
+	"crake": ["crake_beaten", "Admiral Crake", 7, Vector3(320, 0, 300), "the Red Meridian", false],
 }
 # Even in matching gear, the common run of foes takes a bit more putting down further out.
 const HARDY := ["spinejack", "burrowmaw", "hushlight", "powdermonkey", "enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf", "apprentice", "jackdaw", "lateshift", "snowman", "drummer"]

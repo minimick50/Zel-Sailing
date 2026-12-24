@@ -128,6 +128,20 @@ func _physics_process(delta: float) -> void:
 			_carry(g, e, step)
 
 
+func _over(e: CharacterBody3D, dir: Vector3) -> bool:
+	## A rail's only waist high. So's a waist.
+	if _wide(e) > 1.4:
+		return false
+	var from: Vector3 = e.global_position + Vector3.UP * 1.45
+	if not e.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * 1.5, 1)).is_empty():
+		return false
+	e.global_position += Vector3.UP * 1.2 + dir * 0.25
+	e.velocity = Vector3.UP * 2.6 + dir * 5.0
+	main.renown.count("overboard")
+	main.hitmarks.shout(["MIND THE EDGE", "GOODBYE", "OVER YOU GO", "WRONG BOAT"][randi() % 4], e.global_position + Vector3.UP * 1.6)
+	return true
+
+
 func _settle(g: Array) -> void:
 	going.erase(g)
 	var e: Node3D = g[0]
@@ -142,6 +156,9 @@ func _carry(g: Array, e: Node3D, step: Vector3) -> void:
 	var fast: float = g[3]
 	if e is CharacterBody3D:
 		var hit: KinematicCollision3D = RopeScript.shift(e, step)
+		if hit != null and absf(hit.get_normal().dot(g[1])) > 0.5 and fast > 4.0 and not g[5] and _over(e, g[1]):
+			g[2] = maxf(g[2], 0.34)
+			return
 		if hit != null and absf(hit.get_normal().dot(g[1])) > 0.5 and fast > 6.0 and not g[5]:
 			g[5] = true
 			g[2] = 0.0

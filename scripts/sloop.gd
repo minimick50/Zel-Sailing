@@ -32,6 +32,8 @@ var announced := false
 var guard: Node3D = null
 var tide_ship := false
 var mate: Node3D               # whoever's at the tiller
+var stays := false             # it isn't going anywhere till it's told
+var stuck := 0.0               # it isn't going anywhere
 var sight := 55.0              # how near you have to be before it takes an interest
 var hail_text := "A Redsail sloop! Its cannons are aimed your way.\nSink it with your cannon (click)!"
 
@@ -109,7 +111,8 @@ func _physics_process(delta: float) -> void:
 	var to_b: Vector3 = boat.global_position - global_position
 	to_b.y = 0.0
 	var dist := to_b.length()
-	if not leaving and (not main.player.in_boat or (main.night > 0.5 and not tide_ship) or main.player.health <= 0 or dist > 120.0):
+	stuck = maxf(stuck - delta, 0.0)
+	if not leaving and not stays and (not main.player.in_boat or (main.night > 0.5 and not tide_ship) or main.player.health <= 0 or dist > 120.0):
 		leaving = true
 	elif leaving and main.player.in_boat and main.night <= 0.5 and main.player.health > 0 and dist < 60.0:
 		# Run down before it got clear: it turns and fights.
@@ -119,7 +122,7 @@ func _physics_process(delta: float) -> void:
 	if engaged and not announced:
 		announced = true
 		main.hud.show_message(hail_text, 3.5)
-	var holding: bool = main.state != "play"
+	var holding: bool = main.state != "play" or stuck > 0.0 or main.battle.hush > 0.0 or not main.player.in_boat
 	var dir: Vector3
 	if leaving:
 		dir = -to_b.normalized() if dist > 0.1 else Vector3.FORWARD
@@ -146,7 +149,7 @@ func _physics_process(delta: float) -> void:
 	heading = lerp_angle(heading, atan2(-dir.x, -dir.z), clampf(delta * _handy(), 0.0, 1.0))
 	rotation.y = heading
 	var fwd := Vector3(-sin(heading), 0, -cos(heading))
-	global_position += fwd * _pace() * status.speed_mult() * delta
+	global_position += fwd * (_pace() * status.speed_mult() if stuck <= 0.0 else 0.0) * delta
 	global_position.y = main.wave_height(global_position.x, global_position.z) - 0.3
 	visual.rotation.z = sin(t * 1.1) * 0.07
 	visual.rotation.x = sin(t * 0.8) * 0.05
@@ -171,7 +174,7 @@ func _engage(to_b: Vector3, dist: float, delta: float, holding: bool) -> Vector3
 	fire_timer -= delta
 	if fire_timer <= 0.0 and dist < 40.0 and not holding:
 		fire_timer = randf_range(2.4, 3.4)
-		_fire(main.boat)
+		_fire(main.battle.mark_for(self))
 	return (tangent + radial * clampf((dist - 20.0) / 8.0, -1.0, 1.0)).normalized()
 
 
@@ -193,6 +196,8 @@ func _fire(tgt: Node3D) -> void:
 	var b := TidebombScript.new()
 	b.main = main
 	b.color = Color(0.2, 0.2, 0.24)
+	if tgt != main.boat:
+		b.mark = tgt
 	main.add_child(b)
 	var to_t: Vector3 = tgt.global_position - global_position
 	to_t.y = 0.0

@@ -314,7 +314,6 @@ func _get_in() -> void:
 	p.get_down()
 	p.cart = self
 	p.velocity = Vector3.ZERO
-	main.set_lock(null)
 	main.cam_rig.distance = 13.0
 	main.cam_rig.height = 1.2
 	layer.visible = true
@@ -366,7 +365,7 @@ func _send_for_boat() -> void:
 		if d < near and isl.name != "" and isl.name != "The Lodger":
 			near = d
 			best = isl
-	var spot: Vector3 = main._conch_spot(best) if near < 25.0 else p.global_position + Vector3(7, 0, 4)
+	var spot: Vector3 = main.lease.berth(best.name) if near < 25.0 and main.lease.sites.has(best.name) else p.global_position + Vector3(7, 0, 4)
 	spot = Land.afloat(spot, 5.0)
 	main.boat.global_position = Vector3(spot.x, main.boat.global_position.y, spot.z)
 	main.boat.speed = 0.0

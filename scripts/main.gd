@@ -2398,6 +2398,11 @@ func sea_bite(dir: Vector3) -> void:
 	if player.in_boat:
 		if player.invuln > 0.0 or state == "dialog":
 			return
+		if battle.guarded():
+			play_sfx("clang")
+			spawn_burst(boat.global_position + Vector3.UP * 1.4, Color(1.0, 0.80, 0.42), 14, 0.14)
+			player.invuln = 0.4
+			return
 		# Hits on the water hole the hull instead of hurting you.
 		player.invuln = 1.0
 		if figure == "Turtle" and randf() < 0.34:
@@ -4652,7 +4657,7 @@ func _process(delta: float) -> void:
 	cam_rig.aiming = player.aiming and not player.in_boat
 	if player.in_boat:
 		boat.aim_cannon(cam_rig.yaw)
-	cannon_cooldown = maxf(cannon_cooldown - delta, 0.0)
+	cannon_cooldown = maxf(cannon_cooldown - delta * battle.cheered(), 0.0)
 	gun_buf = maxf(gun_buf - delta, 0.0)
 	broadside_cool = maxf(broadside_cool - delta, 0.0)
 	cam_rig.indoors = in_cave
@@ -4838,6 +4843,9 @@ func _update_interaction() -> void:
 			rope.press()
 		if best == null or rope.busy() or rope.held != null:
 			prompt = rope.prompt()
+		if ferry.on:
+			best = null
+			prompt = ferry.prompt()
 		if Input.is_action_just_pressed("swap_arm") and player.attack_timer <= 0.0:
 			might.next_arm()
 		if Input.is_action_just_pressed("warp") and not player.swimming and not player.diving and not galley.bag.is_empty():
@@ -6271,8 +6279,8 @@ func _show_credits() -> void:
 		return
 	var mins := int(playtime / 60.0)
 	open_dialog("~ Seaward Trials ~", [
-		"The Squall King is defeated, and gentle winds blow across the isles once more.",
-		"Captain Brine tells the tale of your voyage in every harbour. Pell even names a sail after you.",
+		"Admiral Crake's gone home, and she's taken her tables with her. Nobody owns the isles now, apart from everybody on them.",
+		"The leases were made into kites. It turns out they were always going to be better at that.",
 		"Your voyage:\n  Time at sea: %d min\n  Doubloons: %d\n  Bottled letters: %d / %d\n  Sunken treasures: %d / 6\n  Vigor Charms: %d / %d" % [mins, glass, bottles.size(), BOTTLES_TOTAL, salvaged.size(), heart_upgrades, CHARMS_TOTAL],
 		"Thank you for playing SEAWARD TRIALS!\nThe sea is yours. Keep exploring for anything you missed."])
 
@@ -6792,6 +6800,27 @@ func play_sfx(sfx_name: String) -> void:
 	p.play()
 
 
+func _gen_squeeze(chords: Array, secs: float, loud: float, rate: int) -> PackedFloat32Array:
+	## A squeezebox: two reeds to every note, and they don't quite agree. [when, how long, notes]
+	var out := PackedFloat32Array()
+	out.resize(int(secs * rate))
+	for c in chords:
+		var from := int(float(c[0]) * rate)
+		var n := int((float(c[1]) + 0.12) * rate)
+		for i in n:
+			if from + i >= out.size():
+				break
+			var t := float(i) / rate
+			var env := minf(t / 0.025, 1.0) * clampf((float(c[1]) + 0.12 - t) / 0.12, 0.0, 1.0)
+			var v := 0.0
+			for f in c[2]:
+				for bend in [0.9965, 1.0035]:
+					var w: float = TAU * float(f) * bend * t
+					v += sin(w) + 0.45 * sin(w * 2.0) + 0.34 * sin(w * 3.0) + 0.16 * sin(w * 5.0)
+			out[from + i] += v * loud * env * (0.85 + 0.15 * sin(TAU * 5.5 * t))
+	return out
+
+
 func _gen_bubbles(each: Array, secs: float, loud: float, rate: int) -> PackedFloat32Array:
 	## [when, how low, how long]. A bubble's a note that's in a hurry to get to the top.
 	var out := PackedFloat32Array()
@@ -6832,9 +6861,25 @@ func _build_audio() -> void:
 		var t := float(i) / rate
 		pop.append(sin(TAU * (300.0 * t + 2500.0 * t * t)) * exp(-t * 14.0) * 0.6)
 	sfx["pop"] = _wav(pop, rate)
-	sfx["chime"] = _wav(_gen_notes([1318.5, 1760.0], 0.06, 0.4, 0.35), rate)
-	sfx["heart"] = _wav(_gen_notes([659.3, 880.0, 1108.7], 0.07, 0.5, 0.35), rate)
-	sfx["win"] = _wav(_gen_notes([587.3, 740.0, 880.0, 1174.7, 1480.0, 1760.0], 0.11, 1.6, 0.35), rate)
+	sfx["chime"] = _wav(_gen_notes([1760.0, 1318.5], 0.09, 0.45, 0.33), rate)
+	sfx["heart"] = _wav(_gen_squeeze([[0.0, 0.16, [440.0, 554.4]], [0.17, 0.30, [369.99, 440.0]]], 0.55, 0.20, rate), rate)
+	# Two on the ship's bell, and then somebody leans on a squeezebox.
+	var done_ := _gen_squeeze([[0.34, 0.20, [392.0, 493.9, 587.3]], [0.56, 0.12, [349.2, 440.0, 587.3]], [0.70, 0.95, [261.6, 392.0, 523.3, 659.3]]], 1.8, 0.13, rate)
+	for i in done_.size():
+		var t := float(i) / rate
+		for q in [[0.0, 0.20], [0.17, 0.24]]:
+			var u: float = t - q[0]
+			if u > 0.0:
+				done_[i] += (sin(TAU * 932.3 * u) + 0.55 * sin(TAU * 1398.5 * u) * exp(-u * 3.0) + 0.4 * sin(TAU * 2237.6 * u) * exp(-u * 6.0)) * float(q[1]) * exp(-u * 3.4) * minf(u * 400.0, 1.0)
+	sfx["win"] = _wav(done_, rate)
+	sfx["gust"] = _wav(_gen_noise_sweep(1.8, 0.015, 0.16, 1.0), rate)
+	sfx["whip"] = _wav(_gen_noise_sweep(0.30, 0.08, 0.65, 0.5), rate)
+	var knock := PackedFloat32Array()
+	for i in int(rate * 0.75):
+		var t := float(i) / rate
+		var u := fmod(t, 0.25)
+		knock.append((sin(TAU * 310.0 * u) * exp(-u * 46.0) + sin(TAU * 1130.0 * u) * 0.5 * exp(-u * 60.0)) * 0.6)
+	sfx["hammer"] = _wav(knock, rate)
 	var hurt := PackedFloat32Array()
 	for i in int(rate * 0.28):
 		var t := float(i) / rate

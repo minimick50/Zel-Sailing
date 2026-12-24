@@ -11,7 +11,7 @@ const FlagGunScript = preload("res://scripts/flaggun.gd")
 const CrakeScript = preload("res://scripts/crake.gd")
 const AllyScript = preload("res://scripts/ally.gd")
 
-const POS := Vector3(236, 0, 206)
+const POS := Vector3(320, 0, 300)
 const DECK := 4.4
 const HALF := Vector2(4.3, 15.4)
 const MASTS := [[-10.5, 15.5, 10.5], [0.5, 17.5, 11.5], [10.0, 13.0, 9.0]]
@@ -30,7 +30,8 @@ var ports: Array = []
 var announced := false
 var board_side := 1.0
 var t := 0.0
-var help_t := 6.0
+var held := false              # there's three lines of ships in front of her
+var thinned := 0               # how many of hers have been thrown off already
 
 
 class Mast extends Node3D:
@@ -44,7 +45,7 @@ class Mast extends Node3D:
 	var mats: Array = []
 
 	func hit(_dir: Vector3, dmg: int) -> void:
-		if dead or hurt > 0.2 or ship.phase != "masts":
+		if dead or hurt > 0.2 or ship.phase != "masts" or ship.held:
 			return
 		if dmg < 3:
 			main.play_sfx("clang")
@@ -60,7 +61,7 @@ class Mast extends Node3D:
 	func chain() -> void:
 		## What chain shot is for.
 		hurt = 0.0
-		if not dead:
+		if not dead and not ship.held:
 			health -= 3
 			main.spawn_burst(global_position + Vector3.UP * 5.0, Color(0.9, 0.3, 0.25), 20, 0.3)
 			if health <= 0:
@@ -232,6 +233,8 @@ func _left() -> int:
 
 func _process(delta: float) -> void:
 	t += delta
+	if held:
+		return
 	var boat: Node3D = main.boat
 	var rel: Vector3 = boat.global_position - global_position
 	var d := Vector2(rel.x, rel.z).length()
@@ -248,19 +251,13 @@ func _process(delta: float) -> void:
 				announced = true
 				main.hud.show_message("THE RED MERIDIAN\nHer sides are all guns. Bring down her masts!  (Chain shot bites deep.)" if phase == "masts" else "The Red Meridian: silence her deck guns!", 4.5)
 			main.hud.set_boss("The Red Meridian", _hull_left())
-			help_t -= delta
-			if help_t <= 0.0:
-				help_t = 7.0
-				_friends()
 			if phase == "masts":
-				broad_t -= delta
+				broad_t -= delta * (0.0 if main.battle.hush > 0.0 else 1.0)
 				if broad_t <= 0.0 and broad.is_empty() and absf(rel.x) > 7.0 and d < 78.0:
 					broad_t = 7.5 if _left() > 1 else 5.6
 					_broadside(signf(rel.x))
 		"deck", "duel":
 			var p: Vector3 = main.player.global_position - global_position
-			if main.player.countering > 0.0:
-				return
 			if main.player.in_boat or p.y < DECK - 1.5 or absf(p.x) > 6.0 or absf(p.z) > 18.0 or main.player.health <= 0:
 				_repelled()
 				return
@@ -320,25 +317,6 @@ func _shot(side: float, z: float, k: int) -> void:
 	FX.muzzle(main, from, Vector3(side, 0.15, 0).normalized(), Color(1.0, 0.68, 0.28), 1.7, 9)
 
 
-func _friends() -> void:
-	## Everyone you ever let go comes back to help.
-	var n: int = mini(main.spared + (1 if main.prizes >= 3 else 0), 3)
-	for i in n:
-		var at: Vector3 = global_position + Vector3(-34.0 + i * 9.0, 0, -44.0 + i * 5.0)
-		var live: Array = masts.filter(func(m): return not m.dead) if phase == "masts" else guns.filter(func(g): return not g.dead)
-		if live.is_empty():
-			return
-		var foe: Node3D = live[randi() % live.size()]
-		var c = main.CannonballScript.new()
-		c.main = main
-		main.add_child(c)
-		c.global_position = at + Vector3.UP * 2.0
-		var d: Vector3 = foe.global_position + Vector3.UP * 1.0 - c.global_position
-		var flight := 1.7
-		c.velocity = Vector3(d.x, 0, d.z) / flight + Vector3.UP * ((d.y + 0.5 * 11.0 * flight * flight) / flight)
-		main.play_sfx("boom")
-
-
 func mast_down() -> void:
 	broad_t = maxf(broad_t, 3.0)
 	if _left() > 0:
@@ -393,7 +371,8 @@ func board() -> void:
 		i += 1
 	for id in main.crew.deck:
 		main.crew.deck[id].visible = false
-	for q in [Vector2(-2.4, -4.0), Vector2(2.2, -3.0), Vector2(0.0, 2.6), Vector2(-2.6, 5.4), Vector2(2.6, 6.0)]:
+	var men := [Vector2(-2.4, -4.0), Vector2(2.2, -3.0), Vector2(0.0, 2.6), Vector2(-2.6, 5.4), Vector2(2.6, 6.0)]
+	for q in men.slice(0, maxi(men.size() - thinned, 2)):
 		_marine(q)
 
 
@@ -421,7 +400,7 @@ func _duel() -> void:
 	crake.add_to_group("always_awake")
 	add_child(crake)
 	crake.global_position = global_position + Vector3(0, DECK + 0.8, 12.6)
-	var pages := ["\"There you are. I had you down for half past.\"", "\"I am Isaura Crake, Admiral of the Redsail home fleet. You have cost me nine ships, one captain and a very nice carpet.\"",
+	var pages := ["\"There you are. I had you down for half past.\"", "\"I am Isaura Crake, Admiral of the home fleet, and chair of Redsail Isles & Holdings. You have cost me %d isles, thirteen ships and a very nice carpet.\"" % main.lease.count(),
 		"\"I don't dislike you. I'd like that noted. But one of us has to be tidied away, and I have always been so very tidy.\""]
 	if main.crew.has("bex"):
 		pages[2] = "She stops. She's looking past you.\n\"...Rebecca. You've cut your hair.\"\n\"Hello, Mum,\" says Bex. \"I'd surrender, if I were you. This one doesn't stop.\""

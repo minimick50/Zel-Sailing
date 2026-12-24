@@ -432,7 +432,6 @@ func start(which: String) -> void:
 	state = "hush"
 	t = 0.0
 	var p: Node3D = main.player
-	main.set_lock(null)
 	p.get_down()
 	p.global_position = global_position + MARK
 	p.facing = Vector3(0, 0, 1)

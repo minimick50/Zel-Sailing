@@ -666,7 +666,7 @@ func _scene_isle4() -> void:
 
 
 func _scene_isle8() -> void:
-	play([{"t": 6.0, "from": Vector3(200, 40, 150), "to": Vector3(216, 22, 176), "look": Vector3(262, 6, 226), "fov": 50.0, "tod": 0.72, "say": "Off the south-east, where there's nothing on the chart, there's something on the water."},
+	play([{"t": 6.0, "from": Vector3(262, 34, 244), "to": Vector3(282, 18, 268), "look": Vector3(322, 6, 304), "fov": 50.0, "tod": 0.72, "say": "Off the south-east, where there's nothing on the chart, there's something on the water."},
 		{"t": 5.4, "dip": true, "from": Vector3(34, 9, 24), "to": Vector3(23, 5.5, 13), "look": Vector3(10, 3, -3), "tod": 0.30, "say": "Captain Brine has painted his rowing boat. He's put a number on it. The number's one."},
 		_back()])
 
@@ -688,6 +688,26 @@ func _scene_storm() -> void:
 		_back()])
 
 
+func fleet(b: Node) -> void:
+	## Everybody who came, and what they came in.
+	if not wanted():
+		return
+	var list: Array = b.friends
+	var at: Vector3 = main.boat.global_position
+	var f: Vector3 = main.boat.forward()
+	var side := f.cross(Vector3.UP).normalized()
+	var shots_: Array = [{"t": 4.6, "from": at - f * 34.0 + Vector3.UP * 15.0 + side * 22.0, "to": at - f * 22.0 + Vector3.UP * 9.0 + side * 16.0, "look": at + f * 6.0, "tod": 0.30, "rain": 0.0, "say": "They came. It has to be said that they came in all sorts."}]
+	var odd := ["The Damp Squib", "Up and Over", "The Flock", "The Undercard", "Self-Raising", "The Paperweight", "Nobody Aboard"]
+	var picks := list.filter(func(o): return o.called in odd).slice(0, 3)
+	for o in picks:
+		var p: Vector3 = o.global_position + Vector3.UP * (1.4 + o.lift)
+		shots_.append({"t": 2.7, "from": p + side * 9.0 + f * 5.0 + Vector3.UP * 2.6, "to": p + side * 7.4 + f * 5.4 + Vector3.UP * 2.0, "look": p, "fov": 46.0, "say": "%s: %s." % [o.called, main.lease.Leases.ISLES[o.isle].ship[1]]})
+	var her: Vector3 = main.battle.MeridianScript.POS
+	shots_.append({"t": 4.8, "dip": true, "from": her - f * 58.0 + Vector3.UP * 16.0 - side * 18.0, "to": her - f * 46.0 + Vector3.UP * 11.0 - side * 10.0, "look": her + Vector3.UP * 7.0, "fov": 48.0, "say": "And at the other end of the water, all in a row, and all exactly the same distance apart, there was the Admiral."})
+	play(shots_)
+	_strike_up("sea")
+
+
 func ending(done: Callable) -> bool:
 	## After the Admiral, and before the bit with the numbers in it.
 	if not wanted() or not main.might.told("scene_ending"):
@@ -701,7 +721,7 @@ func _scene_ending(done := Callable()) -> void:
 	var moored: Vector3 = b.global_position
 	var home: Vector3 = Vector3.ZERO
 	play([
-		{"t": 5.6, "from": Vector3(210, 34, 170), "to": Vector3(196, 26, 160), "look": Vector3(300, 4, 236), "look2": Vector3(330, 4, 250), "tod": 0.24, "rain": 0.0, "say": "They went home. It took a while. They'd brought a lot of tables."},
+		{"t": 5.6, "from": Vector3(296, 34, 264), "to": Vector3(282, 26, 254), "look": Vector3(386, 4, 330), "look2": Vector3(416, 4, 344), "tod": 0.24, "rain": 0.0, "say": "They went home. It took a while. They'd brought a lot of tables."},
 		{"t": 5.6, "dip": true, "from": Vector3(34, 9, 24), "to": Vector3(23, 5.5, 13), "look": Vector3(10, 3, -3), "tod": 0.30, "say": "Captain Brine told everybody. By Thursday you were nine feet tall."},
 		{"t": 5.4, "dip": true, "from": Vector3(-196, 12, 178), "to": Vector3(-206, 8, 170), "look": Vector3(-226, 5, 158), "tod": 0.40, "say": "At Driftmarket they named a sail after you. It's not a big sail. It's a good one."},
 		{"t": 5.4, "dip": true, "from": Vector3(-176, 20, 330), "to": Vector3(-190, 14, 316), "look": Vector3(-212, 8, 292), "tod": 0.46, "say": "On the Mainland the goats held a meeting about who owned it. It was the goats."},

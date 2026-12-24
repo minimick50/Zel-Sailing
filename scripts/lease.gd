@@ -187,6 +187,8 @@ func furnish(places: Node, p: RefCounted) -> void:
 	var want := Vector2(spec.at[0], spec.at[1])
 	var spot: Dictionary = places.clear_front(p, "ls_office", want)
 	if spot.is_empty():
+		spot = places.force_front(p, "ls_office", want)
+	if spot.is_empty():
 		places.dropped.append([n, "ls_office", want.x, want.y, places.why])
 		return
 	var s := {"at": spot.at, "yaw": spot.yaw, "state": "calm", "men": [], "up": false, "isl": p.isl, "clerk": null, "guns": [], "allies": [], "horn": null, "seen": 0.0}
@@ -334,13 +336,14 @@ func _posts(s: Dictionary) -> Array:
 	var out: Array = []
 	var pole: Vector3 = turn.inverse() * (s.pole - s.at)
 	for off in [Vector3(-2.3, 0, -1.7), Vector3(2.2, 0, -2.1), pole + Vector3(0.3, 0, -1.3), Vector3(-4.6, 0, 1.2), Vector3(4.9, 0, 1.8), Vector3(0.4, 0, -5.4), Vector3(-5.2, 0, -4.0), Vector3(5.4, 0, -4.2), Vector3(0, 0, 5.2), Vector3(-3.4, 0, 4.4)]:
-		var at: Vector3 = s.at + turn * off
-		for pull in [1.0, 0.75, 0.5]:
-			var q: Vector3 = s.at + turn * (off * pull)
+		var at := Vector3.INF
+		for k in 24:
+			var q: Vector3 = s.at + turn * (off * [1.0, 0.75, 0.5][k]) if k < 3 else s.at + turn * Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * (1.9 + 0.17 * k)
 			var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 9.0, q + Vector3.DOWN * 4.0, 1))
-			if not hit.is_empty() and absf(hit.position.y - s.at.y) < 1.3 and hit.normal.y > 0.7:
+			if not hit.is_empty() and absf(hit.position.y - s.at.y) < 1.3 and hit.normal.y > 0.7 and out.all(func(o): return o.distance_to(hit.position) > 0.9):
 				at = hit.position
 				break
+		if at == Vector3.INF:
 			at = s.at + turn * Vector3(-2.7 + 1.35 * (out.size() % 5), 0, -2.5 - 0.5 * (out.size() % 2))
 		out.append(at)
 	s["posts"] = out
@@ -1217,6 +1220,37 @@ func _shoot(from: Vector3, f: Node3D, g: Dictionary) -> void:
 
 # ---------------------------------------------------------------- where to next
 
+func berth(n: String) -> Vector3:
+	## Where a boat lies when it calls there: the nearest water with a bit of depth to it.
+	var s: Dictionary = sites[n]
+	if s.has("berth"):
+		return s.berth
+	var isl := _isle(n)
+	var at: Vector3 = s.get("stop", s.at)
+	var best := at
+	var near := 999.0
+	for a in 64:
+		var d := Vector3(cos(a * TAU / 64.0), 0, sin(a * TAU / 64.0))
+		for k in 60:
+			if k >= near:
+				break
+			if Land.ground(isl, at + d * k) < -1.2 and Land.ground(isl, at + d * (k + 5.0)) < -1.2:
+				near = k
+				best = at + d * (k + 4.0)
+				break
+	if n == "Home Isle":
+		best = main.BOAT_DOCK
+	s["berth"] = Vector3(best.x, 0, best.z)
+	return s.berth
+
+
+func trouble_here() -> bool:
+	for n in sites:
+		if sites[n].get("state", "calm") != "calm" and main.player.global_position.distance_to(sites[n].at) < 45.0:
+			return true
+	return false
+
+
 func _isle(n: String) -> Dictionary:
 	for isl in main.islands:
 		if isl.name == n:
@@ -1319,7 +1353,7 @@ func _pennant(l: Control, c: Vector2, col: Color, k: float) -> void:
 # ---------------------------------------------------------------- keeping it
 
 func pack() -> Dictionary:
-	return {"mine": mine, "starved": starved, "tier": tier, "guns": guns, "rung": rung, "paid": paid, "letters": letters, "watching": watching, "beaten": beaten, "lost": lost_ever, "met": met, "fee_day": fee_day}
+	return {"mine": mine, "starved": starved, "tier": tier, "guns": guns, "rung": rung, "paid": paid, "letters": letters, "watching": watching, "beaten": beaten, "lost": lost_ever, "met": met, "fee_day": fee_day, "line": main.battle.line}
 
 
 func unpack(d: Dictionary) -> void:
@@ -1332,6 +1366,7 @@ func unpack(d: Dictionary) -> void:
 					out[str(n)] = str(q[n]) if k == "mine" else int(q[n])
 		set(k, out)
 	paid = int(d.get("paid", 0))
+	main.battle.line = int(d.get("line", 0))
 	letters = Array(d.get("letters", [])).map(func(v): return int(v))
 	watching = str(d.get("watching", ""))
 	if not Leases.ISLES.has(watching) or mine.has(watching):
