@@ -210,7 +210,7 @@ func _won(s: Dictionary) -> void:
 	_flags(s)
 	main.glass += q.coin
 	main.might.earn(q.iron, c.name)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.spawn_burst(s.at + Vector3.UP * 3.0, Color(0.40, 0.80, 0.90), 30, 0.25)
 	main.hud.show_card("%s's Yours" % c.name, c.say, "+%d doubloons      Camps  %d of %d%s" % [q.coin, mine.size(), LIST.size(), "      Not a peep out of them" if not s.called else ""])
 	if main.might.told("camp"):

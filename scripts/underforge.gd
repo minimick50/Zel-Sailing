@@ -173,7 +173,7 @@ func _turn(hub: Node3D, works: Array) -> void:
 		main.hud.show_message("%d of 3 sluices pouring." % open, 2.0)
 		return
 	main.forge_bridge = true
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.shake_camera(0.5)
 	main.hud.show_message("All three pour together. Something solid is coming up out of the melt!", 3.5)
 	_raise_bridge(1.6)
@@ -414,7 +414,7 @@ func _win_f() -> void:
 	main.has_regulator = true
 	main.glass += 220
 	main.hud.set_boss("", 0.0)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	if is_instance_valid(shutter):
 		var tw := shutter.create_tween()
 		tw.tween_property(shutter, "position:y", 4.5, 0.8)

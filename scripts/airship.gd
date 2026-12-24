@@ -793,7 +793,7 @@ func _man_her() -> void:
 	helm = main.interactables.back()
 	main.add_interactable(to_global(Vector3(2.0, 0, -11.5)), 2.0, "E  Talk to the other Nev", func():
 		main.open_dialog("The Other Nev", [["\"I do the looking. It's mostly up here. Some of it's down there.\"", "\"You can jump on the bags. HE never knew. We did it every night.\"", "\"See that? That's a gull. We're above it. It HATES that.\"",
-			"\"If you go off the front, don't let go of your cape. The one before you let go of his cape.\""][randi() % 4]]), func(): return beaten and on_deck())
+			"\"If you go off the front, aim for the wet bit. The one before you didn't aim.\""][randi() % 4]]), func(): return beaten and on_deck())
 	crew[1].set_meta("ask", main.interactables.back())
 
 
@@ -801,7 +801,7 @@ func _ask() -> void:
 	var names: Array = []
 	var spots: Array = []
 	for isl in main.islands:
-		if isl.name == "" or isl.name == "The Lodger" or not main.visited.has(isl.name) or isl.name == "Storm Isle" and not main.boss_defeated:
+		if isl.name == "" or isl.name == "The Lodger" or not main.visited.has(isl.name) or isl.name == "Storm Isle":
 			continue
 		names.append(isl.name)
 		spots.append(isl.pos)
@@ -900,7 +900,7 @@ func _raid_won() -> void:
 	var ore := 2 + mini(raids, 6) / 2
 	main.glass += pay
 	main.might.iron += ore
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.play_sfx("cheer")
 	main.save_game()
 	main.hud.show_message("\"And DON'T come back! ...They'll come back. Not till tomorrow, though.\"\n(+%d doubloons, +%d storm iron)" % [pay, ore], 5.0)
@@ -990,7 +990,7 @@ func on_loft_beaten() -> void:
 	main.balloon.fit_screw()
 	if not main.hats_owned.has("Loft's Flying Cap"):
 		main.hats_owned.append("Loft's Flying Cap")
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.save_game()
 	get_tree().create_timer(1.8).timeout.connect(func():
 		main.open_dialog("Air Commodore Loft", ["\"All right! All RIGHT! I surrender! You're in charge! Does that mean you can order me to go DOWN?\"",

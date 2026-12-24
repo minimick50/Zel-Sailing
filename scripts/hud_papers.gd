@@ -140,7 +140,7 @@ func _draw_gear() -> void:
 		y += 98.0
 	Kit.text(self, Vector2(76, y + 18), "Clinker's Rock, west of home, is where it all gets better.", 17, Kit.FADED)
 	if not main.boss_defeated:
-		Kit.text(self, Vector2(76, y + 44), "Great foes beaten: %d.  The storm in the north breaks at %d, with all three Lodestones." % [m.toward_storm(), m.STORM_NEEDS], 17, Kit.SEPIA)
+		Kit.text(self, Vector2(76, y + 44), "Great foes beaten: %d of %d." % [m.beaten(), m.GREAT.size()], 17, Kit.SEPIA)
 	elif m.raised > 0:
 		Kit.text(self, Vector2(76, y + 44), "Storm signals flying: %d.  Everything out there is that much worse." % m.raised, 17, RED)
 

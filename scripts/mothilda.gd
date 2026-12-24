@@ -345,11 +345,11 @@ func _pose(_delta: float, wide := 1.0) -> void:
 
 # ---------------------------------------------------------------- being hit
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return false
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	## A hook in the jumper. Down she comes.
 	if dead or mode in ["bump", "drawn", "flop", "wake"]:
 		return

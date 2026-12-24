@@ -248,7 +248,7 @@ func _mix() -> void:
 	var high := smoothstep(16.0, 46.0, y)
 	var low := 1.0 - high
 	var ashore: float = clampf((coast + 6.0) / 12.0, 0.0, 1.0) * low
-	want.bed_high = clampf(high + (0.45 if p.gliding else 0.0), 0.0, 1.0)
+	want.bed_high = clampf(high + (0.45 if main.falls.wire or main.rope.swinging else 0.0), 0.0, 1.0)
 	want.bed_rain = main.rain * lerpf(1.0, 0.3, high)
 	want.bed_shore = clampf(1.0 - absf(coast - 1.0) / 17.0, 0.0, 1.0) * low if isle != "Driftmarket" else 0.0
 	if isle != "":

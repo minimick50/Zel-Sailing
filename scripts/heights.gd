@@ -42,7 +42,7 @@ const CHESTS := [
 ]
 const GLASSES := {2: Color(0.70, 0.44, 0.30), 8: Color(0.86, 0.66, 0.30), 9: Color(0.62, 0.90, 1.0)}
 const LEGS := 6                # cairns before the hills get easier
-const WINGS := 12              # and before the wind starts helping
+const GRIP := 12               # and before you stop minding the drop
 
 var main: Node
 var done: Array = []           # isles whose cairn has your stone on it
@@ -132,8 +132,8 @@ func add_stone(key: String) -> void:
 		main.hud.toast("From up here you can see %s. Marked on your chart." % ", ".join(seen), "quest", 6.0)
 	if done.size() == LEGS:
 		main.hud.toast("Hill legs! You run a bit faster from now on.", "quest", 7.0)
-	elif done.size() == WINGS:
-		main.hud.toast("You've got the knack of the wind up here. Gliding takes you a good deal further.", "quest", 7.0)
+	elif done.size() == GRIP:
+		main.hud.toast("You've stopped minding the drop. You go up a rope half as fast again.", "quest", 7.0)
 		main.might.earn(4, "a dozen cairns")
 	elif done.size() == TOPS.size():
 		main.glass += 250
@@ -146,9 +146,9 @@ func legs() -> float:
 	return 1.08 if done.size() >= LEGS else 1.0
 
 
-func wings() -> float:
-	## How fast you come down under the glider, against how fast you did.
-	return 0.72 if done.size() >= WINGS else 1.0
+func grip() -> float:
+	## How fast you go up a rope, against how fast you did.
+	return 1.5 if done.size() >= GRIP else 1.0
 
 
 # ---------------------------------------------------------------- the wild parts

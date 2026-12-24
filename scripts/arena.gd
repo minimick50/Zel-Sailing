@@ -271,7 +271,7 @@ func _grudge_on(delta: float) -> void:
 	grudge = {}
 	wins[g.id] = int(wins.get(g.id, 0)) + 1
 	main.glass += w.coin
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.flash(Color(1, 1, 1, 0.6), 0.8)
 	main.hud.show_message("%s is carried out by the ankles!\n+%d doubloons. Next time it'll be danger %d." % [g.name, w.coin, level(g)], 4.0)
 	main.might.earn(w.iron, "Marlo's purse")
@@ -453,7 +453,7 @@ func _fail() -> void:
 
 func _win() -> void:
 	active = false
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.flash(Color(1, 1, 1, 0.6), 0.8)
 	main.spawn_burst(main.player.global_position + Vector3.UP * 2.0, Color(1.0, 0.85, 0.35), 50, 0.2)
 	if hard:

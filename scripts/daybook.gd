@@ -57,14 +57,14 @@ func _scatter() -> void:
 		spots.append(at)
 		if at != Vector3.ZERO and not main.pages.has(i):
 			var p: Node3D = main.spawn_pickup("page", 1, at + Vector3(0, 0.75, 0))
-			p.pearl_id = str(i)
+			p.tag = str(i)
 
 
 func found(i: int) -> void:
 	if main.pages.has(i):
 		return
 	main.pages.append(i)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	var n: int = main.pages.size()
 	var pg: Dictionary = PAGES[i]
 	main.save_game()
@@ -85,7 +85,7 @@ func to_quill() -> bool:
 	if not done() or main.has_boots:
 		return false
 	main.has_boots = true
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.flash(Color(0.8, 0.95, 1.0, 0.7), 0.9)
 	main.save_game()
 	main.open_dialog("Professor Quill", ["You've found... no. All TWELVE? Sit down. I'll sit down. One of us should sit down.",

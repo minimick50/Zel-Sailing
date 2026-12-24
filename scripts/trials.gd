@@ -480,7 +480,7 @@ func _finish() -> void:
 		for k in range(was + 1, m + 1):
 			pay += int(q.pays * [0.0, 0.5, 0.7, 1.0][k])
 		main.glass += pay
-		main.play_sfx("pearl" if m == 3 else "chime")
+		main.play_sfx("win" if m == 3 else "chime")
 		if m == 3:
 			main.sounds.at("fanfare", main.player.global_position, 2.0)
 		main.hud.show_card("%s: %s" % [q.name, MEDALS[m]], q.after[m], "%s      +%d doubloons      Stones  %d of %d" % [value(q, x), pay, won(), LIST.size()])

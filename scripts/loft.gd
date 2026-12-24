@@ -395,18 +395,18 @@ func _pose(delta: float, open: float, speed: float) -> void:
 
 # ---------------------------------------------------------------- being hit
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode == "brolly_wind"
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	hurt = 0.0
 	_take(dir, dmg, 11.0)
 	if not dead:
 		_begin("reload", 1.2)
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	if dead or dazed > 0.0:
 		return
 	# He's got a rope on him already. Another one's no trouble.
@@ -422,7 +422,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 		main.spawn_burst(global_position + Vector3.UP * 1.1 + face, Color(0.95, 0.88, 0.75), 8, 0.12)
 		hurt = 0.1
 		return
-	_take(dir, dmg, 8.5 if main.might.landing in ["spin", "charged", "counter", "bomb"] else 6.5 if main.might.landing == "gun" else 5.2)
+	_take(dir, dmg, 8.5 if main.might.landing in ["spin", "charged", "shove", "bomb"] else 6.5 if main.might.landing == "gun" else 5.2)
 
 
 func _take(dir: Vector3, dmg: int, push: float) -> void:

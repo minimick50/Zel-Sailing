@@ -191,7 +191,7 @@ func _bo_turn() -> void:
 		main.glass += stake * 2
 		main.dice_wins += 1
 		end = "You win! %d doubloons slide across the table." % (stake * 2)
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 	main.save_game()
 	main.open_dialog(BO, [tale, end], ["Another round", "Enough for now"], func(c):
 		if main.dice_wins >= GOAL and not main.hats_owned.has("Bo's Bowler"):

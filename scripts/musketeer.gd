@@ -24,6 +24,7 @@ var body: Node3D
 var sight: MeshInstance3D
 var stars: Node3D
 var on_down := Callable()
+var truce := false              # stood by a flag, being paid by the hour
 
 const RANGE := 30.0
 const BOAT_RANGE := 26.0
@@ -32,7 +33,8 @@ const BOAT_RANGE := 26.0
 func _ready() -> void:
 	player = main.player
 	add_to_group("hittable")
-	add_to_group("enemies")
+	if not truce:
+		add_to_group("enemies")
 	collision_layer = 8
 	collision_mask = 1
 	var cs := CollisionShape3D.new()
@@ -64,7 +66,7 @@ func _ready() -> void:
 
 
 func _target() -> Node3D:
-	if main.state != "play" or player.health <= 0:
+	if main.state != "play" or player.health <= 0 or truce:
 		return null
 	if player.in_boat:
 		var b: Node3D = main.boat
@@ -185,11 +187,11 @@ func _fire(tgt: Node3D) -> void:
 	ball.global_position = from
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return false
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	if dead:
 		return
 	mode = "staggered"
@@ -202,6 +204,8 @@ func grapple_stun() -> void:
 func hit(dir: Vector3, dmg: int) -> void:
 	if dead or hurt > 0.2:
 		return
+	if truce:
+		main.lease.provoke(self)
 	health -= dmg
 	hurt = 0.35
 	velocity = dir * 7.0 + Vector3.UP * 3.0
@@ -266,7 +270,7 @@ class MusketBall extends Node3D:
 		if turned:
 			for e in get_tree().get_nodes_in_group("hittable"):
 				if e.is_in_group("enemies") and (e.global_position + Vector3.UP * 1.0).distance_to(to) < 1.1:
-					main.might.strike(e, velocity.normalized() * Vector3(1, 0, 1), 5.0, "counter")
+					main.might.strike(e, velocity.normalized() * Vector3(1, 0, 1), 5.0, "shove")
 					queue_free()
 					return
 		elif at_boat:

@@ -1,32 +1,31 @@
 extends Node3D
-## Gale Cave: a small dungeon reached from Stone Isle.
+## The Counting House: where the rent goes. It's under Stone Isle, in what used to be somebody's workshop.
 ## Built far outside the sea so nothing on the islands notices the player down here.
 ##
 ## Layout (local x/z, floor at y = 0):
-##   A  entry hall   (0, 0)     14 x 14
-##   B  bird hall    (0, -20)   16 x 16   west gate opens with two target eyes
-##   C  key room     (-20, -20) 12 x 12   small key chest
-##   D  queen's hall (0, -42)   20 x 20   locked door from B, the Gloop Queen
+##   A  the way in    (0, 0)     14 x 14
+##   B  the hall      (0, -20)   16 x 16   a bell, a barred gate north, and boards up in the rafters
+##   C  the store     (-20, -20) 12 x 12   and a drain, from outside
+##   D  the strongroom (0, -42)  20 x 20   through the gate, along the rafters, or in at the roof
 
 const Toon = preload("res://scripts/toon.gd")
-const TargetScript = preload("res://scripts/target.gd")
-const DivebirdScript = preload("res://scripts/divebird.gd")
+const StrongholdScript = preload("res://scripts/stronghold.gd")
 const QueenScript = preload("res://scripts/queen.gd")
 const Kit = preload("res://scripts/dungeonkit.gd")
+const Beasts = preload("res://scripts/beasts.gd")
+const DressScript = preload("res://scripts/dress.gd")
 
 const ORIGIN := Vector3(700, 300, 700)
 const H := 9.0
 
 var main: Node
 var body: StaticBody3D
-var gate: Node3D
-var door: Node3D
+var watch: Node3D              # who's on, and whether they've heard you
 var shutter: Node3D
 var queen: Node
 var fight := "idle"   # idle, on, done
 var den_at := Vector3(0, 0, -42)
 var den_half := 11.0
-var gate_lit := 0
 var kit: Node3D   # everything you see; see dungeonkit.gd
 
 
@@ -51,12 +50,28 @@ func _ready() -> void:
 		_torch(p)
 	# Exit glyph in the entry hall.
 	_glyph(Vector3(0, 0.05, 4.5))
-	main.add_interactable(to_global(Vector3(0, 0.5, 4.5)), 2.0, "E  Leave the cave", main.exit_cave)
-	main._sign(body, Vector3(3.5, 0, 5.5), "\"Gale Cave\"\nThe windsmith's old workshop. Its doors answer to keys and to thrown things.\nBeware the Queen who rules the deepest hall.")
+	main.add_interactable(to_global(Vector3(0, 0.5, 4.5)), 2.0, "E  Back outside", main.exit_cave)
+	main._sign(body, Vector3(3.5, 0, 5.5), "\"The Counting House\"\nAll rents to the far end, please. Do NOT feed the toad. She's been fed.\nIn the event of anybody you don't know: ring the bell.")
 
-	_spawn_enemies()
-	_build_gate()
-	_build_door()
+	watch = StrongholdScript.new()
+	watch.main = main
+	watch.den = self
+	watch.title = "The Counting House"
+	watch.cleared = "cave_cleared"
+	watch.danger = 2
+	add_child(watch)
+	watch.beat([Vector3(-4, 0, -4.5), Vector3(4, 0, -4.5)])
+	watch.beat([Vector3(-5, 0, -15), Vector3(5, 0, -15), Vector3(5, 0, -25), Vector3(-5, 0, -25)])
+	watch.beat([Vector3(3.4, 0, -26), Vector3(-3.4, 0, -26)])
+	watch.beat([Vector3(-17, 0, -17), Vector3(-23, 0, -22)])
+	watch.bell(Vector3(6.8, 0, -18.4), -PI * 0.5)
+	watch.gate(Vector3(0, 0, -28))
+	watch.keg_spots = [Vector3(-6.4, 0, -26.4), Vector3(-6.6, 0, -25.2), Vector3(2.4, 0, -14.6), Vector3(-18, 0, -24)]
+	watch.ledge(Vector3(4.8, 4.6, -27.3), Vector3(7.6, 4.6, -23.4))
+	watch.ring(Vector3(4.2, 7.5, -23.6), Vector3(5.9, 4.8, -24.4))
+	watch.ledge(Vector3(6.2, 4.6, -36.4), Vector3(9.6, 4.6, -32.6))
+	watch.link(Vector3(6.8, 4.6, -26.4), Vector3(8.4, 4.6, -33.6), "E  Along the pipe, on your elbows", "E  Back along the pipe")
+	main._chest(to_global(Vector3(-22, 0, -20)), "cave_key", "glass", 50)
 	_build_boss_room()
 
 
@@ -132,88 +147,6 @@ func _glyph(p: Vector3) -> void:
 	kit.way_out(p)
 
 
-func _spawn_enemies() -> void:
-	var a := to_global(Vector3(0, 0, -2))
-	main.spawn_enemy(a + Vector3(-3, 1, -2), a, 5.0, Color(0.45, 0.55, 0.95))
-	main.spawn_enemy(a + Vector3(3, 1, -1), a, 5.0, Color(0.45, 0.55, 0.95))
-	var b := to_global(Vector3(0, 0, -20))
-	main.spawn_enemy(b + Vector3(-3, 1, 2), b, 6.0, Color(0.45, 0.55, 0.95))
-	main.spawn_enemy(b + Vector3(3, 1, -2), b, 6.0, Color(0.45, 0.55, 0.95), 1.4)
-	for i in 2:
-		var bird := DivebirdScript.new()
-		bird.main = main
-		bird.home = b
-		bird.home_radius = 6.5
-		bird.ground_y = b.y
-		bird.circle_r = 4.0 + i
-		main.add_child.call_deferred(bird)
-	var c := to_global(Vector3(-20, 0, -20))
-	main.spawn_crab(c + Vector3(2, 1, 2), c, 4.0)
-
-
-func _build_gate() -> void:
-	main._chest(to_global(Vector3(-22, 0, -20)), "cave_key", "small_key", 0)
-	if main.opened_chests.has("cave_key"):
-		return
-	gate = StaticBody3D.new()
-	gate.collision_layer = 1
-	gate.position = Vector3(-8, 0, -20)
-	add_child(gate)
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(0.6, 4.0, 4.2)
-	cs.shape = sh
-	cs.position.y = 2.0
-	gate.add_child(cs)
-	kit.bars(gate, PI * 0.5)
-	for tp in [Vector3(-6.0, 7.0, -14.0), Vector3(6.0, 7.0, -26.0)]:
-		var tg := TargetScript.new()
-		tg.main = main
-		tg.pole_h = 2.0
-		tg.position = to_global(tp)
-		tg.on_lit = func():
-			gate_lit += 1
-			if gate_lit >= 2:
-				main.play_sfx("pearl")
-				main.hud.show_message("The west gate rises!", 2.5)
-				var tw := gate.create_tween()
-				tw.tween_property(gate, "position:y", 4.5, 1.0)
-				tw.tween_callback(gate.queue_free)
-			else:
-				main.hud.show_message("One eye shuts. One more!", 2.0)
-		main.add_child(tg)
-
-
-func _build_door() -> void:
-	if main.cave_door_open:
-		return
-	door = StaticBody3D.new()
-	door.collision_layer = 1
-	door.position = Vector3(0, 0, -28)
-	add_child(door)
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(4.2, 4.0, 0.6)
-	cs.shape = sh
-	cs.position.y = 2.0
-	door.add_child(cs)
-	kit.door_leaf(door)
-	var p := to_global(Vector3(0, 0.5, -26.5))
-	main.add_interactable(p, 2.6, "E  Unlock the door", _unlock, func(): return is_instance_valid(door) and not door.is_queued_for_deletion() and main.has_small_key)
-	main.add_interactable(p, 2.6, "Locked. A Small Key opens this door.", func(): main.play_sfx("tick"), func(): return is_instance_valid(door) and not main.has_small_key)
-
-
-func _unlock() -> void:
-	main.has_small_key = false
-	main.cave_door_open = true
-	main.play_sfx("chime")
-	main.hud.show_message("Unlocked!", 2.0)
-	main.save_game()
-	var tw := door.create_tween()
-	tw.tween_property(door, "position:y", -4.2, 1.2)
-	tw.tween_callback(door.queue_free)
-
-
 func _build_boss_room() -> void:
 	# Pillars for a bit of cover.
 	for p in [Vector3(-5, 0, -38), Vector3(5, 0, -38), Vector3(-5, 0, -46), Vector3(5, 0, -46)]:
@@ -265,11 +198,11 @@ func _clear_den() -> void:
 			e.queue_free()
 
 
-func _start_fight() -> void:
-	fight = "on"
+func _shut_in(z: float) -> void:
+	## Bars, across the way you came in.
 	shutter = StaticBody3D.new()
 	shutter.collision_layer = 1
-	shutter.position = Vector3(0, 4.5, -32)
+	shutter.position = Vector3(0, 4.5, z)
 	add_child(shutter)
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
@@ -282,6 +215,10 @@ func _start_fight() -> void:
 	tw.tween_property(shutter, "position:y", 0.0, 0.4)
 	main.play_sfx("boom")
 	main.shake_camera(0.4)
+
+
+func _start_fight() -> void:
+	fight = "on"
 	var centre := to_global(Vector3(0, 0, -44))
 	var q := QueenScript.new()
 	q.main = main
@@ -291,17 +228,19 @@ func _start_fight() -> void:
 	q.size = 2.6
 	q.color = Color(0.95, 0.4, 0.7)
 	q.damage = 2
-	q.position = centre + Vector3(0, 6, 0)
+	q.position = centre + Vector3(0, 6 if watch.loud else 1.6, 0)
 	main.add_child(q)
 	queen = q
-	main.hud.show_boss_card("The Bogtoad Mother", "She was here first.", "Danger 2")
+	watch.meet(q, func():
+		_shut_in(-32.0)
+		main.hud.show_boss_card("The Bogtoad Mother", "She's on the payroll. She doesn't know.", "Danger 2"))
 
 
 func _win() -> void:
 	fight = "done"
 	main.cave_cleared = true
-	main.play_sfx("pearl")
-	main.hud.show_message("Gale Cave is cleared!\nA treasure chest appears.", 3.5)
+	main.play_sfx("win")
+	main.hud.show_message("That's the night watchman. Now, about that safe.\nEvery lease costs a quarter less, with nobody to do the sums.", 5.0)
 	if is_instance_valid(shutter):
 		var tw := shutter.create_tween()
 		tw.tween_property(shutter, "position:y", 4.5, 0.8)
@@ -312,5 +251,29 @@ func _win() -> void:
 
 func _spawn_prize() -> void:
 	main._chest(to_global(Vector3(0, 0, -47)), "cave_prize", "heart_container", 0)
+	_safe(Vector3(3.6, 0, -49.6), "cave", 220, "Everybody's rent, in little bags with their names on. You'll see they get it. Most of it.")
 	_glyph(Vector3(0, 0.05, -40))
-	main.add_interactable(to_global(Vector3(0, 0.5, -40)), 2.0, "E  Leave the cave", main.exit_cave)
+	main.add_interactable(to_global(Vector3(0, 0.5, -40)), 2.0, "E  Back outside", main.exit_cave)
+
+
+func _safe(p: Vector3, id: String, coin: int, words: String) -> void:
+	## What they were all guarding.
+	var n := Node3D.new()
+	n.position = p
+	add_child(n)
+	Beasts._scenery(n, "isle", DressScript.BASE, "ls_safe", Vector3.ZERO, 0.0, 1.15, {})
+	_box(Vector3(1.3, 1.6, 1.1), p + Vector3(0, 0.8, 0))
+	main.add_interactable(to_global(p + Vector3(0, 0.6, -0.2)), 2.4, "E  Open the safe", func():
+		main.landed["safe:" + id] = 1
+		main.glass += coin
+		main.play_sfx("win")
+		main.spawn_burst(to_global(p + Vector3.UP * 1.4), Color(1, 0.86, 0.4), 40, 0.16)
+		main.save_game()
+		main.open_dialog("", [words, "(+%d doubloons)" % coin]), func(): return not main.landed.has("safe:" + id))
+
+
+func ways_in() -> void:
+	## Once there's an isle to have holes in it.
+	var isl: Dictionary = main.lease._isle("Stone Isle")
+	watch.way_in(isl, 2.75, "E  Into the drain", "E  Out through the drain", Vector3(-24.4, 0, -24.4), "hole")
+	watch.way_in(isl, -1.15, "E  Down the hole you made", "E  Up and out", Vector3(-7.6, 0, -34.0), "crack")

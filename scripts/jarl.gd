@@ -222,18 +222,18 @@ func _update_spikes(delta: float) -> void:
 	spikes = spikes.filter(func(s): return s.left > 0.0)
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode == "windup"
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	mode = "staggered"
 	timer = 1.8
 	hurt = 0.0
 	hit(dir, dmg)
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	pass
 
 

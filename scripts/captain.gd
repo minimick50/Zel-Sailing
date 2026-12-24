@@ -59,7 +59,7 @@ func _ready() -> void:
 	add_to_group("hittable")
 	add_to_group("enemies")
 	set_meta("danger", 4)
-	add_to_group("grapple_targets")
+	add_to_group("snags")
 	collision_layer = 8
 	collision_mask = 1
 	var cs := CollisionShape3D.new()
@@ -359,30 +359,30 @@ func _stagger(time: float) -> void:
 	hurt = 0.2
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode in ["windup", "lunge_wind", "whirl_wind"]
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	hurt = 0.0
 	_take(dir, dmg)
 	if not dead:
 		_stagger(1.5)
 
 
-func can_grapple() -> bool:
+func can_rope() -> bool:
 	return not dead and mode != "staggered"
 
 
-func grapple_point() -> Vector3:
+func rope_point() -> Vector3:
 	return global_position + Vector3.UP * 1.3
 
 
-func on_grappled() -> void:
+func snag(_way := Vector3.ZERO) -> void:
 	if dead:
 		return
 	main.play_sfx("clang")
-	main.hud.show_message("Hooked! His guard is broken!", 1.5)
+	main.hud.show_message("Off his feet!", 1.5)
 	_stagger(1.6)
 
 
@@ -401,7 +401,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 			_windup(0.25)
 		if not hinted:
 			hinted = true
-			main.hud.show_message("He parries! Block his slashes (F), counter his windups,\nor hook him with the grapple to break his guard.", 3.5)
+			main.hud.show_message("He parries! Block his slashes (F), shove him when his arm's up (Q),\nor get a rope on him (X) and pull.", 3.5)
 		return
 	_take(dir, dmg)
 
@@ -422,7 +422,7 @@ func _die() -> void:
 	dead = true
 	remove_from_group("hittable")
 	remove_from_group("enemies")
-	remove_from_group("grapple_targets")
+	remove_from_group("snags")
 	main.hud.set_boss("", 0.0)
 	main.spawn_burst(global_position + Vector3.UP * 1.0, COAT, 30, 0.22)
 	main.play_sfx("pop")
@@ -441,3 +441,8 @@ func _turn(from: Vector3, to: Vector3, w: float) -> Vector3:
 	if from.dot(to) < -0.999:
 		from = from.rotated(Vector3.UP, 0.15)
 	return from.slerp(to, w).normalized()
+
+
+func tripped() -> void:
+	if not dead:
+		_stagger(1.5)

@@ -376,11 +376,11 @@ func _word_gets_about() -> void:
 		30:
 			if not main.hats_owned.has(HAT):
 				main.hats_owned.append(HAT)
-			main.play_sfx("pearl")
+			main.play_sfx("win")
 			main.hud.show_message("Thirty of them! Somebody's knitted you something.\n(You got the WOOLLY HAT. It's got a bit of everybody in it.)", 6.0)
 		60:
 			main.might.iron += 6
-			main.play_sfx("pearl")
+			main.play_sfx("win")
 			main.hud.show_message("Sixty! They've been bringing things and leaving them in a heap.\n(+6 storm iron. One bit's got teeth marks.)", 6.0)
 		_:
 			if met.size() == total:

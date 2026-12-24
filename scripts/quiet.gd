@@ -108,7 +108,7 @@ func talk_toby() -> void:
 	var m := main
 	if m.quiet_beaten and not m.has_fins:
 		m.has_fins = true
-		m.play_sfx("pearl")
+		m.play_sfx("win")
 		m.renown.review()
 		m.save_game()
 		m.open_dialog("Toby Quayle", ["\"You're back. And there's a BELL ringing. I can feel it in my teeth.\"",
@@ -578,7 +578,7 @@ func on_rung(b: Node3D) -> void:
 		main.hud.show_message("Somewhere ahead, a lock clicks.  (%d of 3)" % rung.size(), 2.6)
 		return
 	main.hud.show_message("The churchyard gate swings open.", 3.0)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	gate_wall.queue_free()
 	var tw := create_tween()
 	tw.tween_property(gate_l, "rotation:y", 1.5, 2.2).set_trans(Tween.TRANS_SINE)

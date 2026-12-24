@@ -44,7 +44,7 @@ func _process(d):
 				foe.health = 8     # enough to live through the counter
 				step = 2; t = 0
 		2:
-			if is_instance_valid(foe) and foe.counter_window() and m.counter_target() == foe:
+			if is_instance_valid(foe) and foe.off_guard() and m.counter_target() == foe:
 				var h0 = foe.health
 				p._attack()
 				print("counter started=%s" % (p.countering > 0))

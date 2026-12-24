@@ -15,7 +15,6 @@ const KegScript = preload("res://scripts/minekeg.gd")
 const BatScript = preload("res://scripts/minebat.gd")
 const BossScript = preload("res://scripts/undermanager.gd")
 const Landform = preload("res://scripts/landform.gd")
-const Beasts = preload("res://scripts/beasts.gd")
 const FX = preload("res://scripts/fx.gd")
 const StreamShader = preload("res://shaders/stream.gdshader")
 
@@ -529,7 +528,7 @@ func _running(at_once: bool) -> void:
 	if at_once:
 		gate_n.position.y = 4.3
 		return
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.play_sfx("whirr")
 	main.shake_camera(0.4)
 	main.hud.show_message("Everything that can go round is going round. The gate goes up.", 3.0)
@@ -573,7 +572,7 @@ func _burst_out() -> void:
 		main.glass += 320
 		main.has_rifling = true
 		_prize()
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 		main.save_game()
 		get_tree().create_timer(5.0).timeout.connect(func():
 			main.open_dialog("", ["You come up for air. A good deal of the hill comes down behind you, and then, politely, stops.",

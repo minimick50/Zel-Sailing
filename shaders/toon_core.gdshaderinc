@@ -240,10 +240,12 @@ vec3 cloth(vec3 col, vec2 uv) {
 		if (emblem_kind == 0) {
 			shape = gull_crest(uv);
 		} else if (emblem_kind == 1) {
-			shape = 1.0 - smoothstep(1.0 - ea, 1.0 + ea, length(ep));
-			float bones = min(abs(ep.x - ep.y), abs(ep.x + ep.y)) * 0.7071;
-			float ends = length(abs(ep) - vec2(0.52)) - 0.13;
-			inner = (1.0 - smoothstep(0.1 - ea, 0.1 + ea, min(bones, ends))) * step(length(ep), 0.78);
+			// The landlord's key.
+			vec2 kp = vec2(ep.x * 0.88 + ep.y * 0.30, ep.y * 0.88 - ep.x * 0.30) * 0.86;
+			float key = abs(length(kp - vec2(0.0, 0.56)) - 0.34) - 0.13;
+			key = min(key, max(abs(kp.x) - 0.115, abs(kp.y + 0.38) - 0.66));
+			key = min(key, max(abs(kp.x - 0.27) - 0.25, min(abs(kp.y + 0.92), abs(kp.y + 0.56)) - 0.105));
+			shape = 1.0 - smoothstep(-ea, ea, key);
 		} else if (emblem_kind == 2) {
 			shape = 1.0 - smoothstep(1.0 - ea, 1.0 + ea, abs(ep.x) * 1.15 + abs(ep.y));
 			inner = 1.0 - smoothstep(0.32 - ea, 0.32 + ea, abs(ep.x) * 1.15 + abs(ep.y));

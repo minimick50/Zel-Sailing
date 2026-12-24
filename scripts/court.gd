@@ -311,7 +311,7 @@ func on_judged(_at: Vector3) -> void:
 	trials.beaten = true
 	main.judge_beaten = true
 	main.glass += PURSE if first else PURSE / 5
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	if first:
 		for h in ["Judge's Wig"]:
 			if not main.hats_owned.has(h):

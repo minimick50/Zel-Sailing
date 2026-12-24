@@ -4,7 +4,7 @@ extends Node
 ## reels for a few seconds and every blow hurts more. Leave it alone and it comes back.
 
 const FX = preload("res://scripts/fx.gd")
-const WEAR := {"cut": 1.0, "spin": 3.0, "charged": 5.0, "counter": 7.0, "gun": 3.0, "bomb": 6.0, "boom": 1.5, "ally": 0.7, "cannon": 4.0}
+const WEAR := {"cut": 1.0, "spin": 3.0, "charged": 5.0, "shove": 7.0, "gun": 3.0, "bomb": 6.0, "boom": 1.5, "ally": 0.7, "cannon": 4.0}
 const REST := 6.0          # seconds untouched before it starts to mend
 
 var main: Node

@@ -226,7 +226,7 @@ func _balance(delta: float) -> void:
 func _smell(from: Vector3, reach: float, wet: bool) -> void:
 	var best: Node3D = null
 	var near := reach
-	for g in (["salvage", "bottles", "fallen_stars"] if wet else ["chests", "pages", "pearls", "feathers"]):
+	for g in (["salvage", "bottles", "fallen_stars"] if wet else ["chests", "pages", "washing"]):
 		for e in get_tree().get_nodes_in_group(g):
 			if not is_instance_valid(e) or not e.is_visible_in_tree() or ("opened" in e and e.opened):
 				continue

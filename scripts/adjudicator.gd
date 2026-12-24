@@ -505,7 +505,7 @@ func _exit_tree() -> void:
 			d.mark.queue_free()
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return false
 
 

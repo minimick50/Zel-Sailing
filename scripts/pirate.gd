@@ -1,10 +1,11 @@
 extends CharacterBody3D
 ## Redsail pirate: walks up, raises a cutlass, then slashes. Parries plain
-## sword hits from the front half the time. Block the slash with the shield
-## and the pirate staggers, wide open.
+## sword hits from the front half the time. Block the slash with the shield and he staggers,
+## wide open. Shove him with his arm up and he drops the cutlass, and goes to get it; get there first.
 
 const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
+const Gear = preload("res://scripts/gear.gd")
 
 var main: Node
 var player: Node3D
@@ -25,12 +26,18 @@ var parry_t := 0.0
 var stars: Node3D
 var parry_hinted := false
 var frozen_crew := false
+var truce := false              # stood by a flag, being paid by the hour
+var errand := Vector3.INF      # somewhere he's got to get to first
+var errand_done := Callable()
+var dropped: Node3D = null     # his sword, if it isn't in his hand
+var fled := 0.0                # seconds of running away left in him
 
 
 func _ready() -> void:
 	player = main.player
 	add_to_group("hittable")
-	add_to_group("enemies")
+	if not truce:
+		add_to_group("enemies")
 	collision_layer = 8
 	collision_mask = 1
 	var cs := CollisionShape3D.new()
@@ -65,8 +72,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if fled > 0.0:
+		_run_off(delta)
+		return
 	if dead:
 		return
+	if dropped != null:
+		_mind_the_sword()
 	t += delta
 	timer -= delta
 	hurt = maxf(hurt - delta, 0.0)
@@ -77,8 +89,10 @@ func _physics_process(delta: float) -> void:
 	var p_home: Vector3 = player.global_position - home
 	p_home.y = 0.0
 	var aware: bool = p_home.length() < home_radius + 2.0 and dist < 15.0 and not player.in_boat \
-		and player.health > 0 and main.state == "play"
+		and player.health > 0 and main.state == "play" and not truce
 	var move := Vector3.ZERO
+	if errand != Vector3.INF and mode in ["idle", "approach", "windup"]:
+		mode = "errand"
 	match mode:
 		"idle":
 			if aware:
@@ -90,6 +104,18 @@ func _physics_process(delta: float) -> void:
 				if from_home.length() > 3.0:
 					move = from_home.normalized() * 2.0
 					face = move.normalized()
+		"errand":
+			var way := (errand - global_position) * Vector3(1, 0, 1)
+			if errand == Vector3.INF:
+				mode = "approach"
+			elif way.length() < 1.3:
+				errand = Vector3.INF
+				mode = "approach"
+				if errand_done.is_valid():
+					errand_done.call()
+			else:
+				move = way.normalized() * 4.3
+				face = _turn(face, way.normalized(), clampf(10.0 * delta, 0.0, 1.0))
 		"approach":
 			if not aware:
 				mode = "idle"
@@ -153,11 +179,12 @@ func _slash(to_p: Vector3, dist: float) -> void:
 			hurt = 0.2
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode == "windup"
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
+	## Shoved with his arm up. The rest of him goes one way and the cutlass goes the other.
 	hurt = 0.0
 	mode = "staggered"
 	health -= dmg
@@ -169,9 +196,78 @@ func counter_hit(dir: Vector3, dmg: int) -> void:
 	stars.visible = true
 	hurt = 0.35
 	velocity = dir * 5.0 + Vector3.UP * 3.0
+	if dropped == null and not frozen_crew and not has_node("Guard"):
+		_drop_it(dir)
 
 
-func grapple_stun() -> void:
+func _drop_it(dir: Vector3) -> void:
+	body.blade.visible = false
+	dropped = Node3D.new()
+	main.add_child(dropped)
+	Gear.make(dropped, "cutlass")
+	var side := dir.cross(Vector3.UP) * (1.0 if randf() < 0.5 else -1.0)
+	var to := global_position + side * 2.4 - dir * 0.6
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(to + Vector3.UP * 2.0, to + Vector3.DOWN * 4.0, 1))
+	to.y = (hit.position.y if not hit.is_empty() else global_position.y) + 0.08
+	dropped.global_position = global_position + Vector3.UP * 1.4
+	var tw := dropped.create_tween()
+	tw.tween_property(dropped, "global_position", (global_position + to) * 0.5 + Vector3.UP * 2.0, 0.18)
+	tw.tween_property(dropped, "global_position", to, 0.18)
+	tw.parallel().tween_property(dropped, "rotation", Vector3(0, randf() * TAU, 1.4), 0.36)
+	main.play_sfx("clang")
+	errand = to
+	errand_done = func(): _pick_it_up(true)
+
+
+func _mind_the_sword() -> void:
+	if not is_instance_valid(dropped):
+		dropped = null
+		return
+	if mode in ["windup", "slash"]:
+		mode = "approach"
+	if main.player.global_position.distance_to(dropped.global_position) < 1.1 and dropped.global_position.y < main.player.global_position.y + 0.8:
+		main.hitmarks.shout("I'LL HAVE THAT", dropped.global_position + Vector3.UP * 1.6)
+		main.play_sfx("chime")
+		main.renown.count("disarmed")
+		_pick_it_up(false)
+		_give_up()
+
+
+func _pick_it_up(his: bool) -> void:
+	if is_instance_valid(dropped):
+		dropped.queue_free()
+	dropped = null
+	errand = Vector3.INF
+	errand_done = Callable()
+	body.blade.visible = his
+
+
+func _give_up() -> void:
+	## Nobody's paying him to do this with his hands.
+	dead = true
+	for g in ["hittable", "enemies", "boarders"]:
+		remove_from_group(g)
+	stars.visible = false
+	fled = 2.6
+	main.enemy_drop(global_position + Vector3.UP * 0.6, 1.0)
+	main.hitmarks.shout(["I'M OFF", "NOT WORTH IT", "I WANT MY MUM", "FINE. FINE."][randi() % 4], global_position + Vector3.UP * 2.4)
+
+
+func _run_off(delta: float) -> void:
+	fled -= delta
+	var away: Vector3 = (global_position - player.global_position) * Vector3(1, 0, 1)
+	var way := away.normalized() if away.length() > 0.1 else Vector3.FORWARD
+	velocity = Vector3(way.x * 6.4, velocity.y - 24.0 * delta, way.z * 6.4)
+	move_and_slide()
+	face = way
+	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-way.x, -way.z), clampf(12.0 * delta, 0.0, 1.0))
+	body.animate(delta, "idle", 6.4)
+	if fled <= 0.0 or global_position.y < -1.0:
+		main.spawn_burst(global_position + Vector3.UP * 0.9, Color(0.9, 0.94, 1.0), 14, 0.16)
+		queue_free()
+
+
+func tripped() -> void:
 	if dead:
 		return
 	mode = "staggered"
@@ -183,9 +279,10 @@ func grapple_stun() -> void:
 func hit(dir: Vector3, dmg: int) -> void:
 	if dead or hurt > 0.2:
 		return
+	if truce:
+		main.lease.provoke(self)
 	var from_front: bool = face.dot(-dir) > 0.3
-	if dmg == 1 and from_front and mode in ["approach", "idle", "slash"] and randf() < 0.5 \
-			and not (main.boomerang_node != null and is_instance_valid(main.boomerang_node)):
+	if dmg == 1 and from_front and mode in ["approach", "idle", "slash"] and randf() < 0.5:
 		main.play_sfx("clang")
 		main.spawn_burst(global_position + Vector3.UP * 1.1 + face * 0.6, Color(1.0, 0.95, 0.6), 8, 0.1)
 		parry_t = 0.28
@@ -194,13 +291,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 		if not parry_hinted and not main.get_meta("pirate_hint", false):
 			parry_hinted = true
 			main.set_meta("pirate_hint", true)
-			main.hud.show_message("Parried! Block its slash with your shield (F) to knock it off balance.", 3.0)
-		return
-	if dmg == 1 and main.boomerang_node != null and is_instance_valid(main.boomerang_node) and mode != "staggered":
-		mode = "staggered"
-		timer = 1.4
-		stars.visible = true
-		hurt = 0.3
+			main.hud.show_message("Parried! Shove him when his arm's up (Q), or block it (F).", 3.0)
 		return
 	health -= dmg
 	hurt = 0.35
@@ -219,6 +310,8 @@ func _die(drop: bool) -> void:
 	main.spawn_burst(global_position + Vector3.UP * 0.9, Color(0.75, 0.93, 1.0) if frozen_crew else Color(0.95, 0.4, 0.35), 26, 0.22)
 	if drop:
 		main.enemy_drop(global_position + Vector3.UP * 0.6, 1.3)
+	if is_instance_valid(dropped):
+		dropped.queue_free()
 	main.play_sfx("pop")
 	var tw := create_tween()
 	tw.tween_property(visual, "rotation:x", -1.4, 0.25)

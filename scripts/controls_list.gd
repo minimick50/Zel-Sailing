@@ -12,31 +12,28 @@ static func rows(main: Node, aboard: bool, everything := false) -> Array:
 		if everything or main.chain_shot > 0 or main.fire_shot > 0:
 			out.append([["B"], "Change shot"])
 		if everything or main.has_harpoon:
-			out.append([["X"], "Harpoon (hold to reel)"])
+			out.append([["G"], "Harpoon (hold to reel)"])
 		if everything or main.has_broadside:
 			out.append([["Q"], "Broadside"])
 		if everything or (main.shanty and main.shanty.can_sing()):
 			out.append([["Space"], "Sing with the crew"])
-		if everything or main.has_conch:
-			out.append([["T"], "Tide Conch"])
+		out.append([["X"], "Throw a rope, or cast it off"])
+		if everything or main.battle.on():
+			out.append([["T"], "Signal your fleet"])
 	else:
-		out = [[["WASD"], "Move"], [["Mouse"], "Look"], [["Space"], "Jump"], [["Click"], "Sword (hold to spin)"], [["Shift"], "Roll"], [["F"], "Shield (hold)"], [["C"], "Lock on"], [["E"], "Talk, read, board"]]
+		out = [[["WASD"], "Move"], [["Mouse"], "Look"], [["Space"], "Jump"], [["Click"], "Sword (hold to spin)"], [["Shift"], "Roll"], [["F"], "Shield (hold)"], [["Q"], "Shove"], [["X"], "Rope: throw it, tie it, coil it"], [["E"], "Talk, read, board"]]
 		if everything or main.weapons.has_any():
 			out.append([["Right click"], "Aim, then click to fire"])
 		if everything or main.weapons.owned.size() > 1:
 			out.append([["1-7"], "Switch guns"])
-		if everything or main.has_boomerang:
-			out.append([["Q"], "Boomerang"])
 		if everything or main.has_bombs:
 			out.append([["G"], "Bomb"])
-		if everything or main.has_grapple:
-			out.append([["X"], "Grapple Hook"])
+		if everything or main.shore.ashore():
+			out.append([["C"], "Point your crew at somebody"])
 	if not aboard and (everything or main.might.arms.size() > 1):
 		out.append([["R"], "Change blade"])
 	if not aboard and (everything or not main.galley.bag.is_empty()):
 		out.append([["T"], "Eat a packed meal"])
-	if not aboard and not everything and main.has_glider:
-		out.append([["Space"], "Hold in the air to glide" + (", tap for Second Wind" if main.falls.second_wind else "")])
 	if not aboard and (everything or main.laird_beaten):
 		out.append([["Y"], "Whistle for the Laird"])
 	if everything or main.fort_freed:

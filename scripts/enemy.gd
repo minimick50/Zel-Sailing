@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 		die(false)
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	hop_timer = maxf(hop_timer, 1.3)
 
 

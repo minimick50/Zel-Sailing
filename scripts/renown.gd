@@ -31,9 +31,9 @@ const KNOTS := {
 	],
 }
 const WORTH := {
-	"pearls": [40, "Lodestone"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "feathers": [5, "Sky Feather"], "bottles": [5, "letter"],
+	"won": [40, "isle won back"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "washing": [5, "piece of washing"], "bottles": [5, "letter"],
 	"salvage": [8, "sunken treasure"], "fish": [6, "new fish"], "game": [15, "big fish"], "castaways": [15, "castaway"], "cargo": [12, "cargo run"],
-	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "signal flag"],
+	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "squadron seen off"],
 	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "favours": [15, "favour"], "pages": [10, "torn page"], "built": [12, "thing built"], "cups": [20, "course won"], "foes": [2, ""], "medals": [15, ""],
 }
 # id, name, how. The test for each is in _earned().
@@ -41,10 +41,13 @@ const MEDALS := [
 	["toe", "Ow, My Foot", "Beat your first foe."],
 	["hundred", "A Hundred Sore Heads", "Beat a hundred foes."],
 	["five", "Five Hundred, and Counting", "Beat five hundred foes."],
-	["counter", "After You", "Land ten counters."],
+	["shove", "Overboard", "Put twenty Redsails in the sea."],
 	["wall", "No, Thank You", "Block twenty-five blows."],
 	["reflect", "Return to Sender", "Knock five shots back where they came from."],
-	["stones", "All Three", "Find every Lodestone."],
+	["isle", "Notice Served", "Win back an isle that isn't your own."],
+	["ways", "By Any Means", "Win isles back all four ways."],
+	["supper", "Let Them Eat Nothing", "Sink ten Redsail suppers."],
+	["moan", "Strongly Worded", "Make ten complaints."],
 	["king", "Fine Weather", "Beat the Squall King."],
 	["cellar", "Below Stairs", "Clear all three dungeons."],
 	["serpent", "It Was This Big", "Beat the Tidecoil."],
@@ -54,7 +57,7 @@ const MEDALS := [
 	["hat", "Hat Stand", "Own five hats."],
 	["armed", "Bristling", "Own every gun."],
 	["chart", "Here Be Everything", "Set foot on every named isle."],
-	["birds", "Feathered", "Find every Sky Feather."],
+	["birds", "Wash Day", "Bring in all the washing."],
 	["post", "Second Class Post", "Find all of Pell's letters."],
 	["angler", "One of Each", "Fill the fish log."],
 	["whopper", "Bigger Boat", "Land all three kinds of big fish."],
@@ -66,7 +69,7 @@ const MEDALS := [
 	["crew", "Full House", "Hire all five hands."],
 	["sing", "Heave Away", "Land eight hauls in one song."],
 	["mercy", "Off You Go", "Let a beaten crew keep their ship."],
-	["tide", "Low Tide", "Turn back the Redsail Tide."],
+	["tide", "Low Tide", "Send Admiral Crake home."],
 	["deep", "Evicted", "Beat what lives in the Quiet."],
 	["down", "Going Down", "Clear five floors of the Stair."],
 	["further", "Still Going Down", "Clear ten floors of the Stair."],
@@ -184,11 +187,11 @@ func best(what: String, n: int) -> void:
 func _tally() -> Dictionary:
 	var m := main
 	var bosses := 0
-	for b in [m.cave_cleared, m.vault_cleared, m.hold_cleared, m.sky_cleared, m.jarl_beaten, m.gulper_beaten, m.shipback_beaten, m.tide_slain, m.phantom_sunk, m.flagship_beaten, m.boss_defeated, m.tide.beaten, m.quiet_beaten, m.forge_beaten, m.many_beaten]:
+	for b in [m.cave_cleared, m.vault_cleared, m.hold_cleared, m.sky_cleared, m.jarl_beaten, m.gulper_beaten, m.shipback_beaten, m.tide_slain, m.phantom_sunk, m.flagship_beaten, m.boss_defeated, m.lease.beaten, m.quiet_beaten, m.forge_beaten, m.many_beaten]:
 		bosses += 1 if b else 0
-	return {"pearls": m.pearls, "chests": m.opened_chests.size(), "isles": m.visited.size(), "feathers": m.feathers.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
+	return {"won": m.lease.count() + m.lease.lost_ever, "chests": m.opened_chests.size(), "isles": m.visited.size(), "washing": m.washing.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
-		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": m.tide.flags, "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "cups": m.regatta.wins() if m.regatta != null else 0, "built": m.homestead.built.size() if m.homestead != null else 0, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": int(counts.get("seen_off", 0)), "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "cups": m.regatta.wins() if m.regatta != null else 0, "built": m.homestead.built.size() if m.homestead != null else 0, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
 
 
 func _forged() -> int:
@@ -202,10 +205,13 @@ func _earned(id: String) -> bool:
 		"toe": return c.call("foes") >= 1
 		"hundred": return c.call("foes") >= 100
 		"five": return c.call("foes") >= 500
-		"counter": return c.call("counter") >= 10
+		"shove": return c.call("overboard") >= 20
 		"wall": return c.call("block") >= 25
 		"reflect": return c.call("reflect") >= 5
-		"stones": return m.pearls >= m.PEARLS_TOTAL
+		"isle": return m.lease.abroad() >= 1
+		"ways": return ["fought", "starved", "bought", "locals"].all(func(w): return m.lease.mine.values().has(w)) or c.call("ways") >= 1
+		"supper": return c.call("suppers") >= 10
+		"moan": return c.call("complaints") >= 10
 		"king": return m.boss_defeated
 		"cellar": return m.cave_cleared and m.vault_cleared and m.hold_cleared
 		"serpent": return m.tide_slain
@@ -215,7 +221,7 @@ func _earned(id: String) -> bool:
 		"hat": return m.hats_owned.size() >= 5
 		"armed": return m.weapons.owned.size() >= m.weapons.ORDER.size()
 		"chart": return m.CHART_ISLES.all(func(n): return m.visited.has(n))
-		"birds": return m.feathers.size() >= m.FEATHER_SPOTS.size()
+		"birds": return m.washing.size() >= m.WASHING.size()
 		"post": return m.bottles.size() >= m.BOTTLES_TOTAL
 		"angler": return m.fish_log.size() >= m.FishingScript.ORDER.size()
 		"whopper": return m.game_best.size() >= 3
@@ -227,7 +233,7 @@ func _earned(id: String) -> bool:
 		"crew": return m.crew.hired.size() >= m.crew.ORDER.size()
 		"sing": return c.call("song") >= 8
 		"mercy": return m.spared >= 1
-		"tide": return m.tide.beaten
+		"tide": return m.lease.beaten
 		"deep": return m.quiet_beaten
 		"down": return m.stair.best >= 5
 		"further": return m.stair.best >= 10
@@ -324,7 +330,7 @@ func review() -> void:
 	seen = now
 	var r := rank()
 	if r > was:
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 		main.hud.show_card(RANKS[r], "New rank. You've a knot to tie.", "K")
 		main.hud.toast("New rank: %s. Press K to tie a knot." % RANKS[r], "quest", 7.0)
 
@@ -343,7 +349,7 @@ func on_roll() -> void:
 
 
 func on_counter() -> void:
-	count("counter")
+	count("caught")
 	if has("breath") and breath <= 0.0 and main.player.health < main.player.max_health:
 		breath = 10.0
 		main.player.heal(1)

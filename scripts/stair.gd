@@ -381,7 +381,7 @@ func _dress() -> void:
 			spots.append(p)
 	for i in spots.size():
 		if twist == "powder" and i < 5:
-			var k := PrizeScript.Keg.new()
+			var k := preload("res://scripts/keg.gd").new()
 			k.main = main
 			add_child(k)
 			k.position = spots[i]
@@ -519,7 +519,7 @@ func _vents(delta: float) -> void:
 func _cleared() -> void:
 	phase = "clear"
 	pot += 10 + floor_n * 5 + (25 if boons.has("purse") else 0)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	_grille(false)
 	for q in torches:
 		q[0].visible = true

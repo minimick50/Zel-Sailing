@@ -159,7 +159,7 @@ func open_to_you(i: int) -> bool:
 func locked(c: Dictionary) -> String:
 	match c.get("needs", ""):
 		"stones":
-			return "" if main.pearls >= 2 else "Not until two of the Lodestones are found. There's no lights to go round, otherwise."
+			return "" if main.lease.stage() >= 2 else "Not until three isles have come back. There's a table in the way, otherwise."
 		"tide_slain":
 			return "" if main.tide_slain else "Not while there's something LIVING in it. We lost a whole Tuesday."
 		"fort_freed":
@@ -536,7 +536,7 @@ func _finish() -> void:
 	var text := ""
 	if p == 1:
 		text = RIVALS.pick_random().beaten
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 	else:
 		for r in racers:
 			if r.rank == 1:

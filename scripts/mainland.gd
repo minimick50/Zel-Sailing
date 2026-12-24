@@ -618,7 +618,7 @@ func on_laird_beaten(at: Vector3) -> void:
 		laird.queue_free()
 	laird = null
 	main.glass += PURSE
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	for i in 8:
 		main.spawn_pickup("glass", 5, at + Vector3(randf_range(-3, 3), 1.0, randf_range(-3, 3)), true)
 	_sit_him_down()
@@ -656,8 +656,9 @@ func can_call(from_menu := false) -> bool:
 func whistle() -> void:
 	## Y. He was only passing.
 	var p: Node3D = main.player
-	if horn and main.lock_target != null and is_instance_valid(main.lock_target) and not p.riding and not main.in_cave and not main.arena.active and not p.swimming:
-		_through(main.lock_target)
+	var foe: Node3D = main.looking_at_foe(30.0) if horn else null
+	if foe != null and not p.riding and not main.in_cave and not main.arena.active and not p.swimming:
+		_through(foe)
 		return
 	if p.riding:
 		p.get_down()

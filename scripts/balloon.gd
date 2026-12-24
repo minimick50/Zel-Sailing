@@ -290,7 +290,7 @@ func pitch() -> void:
 
 func _bought() -> void:
 	owned = true
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.save_game()
 	main.open_dialog.call_deferred("Zuzu Sparks", ["It's tied up on the raft, past the yellow ship! Hold JUMP and it goes up. ROLL lets some out. If you get out somewhere, your boat'll find you. It's a very loyal boat.",
 		"OH. And there's kites up there. Old ones. I can't reach them. YOU could reach them."])
@@ -382,9 +382,7 @@ func wind_at(h: float) -> Vector3:
 func prompt() -> String:
 	if landed:
 		return "Space  Up      E  Climb out"
-	if main.has_glider:
-		return "Space  Up      Shift  Down      E  Over the side"
-	return "Space  Up      Shift  Down"
+	return "Space  Up      Shift  Down      E  Over the side"
 
 
 func bombs_away() -> void:
@@ -453,7 +451,7 @@ func _physics_process(delta: float) -> void:
 	if free and settle <= 0.0 and Input.is_action_just_pressed("interact"):
 		if landed:
 			_get_out()
-		elif main.has_glider:
+		else:
 			_get_out(true)
 
 
@@ -581,7 +579,7 @@ func _catch() -> void:
 func _got(i: int) -> void:
 	got.append(i)
 	main.glass += 25
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.spawn_burst(kites[i].global_position, CLOTH[[1, 3, 5][i % 3]], 24, 0.2)
 	var pages: Array = [str(KITES[i][3]) + "\n\n(A very old kite, with a tag on it. %d of %d.  +25 doubloons)" % [got.size(), KITES.size()]]
 	if got.size() == KITES.size():

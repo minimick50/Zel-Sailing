@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 		pearl.visible = false
 		main.quiet_pearls.append(id)
 		main.glass += 70
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 		main.spawn_burst(pearl.global_position, Color(1.0, 0.95, 0.95), 16, 0.12)
 		main.hud.show_message("A pearl the size of a fist! +70 doubloons", 2.4)
 		main.save_game()

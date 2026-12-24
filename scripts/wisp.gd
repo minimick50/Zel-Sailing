@@ -178,14 +178,14 @@ func _guide(delta: float, bob: float) -> void:
 
 
 func secret_near(from: Vector3, reach: float) -> Variant:
-	## The closest unopened chest, feather, bottle or sunken treasure.
+	## The closest unopened chest, sock, bottle or sunken treasure.
 	var best = null
 	var best_d := reach
 	var spots: Array = []
 	for c in main.get_tree().get_nodes_in_group("chests"):
 		if not c.opened:
 			spots.append(c.global_position)
-	for g in ["feathers", "bottles", "salvage", "pages"]:
+	for g in ["washing", "bottles", "salvage", "pages"]:
 		for n in main.get_tree().get_nodes_in_group(g):
 			spots.append(n.global_position)
 	for s in spots:

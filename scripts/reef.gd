@@ -237,7 +237,7 @@ func talk() -> void:
 
 func _give() -> void:
 	bucket = 1
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.save_game()
 
 
@@ -250,7 +250,7 @@ func _hand_over(n: int) -> String:
 	for step in [[5, 2], [10, 3]]:
 		if had < step[0] and paid >= step[0] and bucket < step[1]:
 			bucket = step[1]
-			main.play_sfx("pearl")
+			main.play_sfx("win")
 			say += "\n\n\"You can have this one. %s\"\n(You got %s! There's %d seconds of air in it.%s)" % ["It hasn't got a hole. I thought they all had holes." if step[1] == 2 else "It's my GOOD bucket. It's got a candle in the top, and it's got my name in.", BUCKETS[step[1]].to_upper(), int(HOLDS[step[1]]), " And a light." if step[1] == 3 else ""]
 	if had < 15 and paid >= 15:
 		main.might.iron += 5
@@ -283,7 +283,7 @@ func noted(id: String) -> void:
 		main.heart_upgrades += 1
 		main.player.max_health += 2
 		main.player.health = main.player.max_health
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 		main.hud.show_message("That's everything! WHAT'S DOWN THERE, by Nettie, AND YOU.\n(You got a VIGOR CHARM. She'd been using it as a bookmark.)", 6.0)
 	main.save_game()
 
@@ -1210,7 +1210,7 @@ func _collect(l: Vector3) -> void:
 		if (l + Vector3(0, 0.8, 0)).distance_to(b.position) < 1.35:
 			balls.erase(id)
 			marbles.append(id)
-			main.play_sfx("pearl")
+			main.play_sfx("win")
 			main.spawn_burst(b.global_position, Color(0.9, 1.0, 1.0), 18, 0.12)
 			b.queue_free()
 			main.hud.toast("One of Nettie's marbles.  (%d of 15)" % marbles.size(), "quest", 4.0)

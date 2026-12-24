@@ -70,5 +70,5 @@ func _wake(fresh: bool) -> void:
 	lamp.light_energy = 1.3
 	if fresh:
 		main.spawn_burst(global_position + Vector3.UP * 1.0, Color(0.7, 0.95, 1.0), 40, 0.25)
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 

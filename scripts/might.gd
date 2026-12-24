@@ -20,7 +20,7 @@ const NAMES := {
 	"cannon": ["Six-pounder", "Nine-pounder", "Twelve-pounder", "Long Eighteen", "Carronade", "Storm-iron Gun", "Old Thunder"],
 }
 const SAYS := {
-	"blade": "Your sword, your counters and the boomerang.",
+	"blade": "Your sword, and how hard you shove.",
 	"coat": "How much of a blow gets through to you.",
 	"powder": "Every gun you own, and your bombs.",
 	"cannon": "The boat's cannon, broadside and harpoon.",
@@ -37,11 +37,11 @@ const ISLE_DANGER := {
 }
 const SHIPS := {"ghostship": 3, "flaggun": 4, "tidecoil": 4, "shipback": 5}     # the rest go by how far you've come
 
-# id: [the flag on main, name, danger, where to find it, what to call the place, is it part of breaking the storm]
+# id: [the flag on main, name, danger, where to find it, what to call the place, is it one to go looking for]
 const GREAT := {
-	"mother": ["cave_cleared", "The Bogtoad Mother", 2, Vector3(-110, 0, -40), "Gale Cave, on Stone Isle", true],
-	"ironshell": ["vault_cleared", "The Ironshell", 3, Vector3(25, 0, 140), "Tidewell Vault, on Ruin Isle", true],
-	"barnacle": ["hold_cleared", "The Barnacle King", 3, Vector3(225, 0, 45), "Rigger's Hold, under Hookspire", true],
+	"mother": ["cave_cleared", "The Bogtoad Mother", 2, Vector3(-110, 0, -40), "the Counting House, under Stone Isle", true],
+	"ironshell": ["vault_cleared", "The Ironshell", 3, Vector3(25, 0, 140), "the Records Office, under Ruin Isle", true],
+	"barnacle": ["hold_cleared", "The Barnacle King", 3, Vector3(225, 0, 45), "the Impound, under Hookspire", true],
 	"phantom": ["phantom_sunk", "The Phantom Ship", 3, null, "open water on a dark night", true],
 	"redmane": ["flagship_beaten", "Captain Redmane", 4, Vector3(240, 0, -115), "the Crimson Maw, east of Redsail Fort", true],
 	"hawk": ["sky_cleared", "The Thunderhawk", 4, Vector3(-60, 0, 150), "the Sky Temple, over Windspire", true],
@@ -57,10 +57,9 @@ const GREAT := {
 	"loft": ["loft_beaten", "Air Commodore Loft", 6, Vector3(126, 0, 6), "the Overhang, a Redsail airship, a long way up and out east", true],
 	"many": ["many_beaten", "Old Many", 6, Vector3(-60, 0, 236), "the Long Dark, far to the south", true],
 	"adjudicator": ["judge_beaten", "The Adjudicator", 7, Vector3(20, 0, 280), "the last line on any of the sixteen trial stones", false],
-	"king": ["boss_defeated", "The Squall King", 6, Vector3(0, 0, -215), "Storm Isle", false],
-	"crake": ["tide_beaten", "Admiral Crake", 7, Vector3(236, 0, 206), "the Red Meridian", false],
+	"king": ["boss_defeated", "The Squall King", 6, Vector3(0, 0, -215), "Storm Isle, in the middle of the weather", true],
+	"crake": ["crake_beaten", "Admiral Crake", 7, Vector3(236, 0, 206), "the Red Meridian", false],
 }
-const STORM_NEEDS := 5
 # Even in matching gear, the common run of foes takes a bit more putting down further out.
 const HARDY := ["spinejack", "burrowmaw", "hushlight", "powdermonkey", "enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf", "apprentice", "jackdaw", "lateshift", "snowman", "drummer"]
 
@@ -112,7 +111,7 @@ func price(track: String) -> Dictionary:
 	var g := int(grades[track])
 	if grade(track) >= MAX_GRADE:
 		return {}
-	return {"grade": grade(track) + 1, "iron": IRON[g], "coin": COIN[g], "proof": PROOF[g]}
+	return {"grade": grade(track) + 1, "iron": IRON[g], "coin": int(COIN[g] * (0.75 if main.lease.ours("Clinker's Rock") else 1.0)), "proof": PROOF[g]}
 
 
 func forge(track: String) -> bool:
@@ -132,7 +131,7 @@ func give_arm(id: String) -> void:
 		return
 	arms.append(id)
 	take_up(id)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.show_card(id, Arms.of(id).what)
 	main.hud.toast("Press R on foot to change what you're swinging. Ma Clinker's work counts for all of them.", "g_blade", 9.0)
 	main.save_game()
@@ -205,7 +204,7 @@ func base_danger(pos: Vector3) -> int:
 
 func sea_danger() -> int:
 	## Roaming ships and raiders keep pace with your voyage.
-	return clampi(1 + main.pearls / 2 + beaten() / 3, 1, 5)
+	return clampi(1 + main.lease.abroad() / 3 + beaten() / 4, 1, 5)
 
 
 func danger_of(foe: Node3D) -> int:
@@ -252,12 +251,14 @@ func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:
 		return
 	var danger := danger_of(foe)
 	landing = how
+	main.last_struck = foe
+	main.struck_t = 3.5
 	if not foe.has_meta("hale"):
 		foe.set_meta("hale", true)
 		if danger > 1 and _kind(foe) in HARDY and not foe.has_meta("hunt") and not foe.has_node("Guard"):
 			foe.health = int(round(foe.health * (1.0 + 0.15 * (danger - 1))))
 	var ratio := bite(how, danger)
-	var total: float = base * ratio * main.galley.gives("edge" if how in ["cut", "spin", "charged", "counter", "boom"] else "powder" if how in ["gun", "bomb"] else "")
+	var total: float = base * ratio * main.galley.gives("edge" if how in ["cut", "spin", "charged", "shove", "boom"] else "powder" if how in ["gun", "bomb"] else "")
 	if how == "gun" and main.has_rifling:
 		total *= 1.25
 	var guard := foe.get_node_or_null("Guard")
@@ -275,8 +276,8 @@ func strike(foe: Node3D, dir: Vector3, base: float, how := "cut") -> void:
 		_clink(foe, danger, how)
 		return
 	var had: Variant = foe.get("health")
-	if how == "counter" and foe.has_method("counter_hit"):
-		foe.counter_hit(dir, whole)
+	if how == "shove" and foe.has_method("caught"):
+		foe.caught(dir, whole)
 	else:
 		foe.hit(dir, whole)
 	if had != null and is_instance_valid(foe) and int(foe.health) < int(had):
@@ -320,30 +321,22 @@ func soak(amount: int, from_dir := Vector3.FORWARD) -> int:
 		if is_instance_valid(e) and e.global_position.distance_to(main.player.global_position) < (24.0 if e.has_node("Guard") else 6.0):
 			danger = maxi(danger, danger_of(e))
 	met = danger
-	var total: float = amount * _step(HURT, danger - 1) * SOAK[grade("coat")] * MERCY[clampi(int(main.settings.get("toughness", 1.0)), 0, 2)] * main.galley.gives("soak") + carry
+	var total: float = amount * _step(HURT, danger - 1) * SOAK[grade("coat")] * MERCY[clampi(int(main.settings.get("toughness", 1.0)), 0, 2)] * main.galley.gives("soak") * (0.9 if main.lease.ours("Rimehold") else 1.0) + carry
 	var whole := maxi(int(floor(total + 0.001)), 1)
 	carry = clampf(total - whole, 0.0, 0.99)
 	return mini(whole, maxi(int(ceil(main.player.max_health * 0.6)), 2))
 
 
-# ---------------------------------------------------------------- great foes and the storm
+# ---------------------------------------------------------------- great foes
 
 func has_beaten(id: String) -> bool:
 	if id == "crake":
-		return main.tide != null and main.tide.beaten
+		return main.lease.beaten
 	return bool(main.get(GREAT[id][0]))
 
 
 func beaten() -> int:
 	return GREAT.keys().filter(has_beaten).size()
-
-
-func toward_storm() -> int:
-	return GREAT.keys().filter(func(k): return GREAT[k][5] and has_beaten(k)).size()
-
-
-func storm_open() -> bool:
-	return main.boss_defeated or (main.pearls >= main.PEARLS_TOTAL and toward_storm() >= STORM_NEEDS)
 
 
 func _can_reach(id: String) -> bool:
@@ -385,11 +378,7 @@ func _process(delta: float) -> void:
 			sum += 2 + int(GREAT[k][2])
 	if sum > 0:
 		earn(sum, fresh[0] if fresh.size() == 1 else "%d great foes" % fresh.size())
-		if not main.boss_defeated and main.pearls >= main.PEARLS_TOTAL and toward_storm() < STORM_NEEDS:
-			main.hud.toast("The storm in the north thins a little.  (%d of %d)" % [toward_storm(), STORM_NEEDS], "flag", 7.0)
 		main.save_game()
-	if storm_open() and not main.storm_spawned:
-		main.open_storm()
 
 
 func signal_up() -> void:

@@ -387,7 +387,7 @@ func on_jarl_beaten(at: Vector3) -> void:
 	main.weapons.give("Rimelock")
 	if not main.hats_owned.has("Horned Helm"):
 		main.hats_owned.append("Horned Helm")
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.flash(Color(0.8, 0.95, 1.0, 0.8), 1.0)
 	for i in 8:
 		main.spawn_pickup("glass", 5, at + Vector3(randf_range(-2, 2), 1.0, randf_range(-2, 2)), true)

@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 	rig.mat.set_shader_parameter("flash", Color(1.0, 0.95, 0.8, clampf(hurt * 3.0, 0.0, 0.9)))
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	hurt = 0.0
 	hit(dir, dmg)
 
@@ -143,3 +143,18 @@ func _die() -> void:
 	tw.tween_interval(0.5)
 	tw.tween_property(visual, "scale", Vector3.ONE * 0.02, 0.3)
 	tw.tween_callback(queue_free)
+
+
+func tripped() -> void:
+	## Flat on its face, for a moment.
+	if dead:
+		return
+	set_physics_process(false)
+	velocity = Vector3.ZERO
+	var tw := create_tween()
+	tw.tween_property(visual, "rotation:x", 0.85, 0.12)
+	tw.tween_interval(1.0)
+	tw.tween_property(visual, "rotation:x", 0.0, 0.18)
+	tw.tween_callback(func():
+		if not dead:
+			set_physics_process(true))

@@ -49,7 +49,7 @@ var stars: Node3D
 func _ready() -> void:
 	add_to_group("hittable")
 	add_to_group("enemies")
-	add_to_group("grapple_targets")
+	add_to_group("snags")
 	set_meta("hit_offset", 1.2)
 	collision_layer = 8
 	collision_mask = 1
@@ -82,11 +82,11 @@ func _ready() -> void:
 	visual.add_child(stars)
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode in ["windup", "pound_wind"]
 
 
-func counter_hit(_dir: Vector3, dmg: int) -> void:
+func caught(_dir: Vector3, dmg: int) -> void:
 	if plates == 0:
 		hit(_dir, dmg)
 	else:
@@ -94,17 +94,17 @@ func counter_hit(_dir: Vector3, dmg: int) -> void:
 		_reel(facing)
 
 
-func can_grapple() -> bool:
+func can_rope() -> bool:
 	return not dead and (mode == "recoil" or plates == 0)
 
 
-func grapple_point() -> Vector3:
+func rope_point() -> Vector3:
 	if plates > 0:
 		return plate_nodes[plates - 1].global_position + Vector3.UP * 0.75
 	return global_position + Vector3.UP * 2.0
 
 
-func on_grappled() -> void:
+func snag(_way := Vector3.ZERO) -> void:
 	if dead:
 		return
 	if plates > 0:
@@ -244,7 +244,7 @@ func _die() -> void:
 	dead = true
 	remove_from_group("hittable")
 	remove_from_group("enemies")
-	remove_from_group("grapple_targets")
+	remove_from_group("snags")
 	main.play_sfx("boom")
 	main.shake_camera(0.6)
 	main.spawn_burst(global_position + Vector3.UP * 1.5, Color(0.95, 0.5, 0.35), 50, 0.3)

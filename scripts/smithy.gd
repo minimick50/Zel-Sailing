@@ -204,7 +204,7 @@ func _make(track: String) -> void:
 		return
 	m.forge(track)
 	main.play_sfx("clang")
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.shake_camera(0.2)
 	main.hud.flash(Color(1.0, 0.75, 0.4, 0.45), 0.5)
 	FX.sparks(main, POS + _frame() * Vector3(-1.45, 1.05, -0.75), Color(1.0, 0.78, 0.36), 34, 0.07)

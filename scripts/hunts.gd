@@ -257,7 +257,7 @@ func _won(h: Dictionary) -> void:
 	up = 0.0
 	main.hud.set_boss("", 0.0)
 	main.glass += int(h.pay)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.shake_camera(0.4)
 	main.hud.show_card(h.name, "One less paper on the board.", "+%d doubloons" % h.pay)
 	main.might.earn(pay_iron(h), h.name)

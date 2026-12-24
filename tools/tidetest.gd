@@ -55,7 +55,7 @@ func clear_foes():
 	for f in get_tree().get_nodes_in_group("boarders"):
 		if is_instance_valid(f) and f.get_script() != load("res://scripts/crake.gd") and not f.dead:
 			f.hurt = 0.0
-			f.counter_hit(Vector3.FORWARD, 99) if f.has_method("counter_hit") else f.hit(Vector3.FORWARD, 99)
+			f.caught(Vector3.FORWARD, 99) if f.has_method("caught") else f.hit(Vector3.FORWARD, 99)
 func act(prompt: String) -> bool:
 	for it in main.interactables:
 		if str(it.prompt).begins_with(prompt) and it.pos.distance_to(main.player.global_position) < it.r and (not it.has("valid") or it.valid.call()):
@@ -225,7 +225,7 @@ func _ready():
 		if is_instance_valid(f):
 			f.hurt = 0.0
 			f.health = 1
-			f.counter_hit(Vector3.FORWARD, 9) if f.has_method("counter_hit") else f.hit(Vector3.FORWARD, 9)
+			f.caught(Vector3.FORWARD, 9) if f.has_method("caught") else f.hit(Vector3.FORWARD, 9)
 	await hold(0.4)
 	check("haul it down", act("E  Haul down"), str(tide._left("Breezy Isle")))
 	check("isle free, two flags", tide.held.is_empty() and tide.flags == 2, str(tide.flags))

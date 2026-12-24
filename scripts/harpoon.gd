@@ -107,7 +107,7 @@ func let_go() -> void:
 		target.on_loosed()
 	target = null
 	kind = ""
-	main.cam_rig.lock_target = main.lock_target
+	main.cam_rig.watching = null
 	mode = "back" if spear.visible else "ready"
 	main.boat.tow = Vector3.ZERO
 	strain = 0.0
@@ -210,10 +210,10 @@ func _hook(e: Node3D) -> void:
 	if e.has_method("on_harpooned"):
 		e.on_harpooned(self)
 	if kind != "reel":
-		main.cam_rig.lock_target = e
+		main.cam_rig.watching = e
 	match kind:
 		"fight":
-			_hint("fight", "Fish on! Hold X to reel while it's tired.\nEase off when it runs, or the line snaps!")
+			_hint("fight", "Fish on! Hold G to reel while it's tired.\nEase off when it runs, or the line snaps!")
 		"tear":
 			_hint("tear", "Hooked! Hold X to heave. Ease off if the line creaks.")
 

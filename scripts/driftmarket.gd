@@ -444,7 +444,7 @@ func talk_grett() -> void:
 		main.game_sold += main.game_catch.size()
 		main.game_catch.clear()
 		main.boat.show_catch([])
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 		show_catch()
 		var pages: Array = ["Up on the hook with it, let's see...\n" + "\n".join(lines), "That's %d doubloons. %s" % [pay, record]]
 		if main.game_best.size() >= 3 and not main.angler_paid:

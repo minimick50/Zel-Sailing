@@ -143,7 +143,7 @@ func _physics_process(delta: float) -> void:
 		main.spawn_burst(global_position + Vector3.UP * 0.9, Color(0.70, 0.88, 0.96), 4, 0.06)
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode == "reach"
 
 

@@ -79,7 +79,7 @@ func _process(delta: float) -> void:
 		h[1] -= delta
 	while not hurts.is_empty() and hurts[0][1] <= 0.0:
 		hurts.pop_front()
-	var on: bool = not hurts.is_empty() or main.lock_target != null or not floats.is_empty()
+	var on: bool = not hurts.is_empty() or main.struck_t > 0.0 or not floats.is_empty()
 	if on or drawn:
 		drawn = on
 		queue_redraw()
@@ -89,8 +89,8 @@ func _draw() -> void:
 	for h in hurts:
 		_draw_hurt(h[0], clampf(h[1] / HURT_TIME, 0.0, 1.0))
 	_draw_floats()
-	if main.lock_target != null and is_instance_valid(main.lock_target) and main.hud.boss_name == "":
-		_draw_pips(main.lock_target)
+	if main.struck_t > 0.0 and is_instance_valid(main.last_struck) and main.last_struck.is_in_group("enemies") and main.hud.boss_name == "":
+		_draw_pips(main.last_struck)
 
 
 func _draw_hurt(toward: Vector3, life: float) -> void:

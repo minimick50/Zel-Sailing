@@ -307,6 +307,37 @@ def musket():
     m.bake(reach=0.14).save()
 
 
+# ------------------------------------------------------------------ whatever was nearest the door
+def pan():
+    # A frying pan. It's got a dent in it, and it's about to have another.
+    m = Model("pan")
+    m.add(lock([(0, 0, 0.09), (0, 0.002, -0.05), (0, 0.004, -0.30)], [0.017, 0.015, 0.010], 0.6, (0, 1, 0), 12), WOOD2, vox=0.006, tris=240)
+    bowl = both(ell((0, 0.030, -0.47), (0.185, 0.085, 0.185)).shell(0.014), F(lambda p: p[:, 1] - 0.030), k=0.004)
+    m.add(U(bowl, tor((0, 0.030, -0.47), 0.183, 0.010), cap((0, 0.004, -0.27), (0, 0.022, -0.31), 0.012), k=0.004), DARK, vox=0.0075, tris=900, tone=lambda p: 1.9 + 0 * p[:, 0], crease=34)
+    m.bake(reach=0.15).save()
+
+
+def broom():
+    # For sweeping up. It isn't fussy what.
+    m = Model("broom")
+    m.add(cap((0, 0, 0.42), (0, 0, -0.62), 0.015, 0.014), WOOD, vox=0.007, tris=260)
+    g = np.random.default_rng(5)
+    st = [cap((g.uniform(-0.03, 0.03), g.uniform(-0.03, 0.03), -0.60), (g.uniform(-0.11, 0.11), g.uniform(-0.07, 0.07), g.uniform(-0.98, -0.90)), 0.012, 0.007) for _ in range(26)]
+    m.add(U(*st, k=0.004), CLOTH2, vox=0.0085, tris=1100, tone=clumps(st, 0.2, 3, 0.82))
+    m.add(U(*[tor((0, 0, z), 0.042, 0.009, "z") for z in (-0.63, -0.66, -0.69)]), ACCENT, vox=0.007, tris=420)
+    m.bake(reach=0.12).save()
+
+
+def oar():
+    # There's only the one.
+    m = Model("oar")
+    m.add(cap((0, 0, 0.45), (0, 0, -0.95), 0.019, 0.016), WOOD, vox=0.008, tris=280)
+    blade = box((0, 0, -1.18), (0.075, 0.011, 0.26), 0.010).plus(lambda p: 0.02 * (np.abs(p[:, 0]) / 0.075) ** 2)
+    m.add(blade, CLOTH, vox=0.009, tris=320)
+    m.add(cap((0, 0, 0.42), (0, 0, 0.30), 0.024), LEATHER, vox=0.008, tris=160)
+    m.bake(reach=0.12).save()
+
+
 # ------------------------------------------------------------------ hats
 HEAD = (0, 1.40, 0.01)
 CROWN = (0, 1.735, 0.025)
@@ -531,7 +562,7 @@ def tone_(lo, hi, y0, y1):
     return lambda p: lo + (hi - lo) * sm(y0, y1, p[:, 1])
 
 
-GEAR = (horned_helm, wolf_hood, bowler, bicorne, hat_diver, rapier, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
+GEAR = (horned_helm, wolf_hood, bowler, bicorne, hat_diver, rapier, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, pan, broom, oar, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

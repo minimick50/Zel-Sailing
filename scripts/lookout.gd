@@ -113,6 +113,6 @@ func hit(dir: Vector3, dmg: int) -> void:
 	super(dir, dmg)
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	_put_off()
 	super()

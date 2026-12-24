@@ -32,7 +32,7 @@ func _process(delta: float) -> void:
 	t += delta
 	if is_instance_valid(tin):
 		_update_tin(delta)
-	elif not active() and main.state == "play" and main.player.in_boat and main.pearls >= 1:
+	elif not active() and main.state == "play" and main.player.in_boat and main.lease.stage() >= 1:
 		timer -= delta
 		if timer <= 0.0:
 			timer = randf_range(110.0, 180.0)
@@ -163,7 +163,7 @@ func _compass(v: Vector3) -> String:
 
 
 func _found_map() -> void:
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	var choices: Array = []
 	for isl in main.islands:
 		if isl.name == "Redsail Fort" and not main.fort_freed:
@@ -260,7 +260,7 @@ func dig_up() -> void:
 		_:
 			coins += 30
 			main.glass += 30
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	var msg := "You dig up a buried cache! %d doubloons%s.  (%d dug)" % [coins, extra, main.caches_dug]
 	if main.caches_dug == GOAL:
 		msg += "\nYou've earned the CASTAWAY sail dye! Switch dyes at Pell's."

@@ -169,7 +169,7 @@ static func puff_cloud(root: Node, at: Vector3) -> void:
 	root.get_tree().create_timer(2.5).timeout.connect(p.queue_free)
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	hit(Vector3.ZERO, 1)
 
 

@@ -107,7 +107,7 @@ func _read() -> void:
 				return
 			main.glass -= DEED
 			owned = true
-			main.play_sfx("pearl")
+			main.play_sfx("win")
 			main.hud.show_card("The Plot", "It's yours. All of it. Even the crabs.")
 			_dress()
 			main.save_game())

@@ -291,7 +291,7 @@ func _down(pos: Vector3) -> void:
 	mate = null
 	_light_up()
 	main.glass += int(w.coin)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.flash(Color(f.glow, 0.5), 0.8)
 	for i in 6:
 		main.spawn_pickup("glass", 5, pos + Vector3(randf_range(-5, 5), 0.5, randf_range(-5, 5)), false, true)

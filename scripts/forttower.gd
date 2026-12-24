@@ -19,10 +19,12 @@ var top: Node3D
 var visual: Node3D
 var mats: Array = []
 var hinted := false
+var holds := 1.8
 
 
 func _ready() -> void:
 	add_to_group("hittable")
+	add_to_group("cleats")
 	collision_layer = 1 | 2
 	collision_mask = 0
 	var cs := CollisionShape3D.new()
@@ -132,9 +134,38 @@ func hit(_dir: Vector3, dmg: int) -> void:
 		_crumble()
 
 
+func rope_point() -> Vector3:
+	return top.global_position + Vector3.UP * 0.8
+
+
+func can_rope() -> bool:
+	return not down
+
+
+func hauled(way: Vector3) -> void:
+	## The gun first, and then most of what it was standing on.
+	if down:
+		return
+	var gun := top
+	var from := gun.global_transform
+	gun.reparent(main)
+	gun.global_transform = from
+	var tw := gun.create_tween()
+	tw.tween_property(gun, "global_position", from.origin + way * Vector3(1, 0, 1) * 8.0 + Vector3.DOWN * 9.0, 0.9).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(gun, "rotation:x", 2.6, 0.9)
+	tw.tween_callback(func():
+		main.play_sfx("splash")
+		gun.queue_free())
+	main.hud.show_message("One gun, slightly used.", 2.0)
+	top = Node3D.new()
+	add_child(top)
+	_crumble()
+
+
 func _crumble() -> void:
 	down = true
 	remove_from_group("hittable")
+	remove_from_group("cleats")
 	collision_layer = 0
 	main.play_sfx("boom")
 	main.shake_camera(0.5)

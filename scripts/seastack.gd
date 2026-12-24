@@ -203,7 +203,7 @@ func _crumble() -> void:
 	remove_from_group("hittable")
 	broken = true
 	main.play_sfx("boom")
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.on_stack_broken(self)
 	for c in visual.get_children():
 		if c != gull:

@@ -5,19 +5,16 @@ const Toon = preload("res://scripts/toon.gd")
 const FX = preload("res://scripts/fx.gd")
 
 var main: Node
-var kind := "glass"   # "glass", "heart", "pearl"
+var kind := "glass"   # "glass", "heart", "plank", "bottle", "page", "washing"
 var value := 1
 var collected := false
 var model: Node3D
 var t := 0.0
 var magnet := true
 var carried := false
-var pearl_id := ""
+var tag := ""
 var glint: MeshInstance3D
 var floating := false
-var beacon: Node3D
-var beacon_mat: ShaderMaterial
-var beacon_ring: ShaderMaterial
 
 
 func _ready() -> void:
@@ -27,7 +24,7 @@ func _ready() -> void:
 	monitoring = true
 	var cs := CollisionShape3D.new()
 	var sh := SphereShape3D.new()
-	sh.radius = 0.9 if kind == "pearl" else 0.6
+	sh.radius = 1.1 if kind == "washing" else 0.6
 	cs.shape = sh
 	add_child(cs)
 	model = Node3D.new()
@@ -91,115 +88,19 @@ func _ready() -> void:
 			pl.omni_range = 3.2
 			pl.light_energy = 0.9
 			add_child(pl)
-		"feather":
-			add_to_group("feathers")
-			var fm := Toon.add(model, Toon.sphere(0.3, 10, 5), Color(0.98, 0.98, 1.0), Vector3.ZERO, Vector3(0, 0, 25), Vector3(0.35, 1.5, 0.1))
-			fm.material_override = Toon.mat(Color(0.98, 0.98, 1.0), Color(0.7, 0.9, 1.0, 0.5))
-			Toon.add(model, Toon.sphere(0.12, 8, 4), Color(0.4, 0.75, 1.0), Vector3(0.12, 0.28, 0), Vector3(0, 0, 25), Vector3(0.6, 1.4, 0.3))
-			Toon.add(model, Toon.cyl(0.015, 0.015, 0.9, 4), Color(0.85, 0.8, 0.7), Vector3(0, -0.05, 0.03), Vector3(0, 0, 25))
-			var fl := OmniLight3D.new()
-			fl.light_color = Color(0.75, 0.9, 1.0)
-			fl.omni_range = 3.0
-			fl.light_energy = 0.8
-			add_child(fl)
-		"pearl":
+		"washing":
+			# Pegged to nothing, and flapping.
 			magnet = false
-			add_to_group("pearls")
-			# A rough, dark lodestone wrapped in glowing rune bands, held in an iron cradle.
-			Toon.add(model, Toon.sphere(0.5, 7, 4), Color(0.2, 0.22, 0.26), Vector3.ZERO, Vector3(12, 30, 8), Vector3(0.85, 1.15, 0.8))
-			Toon.add(model, Toon.sphere(0.36, 6, 3), Color(0.26, 0.28, 0.32), Vector3(0.18, 0.25, -0.1), Vector3(40, 10, 0), Vector3(0.9, 1.0, 0.8))
-			for k in 3:
-				var band := TorusMesh.new()
-				band.inner_radius = 0.43 - absf(k - 1) * 0.1
-				band.outer_radius = band.inner_radius + 0.05
-				band.rings = 16
-				var bi := Toon.add(model, band, Color(0.4, 1.0, 0.85), Vector3(0, (k - 1) * 0.28, 0), Vector3(0, k * 40, 0), Vector3(1, 1, 0.9))
-				bi.material_override = Toon.unshaded(Color(0.45, 1.0, 0.85))
-			for k in 4:
-				var ka := k * TAU / 4.0 + 0.4
-				Toon.add(model, Toon.cyl(0.035, 0.035, 1.3, 5), Color(0.18, 0.18, 0.2), Vector3(cos(ka) * 0.5, 0.0, sin(ka) * 0.5), Vector3(0, -rad_to_deg(ka), 10))
-			var cradle := TorusMesh.new()
-			cradle.inner_radius = 0.48
-			cradle.outer_radius = 0.56
-			Toon.add(model, cradle, Color(0.18, 0.18, 0.2), Vector3(0, -0.5, 0))
-			var light := OmniLight3D.new()
-			light.light_color = Color(0.45, 1.0, 0.85)
-			light.omni_range = 5.0
-			light.light_energy = 0.6
-			add_child(light)
-			_build_beacon()
+			add_to_group("washing")
+			add_to_group("loose")
+			var cloth := Toon.flag(model, Vector2(1.05, 0.86), main.WASHING[value][2], Vector3(-0.5, 0.15, 0), 0.0)
+			cloth.visibility_range_end = 190.0
+			for x in [-0.42, 0.42]:
+				Toon.add(model, Toon.box(Vector3(0.05, 0.20, 0.05)), Color(0.72, 0.54, 0.34), Vector3(x, 0.60, 0))
+			Toon.add(model, Toon.cyl(0.012, 0.012, 1.3, 5), Color(0.86, 0.78, 0.60), Vector3(0, 0.56, 0), Vector3(0, 0, 90))
 	t = randf() * TAU
 	body_entered.connect(_on_body_entered)
-	if beacon == null:
-		add_to_group("bobbing")
-
-
-func _build_beacon() -> void:
-	## A shaft of light so the stone can be spotted from far off.
-	beacon = Node3D.new()
-	add_child(beacon)
-	beacon_mat = ShaderMaterial.new()
-	beacon_mat.shader = preload("res://shaders/beacon.gdshader")
-	beacon_mat.set_shader_parameter("noise_tex", preload("res://shaders/sea_noise.png"))
-	var cone := Toon.cyl(2.6, 0.55, 96.0, 24)
-	cone.rings = 8
-	cone.cap_top = false
-	cone.cap_bottom = false
-	var beam := MeshInstance3D.new()
-	beam.mesh = cone
-	beam.material_override = beacon_mat
-	beam.position.y = 47.4
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beacon.add_child(beam)
-	beacon_ring = ShaderMaterial.new()
-	beacon_ring.shader = preload("res://shaders/pulse_ring.gdshader")
-	var disc := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(5.0, 5.0)
-	disc.mesh = pm
-	disc.material_override = beacon_ring
-	disc.position.y = -0.62
-	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beacon.add_child(disc)
-	var motes := CPUParticles3D.new()
-	motes.amount = 14
-	motes.lifetime = 3.6
-	motes.preprocess = 3.6
-	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
-	motes.emission_ring_axis = Vector3.UP
-	motes.emission_ring_radius = 0.9
-	motes.emission_ring_inner_radius = 0.4
-	motes.emission_ring_height = 0.6
-	motes.direction = Vector3.UP
-	motes.spread = 6.0
-	motes.gravity = Vector3.ZERO
-	motes.initial_velocity_min = 2.0
-	motes.initial_velocity_max = 3.4
-	motes.orbit_velocity_min = 0.0
-	motes.tangential_accel_min = 0.5
-	motes.tangential_accel_max = 1.2
-	motes.scale_amount_min = 0.5
-	var fade := Curve.new()
-	fade.add_point(Vector2(0, 0))
-	fade.add_point(Vector2(0.2, 1))
-	fade.add_point(Vector2(1, 0))
-	motes.scale_amount_curve = fade
-	var q := QuadMesh.new()
-	q.size = Vector2(0.2, 0.2)
-	q.material = Toon.soft(Color(0.7, 1.0, 0.9, 0.9))
-	motes.mesh = q
-	motes.visibility_range_end = 90.0
-	beacon.add_child(motes)
-
-
-func _update_beacon() -> void:
-	beacon.visible = main.state != "title"
-	if not beacon.visible or main.player == null:
-		return
-	var d: float = main.player.global_position.distance_to(global_position)
-	var s := lerpf(0.62, 1.0, main.night) * smoothstep(5.0, 17.0, d)
-	beacon_mat.set_shader_parameter("strength", s)
-	beacon_ring.set_shader_parameter("strength", lerpf(0.55, 0.9, main.night))
+	add_to_group("bobbing")
 
 
 func pop_from(start: Vector3) -> void:
@@ -215,9 +116,7 @@ func _process(delta: float) -> void:
 	if collected:
 		return
 	t += delta
-	if beacon:
-		_update_beacon()
-	model.rotation.y += delta * (1.0 if kind == "pearl" or kind == "bottle" or kind == "feather" or kind == "page" else 2.5)
+	model.rotation.y = sin(t * 0.8) * 0.5 if kind == "washing" else model.rotation.y + delta * (1.0 if kind == "bottle" or kind == "page" else 2.5)
 	model.position.y = sin(t * 2.5) * 0.15 + 0.5
 	if glint:
 		glint.scale = Vector3.ONE * (0.01 + pow(maxf(sin(t * 1.7), 0.0), 24.0) * 0.32)
@@ -238,14 +137,26 @@ func _on_body_entered(body: Node) -> void:
 	if kind == "heart" and main.player.health >= main.player.max_health:
 		return
 	collected = true
-	if beacon:
-		beacon.visible = false
-	remove_from_group("pearls")
 	remove_from_group("bottles")
-	remove_from_group("feathers")
+	remove_from_group("washing")
+	remove_from_group("loose")
 	remove_from_group("pages")
 	main.collect(self)
 	var tw := create_tween()
 	tw.tween_property(model, "scale", Vector3.ONE * 1.6, 0.08)
 	tw.tween_property(model, "scale", Vector3.ZERO, 0.12)
 	tw.tween_callback(queue_free)
+
+
+func rope_point() -> Vector3:
+	return global_position + Vector3.UP * 0.6
+
+
+func can_rope() -> bool:
+	return not collected
+
+
+func roped(_with: Node3D) -> void:
+	## One good tug.
+	main.spawn_burst(global_position, Color(0.95, 0.94, 0.90), 10, 0.08)
+	_on_body_entered.call_deferred(main.player)

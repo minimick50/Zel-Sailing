@@ -87,7 +87,7 @@ func _ready():
 		await get_tree().process_frame
 		await get_tree().process_frame
 		c.health = 1
-		main.might.strike(c, Vector3.FORWARD, 9.0, "counter")
+		main.might.strike(c, Vector3.FORWARD, 9.0, "shove")
 		await get_tree().process_frame
 	ok("six crabs counted", f.ready(f.info("wren_crabs")), f.line(f.info("wren_crabs")))
 	await chat("Old Wren")

@@ -702,7 +702,7 @@ func _notices() -> void:
 	if full_houses() >= CROWN_AT and not main.hats_owned.has("Paper Crown"):
 		main.hats_owned.append("Paper Crown")
 		crowned = true
-		main.play_sfx("pearl")
+		main.play_sfx("win")
 	main.save_game()
 	var said: String = ["They want their money back. I've told them it's a comedy.", "One of them stayed awake. I'll frame it.", "\"It happened.\" That's from a REVIEW.", "They liked the wave. You were near it. Well done.", "Did you HEAR them? One of them dropped his PIE!", "They're standing on the BENCHES! They're CRYING! He's crying on HER!"][r]
 	var pages: Array = [said, "\"%s\"\n%d of 5 roses.%s" % [PLAYS[which][0], r, ("  Your share: %d doubloons." % pay) if pay > 0 else "  They'd all seen it today, so there's no takings."]]

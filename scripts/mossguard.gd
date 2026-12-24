@@ -37,7 +37,7 @@ func _ready() -> void:
 	player = main.player
 	add_to_group("hittable")
 	add_to_group("enemies")
-	add_to_group("grapple_targets")
+	add_to_group("snags")
 	collision_layer = 8
 	collision_mask = 1
 	var cs := CollisionShape3D.new()
@@ -182,11 +182,11 @@ func _from_front(dir: Vector3) -> bool:
 	return face.dot(-dir) > 0.2
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode == "windup"
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	hurt = 0.0
 	_take(dir, dmg)
 	if not dead:
@@ -195,22 +195,22 @@ func counter_hit(dir: Vector3, dmg: int) -> void:
 		stars.visible = true
 
 
-func can_grapple() -> bool:
+func can_rope() -> bool:
 	return not dead
 
 
-func grapple_point() -> Vector3:
+func rope_point() -> Vector3:
 	if has_shield:
 		return shield.global_position
 	return global_position + Vector3.UP * 1.2
 
 
-func on_grappled() -> void:
+func snag(way := Vector3.ZERO) -> void:
 	if dead:
 		return
 	if has_shield:
-		_lose_shield(player.global_position - global_position)
-		main.hud.show_message("You ripped its shield away!", 2.0)
+		_lose_shield(way if way.length() > 0.1 else player.global_position - global_position)
+		main.hud.show_message("That's its shield gone.", 2.0)
 	mode = "staggered"
 	timer = 1.6
 	stars.visible = true
@@ -260,7 +260,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 		if not hinted and not main.get_meta("mossguard_hint", false):
 			hinted = true
 			main.set_meta("mossguard_hint", true)
-			main.hud.show_message("Its shield stops your sword! Circle behind it, counter its slam,\nor rip the shield off with your Grapple Hook (X).", 4.0)
+			main.hud.show_message("Its shield stops your sword! Get behind it, shove it when its arm's up (Q),\nor get a rope on the shield (X) and lean the other way.", 4.0)
 		return
 	_take(dir, dmg)
 
@@ -281,7 +281,7 @@ func _die(drop: bool) -> void:
 	dead = true
 	remove_from_group("hittable")
 	remove_from_group("enemies")
-	remove_from_group("grapple_targets")
+	remove_from_group("snags")
 	main.spawn_burst(global_position + Vector3.UP * 1.0, Color(0.36, 0.6, 0.3), 30, 0.25)
 	if drop:
 		main.enemy_drop(global_position + Vector3.UP * 0.6, 1.6)
@@ -300,3 +300,11 @@ func _turn(from: Vector3, to: Vector3, w: float) -> Vector3:
 	if from.dot(to) < -0.999:
 		from = from.rotated(Vector3.UP, 0.15)
 	return from.slerp(to, w).normalized()
+
+
+func tripped() -> void:
+	if dead:
+		return
+	mode = "staggered"
+	timer = 1.5
+	stars.visible = true

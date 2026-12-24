@@ -117,7 +117,7 @@ static func mat_double(color: Color, emission := Color(0, 0, 0, 0)) -> ShaderMat
 
 static func mat_cloth(color: Color, emblem := Color(0, 0, 0, 0), emission := Color(0, 0, 0, 0), seams := 7.0, kind := 0, emblem2 := Color(0.1, 0.09, 0.11), band := true) -> ShaderMaterial:
 	## Double-sided sailcloth: stitched panels, hem, reef points and a painted
-	## emblem (0 gull crest, 1 crossed bones, 2 diamond, 3 disc, 4 ring and cross).
+	## emblem (0 gull crest, 1 a landlord's key, 2 diamond, 3 disc, 4 ring and cross).
 	var m := mat_double(color, emission)
 	m.set_shader_parameter("surface", 5)
 	m.set_shader_parameter("emblem_color", emblem)

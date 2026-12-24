@@ -7,7 +7,7 @@ const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 
 const GOAL := 3
-const PORTS := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Emberwick Isle"]
+const PORTS := ["Home Isle", "Breezy Isle", "Stone Isle", "Ruin Isle", "Gull Rock", "Emberwick Isle", "Clinker's Rock", "Windspire Islet", "Hookspire"]
 const THANKS := ["I'd about given up. Bless you, skipper!", "Four days on salt fish and rainwater. Never again.", "Land! Real land! I could kiss it.",
 	"Tell nobody I cried when I saw your sail.", "My mother's going to want to feed you."]
 
@@ -36,7 +36,7 @@ func _process(delta: float) -> void:
 		_update_passenger()
 		return
 	if raft == null:
-		if main.player.in_boat and not main.in_cave and main.race_state == "" and main.pearls >= 1 and main.get_tree().get_nodes_in_group("sloops").is_empty():
+		if main.player.in_boat and not main.in_cave and main.race_state == "" and main.lease.stage() >= 1 and main.get_tree().get_nodes_in_group("sloops").is_empty():
 			timer -= delta
 			if timer <= 0.0:
 				timer = 30.0
@@ -94,7 +94,7 @@ func pick_up() -> void:
 			near_ports.append(isl.name)
 	near_ports.sort_custom(func(a, b): return _isle(a).pos.distance_to(main.boat.global_position) < _isle(b).pos.distance_to(main.boat.global_position))
 	port = near_ports[randi() % mini(3, near_ports.size())] if not near_ports.is_empty() else "Home Isle"
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.show_message("You haul the castaway aboard.\n\"Thank the tides! Can you take me to %s?\"" % port, 4.0)
 
 
@@ -121,9 +121,10 @@ func put_ashore() -> void:
 	aboard.queue_free()
 	aboard = null
 	main.castaways_saved += 1
+	main.landed["saved:" + port] = int(main.landed.get("saved:" + port, 0)) + 1
 	var pay := 45 + randi() % 4 * 10
 	main.glass += pay
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	var msg := "\"%s\"\n+%d doubloons" % [THANKS[main.castaways_saved % THANKS.size()], pay]
 	if main.castaways_saved == GOAL:
 		main.sail_dye = "Lifeline"

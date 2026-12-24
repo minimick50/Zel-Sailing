@@ -511,7 +511,7 @@ func _pick_up(i: int) -> void:
 	found.append(i)
 	var n: Node3D = things[i]
 	things.erase(i)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.spawn_burst(n.global_position + Vector3.UP * 0.7, Color(1.0, 0.92, 0.66), 20, 0.16)
 	n.queue_free()
 	main.glass += 15
@@ -732,12 +732,11 @@ func on_moth_beaten() -> void:
 	if not first:
 		return
 	main.glass += 260
-	main.play_sfx("pearl")
-	main.player.dress_wing()
+	main.play_sfx("win")
 	main.save_game()
 	get_tree().create_timer(1.6).timeout.connect(func():
 		main.open_dialog("", ["She sits down in the middle of the rug, all at once, like a dropped cushion, and sneezes.", "Then she shuffles over, and gives you what's left of the jumper. It's been chewed very soft. It weighs about as much as a good idea.",
-			"(MOTHSILK! You've sewn it into your cape. You glide a good deal further on it, and a bit further than you meant to. +260 doubloons.)\n\nShe'd like the lamps left on, if you're not using them."]))
+			"(MOTHSILK! You've plaited it into your rope. There's six metres more of it now, and it weighs less than it did. +260 doubloons.)\n\nShe'd like the lamps left on, if you're not using them."]))
 
 
 # ---------------------------------------------------------------- keeping it

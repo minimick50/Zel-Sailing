@@ -102,7 +102,7 @@ func _voyage_line(b: Node3D) -> String:
 			var off := _turn_to(b, goal)
 			if absf(off) > 0.45:
 				return ("A  Turn left" if off > 0.0 else "D  Turn right") + (" for %s" % place if place != "" else "")
-			return "Follow the beam of light to %s" % place if main.objective_is_stone() else ("Steer for %s" % place if place != "" else "")
+			return "Steer for %s" % place if place != "" else ""
 		3:
 			return "R  Drop anchor to stop"
 	return ""

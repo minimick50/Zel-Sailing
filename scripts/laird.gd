@@ -382,7 +382,7 @@ func _exit_tree() -> void:
 			h.n.queue_free()
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return false
 
 
@@ -405,3 +405,9 @@ func _pose(delta: float) -> void:
 		rig.joint("fore_r").rotation.x = 0.7 * sin(t * 15.0)
 	rig.pose()
 	rig.mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt * 3.0, 0.0, 1.0)) if hurt > 0.0 or mode != "paw" else Color(1, 0.35, 0.25, 0.25 + 0.2 * sin(t * 30.0)))
+
+
+func tripped() -> void:
+	## He'd got up a fair speed, too.
+	if not dead and mode == "charge":
+		_daze()

@@ -160,7 +160,7 @@ func give(id: String, then := "") -> void:
 	if gifts.has(id):
 		return
 	gifts.append(id)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.renown.review()
 	var where := "It's in your cottage." if main.homestead.has("cottage") else "It'll live in the hold till you've a house to put it in."
 	main.hud.toast("%s  (housewarming present %d of %d)" % [GIFTS[id].name, gifts.size(), PLACES], "quest", 6.0)
@@ -501,7 +501,7 @@ func _log() -> void:
 func _oil() -> void:
 	st["light"] = true
 	main.play_sfx("whirr")
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.flash(Color(1.0, 0.9, 0.6, 0.6), 0.9)
 	for q in r.lamps:
 		if q[0] == bits.beam:
@@ -1301,8 +1301,8 @@ func _saga() -> void:
 	## What you did, as it's being told.
 	var m := main
 	var tales: Array = []
-	if m.pearls > 0:
-		tales.append("\"%s stones of light were lost in the sea. It drank the sea. It spat out the stones, and the sea, in that order.\"" % ["One", "Two", "Three"][clampi(m.pearls - 1, 0, 2)])
+	if m.lease.abroad() > 0:
+		tales.append("\"The red men sat down at their table and said, this isle is OURS. And it ate the table.\"\n(%s now. The story's the same, but there's more tables in it.)" % ("One isle" if m.lease.abroad() == 1 else "%d isles" % m.lease.abroad()))
 	if m.boss_defeated:
 		tales.append("\"It fought the Squall King on a rock in a storm for NINE DAYS. On the tenth day the storm said sorry.\"\n(It was about four minutes.)")
 	if m.jarl_beaten:
@@ -1472,7 +1472,7 @@ func _tap(k: int) -> void:
 		bits.wait = 1.9
 		return
 	bits.song = []
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	if gifts.has("morel"):
 		main.hud.show_message("They hum the whole thing back to you, in parts.", 2.8)
 		main.save_game()
@@ -1905,7 +1905,7 @@ func hat_on() -> void:
 	main.homestead.rested = maxf(main.homestead.rested, 1.0)
 	main.player.health = main.player.max_health
 	main.renown.review()
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.toast("Party Hat. And a night in your own bed does you twice as long, now it's a home.", "quest", 9.0)
 	main.save_game()
 

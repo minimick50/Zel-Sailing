@@ -74,6 +74,7 @@ func _physics_process(delta: float) -> void:
 
 
 func explode() -> void:
+	main.loud_bang(global_position)
 	if exploded:
 		return
 	exploded = true

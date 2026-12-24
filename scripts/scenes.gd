@@ -34,6 +34,7 @@ var cam: Camera3D
 var was: Camera3D
 var after := Callable()
 var board: Control
+var won_last := ["", ""]
 var waiting: Array = []        # scenes that are due as soon as it's quiet
 var calm := 0.0
 var rest := 0.0
@@ -79,7 +80,7 @@ func wanted() -> bool:
 func quiet_moment() -> bool:
 	var p: Node3D = main.player
 	return main.state == "play" and not get_tree().paused and p.health > 0 and main.hud.boss_name == "" and main.race_state == "" and main.died_timer < 0.0 and p.cart == null and not p.riding \
-		and not main.in_cave and not main.sea_fight() and main.raid_state != "on" and main.trials.on == "" and not main.theatre.on and (p.is_on_floor() or p.in_boat) and main.lock_target == null and not main.entrance.on and not main.sendoff.on \
+		and not main.in_cave and not main.sea_fight() and main.lease.here() == "" and main.trials.on == "" and not main.theatre.on and (p.is_on_floor() or p.in_boat) and not main.entrance.on and not main.sendoff.on \
 		and (main.gallery == null or main.gallery.state == "") and not main.mainland.rent.on and (main.regatta.state == "" or main.regatta.state == "idle") and main.airship.phase != "raid"
 
 
@@ -128,16 +129,12 @@ func _process(delta: float) -> void:
 
 func _what_has_happened() -> void:
 	var since: Dictionary = reels.due()
-	since.merge({"meanwhile1": main.might.lessons.has("scene_stone1"), "meanwhile2": main.fort_freed, "meanwhile3": main.flagship_beaten, "meanwhile4": main.loft_beaten, "meanwhile5": main.boss_defeated and main.credits_shown})
+	since.merge({"meanwhile1": main.lease.abroad() >= 1, "meanwhile2": main.fort_freed, "meanwhile3": main.flagship_beaten, "meanwhile4": main.loft_beaten, "meanwhile5": main.boss_defeated and main.credits_shown})
 	if main.might.told("scenes_begun"):
 		# Whatever was over and done with before there were any of these stays that way.
 		for id in since:
 			if since[id]:
 				main.might.told("scene_" + id)
-		if main.pearls > 0:
-			for i in main.pearls:
-				main.might.told("scene_stone%d" % (i + 1))
-			main.might.told("scene_meanwhile1")
 		return
 	for id in since:
 		if since[id]:
@@ -611,79 +608,88 @@ func _second_look(n: String) -> Array:
 	return more
 
 
-# ---------------------------------------------------------------- the Lodestones
+# ---------------------------------------------------------------- whose isle it is
 
-func _stone(at: Vector3) -> Node3D:
-	var n := Node3D.new()
-	main.add_child(n)
-	n.global_position = at
-	props.append(n)
-	Toon.add(n, Toon.sphere(0.36, 7, 4), Color(0.2, 0.22, 0.26), Vector3.ZERO, Vector3(12, 30, 8), Vector3(0.85, 1.15, 0.8))
-	for k in 3:
-		var band := TorusMesh.new()
-		band.inner_radius = 0.31 - absf(k - 1) * 0.07
-		band.outer_radius = band.inner_radius + 0.036
-		Toon.add(n, band, Color(0.4, 1.0, 0.85), Vector3(0, (k - 1) * 0.20, 0), Vector3(0, k * 40, 0), Vector3(1, 1, 0.9)).material_override = Toon.unshaded(Color(0.45, 1.0, 0.85))
-	var l := OmniLight3D.new()
-	l.light_color = Color(0.5, 1.0, 0.88)
-	l.omni_range = 5.0
-	l.light_energy = 0.7
-	n.add_child(l)
-	return n
+func isle_won(n: String, how: String, first: bool) -> void:
+	won_last = [n, how]
+	if first:
+		later("isle_home" if n == "Home Isle" else "isle1")
+	elif main.lease.abroad() == 1:
+		later("isle1")
+	elif main.lease.count() == 4:
+		later("isle4")
+	elif main.lease.count() == main.lease.ENOUGH:
+		later("isle8")
+	elif main.lease.count() == main.lease.Leases.ISLES.size():
+		later("isle_all")
 
 
-func stone(n: int) -> void:
-	later("stone%d" % n)
+func _flag_shot(n: String, words: String, secs := 5.0) -> Dictionary:
+	## Round the pole, looking up it.
+	var s: Dictionary = main.lease.sites.get(n, {})
+	if s.is_empty():
+		return _back(0.4)
+	var at: Vector3 = s.pole
+	var out: Vector3 = Basis(Vector3.UP, s.yaw) * Vector3(0, 0, -1)
+	return {"t": secs, "from": at + out.rotated(Vector3.UP, 0.7) * 8.0 + Vector3.UP * 1.2, "to": at + out.rotated(Vector3.UP, 0.1) * 6.6 + Vector3.UP * 2.6, "look": at + Vector3.UP * 3.0, "look2": at + Vector3.UP * 5.8, "fov": 52.0, "say": words}
 
 
-func _hero_shot(n: int, words: String) -> Dictionary:
-	var p: Node3D = main.player
-	var f: Vector3 = p.facing
-	var at: Vector3 = p.global_position
-	# Over an open hand, more or less, and not in front of anybody's face.
-	var st := _stone(at + f * 0.55 + f.cross(Vector3.UP) * 0.62 + Vector3.UP * 1.25)
-	st.scale = Vector3.ONE * 0.5
-	return {"t": 4.6, "from": at + f.rotated(Vector3.UP, 0.7) * 3.0 + Vector3.UP * 0.9, "to": at + f.rotated(Vector3.UP, 0.15) * 2.5 + Vector3.UP * 1.3, "look": at + Vector3.UP * 1.25, "look2": at + Vector3.UP * 1.6, "fov": 46.0, "say": words,
-		"do": func(): main.play_sfx("pearl"),
-		"each": func(u: float, delta: float):
-			st.rotation.y += delta * 1.6
-			st.position.y += delta * 0.10
-			if fmod(u, 0.35) < delta:
-				main.spawn_burst(st.global_position, Color(0.6, 1.0, 0.9), 3, 0.06)}
+func _clerk_shot(n: String, words: String, secs := 5.0) -> Dictionary:
+	var s: Dictionary = main.lease.sites.get(n, {})
+	if s.is_empty():
+		return _back(0.4)
+	var out: Vector3 = Basis(Vector3.UP, s.yaw) * Vector3(0, 0, -1)
+	return {"t": secs, "dip": true, "from": s.at + out.rotated(Vector3.UP, -0.5) * 4.4 + Vector3.UP * 1.7, "to": s.at + out.rotated(Vector3.UP, -0.2) * 3.2 + Vector3.UP * 1.6, "look": s.at + Vector3.UP * 1.25, "fov": 46.0, "say": words}
+
+
+func _back(secs := 0.5) -> Dictionary:
+	return {"t": secs, "tod": -1.0, "rain": 0.0, "dip": true, "from": main.player.global_position + Vector3(0, 6, 7), "look": main.player.global_position}
+
+
+func _scene_isle_home() -> void:
+	play([_flag_shot("Home Isle", "One flag down, one flag up. It's a small isle. It's a start."),
+		_clerk_shot("Home Isle", "The clerk's asked if he can stay. He's brought his own cup."),
+		{"t": 5.6, "dip": true, "from": Vector3(150, 26, -120), "to": Vector3(166, 18, -136), "look": Vector3(main.FORT_C) + Vector3(0, 6, 0), "fov": 48.0, "say": "And in a fort a long way to the north-east, somebody takes a pin out of a map, and looks for the other pins."},
+		_back()])
+
+
+func _scene_isle1() -> void:
+	var n: String = won_last[0]
+	play([_flag_shot(n, {"bought": "Nobody's ever bought one before. They've had to look up what happens next.", "starved": "They went at first light. They'd eaten the last biscuit, and then they'd eaten the tin.", "locals": "It turns out there's a lot of people in a village, once they're all pointing the same way."}.get(won_last[1], "They've gone. They've left a hat.")),
+		_clerk_shot(n, "Everybody's had a go at sitting at the table. It's a bit low."), _back()], func(): later("meanwhile1"))
+
+
+func _scene_isle4() -> void:
+	play([_flag_shot(won_last[0], "Four, now. You can see one from another, on a clear day, if you know which flag to look for."),
+		{"t": 5.4, "dip": true, "from": Vector3(38, 12, 28), "to": Vector3(27, 7, 20), "look": Vector3(4, 5, 0), "fov": 52.0, "say": "People have started waving. Isle to isle. It takes both arms."},
+		_back()])
+
+
+func _scene_isle8() -> void:
+	play([{"t": 6.0, "from": Vector3(200, 40, 150), "to": Vector3(216, 22, 176), "look": Vector3(262, 6, 226), "fov": 50.0, "tod": 0.72, "say": "Off the south-east, where there's nothing on the chart, there's something on the water."},
+		{"t": 5.4, "dip": true, "from": Vector3(34, 9, 24), "to": Vector3(23, 5.5, 13), "look": Vector3(10, 3, -3), "tod": 0.30, "say": "Captain Brine has painted his rowing boat. He's put a number on it. The number's one."},
+		_back()])
+
+
+func _scene_isle_all() -> void:
+	play([_flag_shot(won_last[0], "That's all of them. Every one. There isn't a red flag left to take down."),
+		{"t": 5.4, "dip": true, "from": Vector3(142, 19, -18), "to": Vector3(126, 12, -28), "look": Vector3(105, 10, -50), "fov": 54.0, "say": "There's just the one with a boat under it."},
+		_back()])
 
 
 func _north(words: String, secs := 5.6) -> Dictionary:
 	return {"t": secs, "from": Vector3(58, 20, -96), "to": Vector3(36, 12, -124), "look": Vector3(0, 26, -215), "look2": Vector3(0, 32, -215), "tod": 0.70, "rain": 0.9, "dip": true, "say": words, "flash": [1.4, 2.0, 4.1]}
 
 
-func _scene_stone1() -> void:
-	play([_hero_shot(1, "It hums. You can feel it in your teeth."),
-		{"t": 5.4, "dip": true, "from": Vector3(140, 22, -20), "to": Vector3(124, 13, -28), "look": Vector3(105, 10, -50), "fov": 55.0, "say": "Over Breezy, the wind remembers which way it was going. Somebody's washing leaves.", "do": func(): main.play_sfx("wind")},
-		_north("And a long way north, something that had been asleep turns over."),
-		{"t": 0.5, "tod": -1.0, "rain": 0.0, "dip": true, "from": main.player.global_position + Vector3(0, 6, 7), "look": main.player.global_position}], func(): later("meanwhile1"))
-
-
-func _scene_stone2() -> void:
-	play([_hero_shot(2, "Two. They know about each other. You can tell by the humming."),
-		{"t": 5.4, "dip": true, "from": Vector3(38, 12, 28), "to": Vector3(27, 7, 20), "look": Vector3(4, 5, 0), "fov": 52.0, "say": "All over the Isles, weathercocks are going round looking embarrassed.", "do": func(): main.play_sfx("wind")},
-		{"t": 0.5, "tod": -1.0, "dip": true, "from": main.player.global_position + Vector3(0, 6, 7), "look": main.player.global_position}])
-
-
-func _scene_stone3() -> void:
-	play([_hero_shot(3, "Three. It stops humming. It's a very loud sort of quiet."),
-		_north("The storm in the north has heard it as well." if not main.might.storm_open() else "The storm in the north hears it, and flinches.", 6.2),
-		{"t": 0.5, "tod": -1.0, "rain": 0.0, "dip": true, "from": main.player.global_position + Vector3(0, 6, 7), "look": main.player.global_position}])
-
-
 func _scene_storm() -> void:
-	play([_north("Somebody's been letting the air out of this storm, one great foe at a time.", 5.0),
-		{"t": 5.2, "from": Vector3(-30, 9, -150), "to": Vector3(-14, 7, -172), "look": Vector3(0, 12, -215), "look2": Vector3(0, 9, -215), "tod": 0.70, "rain": 0.6, "say": "There's a door in it now. There's an isle on the other side of the door.", "flash": [0.8, 3.4]},
-		{"t": 4.2, "from": Vector3(9, 4.6, -196), "to": Vector3(6, 3.8, -202), "look": Vector3(0, 4.0, -215), "tod": 0.70, "rain": 0.6, "say": "And there's somebody on the isle, and he's put his crown on specially.", "flash": [1.9]},
-		{"t": 0.5, "tod": -1.0, "rain": 0.0, "dip": true, "from": main.player.global_position + Vector3(0, 6, 7), "look": main.player.global_position}])
+	play([_north("There's a storm up here that's been in the same place for as long as anybody's had weather.", 5.0),
+		{"t": 5.2, "from": Vector3(-30, 9, -150), "to": Vector3(-14, 7, -172), "look": Vector3(0, 12, -215), "look2": Vector3(0, 9, -215), "tod": 0.70, "rain": 0.6, "say": "The Redsails don't collect from it. They sent a man once. It sent back his hat.", "flash": [0.8, 3.4]},
+		{"t": 4.2, "from": Vector3(9, 4.6, -196), "to": Vector3(6, 3.8, -202), "look": Vector3(0, 4.0, -215), "tod": 0.70, "rain": 0.6, "say": "There's an isle in the middle, and there's somebody on it with a crown, and he's not expecting company.", "flash": [1.9]},
+		_back()])
 
 
 func ending(done: Callable) -> bool:
-	## After the Squall King, and before the bit with the numbers in it.
+	## After the Admiral, and before the bit with the numbers in it.
 	if not wanted() or not main.might.told("scene_ending"):
 		return false
 	_scene_ending(done)
@@ -695,11 +701,11 @@ func _scene_ending(done := Callable()) -> void:
 	var moored: Vector3 = b.global_position
 	var home: Vector3 = Vector3.ZERO
 	play([
-		{"t": 5.6, "from": Vector3(34, 13, -184), "to": Vector3(20, 8, -194), "look": Vector3(0, 5, -215), "look2": Vector3(0, 9, -215), "tod": 0.24, "rain": 0.0, "say": "The wind dropped. Nobody could remember it ever having done that before."},
+		{"t": 5.6, "from": Vector3(210, 34, 170), "to": Vector3(196, 26, 160), "look": Vector3(300, 4, 236), "look2": Vector3(330, 4, 250), "tod": 0.24, "rain": 0.0, "say": "They went home. It took a while. They'd brought a lot of tables."},
 		{"t": 5.6, "dip": true, "from": Vector3(34, 9, 24), "to": Vector3(23, 5.5, 13), "look": Vector3(10, 3, -3), "tod": 0.30, "say": "Captain Brine told everybody. By Thursday you were nine feet tall."},
 		{"t": 5.4, "dip": true, "from": Vector3(-196, 12, 178), "to": Vector3(-206, 8, 170), "look": Vector3(-226, 5, 158), "tod": 0.40, "say": "At Driftmarket they named a sail after you. It's not a big sail. It's a good one."},
-		{"t": 5.4, "dip": true, "from": Vector3(-176, 20, 330), "to": Vector3(-190, 14, 316), "look": Vector3(-212, 8, 292), "tod": 0.46, "say": "On the Mainland the goats held a meeting about it. They were broadly in favour."},
-		{"t": 5.4, "dip": true, "from": Vector3(142, 19, -18), "to": Vector3(126, 12, -28), "look": Vector3(105, 10, -50), "tod": 0.56, "say": "Breezy Isle got its breeze back, and four of its hats."},
+		{"t": 5.4, "dip": true, "from": Vector3(-176, 20, 330), "to": Vector3(-190, 14, 316), "look": Vector3(-212, 8, 292), "tod": 0.46, "say": "On the Mainland the goats held a meeting about who owned it. It was the goats."},
+		{"t": 5.4, "dip": true, "from": Vector3(142, 19, -18), "to": Vector3(126, 12, -28), "look": Vector3(105, 10, -50), "tod": 0.56, "say": "On Breezy Isle they made kites out of the leases. The small print flew best."},
 		{"t": 5.4, "dip": true, "from": Vector3(-130, 10, -30), "to": Vector3(-140, 6, -20), "look": Vector3(-205, 12, 35), "tod": 0.72, "say": "And in the evenings, if you listened, you could hear absolutely nothing going wrong."},
 		{"t": 6.6, "dip": true, "from": home + Vector3(46, 7, 26), "to": home + Vector3(56, 13, 40), "look": home + Vector3(28, 2, 3), "look2": home + Vector3(10, 3, -2), "tod": 0.27, "title": "Seaward Trials", "line": "And then, because it was a nice day, a small boat went out again.", "do": func(): b.global_position = main.BOAT_DOCK},
 	], func():

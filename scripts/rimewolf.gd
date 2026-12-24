@@ -167,18 +167,18 @@ func _pose(delta: float) -> void:
 	rig.pose()
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode in ["crouch", "leap"]
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	hurt = 0.0
 	hit(dir, dmg)
 	if not dead:
 		_recover(1.6)
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	_recover(1.5)
 	hurt = 0.3
 

@@ -41,7 +41,7 @@ func _process(d):
 				m.cam_rig.yaw = 0.0
 				step = 2; t = 0
 		2:
-			if is_instance_valid(foe) and foe.counter_window() and m.counter_target() == foe:
+			if is_instance_valid(foe) and foe.off_guard() and m.counter_target() == foe:
 				var tgt = m.counter_target()
 				hp0 = foe.health
 				var plates = foe.get("plates")

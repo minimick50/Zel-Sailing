@@ -316,13 +316,11 @@ func _draw_perils() -> void:
 
 
 func _draw_marks() -> void:
-	for p in get_tree().get_nodes_in_group("pearls"):
-		_mark("stone_on", p.global_position, "Lodestone", 0.62 + 0.05 * sin(_t * 5.0))
 	for sv in get_tree().get_nodes_in_group("salvage"):
 		if main.treasure_chart or main.rumours.has("wreck:" + str(sv.salvage_id)):
 			_mark("c_wreck", sv.global_position, "Sunken treasure")
-	if main.feathers_known:
-		for ft in get_tree().get_nodes_in_group("feathers"):
+	if main.washing_known:
+		for ft in get_tree().get_nodes_in_group("washing"):
 			if absf(ft.global_position.x) < 400.0:
 				var c := to_sheet(ft.global_position)
 				draw_line(c + Vector2(-3, 5), c + Vector2(3, -5), Color(0.98, 0.98, 1.0), 4.0, true)
@@ -353,7 +351,7 @@ func _draw_marks() -> void:
 
 
 func _draw_errands() -> void:
-	main.tide.draw_on_chart(self, to_sheet, Kit.BODY)
+	main.lease.draw_on_chart(self, to_sheet, Kit.BODY)
 	if is_instance_valid(main.phantom) and not main.phantom.dead:
 		_note("Phantom Ship", _mark("c_foe", main.phantom.global_position, "", 0.8, Color(0.55, 1.6, 1.1)) + Vector2(0, 24), Color(0.1, 0.35, 0.25))
 	if is_instance_valid(main.flagship) and not main.flagship_beaten:

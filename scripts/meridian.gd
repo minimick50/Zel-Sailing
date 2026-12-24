@@ -361,7 +361,7 @@ func on_gun_lost() -> void:
 			return
 	phase = "board"
 	main.hud.set_boss("", 0.0)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.show_message("The Red Meridian falls silent.\nCome alongside and board her (E). This is it.", 5.0)
 
 
@@ -443,7 +443,7 @@ func on_crake_beaten() -> void:
 
 func _finish() -> void:
 	_clear()
-	main.tide.on_won(global_position)
+	main.battle.won(global_position)
 	_moor()
 	main._board_boat()
 	var tw := create_tween()

@@ -288,12 +288,12 @@ func _won() -> void:
 	best = maxi(best, n)
 	main.glass += q.coin
 	main.might.earn(q.iron, "Rent Day")
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.show_card("Paid in Full", ["", "One goat. She's very smug.", "Two goats, and they're not speaking.", "Half of them. It's a start.", "Four! Four's a flock.", "Five. Somebody'll have to tell Clarence's friend.", "All six. The Redsails left their sacks."][n], "Goats kept  %d of 6      +%d doubloons" % [n, q.coin])
 	if not den.horn:
 		den.horn = true
 		get_tree().create_timer(5.0).timeout.connect(func():
-			main.open_dialog(den.WHO, ["You'll have earned this, then. It's off his father.", "(THE LAIRD'S HORN! Lock on to something out of doors and press Y, and the Laird goes straight through it. Then he needs a minute.)"]))
+			main.open_dialog(den.WHO, ["You'll have earned this, then. It's off his father.", "(THE LAIRD'S HORN! Look at somebody out of doors and press Y, and the Laird goes straight through it. Then he needs a minute.)"]))
 	main.save_game()
 
 

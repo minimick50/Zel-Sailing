@@ -296,7 +296,7 @@ func _catch(i: int) -> void:
 		var tw := door.create_tween()
 		tw.tween_interval(0.6)
 		tw.tween_property(door, "position:y", -3.1, 2.4).set_trans(Tween.TRANS_SINE)
-		tw.tween_callback(func(): main.play_sfx("pearl"))
+		tw.tween_callback(func(): main.play_sfx("win"))
 	main.save_game()
 
 

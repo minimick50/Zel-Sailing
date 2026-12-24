@@ -1,13 +1,13 @@
 extends "res://scripts/dungeon.gd"
-## Tidewell Vault: the second dungeon, under Ruin Isle. Its hatch is sealed by
-## cracked stone, so the Bomb Bag is needed to get in.
+## The Records Office: every lease they've ever written, in the dry end of a drowned vault under Ruin
+## Isle, and a very large beetle for the ones they'd sooner lost.
 ##
 ## Layout (local x/z, floor at y = 0):
-##   A  entry hall   (0, 0)      14 x 14   bomb pickups
-##   B  guard hall   (0, -20)    18 x 16   cracked wall to the north (bomb it)
-##   C  pit hall     (0, -44)    20 x 24   pit in the middle; boomerang the eye to lower the bridge
-##   D  key room     (-22, -52)  12 x 12   off the far side of the pit
-##   E  Ironshell's den (0, -74) 24 x 24   behind the locked door
+##   A  the way in    (0, 0)      14 x 14
+##   B  the desk      (0, -20)    18 x 16   a cracked wall north, and a grating up in the corner
+##   C  the pit hall  (0, -44)    20 x 24   a pit, a ring in the ceiling, and the bridge winch on the far side
+##   D  the wet files (-22, -52)  12 x 12   a drain from outside, and a paper chute
+##   E  the shredder  (0, -74)    24 x 24   through a gate, down the chute, or in at the top
 
 const CrackRockScript = preload("res://scripts/crackrock.gd")
 const IronshellScript = preload("res://scripts/ironshell.gd")
@@ -16,7 +16,6 @@ const V_ORIGIN := Vector3(700, 300, 1000)
 
 var bridge: Node3D
 var boss: Node3D
-var vdoor: Node3D
 var bomb_timer := 6.0
 var adds_spawned := false
 
@@ -46,15 +45,11 @@ func _ready() -> void:
 			Vector3(-11.4, 3, -66), Vector3(11.4, 3, -66), Vector3(-11.4, 3, -82), Vector3(11.4, 3, -82)]:
 		_torch(p)
 	_glyph(Vector3(0, 0.05, 4.5))
-	main.add_interactable(to_global(Vector3(0, 0.5, 4.5)), 2.0, "E  Leave the vault", main.exit_vault)
-	main._sign(body, Vector3(3.5, 0, 5.5), "\"Tidewell Vault\"\nWhere the windsmiths kept their blasting powder.\nCracked stone gives way to bombs. The Ironshell guards the deepest den.")
+	main.add_interactable(to_global(Vector3(0, 0.5, 4.5)), 2.0, "E  Back outside", main.exit_vault)
+	main._sign(body, Vector3(3.5, 0, 5.5), "\"The Records Office\"\nLeases A to M on your left. Leases N to Z are wet.\nDocuments for shredding go to the far end. Stand well back from the shredder.")
 	for p in [Vector3(-4, 0.6, -3), Vector3(4, 0.6, -3)]:
 		main.spawn_pickup("bomb", 3, to_global(p))
 
-	var b := to_global(Vector3(0, 0, -20))
-	main.spawn_enemy(b + Vector3(-4, 1, 2), b, 7.0, Color(0.95, 0.5, 0.4))
-	main.spawn_enemy(b + Vector3(4, 1, -1), b, 7.0, Color(0.95, 0.5, 0.4))
-	main.spawn_shellback(b + Vector3(0, 1, -4), b, 7.0)
 	if not main.vault_wall_open:
 		var cr := CrackRockScript.new()
 		cr.main = main
@@ -65,13 +60,30 @@ func _ready() -> void:
 			main.hud.show_message("The cracked wall crumbles!", 2.5)
 			main.save_game()
 		main.add_child.call_deferred(cr)
-	var d := to_global(Vector3(-22, 0, -52))
-	main.spawn_crab(d + Vector3(2, 1, 2), d, 4.0)
-	main.spawn_crab(d + Vector3(-2, 1, -2), d, 4.0)
-	main._chest(to_global(Vector3(-25, 0, -52)), "vault_key", "vault_key", 0)
-
+	main._chest(to_global(Vector3(-25, 0, -52)), "vault_key", "glass", 60)
+	watch = StrongholdScript.new()
+	watch.main = main
+	watch.den = self
+	watch.title = "The Records Office"
+	watch.cleared = "vault_cleared"
+	watch.danger = 3
+	add_child(watch)
+	watch.beat([Vector3(-5, 0, -16), Vector3(5, 0, -16), Vector3(5, 0, -24), Vector3(-5, 0, -24)])
+	watch.beat([Vector3(1.4, 0, -25.4), Vector3(1.4, 0, -14.6)])
+	watch.beat([Vector3(-6, 0, -34.4), Vector3(6, 0, -34.4)])
+	watch.beat([Vector3(-6, 0, -53.4), Vector3(6, 0, -53.4)])
+	watch.beat([Vector3(-19, 0, -50), Vector3(-19, 0, -55)])
+	watch.bell(Vector3(-7.6, 0, -37.8), PI * 0.5)
+	watch.gate(Vector3(0, 0, -59))
+	watch.keg_spots = [Vector3(3.4, 0, -54.8), Vector3(-3.4, 0, -54.8), Vector3(-7, 0, -25), Vector3(-24, 0, -47.6)]
+	watch.ledge(Vector3(5.4, 4.6, -27.3), Vector3(8.4, 4.6, -23.4))
+	watch.ring(Vector3(4.6, 7.4, -23.4), Vector3(6.6, 4.8, -24.4))
+	watch.ledge(Vector3(6.4, 4.6, -36.2), Vector3(9.4, 4.6, -32.7))
+	watch.link(Vector3(7.6, 4.6, -26.4), Vector3(8.4, 4.6, -33.6), "E  Through the grating", "E  Back through the grating")
+	watch.ring(Vector3(0, 7.2, -44), Vector3(0, 0.3, -49.4))
+	watch.ledge(Vector3(-11.4, 4.6, -67.6), Vector3(-8.0, 4.6, -62.8))
+	watch.link(Vector3(-26.4, 0, -56.6), Vector3(-9.6, 4.6, -64.0), "E  Up the paper chute", "E  Down the paper chute")
 	_build_bridge()
-	_build_vdoor()
 	for p in [Vector3(-6, 0, -68), Vector3(6, 0, -68), Vector3(-6, 0, -80), Vector3(6, 0, -80)]:
 		_box(Vector3(1.6, H, 1.6), Vector3(p.x, H * 0.5, p.z))
 	if main.vault_cleared:
@@ -100,7 +112,7 @@ func _pit_hall() -> void:
 		_box(Vector3(1, 12, 9), Vector3(x, -6.0, -44))
 	for z in [-40.2, -47.8]:
 		_box(Vector3(20, 12, 0.6), Vector3(0, -6.5, z))
-	main._sign(body, Vector3(4.5, 0, -34.5), "The bridge lies folded below.\nStrike the eye on the far wall and it will rise.\nToo far for a sword. Something thrown, perhaps?")
+	main._sign(body, Vector3(4.5, 0, -34.5), "BRIDGE DOWN FOR CLEANING. Wind it up yourself. The winch is on the other side.\n(There's a ring in the ceiling. Somebody's written MIND THE GAP under it.)")
 
 
 func _build_bridge() -> void:
@@ -118,48 +130,21 @@ func _build_bridge() -> void:
 	if main.vault_bridge:
 		return
 	bridge.position.y = -11.0
-	var tg := TargetScript.new()
-	tg.main = main
-	tg.pole_h = 0.3
-	tg.position = to_global(Vector3(-4.0, 3.0, -55.2))
-	tg.on_lit = func():
+	# The winch is on the far side, which is just like them.
+	var at := Vector3(3.6, 0, -49.8)
+	var wood := Color(0.42, 0.30, 0.21)
+	for x in [-0.42, 0.42]:
+		Toon.add(self, Toon.box(Vector3(0.14, 1.1, 0.5)), wood, at + Vector3(x, 0.55, 0))
+	Toon.add(self, Toon.cyl(0.20, 0.20, 0.8, 12), Color(0.80, 0.68, 0.45), at + Vector3(0, 0.85, 0), Vector3(0, 0, 90))
+	Toon.add(self, Toon.cyl(0.03, 0.03, 0.6, 6), Color(0.3, 0.3, 0.34), at + Vector3(0.62, 0.85, 0.2), Vector3(90, 0, 0))
+	_box(Vector3(1.0, 1.1, 0.6), at + Vector3(0, 0.55, 0))
+	main.add_interactable(to_global(at), 2.0, "E  Wind the bridge up", func():
 		main.vault_bridge = true
-		main.hud.show_message("The bridge rises from the depths!", 2.5)
-		main.play_sfx("pearl")
+		main.play_sfx("win")
+		main.hud.show_message("Up it comes, complaining.", 2.5)
 		var tw := bridge.create_tween()
 		tw.tween_property(bridge, "position:y", 0.0, 1.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		main.save_game()
-	main.add_child.call_deferred(tg)
-
-
-func _build_vdoor() -> void:
-	if main.vault_door_open:
-		return
-	vdoor = StaticBody3D.new()
-	vdoor.collision_layer = 1
-	vdoor.position = Vector3(0, 0, -59)
-	add_child(vdoor)
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(4.2, 4.0, 0.6)
-	cs.shape = sh
-	cs.position.y = 2.0
-	vdoor.add_child(cs)
-	kit.door_leaf(vdoor)
-	var p := to_global(Vector3(0, 0.5, -57.5))
-	main.add_interactable(p, 2.6, "E  Unlock the door", _vault_unlock, func(): return is_instance_valid(vdoor) and not vdoor.is_queued_for_deletion() and main.vault_key)
-	main.add_interactable(p, 2.6, "Locked. This vault's key must be somewhere nearby.", func(): main.play_sfx("tick"), func(): return is_instance_valid(vdoor) and not main.vault_key)
-
-
-func _vault_unlock() -> void:
-	main.vault_key = false
-	main.vault_door_open = true
-	main.play_sfx("chime")
-	main.hud.show_message("Unlocked!", 2.0)
-	main.save_game()
-	var tw := vdoor.create_tween()
-	tw.tween_property(vdoor, "position:y", -4.2, 1.2)
-	tw.tween_callback(vdoor.queue_free)
+		main.save_game(), func(): return not main.vault_bridge)
 
 
 func _process(delta: float) -> void:
@@ -218,21 +203,6 @@ func _clear_den() -> void:
 
 func _start_boss() -> void:
 	fight = "on"
-	shutter = StaticBody3D.new()
-	shutter.collision_layer = 1
-	shutter.position = Vector3(0, 4.5, -62)
-	add_child(shutter)
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(4.2, 4.0, 0.6)
-	cs.shape = sh
-	cs.position.y = 2.0
-	shutter.add_child(cs)
-	kit.bars(shutter)
-	var tw := shutter.create_tween()
-	tw.tween_property(shutter, "position:y", 0.0, 0.4)
-	main.play_sfx("boom")
-	main.shake_camera(0.4)
 	var centre := to_global(Vector3(0, 0, -76))
 	var b := IronshellScript.new()
 	b.main = main
@@ -241,15 +211,17 @@ func _start_boss() -> void:
 	b.position = centre + Vector3(0, 1, 0)
 	main.add_child(b)
 	boss = b
-	main.hud.show_boss_card("The Ironshell", "Shield its charge, or let it ram a pillar. Then strike.", "Danger 3")
+	watch.meet(b, func():
+		_shut_in(-62.0)
+		main.hud.show_boss_card("The Ironshell", "They call it the shredder. Block it, trip it, or let it ram a pillar.", "Danger 3"))
 
 
 func _vault_win() -> void:
 	fight = "done"
 	main.vault_cleared = true
 	main.hud.set_boss("", 0.0)
-	main.play_sfx("pearl")
-	main.hud.show_message("Tidewell Vault is cleared!\nA treasure chest appears.", 3.5)
+	main.play_sfx("win")
+	main.hud.show_message("Nothing's getting shredded today. You've got the delivery rota:\nevery isle's one supper easier to starve.", 5.0)
 	if is_instance_valid(shutter):
 		var tw := shutter.create_tween()
 		tw.tween_property(shutter, "position:y", 4.5, 0.8)
@@ -260,5 +232,12 @@ func _vault_win() -> void:
 
 func _spawn_vault_prize() -> void:
 	main._chest(to_global(Vector3(0, 0, -82)), "vault_prize", "big_bomb_bag", 0)
+	_safe(Vector3(4.0, 0, -84.2), "vault", 260, "Leases. Hundreds of them, going back years. Under those, the petty cash. It isn't that petty.")
 	_glyph(Vector3(0, 0.05, -70))
-	main.add_interactable(to_global(Vector3(0, 0.5, -70)), 2.0, "E  Leave the vault", main.exit_vault)
+	main.add_interactable(to_global(Vector3(0, 0.5, -70)), 2.0, "E  Back outside", main.exit_vault)
+
+
+func ways_in() -> void:
+	var isl: Dictionary = main.lease._isle("Ruin Isle")
+	watch.way_in(isl, 2.45, "E  Into the drain", "E  Out through the drain", Vector3(-26.2, 0, -48.0), "hole")
+	watch.way_in(isl, -0.35, "E  In where the cover was", "E  Up and out", Vector3(9.6, 0, -64.0), "slab")

@@ -336,7 +336,7 @@ func hit(_dir: Vector3, dmg: int) -> void:
 		_die()
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	pass
 
 

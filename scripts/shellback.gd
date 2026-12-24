@@ -1,7 +1,7 @@
 extends CharacterBody3D
 ## Shellback: an armoured beetle that charges in a straight line.
 ## Its horned front shrugs off the sword. Block the charge with the shield
-## (or bonk it with the boomerang) to stun it, then strike while it's dizzy.
+## (or have a rope across the way) to stun it, then strike while it's dizzy.
 
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
@@ -175,11 +175,11 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode == "charge"
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	hurt = 0.0
 	_stun(1.8)
 	hit(dir, dmg)
@@ -202,11 +202,9 @@ func hit(dir: Vector3, dmg: int) -> void:
 		main.spawn_burst(global_position + Vector3.UP * 0.8 + face * 0.9, Color(1.0, 0.95, 0.6), 8, 0.1)
 		hurt = 0.25
 		velocity = dir * 3.0
-		if dmg == 1 and main.boomerang_node != null and is_instance_valid(main.boomerang_node):
-			_stun(1.5)
-		elif not hinted:
+		if not hinted:
 			hinted = true
-			main.hud.show_message("Its horned shell is too hard!\nBlock its charge with your shield (hold F), then strike.", 3.5)
+			main.hud.show_message("Its horned shell is too hard!\nBlock its charge (hold F), or tie a rope across its path (X), then strike.", 3.5)
 		return
 	health -= dmg
 	hurt = 0.35
@@ -233,3 +231,8 @@ func _turn(from: Vector3, to: Vector3, w: float) -> Vector3:
 	if from.dot(to) < -0.999:
 		from = from.rotated(Vector3.UP, 0.15)
 	return from.slerp(to, w).normalized()
+
+
+func tripped() -> void:
+	if not dead:
+		_stun(1.9)

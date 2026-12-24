@@ -169,18 +169,18 @@ func _open(sec: float) -> void:
 	velocity = -face * 3.0
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return not dead and mode == "thrust_wind" and not feint
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	hurt = 0.0
 	_take(dir, dmg)
 	if not dead:
 		_open(1.5)
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	if not dead and mode != "open":
 		_say("\"A HOOK? Were you raised in a net?\"")
 		_open(1.0)

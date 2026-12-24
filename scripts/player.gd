@@ -66,8 +66,7 @@ var combo_window := 0.0
 var input_lock := 0.0
 var diving := false
 var stroke := 0.0
-var gliding := false
-var flapped := false            # had your second wind this flight
+var shove_t := 0.0             # shoulder down
 var riding := false             # up on the Laird
 var steed: Node3D
 var sat_down := false          # on a bench, looking at something
@@ -76,13 +75,7 @@ var cart: Node3D                # up to your waist in one, underground
 var butt_t := 0.0               # his head's down
 var butt_cool := 0.0
 var butted: Array = []
-var grappling := false
-var countering := 0.0
-var counter_from := Vector3.ZERO
-var counter_to := Vector3.ZERO
-var counter_side := Vector3.ZERO
-var counter_foe: Node3D = null
-const COUNTER_TIME := 0.32
+const SHOVE_TIME := 0.34
 var blocking := false
 var block_flash := 0.0
 var aiming := false
@@ -119,7 +112,6 @@ var visual: Node3D
 var body_root: Node3D
 var rig: Node3D
 var j := {}
-var wings: Array = []
 var shield_arm: Node3D
 var shield_back: Node3D
 var sword_node: Node3D
@@ -313,22 +305,6 @@ func _build_model() -> void:
 	j["hand_r"].add_child(gun_root)
 	_build_guns()
 	set_shield("buckler")
-	# The feather cape spreads from both arms while gliding.
-	for side in [1.0, -1.0]:
-		var w := Node3D.new()
-		w.visible = false
-		body_root.add_child(w)
-		var wing := Gear.make(w, "glide_wing")
-		wing.scale.x = side
-		wings.append(w)
-	dress_wing()
-
-
-func dress_wing() -> void:
-	## Feathers, or feathers and a good deal of moth.
-	for w in wings:
-		var cols: Dictionary = {15: Color(0.97, 0.91, 0.80), 13: Color(0.74, 0.40, 0.36), 14: Color(0.92, 0.74, 0.46)} if main.has_silk else {}
-		People.paint(w.get_child(0).material_override, Gear.colors("glide_wing", cols))
 
 
 func _build_guns() -> void:
@@ -518,6 +494,13 @@ func _paint_blade(glowing: bool) -> void:
 		People.paint(arm_mats[id], Gear.colors(Arms.of(id).model, over))
 
 
+func start_shove() -> void:
+	shove_t = SHOVE_TIME
+	attack_timer = 0.0
+	charge = 0.0
+	combo_window = 0.0
+
+
 func set_arm(id: String) -> void:
 	arm = id
 	for k in arm_nodes:
@@ -540,16 +523,14 @@ func _physics_process(delta: float) -> void:
 		_animate_helm(delta)
 		return
 	_read_buffers(delta)
-	if grappling:
+	if main.rope.carried():
 		_animate(delta, 0.0)
 		return
 	if cart != null:
 		_in_cart(delta)
 		return
-	if countering > 0.0:
-		_update_counter(delta)
-		return
 	slowed = maxf(slowed - delta, 0.0)
+	shove_t = maxf(shove_t - delta, 0.0)
 	attack_timer = maxf(attack_timer - delta, 0.0)
 	combo_window = maxf(combo_window - delta, 0.0)
 	if blow_in >= 0.0:
@@ -599,13 +580,16 @@ func _physics_process(delta: float) -> void:
 			speed *= 0.35
 		elif aiming:
 			speed *= 0.45
-		elif main.lock_target != null:
-			speed *= 0.8
 		if attack_timer > 0.0:
 			speed *= 0.25
-		if gliding and main.has_silk:
-			grip = 0.0        # it goes on going
 		var target := dir * speed
+		if main.rope.swinging:
+			# You can lean, and that's about all.
+			target = Vector3(velocity.x, 0, velocity.z) + dir * 6.0
+			grip = 0.17 if dir.length() > 0.1 else 0.0
+		elif shove_t > 0.0:
+			target = facing * 5.0
+			grip = 1.6
 		if butt_t > 0.0:
 			target = facing * 21.0
 			grip = 3.0
@@ -613,18 +597,13 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, target.z, ACCEL * grip * delta)
 
 	aiming = controls_enabled and Input.is_action_pressed("aim") and not swimming and roll_timer <= 0.0 \
-		and not gliding and main.weapons.has_any() and input_lock <= 0.0
+		and not main.rope.swinging and main.weapons.has_any() and input_lock <= 0.0
 	blocking = controls_enabled and Input.is_action_pressed("shield") and not swimming and not riding \
-		and roll_timer <= 0.0 and attack_timer <= 0.0 and not gliding and not aiming
+		and roll_timer <= 0.0 and attack_timer <= 0.0 and not main.rope.swinging and not aiming
 	block_flash = maxf(block_flash - delta, 0.0)
 	if blocking or aiming:
 		var cam_fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 		facing = _turn(facing, cam_fwd, clampf((22.0 if aiming else 10.0) * delta, 0.0, 1.0))
-	elif main.lock_target != null and is_instance_valid(main.lock_target) and attack_timer <= 0.0 and roll_timer <= 0.0:
-		var to_l: Vector3 = main.lock_target.global_position - global_position
-		to_l.y = 0.0
-		if to_l.length() > 0.3:
-			facing = _turn(facing, to_l.normalized(), clampf(12.0 * delta, 0.0, 1.0))
 	elif dir.length() > 0.1 and attack_timer <= 0.0 and roll_timer <= 0.0:
 		facing = _turn(facing, dir.normalized(), clampf(14.0 * delta, 0.0, 1.0))
 
@@ -639,14 +618,6 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	if riding:
 		_ride(delta)
-	gliding = main.has_glider and controls_enabled and not riding and not swimming and not diving and not is_on_floor() and velocity.y < 0.0 \
-		and roll_timer <= 0.0 and Input.is_action_pressed("jump")
-	if gliding:
-		velocity.y = maxf(velocity.y, -2.2 * main.heights.wings())
-		var gtarget := dir * WALK_SPEED * 1.35
-		velocity.x = move_toward(velocity.x, gtarget.x, ACCEL * 0.6 * delta)
-		velocity.z = move_toward(velocity.z, gtarget.z, ACCEL * 0.6 * delta)
-
 	input_lock = maxf(input_lock - delta, 0.0)
 	if controls_enabled and input_lock <= 0.0:
 		if diving and buf_jump > 0.0 and stroke <= 0.0 and roll_timer <= 0.0:
@@ -656,29 +627,19 @@ func _physics_process(delta: float) -> void:
 			buf_jump = 0.0
 			coyote = 0.0
 			main.play_sfx("swing")
-		elif main.has_boots and buf_jump > 0.0 and coyote <= 0.0 and air_jumps > 0 and not is_on_floor() and not diving and not swimming and roll_timer <= 0.0:
+		elif main.has_boots and buf_jump > 0.0 and coyote <= 0.0 and air_jumps > 0 and not is_on_floor() and not main.rope.swinging and not diving and not swimming and roll_timer <= 0.0:
 			# The Gale Boots: one more, off nothing.
 			air_jumps -= 1
 			buf_jump = 0.0
 			velocity.y = JUMP_VELOCITY * 0.96
-			gliding = false
 			main.play_sfx("wind")
 			FX.shock_ring(main, global_position + Vector3.UP * 0.1, 0.9)
 			main.spawn_burst(global_position + Vector3.UP * 0.1, Color(0.85, 0.97, 1.0), 12, 0.12)
-		elif main.falls.second_wind and main.has_glider and buf_jump > 0.0 and coyote <= 0.0 and not flapped and not is_on_floor() and not diving and not swimming and not riding and roll_timer <= 0.0:
-			# One good beat of the cape.
-			flapped = true
-			buf_jump = 0.0
-			velocity.y = JUMP_VELOCITY * 1.12
-			main.play_sfx("wind")
-			main.play_sfx("swing")
-			main.spawn_burst(global_position + Vector3.UP * 0.9, Color(0.95, 0.97, 1.0), 16, 0.12)
 		elif buf_jump > 0.0 and coyote > 0.0 and roll_timer <= 0.0:
 			velocity.y = JUMP_VELOCITY * (RIDE_JUMP if riding else 1.0)
 			buf_jump = 0.0
 			coyote = 0.0
 			hop_t = 0.001
-			gliding = false
 		if buf_roll > 0.0 and roll_timer <= 0.0 and not swimming and (attack_timer <= 0.0 or attack_timer < attack_len * 0.55):
 			# The blow has already landed, so a roll may cut the recovery short.
 			attack_timer = 0.0
@@ -744,8 +705,7 @@ func _read_buffers(delta: float) -> void:
 	coyote = COYOTE if is_on_floor() else maxf(coyote - delta, 0.0)
 	if is_on_floor() or swimming:
 		air_jumps = 1
-		flapped = false
-	if not controls_enabled or input_lock > 0.0 or grappling:
+	if not controls_enabled or input_lock > 0.0 or main.rope.swinging:
 		clear_buffers()
 		return
 	buf_attack = BUF_ATTACK if Input.is_action_just_pressed("attack") else maxf(buf_attack - delta, 0.0)
@@ -792,7 +752,6 @@ func _in_cart(delta: float) -> void:
 	attack_timer = maxf(attack_timer - delta, 0.0)
 	input_lock = maxf(input_lock - delta, 0.0)
 	blocking = false
-	gliding = false
 	swimming = false
 	aiming = controls_enabled and Input.is_action_pressed("aim") and main.weapons.has_any() and cart.lost <= 0.0
 	var yaw: float = cam_rig.yaw
@@ -825,11 +784,6 @@ func _ride(delta: float) -> void:
 
 
 func _attack(charged := false) -> void:
-	if not charged and is_on_floor() and not swimming:
-		var foe: Node3D = main.counter_target()
-		if foe != null:
-			_start_counter(foe)
-			return
 	combo = combo + 1 if combo_window > 0.0 and combo < 3 else 1
 	if charged:
 		combo = 3
@@ -967,8 +921,6 @@ func _foot_low(thigh: float, shin: float) -> float:
 func _enemy_near() -> bool:
 	if main == null or main.state != "play":
 		return false
-	if main.lock_target != null:
-		return true
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e is Node3D and e.global_position.distance_squared_to(global_position) < 110.0:
 			return true
@@ -1008,7 +960,7 @@ func _animate(delta: float, hspeed: float) -> void:
 	if attack_timer > 0.0 or blocking or charge > 0.1 or (Engine.get_physics_frames() % 15 == 0 and _enemy_near()):
 		armed = 3.0
 	armed = maxf(armed - delta, 0.0)
-	if swimming or gliding:
+	if swimming or main.rope.swinging or main.rope.carried():
 		armed = 0.0
 
 	var yaw := atan2(-facing.x, -facing.z)
@@ -1068,14 +1020,15 @@ func _animate(delta: float, hspeed: float) -> void:
 		for n in ["_l", "_r"]:
 			_set_goal("leg" + n, Vector3(2.0, 0, 0))
 			_set_goal("shin" + n, Vector3(-2.2, 0, 0))
-	elif gliding:
-		mode = "glide"
-		_set_goal("hips", Vector3(-0.1, 0, 0))
-		_set_goal("leg_l", Vector3(-0.12 + sin(idle_t * 2.0) * 0.05, 0, -0.06))
-		_set_goal("leg_r", Vector3(-0.26 - sin(idle_t * 2.0) * 0.05, 0, 0.06))
-		_set_goal("shin_l", Vector3(-0.35, 0, 0))
-		_set_goal("shin_r", Vector3(-0.55, 0, 0))
-		lean = lerpf(-0.45, -0.85, walk)
+	elif main.rope.swinging or main.rope.carried():
+		mode = "hang"
+		var kick := sin(idle_t * (7.0 if main.rope.carried() and absf(main.rope.slide) > 0.5 else 2.2))
+		_set_goal("hips", Vector3(0.10, 0, 0.05 * kick))
+		_set_goal("leg_l", Vector3(0.22 + 0.30 * kick, 0, -0.05))
+		_set_goal("leg_r", Vector3(0.22 - 0.30 * kick, 0, 0.05))
+		_set_goal("shin_l", Vector3(-0.70 - 0.25 * kick, 0, 0))
+		_set_goal("shin_r", Vector3(-0.70 + 0.25 * kick, 0, 0))
+		lean = clampf(-Vector2(velocity.x, velocity.z).length() * 0.05, -0.5, 0.0)
 	elif not grounded:
 		mode = "rise" if velocity.y > 0.0 else "fall"
 		_set_goal("hips", Vector3.ZERO)
@@ -1142,8 +1095,8 @@ func _animate(delta: float, hspeed: float) -> void:
 			up_vec = Vector3.ZERO
 		up_vec = up_vec.lerp(Vector3(lean, 0, roll_lean), soft)
 		body_root.rotation = up_vec
-		# Swimming and gliding pivot round the chest so the head keeps its place.
-		var pivot := 1.15 if swimming or gliding else 0.0
+		# Swimming pivots round the chest so the head keeps its place.
+		var pivot := 1.15 if swimming else 0.0
 		var off := Vector3(0, pivot, 0) - Basis.from_euler(up_vec) * Vector3(0, pivot, 0)
 		body_root.position = body_root.position.lerp(off + Vector3(0, y + (0.05 + sin(idle_t * 2.6) * 0.04 if swimming else 0.0), 0), 1.0 if grounded and low_mix >= 1.0 else soft)
 
@@ -1158,15 +1111,13 @@ func _animate(delta: float, hspeed: float) -> void:
 	_swing_cloth(delta, walk)
 
 	shield_arm.visible = blocking
-	shield_back.visible = not blocking and not gliding
-	var in_hand := (armed > 0.0 or attack_timer > 0.0) and not aiming and not swimming and not gliding
+	shield_back.visible = not blocking
+	var in_hand: bool = (armed > 0.0 or attack_timer > 0.0) and not aiming and not swimming and not main.rope.swinging and not main.rope.carried()
 	sword_node.visible = in_hand
 	sheathed.visible = not in_hand or arm != "Cutlass"
 	for id in slung:
-		slung[id].visible = id == arm and not in_hand and not gliding
+		slung[id].visible = id == arm and not in_hand
 	gun_root.visible = aiming
-	for w in wings:
-		w.visible = gliding
 	# Blink while invulnerable after getting hit.
 	visual.visible = (invuln <= 0.0 or fmod(invuln, 0.16) > 0.08) and not (cam_rig and cam_rig.zoom > 0.2)
 	rig.mat.set_shader_parameter("flash", Color(1.0, 0.35, 0.25, clampf(hurt_t * 2.0, 0.0, 0.7)))
@@ -1200,8 +1151,6 @@ func _animate_down(delta: float) -> void:
 		shield_arm.visible = false
 		shield_back.visible = false
 		dust.emitting = false
-		for w in wings:
-			w.visible = false
 		if dizzy == null:
 			dizzy = Node3D.new()
 			visual.add_child(dizzy)
@@ -1287,15 +1236,28 @@ func _animate_upper(delta: float, walk: float, s: float, _c: float) -> void:
 		_set_goal("arm_r", Vector3(up + pull * 0.45, 0, 0.45 + 0.35 * cos(st)))
 		_set_goal("fore_l", Vector3(0.5 - 0.35 * pull, 0, 0))
 		_set_goal("fore_r", Vector3(0.5 - 0.35 * pull, 0, 0))
-	elif gliding:
-		mode = "glide"
-		var flap := sin(idle_t * 1.5) * 0.07
-		_set_goal("chest", Vector3(0.12, 0, 0))
-		_set_goal("head", Vector3(0.55, 0, 0))
-		_set_goal("arm_l", Vector3(0.05, 0, -1.50 + flap))
-		_set_goal("arm_r", Vector3(0.05, 0, 1.50 - flap))
-		_set_goal("fore_l", Vector3(0.06, 0, 0))
-		_set_goal("fore_r", Vector3(0.06, 0, 0))
+	elif main.rope.swinging or main.rope.carried():
+		mode = "hang"
+		var pass_ := sin(idle_t * 7.0) if main.rope.carried() and absf(main.rope.slide) > 0.5 or main.rope.swinging and Input.is_action_pressed("interact") else 0.0
+		_set_goal("chest", Vector3(-0.06, 0, 0))
+		_set_goal("head", Vector3(0.18, 0, 0))
+		_set_goal("arm_l", Vector3(2.92 - 0.22 * pass_, 0, -0.10))
+		_set_goal("arm_r", Vector3(2.92 + 0.22 * pass_, 0, 0.10))
+		_set_goal("fore_l", Vector3(0.20 + 0.20 * pass_, 0, 0))
+		_set_goal("fore_r", Vector3(0.20 - 0.20 * pass_, 0, 0))
+	elif shove_t > 0.0:
+		# Shoulder first, and then both hands.
+		mode = "shove"
+		var p := 1.0 - shove_t / SHOVE_TIME
+		var e := smoothstep(0.0, 0.28, p) * (1.0 - smoothstep(0.62, 1.0, p))
+		_set_goal("chest", Vector3(-0.42 * e, 0.10, 0))
+		_set_goal("head", Vector3(0.30 * e, 0, 0))
+		_set_goal("arm_l", Vector3(lerpf(0.5, 1.52, e), 0, -0.10))
+		_set_goal("arm_r", Vector3(lerpf(0.5, 1.52, e), 0, 0.10))
+		_set_goal("fore_l", Vector3(lerpf(1.6, 0.12, e), 0, 0))
+		_set_goal("fore_r", Vector3(lerpf(1.6, 0.12, e), 0, 0))
+		_set_goal("hand_l", Vector3(0.7 * e, 0, 0))
+		_set_goal("hand_r", Vector3(0.7 * e, 0, 0))
 	elif attack_timer > 0.0:
 		var style: String = Arms.of(arm).style
 		mode = "%s%d" % [style, combo]
@@ -1333,12 +1295,6 @@ func _animate_upper(delta: float, walk: float, s: float, _c: float) -> void:
 		_set_goal("hand_r", Vector3(-0.35, 0, 0))
 	elif aiming:
 		mode = "aim"
-	elif countering > 0.0 or grappling:
-		mode = "leap"
-		_set_goal("chest", Vector3(-0.2, 0, 0))
-		_set_goal("arm_r", Vector3(2.3, 0, 0.3) if grappling else Vector3(1.4, -0.9, 0))
-		_set_goal("fore_r", Vector3(0.15, 0, 0))
-		_set_goal("arm_l", Vector3(-0.3, 0, -0.7))
 	elif not is_on_floor():
 		mode = "air_up" if velocity.y > 0.0 else "air_down"
 		var flail := sin(idle_t * 9.0) * 0.12 * clampf(-velocity.y / 12.0, 0.0, 1.0)
@@ -1395,14 +1351,6 @@ func _animate_upper(delta: float, walk: float, s: float, _c: float) -> void:
 		var fan = guns[main.weapons.current].get_meta("fan", null)
 		if fan != null:
 			fan.rotation.z += delta * (4.0 + recoil_t * 160.0)
-	if gliding:
-		for i in 2:
-			var n: String = ["r", "l"][i]
-			var out_dir: Vector3 = (j["hand_" + n].global_position - j["arm_" + n].global_position).normalized()
-			var back := (Vector3.UP * 0.10 - facing).normalized()
-			var x_dir := out_dir if i == 0 else -out_dir
-			back = (back - x_dir * back.dot(x_dir)).normalized()
-			wings[i].global_transform = Transform3D(Basis(x_dir, back.cross(x_dir), back), j["arm_" + n].global_position + Vector3.UP * 0.05)
 
 
 func _aim_basis() -> Basis:
@@ -1452,7 +1400,7 @@ func take_helm() -> void:
 	visual.visible = true
 	facing = Vector3(0, 0, -1)
 	body_root.transform = Transform3D.IDENTITY
-	for n in ["blocking", "aiming", "gliding", "swimming"]:
+	for n in ["blocking", "aiming", "swimming"]:
 		set(n, false)
 	clear_buffers()
 	coyote = 0.0
@@ -1472,8 +1420,6 @@ func take_helm() -> void:
 	sword_node.visible = false
 	sheathed.visible = true
 	gun_root.visible = false
-	for w in wings:
-		w.visible = false
 	_animate_helm(0.0)
 
 
@@ -1578,72 +1524,3 @@ func _turn(from: Vector3, to: Vector3, w: float) -> Vector3:
 	return from.slerp(to, w).normalized()
 
 
-func _start_counter(e: Node3D) -> void:
-	counter_foe = e
-	countering = COUNTER_TIME
-	invuln = maxf(invuln, COUNTER_TIME + 0.3)
-	input_lock = COUNTER_TIME + 0.1
-	attack_timer = 0.0
-	counter_from = global_position
-	var ef = e.get("face")
-	if ef == null:
-		ef = e.get("facing")
-	var efv: Vector3 = ef if ef is Vector3 else (e.global_position - global_position)
-	efv.y = 0.0
-	if efv.length() < 0.01:
-		efv = -facing
-	efv = efv.normalized()
-	var sz: float = float(e.get("size")) if e.get("size") != null else 1.0
-	var behind: Vector3 = e.global_position - efv * (1.4 + sz * 0.8)
-	behind.y = e.global_position.y
-	var from_c: Vector3 = e.global_position + Vector3.UP
-	var space := get_world_3d().direct_space_state
-	var blocked := space.intersect_ray(PhysicsRayQueryParameters3D.create(from_c, behind + Vector3.UP, 1))
-	var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(behind + Vector3.UP, behind + Vector3.DOWN * 2.5, 1))
-	if not blocked.is_empty() or ground.is_empty():
-		behind = global_position
-	else:
-		behind.y = ground.position.y
-	counter_to = behind
-	var across := counter_to - counter_from
-	across.y = 0.0
-	counter_side = across.cross(Vector3.UP).normalized() * minf(across.length() * 0.45, 2.0) if across.length() > 0.1 else Vector3.ZERO
-	if counter_side != Vector3.ZERO:
-		var mid: Vector3 = (counter_from + counter_to) * 0.5 + Vector3.UP
-		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(mid, mid + counter_side * 1.2, 1)).is_empty():
-			if space.intersect_ray(PhysicsRayQueryParameters3D.create(mid, mid - counter_side * 1.2, 1)).is_empty():
-				counter_side = -counter_side
-			else:
-				counter_side = Vector3.ZERO
-	main.play_sfx("whirr")
-	main.hud.flash(Color(1, 1, 1, 0.25), 0.15)
-
-
-func _update_counter(delta: float) -> void:
-	countering -= delta
-	var f := clampf(1.0 - countering / COUNTER_TIME, 0.0, 1.0)
-	var pos := counter_from.lerp(counter_to, f) + counter_side * sin(f * PI) + Vector3.UP * sin(f * PI) * 1.1
-	velocity = Vector3.ZERO
-	global_position = pos
-	visual.rotation.y += delta * 28.0
-	var e := counter_foe
-	if is_instance_valid(e):
-		var to_e: Vector3 = e.global_position - global_position
-		to_e.y = 0.0
-		if to_e.length() > 0.1:
-			facing = to_e.normalized()
-	if countering <= 0.0:
-		global_position = counter_to
-		combo = 3
-		_swoosh(3, 1.38)
-		if is_instance_valid(e) and not e.get("dead"):
-			var d: Vector3 = e.global_position - global_position
-			d.y = 0.0
-			var dir: Vector3 = d.normalized() if d.length() > 0.01 else facing
-			main.might.strike(e, dir, 4.0, "counter")
-			main.play_sfx("hit")
-			main.shake_camera(0.3)
-			main.renown.on_counter()
-			main.spawn_burst(e.global_position + Vector3.UP * 1.0, Color(1.0, 0.95, 0.6), 24, 0.14)
-		counter_foe = null
-		_animate(delta, 0.0)

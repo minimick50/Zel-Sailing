@@ -1,5 +1,5 @@
 extends CharacterBody3D
-## One of your hands in a boarding fight. Picks the nearest foe, trades blows,
+## Somebody on your side: one of your hands, or a villager who's had enough. Picks the nearest foe, trades blows,
 ## and never quite gets killed.
 
 const Fighter = preload("res://scripts/fighter.gd")
@@ -15,6 +15,11 @@ var wind := 0.0
 var down := 0.0
 var t := 0.0
 var leash := Vector3.ZERO
+var look := {}
+var gear := "cutlass"
+var mate := false              # one of yours, and goes where you go
+var slot := 0
+var told_to := 0.0             # you pointed
 
 
 func _ready() -> void:
@@ -30,13 +35,14 @@ func _ready() -> void:
 	add_child(cs)
 	visual = Node3D.new()
 	add_child(visual)
-	body = Fighter.make(visual, who, "cutlass")
+	body = Fighter.make(visual, who, gear, look)
 	swing = randf_range(0.4, 1.2)
 
 
 func _physics_process(delta: float) -> void:
 	t += delta
 	swing = maxf(swing - delta, 0.0)
+	told_to = maxf(told_to - delta, 0.0)
 	velocity.y -= 24.0 * delta
 	var act := "idle"
 	var move := Vector3.ZERO
@@ -46,6 +52,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		if foe == null or not is_instance_valid(foe) or foe.dead:
 			foe = _nearest()
+		if mate and foe != null and told_to <= 0.0 and foe.global_position.distance_to(leash) > 13.0:
+			foe = null
 		if foe != null:
 			var to: Vector3 = foe.global_position - global_position
 			to.y = 0.0
@@ -61,22 +69,24 @@ func _physics_process(delta: float) -> void:
 						foe.hurt = 0.0
 						main.might.strike(foe, to.normalized(), 2 if randf() < 0.35 else 1, "ally")
 			elif to.length() > 1.9:
-				move = to.normalized() * 3.8
+				move = to.normalized() * (5.4 if mate else 3.8)
 			elif swing <= 0.0:
 				wind = 0.45
 			elif swing > 1.1:
 				act = "slash"
 		else:
-			act = "roar" if sin(t * 0.7) > 0.3 else "idle"
+			act = "roar" if sin(t * 0.7) > 0.3 and not mate else "idle"
 			var back := leash - global_position
 			back.y = 0.0
-			if back.length() > 2.5:
-				move = back.normalized() * 2.5
+			if back.length() > (1.1 if mate else 2.5):
+				move = back.normalized() * (clampf(back.length() * 1.6, 2.0, 7.4) if mate else 2.5)
 				face = move.normalized()
 				act = "idle"
 	velocity.x = move_toward(velocity.x, move.x, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, move.z, 30.0 * delta)
 	move_and_slide()
+	if mate and is_on_wall() and is_on_floor() and move.length() > 1.0:
+		velocity.y = 7.4
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(12.0 * delta, 0.0, 1.0))
 	body.animate(delta, act, Vector2(velocity.x, velocity.z).length())
 
@@ -84,8 +94,12 @@ func _physics_process(delta: float) -> void:
 func _nearest() -> Node3D:
 	var best: Node3D = null
 	var bd := 14.0
-	for e in get_tree().get_nodes_in_group("boarders"):
-		if is_instance_valid(e) and not e.dead:
+	var list: Array = get_tree().get_nodes_in_group("boarders")
+	if mate:
+		bd = 9.0
+		list = list + get_tree().get_nodes_in_group("enemies")
+	for e in list:
+		if is_instance_valid(e) and e.get("dead") != true and "hurt" in e and absf(e.global_position.y - global_position.y) < 3.0:
 			var d: float = e.global_position.distance_to(global_position)
 			if d < bd:
 				bd = d

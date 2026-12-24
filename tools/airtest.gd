@@ -337,7 +337,7 @@ func t_loft():
 	ok("so do enough small ones", l.dazed > 0.0, "%d" % hits)
 	place.call(Vector3(3.2, 0.1, 0), Vector3(-1.6, 0.1, 0))
 	l._begin("walk", 9.0)
-	l.grapple_stun()
+	l.tripped()
 	await hold(0.8)
 	ok("the hook shifts him", s.to_local(l.global_position).x > 0.4 or l.dazed > 0.0, "x %.1f" % s.to_local(l.global_position).x)
 	place.call(Vector3(0, 0.1, 4), Vector3(0, 0.1, -4))

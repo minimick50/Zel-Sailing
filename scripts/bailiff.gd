@@ -115,13 +115,13 @@ func hit(dir: Vector3, dmg: int) -> void:
 	super(dir, dmg)
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	drop()
 	cross = 5.0
 	super(dir, dmg)
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	drop()
 	cross = 5.0
 	super()

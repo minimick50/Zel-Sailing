@@ -376,7 +376,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 		_die()
 
 
-func counter_window() -> bool:
+func off_guard() -> bool:
 	return false
 
 

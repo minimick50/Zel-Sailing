@@ -275,7 +275,7 @@ func t_moth():
 	# The hook, and the small ones.
 	m.mode = "round"
 	m.timer = 99.0
-	m.grapple_stun()
+	m.tripped()
 	ok("a hook in the jumper brings her down", m.mode == "flop")
 	a.spawn_moths(9)
 	await hold(0.2)

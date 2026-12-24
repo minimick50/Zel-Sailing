@@ -358,7 +358,7 @@ func _feed(fish: bool) -> void:
 func _give_pane() -> void:
 	main.has_pane = true
 	main.player.set_shield("pane")
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.save_game()
 	main.open_dialog(WHO, ["They ran! Did you see? They RAN! And that big fellow, and then a... a LEG came down. Was that you? It looked like a leg.",
 		"You'll want something for that. Here: it's the spare. Out of the lamp. My father used to hide behind it when my mother wanted him.",
@@ -372,7 +372,7 @@ func _lit() -> void:
 		return
 	lamp = true
 	basket.keep_lit()
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.shake_camera(0.2)
 	main.hud.flash(Color(1.0, 0.9, 0.6, 0.6), 0.8)
 	main.hud.show_message("The lamp catches. Somewhere underneath you, something enormous says \"oh\".", 4.0)
@@ -533,7 +533,7 @@ func _won() -> void:
 	_drop_stomp()
 	peek = 1.0
 	main.glass += 160
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.hud.set_boss("", 0.0)
 	main.hud.show_card("The Lodger Stays", "They've gone. They've left the pot.", "+160 doubloons")
 	main.might.earn(4, "the cook's knives")

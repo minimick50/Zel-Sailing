@@ -119,7 +119,7 @@ func _spit(to_p: Vector3) -> void:
 	main.play_sfx("pop")
 
 
-func grapple_stun() -> void:
+func tripped() -> void:
 	stun = 1.4
 
 

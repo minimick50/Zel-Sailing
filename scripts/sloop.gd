@@ -115,7 +115,7 @@ func _physics_process(delta: float) -> void:
 		# Run down before it got clear: it turns and fights.
 		leaving = false
 	var guarding := not leaving and not announced and guard != null and is_instance_valid(guard) and dist > 42.0
-	engaged = not leaving and not guarding and dist < sight
+	engaged = not leaving and not guarding and dist < sight * (0.5 if main.lease.ours("Lanternmire") and not tide_ship else 1.0)
 	if engaged and not announced:
 		announced = true
 		main.hud.show_message(hail_text, 3.5)

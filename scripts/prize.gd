@@ -241,7 +241,7 @@ func _moor() -> void:
 
 func _toys() -> void:
 	for q in [Vector3(-1.5, 0, -5.4), Vector3(1.5, 0, 5.2)]:
-		var k := Keg.new()
+		var k := preload("res://scripts/keg.gd").new()
 		k.main = main
 		main.add_child(k)
 		k.global_position = global_transform * (Vector3(q.x, DECK, q.z))
@@ -317,7 +317,7 @@ func _clear() -> void:
 
 func _struck() -> void:
 	phase = "struck"
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.boardings += 1
 	var first: bool = not main.crew.hired.has("bex")
 	var opts := ["Strip her: coin, planks and shot", "Send her home as a prize", "Scuttle her", "Let them go"]
@@ -415,59 +415,6 @@ func _sink() -> void:
 	super._sink()
 	if phase != "done":
 		main.on_prize_taken(self, 4)
-
-
-class Keg extends StaticBody3D:
-	## Powder. Hit it, then don't be there.
-	var main: Node
-	var size := 0.7
-	var fuse := -1.0
-	var gone := false
-	var glow: ShaderMaterial
-
-	func _ready() -> void:
-		add_to_group("hittable")
-		collision_layer = 1
-		var cs := CollisionShape3D.new()
-		var c := CylinderShape3D.new()
-		c.radius = 0.4
-		c.height = 0.95
-		cs.shape = c
-		cs.position.y = 0.48
-		add_child(cs)
-		var b: MeshInstance3D = preload("res://scripts/toon.gd").add(self, preload("res://scripts/toon.gd").model("barrel_body"), Color(0.50, 0.16, 0.13), Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.82, 0.96, 0.82))
-		glow = preload("res://scripts/toon.gd").mat_unique(Color(0.50, 0.16, 0.13))
-		b.material_override = glow
-		preload("res://scripts/toon.gd").add(self, preload("res://scripts/toon.gd").model("barrel_hoops"), Color(0.25, 0.24, 0.26), Vector3(0, 0.48, 0), Vector3.ZERO, Vector3(0.82, 0.96, 0.82))
-
-	func hit(_dir: Vector3, _dmg: int) -> void:
-		if fuse < 0.0 and not gone:
-			fuse = 1.0
-			main.play_sfx("tick")
-
-	func _process(delta: float) -> void:
-		if fuse < 0.0 or gone:
-			return
-		var before := int(fuse * 7.0)
-		fuse -= delta
-		if int(fuse * 7.0) != before:
-			main.play_sfx("tick")
-		glow.set_shader_parameter("flash", Color(1.0, 0.7, 0.3, 0.4 + 0.4 * sin(fuse * 44.0)))
-		if fuse <= 0.0:
-			gone = true
-			remove_from_group("hittable")
-			var at := global_position + Vector3.UP * 0.6
-			main.FX.fireball(main, at, 2.6)
-			main.play_sfx("boom")
-			main.shake_camera(0.6)
-			for f in get_tree().get_nodes_in_group("boarders"):
-				if is_instance_valid(f) and not f.dead and f.global_position.distance_to(at) < 3.6:
-					f.hurt = 0.0
-					main.might.strike(f, (f.global_position - at).normalized() * Vector3(1, 0, 1), 4, "bomb")
-			var d: Vector3 = main.player.global_position - at
-			if d.length() < 2.9:
-				main.player.take_damage(2, Vector3(d.x, 0, d.z).normalized())
-			queue_free()
 
 
 class Halyard extends Node3D:

@@ -130,7 +130,7 @@ func _process(delta: float) -> void:
 			if full and parts[0].rotation.x < -0.55 and d < 1.7:
 				level.clams[id + str(mid.x)] = main.day_count
 				main.glass += 45
-				main.play_sfx("pearl")
+				main.play_sfx("win")
 				main.spawn_burst(global_position + Vector3.UP * 0.4, Color(1.0, 0.95, 0.95), 16, 0.12)
 				main.hud.toast("A pearl. +45 doubloons. It'll have made another by tomorrow.", "quest", 4.0)
 			elif not wide and parts[0].rotation.x < -0.35 and d < 1.3 and timer <= 0.0:

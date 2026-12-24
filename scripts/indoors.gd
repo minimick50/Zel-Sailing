@@ -94,7 +94,7 @@ func go_out() -> void:
 
 func hush() -> bool:
 	## Not a good moment to be visiting.
-	return main.raid_state == "on" or main.race_state != "" or main.hud.boss_name != "" or main.mainland.rent.on or main.regatta.on() or main.theatre.on or main.falls.on != "" or main.trials.on != "" or main.player.riding
+	return main.lease.here() != "" or main.race_state != "" or main.hud.boss_name != "" or main.mainland.rent.on or main.regatta.on() or main.theatre.on or main.falls.on != "" or main.trials.on != "" or main.player.riding
 
 
 func enter(id: String) -> void:

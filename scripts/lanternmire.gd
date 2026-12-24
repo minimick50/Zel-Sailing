@@ -188,7 +188,7 @@ func talk() -> void:
 	else:
 		pages = ["Careful where you tread, half those mushrooms have feet. I'm Morel. I keep the lamps. Kept.",
 			"A lantern's no good without its wisp, and mine have bolted. All four. Something in the pool gave them a fright.",
-			"Would you fetch them back? They're quick, but a knock from a sword or a boomerang leaves them dizzy. Then carry each one to a dark lantern.",
+			"Would you fetch them back? They're quick, but a knock from a sword leaves them dizzy. Then carry each one to a dark lantern.",
 			"Don't get hurt on the way or they'll be off again. Nervous things, wisps."]
 	main.open_dialog(who, pages)
 
@@ -205,7 +205,7 @@ func light_lamp(id: String) -> void:
 			l.wisp = w
 	w.into_lamp(l.at)
 	main.mire_lamps.append(id)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.spawn_burst(l.at, Color(1.0, 0.85, 0.45), 30, 0.18)
 	var n: int = main.mire_lamps.size()
 	if n < 4:
@@ -224,13 +224,13 @@ func on_gulper_beaten(at: Vector3) -> void:
 	gulper = null
 	main.gulper_beaten = true
 	main.glass += PAY
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	for i in 8:
 		main.spawn_pickup("glass", 5, at + Vector3(randf_range(-2.5, 2.5), 1.0, randf_range(-2.5, 2.5)), true)
 	tame()
 	main.open_dialog("", ["Old Gulper pops like a wet drum. %d doubloons it had swallowed over the years come raining down!" % PAY,
 		"Its lure rolls to your feet and cracks open. A tiny wisp tumbles out, blinks at you, and settles by your shoulder.",
-		"You have a WISP COMPANION! Every few moments it will dart toward the nearest chest, feather, bottle or sunken treasure you haven't found."])
+		"You have a WISP COMPANION! Every few moments it will dart toward the nearest chest, sock, bottle or sunken treasure you haven't found."])
 	main.save_game()
 
 

@@ -1,5 +1,5 @@
 extends CanvasLayer
-## On-screen display: health, doubloons, lodestones, wind and sail, messages.
+## On-screen display: health, doubloons, whose isles they are, wind and sail, messages.
 ## Slow-changing pieces are painted on `plate`, which is only redrawn when one
 ## of the numbers on it moves. `draw_layer` holds whatever comes and goes. The
 ## compass, the sea chart and the pause menu are controls of their own.
@@ -730,16 +730,7 @@ func _find_goal() -> Variant:
 		return main.cargo.target_pos()
 	if main.castaways and main.castaways.active():
 		return main.castaways.target_pos()
-	if main.boss_defeated or main.raid_state == "on":
-		return null
-	if main.pearls >= main.PEARLS_TOTAL:
-		return main.objective_target()
-	var from: Vector3 = main.player.global_position
-	var best: Variant = null
-	for p in get_tree().get_nodes_in_group("pearls"):
-		if best == null or from.distance_to(p.global_position) < from.distance_to(best):
-			best = p.global_position
-	return best
+	return main.objective_target()
 
 
 # ---------------------------------------------------------------- every frame
@@ -845,8 +836,8 @@ func _refresh_plate() -> void:
 	var w = main.weapons
 	var low: bool = p.health <= 2
 	var now := [plate.size, p.health, p.max_health, int(Time.get_ticks_msec() * 0.012) if low else 0, int(round(glass_shown)), int(coin_bump * 12.0),
-		main.bombs if main.has_bombs else -1, main.bottles.size() if not main.bottle_reward else -1, main.pearls, main.state, p.in_boat, dialog_open, Keys.pad,
-		main.tonics, main.has_conch, main.fort_freed, main.has_boomerang, main.has_grapple, main.has_harpoon, main.has_broadside, main.might.here, main.might.ready_for(), main.galley.bag.size(), int(main.galley.left), p.in_boat, main.might.arm]
+		main.bombs if main.has_bombs else -1, main.bottles.size() if not main.bottle_reward else -1, main.lease.count(), main.state, p.in_boat, dialog_open, Keys.pad,
+		main.tonics, main.fort_freed, main.rope.in_hand(), main.shore.hands.size(), main.has_harpoon, main.has_broadside, main.might.here, main.might.ready_for(), main.galley.bag.size(), int(main.galley.left), p.in_boat, main.might.arm]
 	for it in _items():
 		now.append(it[2])
 	if p.in_boat:
@@ -885,9 +876,7 @@ func _draw_plate() -> void:
 	if danger > 1 and not p.in_boat:
 		Kit.text(c, Vector2(28, y + 58), "Danger", 17, PARCH, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.CAPS, 5)
 		Kit.flags(c, Vector2(98 + 9.5 * (danger - 1), y + 52), danger, main.might.ready_for())
-	for i in main.PEARLS_TOTAL:
-		Kit.icon(c, "stone_on" if i < main.pearls else "stone_off", Vector2(vp.x - 42 - (main.PEARLS_TOTAL - 1 - i) * 43, 40))
-	Kit.text(c, Vector2(vp.x - 200, 76), "Lodestones", 16, PARCH, HORIZONTAL_ALIGNMENT_RIGHT, 180, Kit.CAPS, 5)
+	_draw_isles(c, vp)
 	if main.state != "play":
 		return
 	_draw_item_bar(p)
@@ -895,6 +884,22 @@ func _draw_plate() -> void:
 		_draw_helm_board()
 	else:
 		_draw_gun_card(p)
+
+
+func _draw_isles(c: Control, vp: Vector2) -> void:
+	## A flag for every isle there is, in whichever colour's flying.
+	var all: Array = main.lease.Leases.ISLES.keys()
+	var got: int = main.lease.count()
+	for i in all.size():
+		var at := Vector2(vp.x - 190 + (i % 8) * 21, 30 + (i / 8) * 25)
+		var ours: bool = main.lease.ours(all[i])
+		var tint := Color(0.36, 0.80, 0.84) if ours else Color(0.80, 0.24, 0.20)
+		c.draw_line(at + Vector2(0, 9), at + Vector2(0, -10), Color(0.10, 0.07, 0.06, 0.85), 4.4)
+		c.draw_line(at + Vector2(0, 8), at + Vector2(0, -9), Color(0.93, 0.86, 0.70), 1.9)
+		var flag := PackedVector2Array([at + Vector2(1, -10), at + Vector2(15, -6), at + Vector2(1, -1)])
+		c.draw_colored_polygon(PackedVector2Array([flag[0] + Vector2(-1.5, -2.5), flag[1] + Vector2(3.4, 0), flag[2] + Vector2(-1.5, 2.6)]), Color(0.10, 0.07, 0.06, 0.85))
+		c.draw_colored_polygon(flag, tint)
+	Kit.text(c, Vector2(vp.x - 220, 86), "Isles  %d of %d" % [got, all.size()], 16, PARCH, HORIZONTAL_ALIGNMENT_RIGHT, 198, Kit.CAPS, 5)
 
 
 func _draw_health(p) -> float:
@@ -999,20 +1004,15 @@ func _items() -> Array:
 	var items: Array = []
 	if p.in_boat:
 		if main.has_harpoon:
-			items.append(["i_harpoon", "X", not main.harpoon.busy()])
+			items.append(["i_harpoon", "G", not main.harpoon.busy()])
 		if main.has_broadside:
 			items.append(["i_broadside", "Q", main.broadside_cool <= 0.0])
 	else:
 		if main.might.arms.size() > 1:
 			items.append([Arms.of(main.might.arm).icon, "R", true])
-		if main.has_boomerang:
-			items.append(["i_boomerang", "Q", main.boomerang_node == null])
-		if main.has_grapple:
-			items.append(["i_grapple", "X", not main.grapple.busy()])
+		items.append(["i_rope", "X", main.rope.can_use()])
 	if main.fort_freed:
 		items.append(["i_spyglass", "Z", true])
-	if main.has_conch and p.in_boat:
-		items.append(["i_conch", "T", true])
 	if main.tonics > 0:
 		items.append(["i_tonic", "x%d" % main.tonics, true])
 	if main.galley.eaten != "" or not main.galley.bag.is_empty() and not p.in_boat:
@@ -1079,7 +1079,6 @@ func _draw_hud() -> void:
 		elif main.player.aiming:
 			_draw_crosshair()
 	_draw_prompt()
-	_draw_lock()
 
 
 func _middle() -> Array:
@@ -1235,24 +1234,6 @@ func _draw_prompt() -> void:
 	for b in bits:
 		Kit.text(c, Vector2(px + b[2] - Kit.width(b[1], 21), top + 28), b[1], 21, Color(PARCH, a))
 		px += b[2] + 30.0
-
-
-func _draw_lock() -> void:
-	var mark: Variant = main.lock_target
-	if not is_instance_valid(mark):
-		return
-	var lt: Node3D = mark
-	var cam := get_viewport().get_camera_3d()
-	var sz: float = lt.size if "size" in lt else 1.0
-	var wp: Vector3 = lt.global_position + Vector3.UP * (float(lt.get_meta("hit_offset", 0.6 * sz)) + 0.9 * sz + 0.6)
-	if cam == null or cam.is_position_behind(wp):
-		return
-	var sp := cam.unproject_position(wp)
-	var spin := Time.get_ticks_msec() * 0.003
-	var pulse := 1.0 + sin(Time.get_ticks_msec() * 0.01) * 0.12
-	for k in 3:
-		var a := spin + k * TAU / 3.0
-		Kit.icon(draw_layer, "marker", sp + Vector2(cos(a), sin(a)) * 24.0 * pulse, 0.95, Color.WHITE, a + PI)
 
 
 func _draw_crosshair() -> void:

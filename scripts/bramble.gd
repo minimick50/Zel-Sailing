@@ -1,5 +1,5 @@
 extends StaticBody3D
-## A thick bush of thorny vines. Swords bounce off; a flaming boomerang burns it away.
+## A thick bush of thorny vines. Swords bounce off; it wants fire, and a rope from the nearest one will do.
 
 const Toon = preload("res://scripts/toon.gd")
 const Join = preload("res://scripts/join.gd")
@@ -16,6 +16,7 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
 	add_to_group("hittable")
+	add_to_group("cleats")
 	add_to_group("brambles")
 	set_meta("hit_offset", 1.1)
 	var cs := CollisionShape3D.new()
@@ -53,11 +54,6 @@ func _ready() -> void:
 func hit(_dir: Vector3, _dmg: int) -> void:
 	if burning:
 		return
-	var b = main.boomerang_node
-	var thrown: bool = b != null and is_instance_valid(b) and b.global_position.distance_to(global_position) < radius + 2.5
-	if thrown and main.boom_fire > 0.0:
-		burn()
-		return
 	var shot = main.hitting_shot
 	if shot != null and "aflame" in shot and shot.aflame:
 		burn()
@@ -65,12 +61,26 @@ func hit(_dir: Vector3, _dmg: int) -> void:
 	main.spawn_burst(global_position + Vector3.UP * 1.2, Color(0.4, 0.5, 0.25), 6, 0.08)
 	if not warned:
 		warned = true
-		main.hud.show_message("The thorns are too thick to cut. If only they'd burn...", 2.5)
+		main.hud.show_message("The thorns are too thick to cut. If only they'd burn. There's a fire over there, and you've got a rope.", 2.5)
+
+
+func rope_point() -> Vector3:
+	return global_position + Vector3.UP * 1.2
+
+
+func can_rope() -> bool:
+	return not burning
+
+
+func light_up() -> void:
+	if not burning:
+		burn()
 
 
 func burn() -> void:
 	burning = true
 	remove_from_group("hittable")
+	remove_from_group("cleats")
 	main.play_sfx("wind")
 	if not main.brambles_burnt.has(bramble_id):
 		main.brambles_burnt.append(bramble_id)

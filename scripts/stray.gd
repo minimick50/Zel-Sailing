@@ -104,7 +104,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 		_die(true)
 
 
-func counter_hit(dir: Vector3, dmg: int) -> void:
+func caught(dir: Vector3, dmg: int) -> void:
 	hurt = 0.0
 	hit(dir, dmg)
 
@@ -122,3 +122,18 @@ func _die(drop: bool) -> void:
 	var tw := create_tween()
 	tw.tween_property(visual, "scale", visual.scale * Vector3(1.4, 0.1, 1.4), 0.15)
 	tw.tween_callback(queue_free)
+
+
+func tripped() -> void:
+	## Flat on its face, for a moment.
+	if dead:
+		return
+	set_physics_process(false)
+	velocity = Vector3.ZERO
+	var tw := create_tween()
+	tw.tween_property(visual, "rotation:x", 0.85, 0.12)
+	tw.tween_interval(1.0)
+	tw.tween_property(visual, "rotation:x", 0.0, 0.18)
+	tw.tween_callback(func():
+		if not dead:
+			set_physics_process(true))

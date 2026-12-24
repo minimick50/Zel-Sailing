@@ -1,6 +1,6 @@
 extends StaticBody3D
-## A stone brazier. Throw the boomerang through a lit one to set it aflame,
-## then throw the flaming boomerang at an unlit one to light it.
+## A stone brazier. Tie a rope from one that's lit to one that isn't, and the fire goes along it.
+## A burning bolt does it too.
 
 const Toon = preload("res://scripts/toon.gd")
 
@@ -24,6 +24,7 @@ func _ready() -> void:
 	add_to_group("hittable")
 	add_to_group("pass_through")
 	add_to_group("braziers")
+	add_to_group("cleats")
 	set_meta("hit_offset", 1.35)
 	var stone := Color(0.42, 0.38, 0.36)
 	Toon.part(self, "brazier_stand", stone.lightened(0.06), Vector3.ZERO, 3)
@@ -83,9 +84,17 @@ func _show(on: bool) -> void:
 	light.visible = on
 
 
-func _thrown_near() -> bool:
-	var b = main.boomerang_node
-	return b != null and is_instance_valid(b) and b.global_position.distance_to(global_position + Vector3.UP * 1.35) < 2.6
+func rope_point() -> Vector3:
+	return global_position + Vector3.UP * 1.55
+
+
+func alight() -> bool:
+	return lit
+
+
+func light_up() -> void:
+	if not lit:
+		ignite()
 
 
 func hit(_dir: Vector3, _dmg: int) -> void:
@@ -98,18 +107,6 @@ func hit(_dir: Vector3, _dmg: int) -> void:
 		elif shot.aflame:
 			ignite()
 		return
-	if not _thrown_near():
-		return
-	if lit:
-		if main.boom_fire <= 0.0:
-			main.hud.show_message("Your boomerang catches fire!", 2.0)
-		main.boom_fire = 6.0
-		main.play_sfx("wind")
-		main.spawn_burst(global_position + Vector3.UP * 1.8, Color(1.0, 0.6, 0.2), 10, 0.12)
-	elif main.boom_fire > 0.0:
-		ignite()
-	else:
-		main.spawn_burst(global_position + Vector3.UP * 1.6, Color(0.5, 0.45, 0.4), 6, 0.08)
 
 
 func ignite(quiet := false) -> void:

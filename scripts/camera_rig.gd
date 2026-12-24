@@ -13,7 +13,7 @@ var idle_look := 10.0
 var sensitivity := 1.0
 var invert_y := false
 var shake := 0.0
-var lock_target: Node3D = null
+var watching: Node3D = null
 var zoom := 0.0
 var zooming := false
 var aiming := false
@@ -71,8 +71,8 @@ func _process(delta: float) -> void:
 			yaw -= look.x * 2.5 * delta * zs
 			pitch -= look.y * 1.8 * delta * zs * (-1.0 if invert_y else 1.0)
 			idle_look = 0.0
-		if lock_target != null and is_instance_valid(lock_target):
-			var to_t := lock_target.global_position - target.global_position
+		if watching != null and is_instance_valid(watching):
+			var to_t := watching.global_position - target.global_position
 			to_t.y = 0.0
 			if to_t.length() > 0.5:
 				yaw = lerp_angle(yaw, atan2(-to_t.x, -to_t.z), clampf(6.0 * delta, 0.0, 1.0))
@@ -82,7 +82,7 @@ func _process(delta: float) -> void:
 			yaw = lerp_angle(yaw, follow_heading, clampf(1.5 * delta, 0.0, 1.0))
 	zoom = move_toward(zoom, 1.0 if zooming else 0.0, delta * 4.0)
 	aim = move_toward(aim, 1.0 if aiming else 0.0, delta * 6.0)
-	pitch = clampf(pitch, -1.25, maxf(lerpf(-0.04, 0.45, zoom), 0.5 * aim))
+	pitch = clampf(pitch, -1.25, maxf(lerpf(-0.04, 0.45, zoom), 0.95 * aim))
 	cam.fov = lerpf(lerpf(65.0, 54.0, aim), 16.0, zoom)
 	# Indoors there is nothing worth drawing past the walls.
 	cam.far = 240.0 if indoors else lerpf(900.0, 2600.0, zoom)

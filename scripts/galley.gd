@@ -156,7 +156,7 @@ func eat(id: String) -> void:
 	bag.erase(id)
 	var d := dish(id)
 	eaten = id
-	left = float(d.mins) * 60.0 * main.homestead.savour()
+	left = float(d.mins) * 60.0 * main.homestead.savour() * (1.5 if main.lease.ours("Breezy Isle") else 1.0)
 	mend_t = 0.0
 	main.crew.refresh()
 	main.play_sfx("heart")

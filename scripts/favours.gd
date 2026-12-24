@@ -229,7 +229,7 @@ func _process(delta: float) -> void:
 	if next.is_empty() or main.state == "dialog":
 		pause = 0.35
 		return
-	if main.state != "play" or main.player.in_boat or main.arena.active or main.raid_state == "on" or main.player.global_position.distance_to(near) > 5.0:
+	if main.state != "play" or main.player.in_boat or main.arena.active or main.lease.here() != "" or main.player.global_position.distance_to(near) > 5.0:
 		next = {}
 		return
 	pause -= delta
@@ -295,7 +295,7 @@ func _hand_over(f: Dictionary) -> void:
 			"fire":
 				main.fire_shot += n
 				got.append("%d fire shot" % n)
-	main.play_sfx("pearl")
+	main.play_sfx("win")
 	main.renown.count("favours")
 	var pages: Array = f.done.duplicate()
 	pages[-1] += "\n(+ %s)" % ", ".join(got)

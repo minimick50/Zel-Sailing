@@ -51,8 +51,8 @@ func due() -> Dictionary:
 		"sail": p.in_boat and far > 58.0, "night": m.night > 0.85 and m.visited.size() >= 2 and not m.in_cave, "home": m.homestead.has("cottage"),
 		"fort": m.fort_freed, "reach": m.reach_cleared, "lamps": m.mire_lamps.size() >= 4 and not m.gulper_beaten, "mire": m.gulper_beaten, "jarl": m.jarl_beaten, "coil": m.tide_slain, "dark": m.many_beaten,
 		"bell": m.quiet_beaten, "forge": m.forge_beaten, "laird": m.laird_beaten, "judged": m.judge_beaten, "mine": m.mine_beaten, "descent": m.loft_beaten, "moth": m.moth_beaten,
-		"pub1": m.pearls >= 2, "brine": m.pearls >= 3, "pub2": m.tide_slain and m.many_beaten, "mer6": m.many_beaten and not m.tide.beaten, "cellar": m.loft_beaten and _seen("meanwhile4") and m.day_count > 4,
-		"crewnight": m.crew.hired.size() >= 5 and m.night > 0.6, "crake": m.tide.beaten, "cat": m.tide.beaten and _seen("crake"), "golden": m.golden,
+		"pub1": m.lease.count() >= 4, "brine": m.lease.count() >= 6, "pub2": m.tide_slain and m.many_beaten, "mer6": m.many_beaten and not m.lease.beaten, "cellar": m.loft_beaten and _seen("meanwhile4") and m.day_count > 4,
+		"crewnight": m.crew.hired.size() >= 5 and m.night > 0.6, "crake": m.lease.beaten, "cat": m.lease.beaten and _seen("crake"), "golden": m.golden,
 		"puppets1": m.pages.size() >= 4, "puppets2": m.pages.size() >= 8, "puppets3": m.pages.size() >= 12}
 	if m.might.told("reels_begun"):
 		# Somebody a long way on. They were there; they don't need telling.

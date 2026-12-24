@@ -99,7 +99,7 @@ func _ready() -> void:
 func take(how: String) -> float:
 	## Called for every blow, before it lands. Says how much of it gets through.
 	if ward > 0:
-		ward -= 2 if how in ["spin", "charged", "counter", "bomb"] else 1
+		ward -= 2 if how in ["spin", "charged", "shove", "bomb"] else 1
 		ward_t = 9.0
 		main.play_sfx("chime" if ward > 0 else "ice")
 		main.spawn_burst(global_position + Vector3.UP * 0.9 * reach, TINT.warded, 10 if ward > 0 else 26, 0.12)

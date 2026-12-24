@@ -270,7 +270,7 @@ func red():
 	r.global_position = ground + Vector3(0, 0.1, -2)
 	put(ground + Vector3(0, 0.1, 0))
 	r.begin("whirl_wind", 0.62)
-	ok("you can counter it", r.counter_window())
+	ok("you can counter it", r.off_guard())
 	bare()
 	hp = p.health
 	put(ground + Vector3(0, 0.1, 1.6))
@@ -340,7 +340,7 @@ func barn():
 	bare()
 	var hp: int = p.health
 	await hold(0.5)
-	ok("both claws go up, and you can counter it", b.raise > 0.6 and b.lift > 0.3 and b.counter_window(), "%.1f" % b.raise)
+	ok("both claws go up, and you can counter it", b.raise > 0.6 and b.lift > 0.3 and b.off_guard(), "%.1f" % b.raise)
 	await hold(1.3)
 	ok("stand there and the ring gets you", p.health < hp, "%d to %d" % [hp, p.health])
 	b.velocity = Vector3.ZERO
