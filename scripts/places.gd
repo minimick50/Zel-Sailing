@@ -36,7 +36,7 @@ const PIECES := {
 	"pl_gate": {"r": 1.2, "way": true, "span": true, "solid": [[0.22, 3.4, Vector3(-1.7, 0, 0)], [0.22, 3.4, Vector3(1.7, 0, 0)]], "level": 1.0, "lamp": Vector3(1.12, 2.5, 0)},
 	"pl_table": {"r": 1.4, "solid": [[Vector3(1.2, 0.8, 2.0), Vector3(0, 0.4, 0)], [Vector3(2.3, 0.46, 2.0), Vector3(0, 0.23, 0)]], "level": 0.3, "far": 100.0},
 	"pl_crane": {"r": 1.4, "solid": [[0.25, 4.0, Vector3.ZERO], [Vector3(2.0, 0.4, 1.2), Vector3(0, 0.2, 0.2)]], "level": 0.4},
-	"pl_croft": {"r": 3.3, "door": Vector3(0.55, 0.9, -3.55), "base": [4.4, 6.0], "solid": [[Vector3(4.2, 2.6, 5.8), Vector3(0, 1.3, 0)], [Vector3(2.4, 1.6, 5.8), Vector3(0, 3.2, 0)]], "level": 0.95, "smoke": Vector3(0, 5.0, 2.3)},
+	"pl_croft": {"r": 3.3, "panes": [[Vector3(-0.95, 1.25, -2.71), Vector3(0.62, 0.68, 0.02)], [Vector3(-1.91, 1.25, 0.9), Vector3(0.02, 0.68, 0.62)], [Vector3(1.91, 1.25, -0.9), Vector3(0.02, 0.68, 0.62)], [Vector3(1.91, 1.25, 1.1), Vector3(0.02, 0.68, 0.62)]], "door": Vector3(0.55, 0.9, -3.55), "base": [4.4, 6.0], "solid": [[Vector3(4.2, 2.6, 5.8), Vector3(0, 1.3, 0)], [Vector3(2.4, 1.6, 5.8), Vector3(0, 3.2, 0)]], "level": 0.95, "smoke": Vector3(0, 5.0, 2.3)},
 	"pl_barn": {"r": 3.9, "base": [4.9, 6.6], "solid": [[Vector3(4.7, 2.7, 6.4), Vector3(0, 1.35, 0)], [Vector3(2.7, 1.8, 6.4), Vector3(0, 3.4, 0)]], "level": 1.05},
 	"pl_shed": {"r": 2.5, "base": [3.7, 4.5], "solid": [[Vector3(3.5, 2.8, 4.3), Vector3(0, 1.4, 0)], [Vector3(1.9, 1.4, 4.3), Vector3(0, 3.3, 0)]], "level": 0.95},
 	"pl_stilt": {"r": 2.4, "solid": [[Vector3(3.5, 0.12, 3.6), Vector3(0, 1.55, -0.35)], [Vector3(2.7, 2.2, 2.3), Vector3(0, 2.6, 0.12)], [0.16, 1.5, Vector3(-1.25, 0, -1.25)], [0.16, 1.5, Vector3(1.25, 0, -1.25)], [0.16, 1.5, Vector3(-1.25, 0, 1.25)], [0.16, 1.5, Vector3(1.25, 0, 1.25)]], "level": 1.2, "low": 0.2, "lamp": Vector3(-1.05, 2.9, -1.35)},
@@ -199,6 +199,7 @@ var lamps: Array = []          # where there's a flame, after dark
 var pool: Array = []           # and the few lights that go round being them
 var dropped: Array = []        # what there wasn't room for
 var stood := 0
+var glass := {}
 var why := {}
 var top := 0.0                 # and how high the highest bit of the last place it looked was
 var tick := 0.0
@@ -222,10 +223,10 @@ func build() -> void:
 	_move_in()
 	done = true
 	finished.emit()
-	for i in 5:
+	for i in 6:
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.74, 0.42)
-		l.omni_range = 7.0
+		l.omni_range = 8.5
 		l.light_energy = 0.0
 		l.visible = false
 		add_child(l)
@@ -538,12 +539,28 @@ func _stand(p: Plot, model: String, at: Vector3, yaw: float, s: float, over := {
 		var step: Vector3 = p.here + at + turn * (how.door as Vector3) * s
 		main.add_interactable(step, 1.5, "E  Knock", _knock.bind([hash(step.round())]), func(): return not main.player.in_boat)
 		p.busy.append([Vector2(step.x - p.here.x, step.z - p.here.z), 1.3])
+	if how.has("panes"):
+		# The same light the cottage has in its windows, and at the same time of day.
+		var lit := Toon.add(p.root, _panes(model, how.panes), Color.WHITE, at, Vector3(0, rad_to_deg(yaw), 0), Vector3.ONE * s)
+		lit.material_override = main.window_mat
+		lit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lit.visibility_range_end = 160.0
 	if how.has("lamp"):
 		lamps.append(p.here + at + turn * (how.lamp as Vector3) * s)
 	if how.has("smoke") and g.randf() < 0.8:
 		_smoke(p, at + turn * (how.smoke as Vector3) * s)
 	stood += 1
 	return mi
+
+
+func _panes(model: String, list: Array) -> ArrayMesh:
+	if not glass.has(model):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for q in list:
+			st.append_from(Toon.box(q[1]), 0, Transform3D(Basis(), q[0]))
+		glass[model] = st.commit()
+	return glass[model]
 
 
 func _solid(p: Plot, size: Vector3, at: Vector3, yaw: float, tilt := 0.0, along := false) -> void:
@@ -776,10 +793,11 @@ func _process(delta: float) -> void:
 		var lit: bool = main.night > 0.15 and not main.in_cave
 		var near: Array = lamps.filter(func(q): return q.distance_squared_to(from) < 1600.0) if lit else []
 		near.sort_custom(func(a, b): return a.distance_squared_to(from) < b.distance_squared_to(from))
+		var most := pool.size() if int(main.settings.get("gfx", 1.0)) > 0 else 2
 		for i in pool.size():
-			pool[i].visible = i < near.size()
+			pool[i].visible = i < mini(near.size(), most)
 			if i < near.size():
 				pool[i].global_position = near[i]
 	for i in pool.size():
 		if pool[i].visible:
-			pool[i].light_energy = main.night * (1.05 + 0.10 * sin(main.time * 7.0 + i * 2.1) + 0.06 * sin(main.time * 17.0 + i))
+			pool[i].light_energy = main.night * (2.3 + 0.16 * sin(main.time * 7.0 + i * 2.1) + 0.06 * sin(main.time * 17.0 + i))

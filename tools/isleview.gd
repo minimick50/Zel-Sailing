@@ -45,7 +45,7 @@ func _ready():
 			main.cam_rig.global_position = cam.global_position
 			main.player.global_position = views[i][0] + Vector3(0, -2.3, 0) if i > 0 else c + Vector3(0, -40, 0)
 			main.player.visual.visible = false
-			await get_tree().create_timer(0.35).timeout
+			await get_tree().create_timer(0.6).timeout
 			for j in 2: await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png("%s/isle_%s_%d.png" % [OS.get_environment("SHOTS"), isl.name.replace(" ", "_").replace("'", ""), i])
 	get_tree().quit()
