@@ -30,7 +30,7 @@ func safe() -> void:
 	main.boat.clear_damage()
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -133,7 +133,7 @@ func rules(B) -> void:
 	safe()
 	B.seen = true
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	B.unpack({})
 	ok("a save without it's no trouble", B.wins.is_empty() and not B.plated)
 	B.unpack(d.bell)

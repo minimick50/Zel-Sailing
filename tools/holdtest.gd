@@ -6,7 +6,7 @@ var step := 0
 var atk := 0.0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -92,7 +92,7 @@ func _process(d):
 				step = 53; t = 0
 		53:
 			if t > 1.0:
-				var f = FileAccess.open("user://gale_isles_save.json", FileAccess.READ)
+				var f = FileAccess.open("user://seaward_trials_save.json", FileAccess.READ)
 				var data = JSON.parse_string(f.get_as_text())
 				print("saved cleared=", data["hold_cleared"], " door=", data["hold_door_open"], " chests=", data["chests"], " in_cave=", m.in_cave, " pos=", p.global_position)
 				get_tree().quit()

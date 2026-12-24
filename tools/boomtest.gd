@@ -8,7 +8,7 @@ const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 const TS = preload("res://scripts/target.gd")
 const C := Vector3(-150, 0, 110)
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -112,7 +112,7 @@ func _process(d):
 			step = 11
 		11:
 			print("glass gained via boomerang: ", main.glass - g0)
-			var s = FileAccess.get_file_as_string("user://gale_isles_save.json")
+			var s = FileAccess.get_file_as_string("user://seaward_trials_save.json")
 			print("saved has_boomerang: ", JSON.parse_string(s).get("has_boomerang"))
 			get_tree().quit()
 	if t > 60:

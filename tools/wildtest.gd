@@ -16,7 +16,7 @@ func stand(at: Vector3, s: float):
 	await hold(s)
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)

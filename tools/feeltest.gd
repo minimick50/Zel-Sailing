@@ -8,7 +8,7 @@ var fails := 0
 const DT := 1.0 / 60.0
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	get_viewport().disable_3d = true
@@ -417,5 +417,5 @@ func t_tips():
 	main.has_conch = true
 	ok("then to the next stone", main.objective_is_stone() and main.objective_place() in ["Stone Isle", "Ruin Isle"], main.objective_place())
 	main.save_game()
-	var d = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("lesson, story and tips are saved", d.has("sail_lesson") and d.has("brine_heard") and d.tips_told is Array)

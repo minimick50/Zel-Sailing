@@ -2,7 +2,7 @@ extends Node
 var main
 var t := 0.0
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -45,6 +45,6 @@ func _process(d):
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("/tmp/claude-0/s/611976034616/scratchpad/shots/conch.png")
 		m.save_game()
-		var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+		var s = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 		print("saved has_conch=%s visited=%s" % [s.has_conch, s.visited])
 		get_tree().quit()

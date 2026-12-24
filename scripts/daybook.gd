@@ -43,6 +43,8 @@ func _scatter() -> void:
 				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(top, top + Vector3.DOWN * 18.0, 1))
 				if hit.is_empty() or hit.position.y < 0.7 or hit.position.y > 4.2 or hit.normal.y < 0.86:
 					continue
+				if hit.collider.get_parent() == main.places:
+					continue      # not on anybody's roof
 				var near := PhysicsShapeQueryParameters3D.new()
 				var ball := SphereShape3D.new()
 				ball.radius = 0.55

@@ -7,7 +7,7 @@ var t := 0.0
 var step := 0
 var weak_took := 0
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	_load()
 func _load():
 	main = load("res://main.tscn").instantiate()
@@ -71,7 +71,7 @@ func _physics_process(d):
 			elif t > 130: say("FAIL boss not defeated"); get_tree().quit(1)
 		3:
 			if t > 1.0:
-				var f = FileAccess.open("user://gale_isles_save.json", FileAccess.READ)
+				var f = FileAccess.open("user://seaward_trials_save.json", FileAccess.READ)
 				say("save: " + f.get_as_text())
 				main.queue_free(); step = 4; t = 0
 		4:

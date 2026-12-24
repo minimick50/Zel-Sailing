@@ -15,7 +15,7 @@ func ok(what: String, good: bool) -> void:
 
 func boot(fresh := true) -> void:
 	if fresh:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	if main != null:
 		main.queue_free()
 		await get_tree().process_frame
@@ -218,7 +218,7 @@ func part_raid() -> void:
 	ok("credits: wait for the talking to stop", main.hud.dialog_speaker == "Pell")
 	await shut_up()
 	await wait(1.6)
-	ok("credits: then roll, charms out of 23", main.hud.dialog_speaker.contains("Gale Isles") and str(main.hud.dialog_pages).contains("/ 23"))
+	ok("credits: then roll, charms out of 23", main.hud.dialog_speaker.contains("Seaward Trials") and str(main.hud.dialog_pages).contains("/ 23"))
 	await shut_up()
 
 

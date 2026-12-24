@@ -22,7 +22,7 @@ func key(code: int, down := true):
 
 func _ready():
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	main.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -91,7 +91,7 @@ func _ready():
 	ok("and hats", W.HATS.filter(func(h): return main.hat_unlocked(h)).size() == 2)
 	ok("every coat waits on something real", W.COATS.all(func(c): return not c.has("needs") or c.needs == "race" or c.needs in main))
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("it's in the save", d.outfit == "harbour")
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)

@@ -4,7 +4,7 @@ var main
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
 	var tag: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "x"
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()

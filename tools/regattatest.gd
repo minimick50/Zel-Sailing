@@ -22,7 +22,7 @@ func close(pick := 99) -> void:
 		g += 1
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -242,7 +242,7 @@ func rules():
 	ok("and the lot's a dye", R.won_all() and R.wins() == 6)
 	R.stop()
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	R.best = {}
 	R.keel = false
 	R.unpack(d.regatta)

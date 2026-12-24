@@ -32,7 +32,7 @@ func look(at: Vector3, back: Vector3):
 	main.cam_rig.yaw = atan2(back.x, back.z)
 	main.cam_rig.snap()
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)

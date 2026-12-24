@@ -7,7 +7,7 @@ var hp0 := 0
 var fired := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -60,7 +60,7 @@ func _process(d):
 					set_meta("s", 1); print("sunk after %d shots, %.1fs" % [fired, t]); t = 0
 				elif t > 1.0:
 					var pk = m.get_children().filter(func(c): return c.is_in_group("pickups")).size()
-					var f = FileAccess.open("user://gale_isles_save.json", FileAccess.READ)
+					var f = FileAccess.open("user://seaward_trials_save.json", FileAccess.READ)
 					var data = JSON.parse_string(f.get_as_text())
 					print("pickups=%d sloops_sunk=%d saved=%s" % [pk, m.sloops_sunk, str(data.get("sloops_sunk"))])
 					print(m.progress_lines() if m.has_method("progress_lines") else "")

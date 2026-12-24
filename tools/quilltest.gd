@@ -2,7 +2,7 @@ extends Node
 var main
 var t := 0.0
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -37,7 +37,7 @@ func _process(d):
 		m._talk_quill()
 		for i in 4: m.hud.dialog_input(true, 0)
 		print("second talk glass +%d" % (m.glass - g2))
-		var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+		var s = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 		print("saved quill_paid=", s.quill_paid)
 		print("\n".join(m.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])))
 		get_tree().quit()

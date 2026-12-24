@@ -56,7 +56,7 @@ func hold_squall(at: Vector3, n: int) -> void:
 
 
 func _ready() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	seed(7)
 	var args := OS.get_cmdline_user_args()
 	pre = args[0]

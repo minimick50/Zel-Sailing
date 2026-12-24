@@ -22,7 +22,7 @@ func let_go():
 	for a in ["jump", "roll", "aim", "attack", "move_forward", "move_back"]: Input.action_release(a)
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -288,5 +288,5 @@ func t_save():
 	main.mine_kegs = 7
 	main.has_rifling = true
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("it's in the save", bool(d.get("mine_beaten")) and bool(d.get("mine_engine")) and int(d.get("mine_kegs")) == 7 and bool(d.get("has_rifling")))

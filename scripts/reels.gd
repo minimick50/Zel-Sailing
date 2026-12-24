@@ -830,7 +830,7 @@ func crewnight() -> void:
 			d.visible = false
 	var turn: float = T.basis.get_euler().y
 	# All along one side, so you can get them all in. They think it's for the breeze.
-	for q in [["Pike", "pike", Vector3(-0.30, 0.62, -2.30), -PI * 0.5 - 0.35, "idle"], ["Mags", "mags", Vector3(-0.50, 0.62, -1.66), -PI * 0.5 - 0.20, "idle"], ["Pudding", "pudding", Vector3(-0.32, 0.62, -1.00), -PI * 0.5, "stir"], ["Bex", "bex", Vector3(-0.20, 0.62, 0.22), -PI * 0.5 + 0.25, "idle"], ["Ines", "ines", Vector3(0.02, 0.62, 1.00), -PI * 0.5 + 0.35, "idle"]]:
+	for q in [["Pike", "pike", Vector3(-0.24, 0.62, -2.62), -PI * 0.5 - 0.35, "idle"], ["Mags", "mags", Vector3(-0.56, 0.62, -1.84), -PI * 0.5 - 0.20, "idle"], ["Pudding", "pudding", Vector3(-0.32, 0.62, -1.02), -PI * 0.5, "stir"], ["Bex", "bex", Vector3(-0.20, 0.62, 0.42), -PI * 0.5 + 0.25, "idle"], ["Ines", "ines", Vector3(0.02, 0.62, 1.00), -PI * 0.5 + 0.35, "idle"]]:
 		s.actor(q[0], q[1], T * (q[2] as Vector3), turn + q[3], q[4], {}, 0.92)
 	var pot := Node3D.new()
 	pot.position = Vector3(0.36, 0.62, -1.02)
@@ -840,10 +840,10 @@ func crewnight() -> void:
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.66, 0.32)
 	l.omni_range = 4.5
-	l.light_energy = 1.3
+	l.light_energy = 0.7
 	l.position = Vector3(0, 0.7, 0)
 	pot.add_child(l)
-	var glow := func(u: float, _d: float): l.light_energy = 1.25 + 0.15 * sin(u * 9.0) + 0.10 * sin(u * 15.0)
+	var glow := func(u: float, _d: float): l.light_energy = 0.66 + 0.09 * sin(u * 9.0) + 0.06 * sin(u * 15.0)
 	var mid := T * Vector3(0, 1.4, -0.5)
 	var list := [wide("All five of them, for once, and nobody's shooting at anybody.", T * Vector3(6.4, 3.0, -4.0), mid, {"tod": 0.90, "rain": 0.0, "cue": "after", "each": glow, "t": 5.0}),
 		near("Pudding", "It's my mam's. I've got it right this time. It's got a boot in it.", -0.35, 2.2, {"each": glow, "acts": {"Pudding": {"mood": "happy"}}}), near("Pike", "Mine's moving.", 0.3, 2.1, {"each": glow, "acts": {"Pike": {"mood": "shock"}}}),

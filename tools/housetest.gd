@@ -21,7 +21,7 @@ func tap(key: String):
 	Input.action_release(key)
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -581,7 +581,7 @@ func t_keep():
 	H.unpack({"gifts": ["brine", "nonsense"], "st": 4})
 	ok("nonsense is ignored", H.gifts == ["brine"] and H.st.is_empty())
 	main.save_game()
-	var f = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var f = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("it's in the file", f.has("indoors") and f.indoors.gifts == ["brine"])
 	# Carried off while you're in somebody's house.
 	await into("brine")

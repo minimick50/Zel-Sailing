@@ -68,7 +68,7 @@ func clear():
 	await wait_for(func(): return main.stair.phase == "clear", 3.0)
 func _ready():
 	pics = OS.get_cmdline_user_args().has("pics")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()

@@ -8,17 +8,21 @@ import json
 import math
 import os
 import struct
+import sys
 import zlib
 
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.append(os.path.join(ROOT, "tools", "blender"))
+import lands  # noqa
+from land import ISLES
 SINK = 0.218
 # hill: hoops, how far apart, how sharply it bends (degrees), how many of them throw you upward
 HILLS = {"breezy": (4, 10, 24, 1), "stone": (5, 10, 28, 1), "gull": (6, 11, 38, 2), "hookspire": (6, 10, 36, 2),
          "ember": (6, 10, 42, 3), "fort": (7, 10, 46, 4), "rimehold": (8, 12, 50, 3), "mainland": (11, 13, 54, 3)}
 LIFT = 3.6
-ROOFS = {"rimehold": 10.5, "ember": 99.0}      # nobody flies through the longhouse
+ROOFS = {"rimehold": 10.5, "ember": 99.0, "fort": 9.5}      # nobody flies through the longhouse
 
 
 def load():
@@ -59,6 +63,9 @@ def main():
             if i == 0 and t < 0.25:
                 return True
             if math.hypot(px, pz) < v["r"] * 0.95 and py < ROOFS.get(key, 0.0):
+                return False
+            # Nor in at anybody's window.
+            if any(min(math.hypot(px - e[0], pz - e[1]) for e in (q[0], q[5])) < q[1] + 1.5 and py < q[2] + 7.5 for q in ISLES[key].quarters):
                 return False
             if py - ground(cx + px, cz + pz) < (0.4 if last and t > 0.8 else 0.5 if i == 0 else 2.1):
                 return False

@@ -4,7 +4,7 @@ var t := 0.0
 var step := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -51,7 +51,7 @@ func _process(d):
 			if g.state == "" and t > 5:
 				Engine.time_scale = 1.0
 				print("done: best=%d won=%s glass=%d" % [m.gallery_best, m.gallery_won, m.glass])
-				var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+				var s = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 				print("saved best=%s won=%s" % [s.gallery_best, s.gallery_won])
 				get_tree().quit()
 			if t > 90: print("TIMEOUT state=", g.state); get_tree().quit()

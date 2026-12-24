@@ -4,7 +4,7 @@ var t := 0.0
 var step := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -41,6 +41,6 @@ func _process(d):
 				p.health = 1; p.invuln = 0
 				p.take_damage(2, Vector3.FORWARD, true)
 				print("third (no tonic): hp=%d died_timer=%.1f" % [p.health, m.died_timer])
-				var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+				var data = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 				print("saved tonics=", data.get("tonics"))
 				get_tree().quit()

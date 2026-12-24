@@ -29,7 +29,7 @@ func built() -> int:
 	return n
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = OS.get_environment("WARM") != "0"
 	add_child(main)

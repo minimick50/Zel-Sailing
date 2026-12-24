@@ -1,7 +1,7 @@
 extends Node
 ## Dev-only: script time, draw calls and triangles at a few places.
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	var main = load("res://main.tscn").instantiate()
 	main.set("warming", false)
 	add_child(main)

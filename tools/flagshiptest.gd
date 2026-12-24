@@ -11,7 +11,7 @@ var hooks := 0
 var swings := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -117,7 +117,7 @@ func _process(d):
 			if t > 1.5:
 				fs.return_to_boat()
 				print("back in boat=%s" % p.in_boat)
-				var f = FileAccess.open("user://gale_isles_save.json", FileAccess.READ)
+				var f = FileAccess.open("user://seaward_trials_save.json", FileAccess.READ)
 				var data = JSON.parse_string(f.get_as_text())
 				print("saved flagship_beaten=", data.get("flagship_beaten"))
 				get_tree().quit()

@@ -31,7 +31,7 @@ func hits(a: String):
 func _ready():
 	var args := OS.get_cmdline_user_args()
 	var want: PackedStringArray = args[1].split(",") if args.size() > 1 else PackedStringArray(["idle", "run", "armed", "slash1", "slash2", "spin", "block", "flint", "crossbow", "blunder", "blaster", "jump", "fall", "glide", "swim", "roll", "hats", "helm"])
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()

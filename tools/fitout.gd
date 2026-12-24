@@ -7,7 +7,7 @@ func snap(n: String):
 	get_viewport().get_texture().get_image().save_png(SHOTS + "fo_%s.png" % n)
 func hold(s: float): await get_tree().create_timer(s).timeout
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()

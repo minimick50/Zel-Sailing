@@ -13,7 +13,7 @@ func fire_at(target: Node3D, kind: String) -> void:
 	main.add_child(c)
 	c.global_position = from
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -72,7 +72,7 @@ func _ready():
 	await get_tree().create_timer(3.5).timeout
 	print("sloop hp after burn=", s.health, " dead=", s.dead)
 	main.save_game()
-	var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var data = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	print("saved chain=", data.get("chain_shot"), " fire=", data.get("fire_shot"))
 	main.reach_cleared = true
 	main._talk_tamsin()
@@ -91,6 +91,6 @@ func _ready():
 	await get_tree().create_timer(0.5).timeout
 	await shot("jib")
 	main.save_game()
-	var d2 = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d2 = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	print("saved jib=", d2.get("has_jib"), " pump=", d2.get("has_pump"), " hold=", d2.get("deep_hold"))
 	get_tree().quit()

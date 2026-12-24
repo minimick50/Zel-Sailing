@@ -2,7 +2,7 @@ extends Node
 ## Proves the fixes to life at sea: wanted captains, dialogs under fire, the ring
 ## race, the conch, castaways, cargo across a reload, the harpoon, the Phantom,
 ## waterspouts, boss bars ashore, stopping distances and the pad buttons.
-const SAVE := "user://gale_isles_save.json"
+const SAVE := "user://seaward_trials_save.json"
 const OPEN_SEA := Vector3(-120, 0, 215)
 var main
 var ok := 0
@@ -155,6 +155,7 @@ func merchants():
 	m.queue_free()
 	await run(0.1)
 	m = main.spawn_merchant_raid()
+	while m == null: m = main.spawn_merchant_raid()      # it looks for open sea, and there isn't always some
 	await run(0.2)
 	for g in m.guards:
 		g.health = 1

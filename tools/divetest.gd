@@ -22,7 +22,7 @@ func talk_out(pick := 0):
 		await get_tree().process_frame
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -391,7 +391,7 @@ func t_save():
 	r.go_down(0)
 	await hold(0.3)
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	var pack: Dictionary = d.reef
 	r.come_up()
 	r.unpack({})

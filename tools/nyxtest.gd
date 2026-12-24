@@ -4,7 +4,7 @@ var t := 0.0
 var step := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -77,7 +77,7 @@ func _process(d):
 				await shot("chart.png")
 				m.hud.map_open = false
 				m.save_game()
-				var f = FileAccess.open("user://gale_isles_save.json", FileAccess.READ)
+				var f = FileAccess.open("user://seaward_trials_save.json", FileAccess.READ)
 				var data = JSON.parse_string(f.get_as_text())
 				print("saved chart=", data["treasure_chart"], " charm=", data["moon_charm"], " heart=", data["nyx_heart"])
 				get_tree().quit()

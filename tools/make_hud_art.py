@@ -847,11 +847,11 @@ def rose():
 
 def logo():
     k = 2
-    w, h = 640, 230
+    w, h = 890, 230
     p = Pic(w, h, k)
-    ft = ImageFont.truetype("fonts/PirataOne-Regular.ttf", 168 * k)
+    ft = ImageFont.truetype("fonts/PirataOne-Regular.ttf", 154 * k)
     im = Image.new("L", (w * k, h * k), 0)
-    ImageDraw.Draw(im).text((30 * k, 100 * k), "Gale Isles", 255, font=ft, anchor="lm")
+    ImageDraw.Draw(im).text((30 * k, 100 * k), "Seaward Trials", 255, font=ft, anchor="lm")
     g = np.asarray(im) / 255.0
 
     def grow(m, r):
@@ -894,13 +894,13 @@ def logo():
     p.over(np.clip(lo, 0, 1) * 0.55, (176, 100, 38))
     # A flourish under the words: a rope of brass with a small sail at its end.
     y0 = 192
-    pts = curve([(34, y0 + 3), (120, y0 - 4), (250, y0 + 5), (400, y0 - 3), (540, y0 + 2)], 16)
+    pts = curve([(34, y0 + 3), (150, y0 - 4), (350, y0 + 5), (580, y0 - 3), (790, y0 + 2)], 16)
     n = len(pts)
     r = [0.6 + 2.0 * math.sin(math.pi * min(1.0, (i + 2) / n)) ** 0.7 for i in range(n)]
     f = path(pts, r)
     p.fill(shift(off(f, 2.4), 1.5, 3), (8, 10, 18), 0.5, 4)
     p.cel(f, BRASS, BRASS_HI, BRASS_LO, 1.8, 1.0, 1.2)
-    cx, cy = 582, y0 + 4
+    cx, cy = 832, y0 + 4
     st = []
     for i in range(16):
         L = 17 if i % 4 == 0 else (10 if i % 2 == 0 else 4.4)

@@ -5,7 +5,7 @@ func shot(n):
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(SHOTS + n + ".png")
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -44,7 +44,7 @@ func _ready():
 	print("after hit condition=", main.cargo.job.condition, " fragile=", main.cargo.job.fragile)
 	main.boat.clear_damage()
 	main.save_game()
-	var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var data = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	print("saved job to=", data.cargo_job.get("to"), " cond=", data.cargo_job.get("condition"))
 	var tp: Vector3 = main.cargo.target_pos()
 	print("target=", tp)

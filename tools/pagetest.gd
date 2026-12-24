@@ -40,7 +40,7 @@ func leap(twice: bool) -> float:
 	return top
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -79,7 +79,7 @@ func _ready():
 	var plain: float = await leap(false)
 	ok("and once is still once", absf(plain - one) < 0.3, "%.1f" % plain)
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("it's in the save", d.pages.size() == 12 and d.has_boots == true)
 	print("[done] ok=%d fail=%d" % [good, bad])
 	get_tree().quit(1 if bad else 0)

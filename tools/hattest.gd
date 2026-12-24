@@ -6,7 +6,7 @@ var i := 0
 const HATS := ["Straw Hat", "Sailor Cap", "Tricorn", "Gale Crown"]
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -49,6 +49,6 @@ func _process(d):
 				if i < HATS.size(): step = 1; t = 0
 				else:
 					m.save_game()
-					var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+					var data = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 					print("saved hat=%s owned=%s" % [data.hat, data.hats_owned])
 					get_tree().quit()

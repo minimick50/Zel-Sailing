@@ -184,7 +184,7 @@ func _ready():
 	g.seed = int(args[0]) if args.size() > 0 and args[0].is_valid_int() else 1
 	seed(g.seed)
 	var most: float = float(args[1]) if args.size() > 1 else 150.0
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)

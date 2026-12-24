@@ -275,7 +275,7 @@ func folder() -> String:
 	## Your own Pictures folder, or beside the saves if there isn't one we may write to.
 	var pics := OS.get_system_dir(OS.SYSTEM_DIR_PICTURES)
 	if pics != "":
-		var mine := pics.path_join("Gale Isles")
+		var mine := pics.path_join("Seaward Trials")
 		if DirAccess.dir_exists_absolute(mine) or DirAccess.make_dir_recursive_absolute(mine) == OK:
 			return mine
 	var own := ProjectSettings.globalize_path("user://pictures")
@@ -297,7 +297,7 @@ func snap() -> void:
 	words.visible = true
 	busy = false
 	var d := Time.get_datetime_dict_from_system()
-	var file := "gale-isles-%04d-%02d-%02d-%02d%02d%02d.png" % [d.year, d.month, d.day, d.hour, d.minute, d.second]
+	var file := "seaward-trials-%04d-%02d-%02d-%02d%02d%02d.png" % [d.year, d.month, d.day, d.hour, d.minute, d.second]
 	last = folder().path_join(file)
 	var err := img.save_png(last)
 	if err != OK:

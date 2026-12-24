@@ -19,7 +19,7 @@ func talk_out():
 		await get_tree().process_frame
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -27,7 +27,7 @@ func _ready():
 	await hold(0.8)
 	p = main.player
 	var towns: Array = main.get_children().filter(func(n): return n.get_script() == FolkScript)
-	ok("two places with people in", towns.size() == 2, str(towns.size()))
+	ok("two towns, and nine places with somebody in", towns.size() == 11, str(towns.size()))
 	var space = main.get_world_3d().direct_space_state
 	for town in towns:
 		p.global_position = town.position + Vector3(0, 2.6, 7)

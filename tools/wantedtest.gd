@@ -5,7 +5,7 @@ func shot(n):
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(SHOTS + n + ".png")
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -56,6 +56,6 @@ func _ready():
 	main.on_wanted_sunk("rook", Vector3.ZERO)
 	print("all done dye=", main.sail_dye, " log=", "\n".join(main.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])).contains("Wanted captains sunk  3 / 3"))
 	main.save_game()
-	var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var data = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	print("saved wanted_done=", data.get("wanted_done"))
 	get_tree().quit()

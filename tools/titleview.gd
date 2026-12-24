@@ -2,7 +2,7 @@ extends Node
 ## Dev-only: tries the title picture from several sides. Args: folder, then view,turn,hour triples.
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	var main = load("res://main.tscn").instantiate()
 	add_child(main)
 	await get_tree().create_timer(0.5).timeout

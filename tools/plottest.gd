@@ -20,7 +20,7 @@ func say(pick: int) -> void:
 		g += 1
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -131,7 +131,7 @@ func _ready():
 	for i in 1000: main._update_wind(0.5)
 	ok("holds for most of ten minutes", main.wind_dir.dot(Vector3(-1, 0, 0)) > 0.99)
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("it's in the save", d.homestead.owned == true and d.homestead.built.size() == 8 and int(d.day_count) == main.day_count)
 	# And the real thing: shut the game and start it again.
 	main.lens_lit = [0, 1]

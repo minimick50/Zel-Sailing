@@ -905,7 +905,7 @@ def write_glb(path, name, P, N, T, C, UV, JO, WE, joints, rest=None):
         # Where it is when nobody's moving, so that cloth is woven in the same place all day.
         att["_REST"] = put(rest.astype(np.float32), 5126, "VEC3", target=34962)
     ind = put(T.reshape(-1).astype(np.uint32), 5125, "SCALAR", target=34963)
-    doc = {"asset": {"version": "2.0", "generator": "gale-isles sdfkit"}, "scene": 0,
+    doc = {"asset": {"version": "2.0", "generator": "seaward-trials sdfkit"}, "scene": 0,
            "meshes": [{"name": name, "primitives": [{"attributes": att, "indices": ind}]}]}
     nodes = [{"name": name, "mesh": 0}]
     roots = [0]

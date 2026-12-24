@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.035, 0.06, 0.62))
-	Kit.text(self, Vector2(list.position.x + 34, list.position.y - 40), "Gale Isles" if from_title else "Paused", 64, Kit.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE, 10)
+	Kit.text(self, Vector2(list.position.x + 34, list.position.y - 40), "Seaward Trials" if from_title else "Paused", 64, Kit.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE, 10)
 
 
 # ---------------------------------------------------------------- the sheet

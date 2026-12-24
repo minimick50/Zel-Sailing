@@ -1,7 +1,7 @@
 extends Node
 var main
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -43,6 +43,6 @@ func _ready():
 	await get_tree().create_timer(1.0).timeout
 	print("after swamp: in_boat=", main.player.in_boat, " holes=", main.boat.holes.size(), " water=", main.boat.water, " boat=", main.boat.global_position)
 	main.save_game()
-	var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var data = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	print("saved planks=", data.get("planks"))
 	get_tree().quit()

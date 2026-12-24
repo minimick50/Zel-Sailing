@@ -2,7 +2,7 @@ extends Node
 ## Dev-only: one overview and one eye-level shot of every named isle, or of those named as arguments.
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	var main = load("res://main.tscn").instantiate()
 	main.set("warming", false)
 	add_child(main)

@@ -701,7 +701,7 @@ func _scene_ending(done := Callable()) -> void:
 		{"t": 5.4, "dip": true, "from": Vector3(-176, 20, 330), "to": Vector3(-190, 14, 316), "look": Vector3(-212, 8, 292), "tod": 0.46, "say": "On the Mainland the goats held a meeting about it. They were broadly in favour."},
 		{"t": 5.4, "dip": true, "from": Vector3(142, 19, -18), "to": Vector3(126, 12, -28), "look": Vector3(105, 10, -50), "tod": 0.56, "say": "Breezy Isle got its breeze back, and four of its hats."},
 		{"t": 5.4, "dip": true, "from": Vector3(-130, 10, -30), "to": Vector3(-140, 6, -20), "look": Vector3(-205, 12, 35), "tod": 0.72, "say": "And in the evenings, if you listened, you could hear absolutely nothing going wrong."},
-		{"t": 6.6, "dip": true, "from": home + Vector3(46, 7, 26), "to": home + Vector3(56, 13, 40), "look": home + Vector3(28, 2, 3), "look2": home + Vector3(10, 3, -2), "tod": 0.27, "title": "Gale Isles", "line": "And then, because it was a nice day, a small boat went out again.", "do": func(): b.global_position = main.BOAT_DOCK},
+		{"t": 6.6, "dip": true, "from": home + Vector3(46, 7, 26), "to": home + Vector3(56, 13, 40), "look": home + Vector3(28, 2, 3), "look2": home + Vector3(10, 3, -2), "tod": 0.27, "title": "Seaward Trials", "line": "And then, because it was a nice day, a small boat went out again.", "do": func(): b.global_position = main.BOAT_DOCK},
 	], func():
 		if encore.is_valid():
 			b.global_position = moored

@@ -3,7 +3,7 @@ var main
 var t := 0.0
 var step := 0
 func _ready():
-	var f = FileAccess.open("user://gale_isles_save.json", FileAccess.WRITE)
+	var f = FileAccess.open("user://seaward_trials_save.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"pearls": ["east"], "bounty_claimed": true, "flagship_beaten": true, "chests": [], "sloops_sunk": 5}))
 	f.close()
 	main = load("res://main.tscn").instantiate()
@@ -42,7 +42,7 @@ func _process(d):
 				for i in 6: m.hud.dialog_input(true, 0)
 				print("max_hp %d -> %d" % [get_meta("hp0"), p.max_health])
 				m.save_game()
-				var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+				var data = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 				print("saved chests=", data.chests)
 				m.queue_free()
 				main = load("res://main.tscn").instantiate()

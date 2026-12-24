@@ -6,7 +6,7 @@ var sb
 var g0 := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -80,6 +80,6 @@ func _process(d):
 			if t > 3.3:
 				print("sb pos ", sb.global_position if is_instance_valid(sb) else Vector3.ZERO, " shellback hp after front bomb: ", sb.health if is_instance_valid(sb) else "dead", " player hp=", p.health)
 				main.save_game()
-				var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+				var s = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 				print("saved: has_bombs=%s bombs=%s rocks=%s" % [s.has_bombs, s.bombs, s.rocks_broken])
 				get_tree().quit()

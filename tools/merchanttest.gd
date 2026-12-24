@@ -6,7 +6,7 @@ var ship
 var fired := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -74,7 +74,7 @@ func _process(d):
 				set_meta("s", 1); aim(ship.global_position); await shot("merchant_hail.png")
 				for i in 6: m.hud.dialog_input(true, 0)
 			if t > 3.0:
-				var f = FileAccess.open("user://gale_isles_save.json", FileAccess.READ)
+				var f = FileAccess.open("user://seaward_trials_save.json", FileAccess.READ)
 				var data = JSON.parse_string(f.get_as_text())
 				print("saved rescues=", data.get("merchant_rescues"), " ship moved=%s" % is_instance_valid(ship))
 				get_tree().quit()

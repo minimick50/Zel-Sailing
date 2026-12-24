@@ -4,7 +4,7 @@ var t := 0.0
 var step := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -140,7 +140,7 @@ func _process(d):
 			if t > 2.0:
 				for i in 4: m.hud.dialog_input(true, 0)
 				print("big_bag=", m.big_bag, " bombs=", m.bombs, " cap=", m.bomb_cap())
-				var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+				var s = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 				print("saved: open=%s wall=%s bridge=%s door=%s cleared=%s big=%s" % [s.vault_open, s.vault_wall_open, s.vault_bridge, s.vault_door_open, s.vault_cleared, s.big_bag])
 				shot("vault_win.png")
 				m.exit_vault()

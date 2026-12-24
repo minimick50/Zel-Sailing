@@ -13,7 +13,7 @@ func ok(what: String, yes: bool, note := "") -> void:
 func hold(s: float): await get_tree().create_timer(s).timeout
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -79,12 +79,16 @@ func things() -> void:
 	var worst := 0.0
 	var where := ""
 	var off := 0
+	# (Not on somebody's wall, though.)
+	var built: Array[RID] = []
+	for r in main.places.get_children():
+		if r is StaticBody3D: built.append(r.get_rid())
 	var tried := 0
 	for isl in main.islands:
 		if isl.get("land", {}).is_empty(): continue
 		for q in Land.grown(isl.land, Land.TREE) + Land.grown(isl.land, Land.TUFT):
 			var p: Vector3 = isl.pos + q[0]
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, p + Vector3.DOWN * 3.0, 1))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, p + Vector3.DOWN * 3.0, 1, built))
 			tried += 1
 			var d: float = 9.0 if hit.is_empty() else absf(hit.position.y - p.y)
 			if d > 0.45: off += 1

@@ -7,7 +7,7 @@ func shot(n):
 func wreckers() -> Array:
 	return get_tree().get_nodes_in_group("enemies").filter(func(e): return e.get_script() == main.MusketeerScript and not e.dead)
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -62,6 +62,6 @@ func _ready():
 	main.boat.punch_hole(Vector3.RIGHT)
 	print("leak with 1 hole=", main.boat.leak_rate())
 	main.save_game()
-	var data = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var data = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	print("saved reach_cleared=", data.get("reach_cleared"), " ironbound=", data.get("ironbound"))
 	get_tree().quit()

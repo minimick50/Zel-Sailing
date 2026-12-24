@@ -6,7 +6,7 @@ var step := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 const TS = preload("res://scripts/target.gd")
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -105,7 +105,7 @@ func _process(d):
 		16:
 			print("in_cave=", main.in_cave, " pos=", main.player.global_position, " floor=", main.player.is_on_floor())
 			shot("cave_exit")
-			var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+			var s = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 			print("save: cleared=", s.get("cave_cleared"), " door=", s.get("cave_door_open"), " chests=", s.get("chests"))
 			get_tree().quit()
 	if t > 90:

@@ -36,7 +36,7 @@ func bare():
 	main.player.invuln = 0.0
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -252,5 +252,5 @@ func boss():
 	await hold(0.5)
 	ok("a charged spin with it reaches a toad 3.6 away and doesn't trip", (not is_instance_valid(toad) or toad.dead) and main.hitting_shot == null)
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("all of it's in the save", d.get("forge_beaten") == true and d.get("has_regulator") == true and d.has("might") and d.has("hunts") and d.has("grudges"))

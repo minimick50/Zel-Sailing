@@ -7,7 +7,7 @@ func ok(what: String, yes: bool):
 func hidden(main) -> bool:
 	return not main.dungeon.kit.visible and not main.vault.kit.visible and not main.stair.kit.visible and not main.quiet.bed.visible and not main.dungeon.kit.hero_lamp.visible
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	var main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.warmup.patience = 999.0

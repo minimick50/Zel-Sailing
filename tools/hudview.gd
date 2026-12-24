@@ -27,7 +27,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	dir = args[0]
 	var want: Array = Array(args.slice(1)) if args.size() > 1 else ALL
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	await wait(0.8)

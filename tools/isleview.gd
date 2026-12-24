@@ -2,7 +2,7 @@ extends Node
 ## Dev-only: every isle as you'd walk it. SHOTS = folder. Args: isle names (spaces as _), or nothing for all of them.
 ## One from the air, then WALK (2) from head height, looking across it, then two of each new quarter.
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	var main = load("res://main.tscn").instantiate()
 	main.set("warming", false)
 	add_child(main)

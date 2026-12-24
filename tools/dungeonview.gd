@@ -43,7 +43,7 @@ const VIEWS := {
 }
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	var want: Array = OS.get_cmdline_user_args()
 	var fight := "fight" in want
 	var hud := "hud" in want

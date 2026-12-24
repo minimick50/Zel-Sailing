@@ -5,7 +5,7 @@ var step := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 var pir
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -108,7 +108,7 @@ func _process(d):
 				shot("spyglass.png")
 			if t > 2.0:
 				Input.action_release("spyglass")
-				var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+				var s = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 				print("saved towers=%s freed=%s" % [s.fort_towers, s.fort_freed])
 				print(Array("\n".join(m.progress_rows().map(func(r): return "%s  %s" % [r[1], r[2]])).split("\n")).filter(func(l): return l.begins_with("Redsail") or l.begins_with("Isles")))
 				step = 7; t = 0

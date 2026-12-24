@@ -1,7 +1,7 @@
 extends Node
 ## Dev-only: everybody who stands about on the isles, where they stand, in their own pose. OUT = where to, less the number; TALK=1 to have them mid-sentence.
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	var main = load("res://main.tscn").instantiate()
 	main.set("warming", false)
 	add_child(main)

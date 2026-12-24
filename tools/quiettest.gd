@@ -62,7 +62,7 @@ func put(p: Vector3):
 	main.player.velocity = Vector3.ZERO
 func _ready():
 	pics = OS.get_cmdline_user_args().has("pics")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()

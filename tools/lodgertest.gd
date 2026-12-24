@@ -28,7 +28,7 @@ func say(pick := 99) -> String:
 	return said
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -137,7 +137,7 @@ func house(L, p):
 	L._wander()
 	ok("feed it and it comes close", L.spot == -1 and L.position == L.TREAT and int(main.galley.larder.fine) == 0)
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("it's in the save", int(d.lodger.spot) == -1 and d.lodger.lamp == true and d.has_pane == true)
 	L.saved = false
 	L.lamp = false

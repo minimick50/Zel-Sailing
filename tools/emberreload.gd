@@ -9,7 +9,7 @@ func _ready():
 	print("reload solved=", main.ember_solved, " braziers lit=", all.filter(func(b): return b.lit).size(), "/", all.size())
 	var ch = get_tree().get_nodes_in_group("chests").filter(func(x): return x.chest_id == "ember_vault")[0]
 	print("chest opened=", ch.opened)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main.queue_free()
 	await get_tree().process_frame
 	main = load("res://main.tscn").instantiate()

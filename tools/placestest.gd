@@ -12,7 +12,7 @@ func ok(what: String, good: bool) -> void:
 
 
 func _ready() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	var main = load("res://main.tscn").instantiate()
 	main.set("warming", false)
 	add_child(main)
@@ -43,7 +43,7 @@ func _ready() -> void:
 	var used: Array = []
 	for q in main.interactables:
 		if hits.call(q.pos - Vector3(0, 0.6, 0)):
-			used.append("%s %s" % [q.get("text", "?"), q.pos.round()])
+			used.append("%s %s" % [q.prompt, q.pos.round()])
 	ok("nothing's in the way of anything you can use %s" % [used], used.is_empty())
 	var stuck: Array = []
 	for n in main.get_children():
@@ -66,6 +66,13 @@ func _ready() -> void:
 	for q in main.places.dropped:
 		print("[places] no room: %s" % [q])
 	ok("%d things found nowhere to go" % main.places.dropped.size(), main.places.dropped.size() < 14)
-	# From where you wake up to the end of the dock, on foot.
+	var doors: Array = main.interactables.filter(func(q): return q.prompt == "E  Knock")
+	ok("%d doors to knock on" % doors.size(), doors.size() >= 10)
+	var heard := {}
+	for i in 4:
+		doors[0].action.call()
+		heard[str(main.hud.dialog_pages)] = true
+		main.state = "play"
+	ok("and somebody in who says something different every time", heard.size() == 4)
 	print("[places] %s" % ("ALL OK" if bad == 0 else "%d BAD" % bad))
 	get_tree().quit(bad)

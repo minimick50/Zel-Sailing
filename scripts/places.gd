@@ -9,6 +9,7 @@ const Land = preload("res://scripts/land.gd")
 const Join = preload("res://scripts/join.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const DressScript = preload("res://scripts/dress.gd")
+const FolkScript = preload("res://scripts/folk.gd")
 
 # r: how much room it wants. solid: boxes [size, middle] and posts [radius, height, middle].
 # level: how far the ground under it may go up or down; base: and what gets stone put under it to make up the
@@ -35,11 +36,11 @@ const PIECES := {
 	"pl_gate": {"r": 1.2, "way": true, "span": true, "solid": [[0.22, 3.4, Vector3(-1.7, 0, 0)], [0.22, 3.4, Vector3(1.7, 0, 0)]], "level": 1.0, "lamp": Vector3(1.12, 2.5, 0)},
 	"pl_table": {"r": 1.4, "solid": [[Vector3(1.2, 0.8, 2.0), Vector3(0, 0.4, 0)], [Vector3(2.3, 0.46, 2.0), Vector3(0, 0.23, 0)]], "level": 0.3, "far": 100.0},
 	"pl_crane": {"r": 1.4, "solid": [[0.25, 4.0, Vector3.ZERO], [Vector3(2.0, 0.4, 1.2), Vector3(0, 0.2, 0.2)]], "level": 0.4},
-	"pl_croft": {"r": 3.3, "base": [4.4, 6.0], "solid": [[Vector3(4.2, 2.6, 5.8), Vector3(0, 1.3, 0)], [Vector3(2.4, 1.6, 5.8), Vector3(0, 3.2, 0)]], "level": 0.95, "smoke": Vector3(0, 5.0, 2.3)},
+	"pl_croft": {"r": 3.3, "door": Vector3(0.55, 0.9, -3.55), "base": [4.4, 6.0], "solid": [[Vector3(4.2, 2.6, 5.8), Vector3(0, 1.3, 0)], [Vector3(2.4, 1.6, 5.8), Vector3(0, 3.2, 0)]], "level": 0.95, "smoke": Vector3(0, 5.0, 2.3)},
 	"pl_barn": {"r": 3.9, "base": [4.9, 6.6], "solid": [[Vector3(4.7, 2.7, 6.4), Vector3(0, 1.35, 0)], [Vector3(2.7, 1.8, 6.4), Vector3(0, 3.4, 0)]], "level": 1.05},
 	"pl_shed": {"r": 2.5, "base": [3.7, 4.5], "solid": [[Vector3(3.5, 2.8, 4.3), Vector3(0, 1.4, 0)], [Vector3(1.9, 1.4, 4.3), Vector3(0, 3.3, 0)]], "level": 0.95},
 	"pl_stilt": {"r": 2.4, "solid": [[Vector3(3.5, 0.12, 3.6), Vector3(0, 1.55, -0.35)], [Vector3(2.7, 2.2, 2.3), Vector3(0, 2.6, 0.12)], [0.16, 1.5, Vector3(-1.25, 0, -1.25)], [0.16, 1.5, Vector3(1.25, 0, -1.25)], [0.16, 1.5, Vector3(-1.25, 0, 1.25)], [0.16, 1.5, Vector3(1.25, 0, 1.25)]], "level": 1.2, "low": 0.2, "lamp": Vector3(-1.05, 2.9, -1.35)},
-	"pl_hut": {"r": 2.9, "base": [4.2, 5.0], "solid": [[Vector3(4.0, 2.2, 4.8), Vector3(0, 1.1, 0)], [Vector3(2.2, 1.4, 4.8), Vector3(0, 2.7, 0)]], "level": 0.95, "smoke": Vector3(0, 3.7, 0.6)},
+	"pl_hut": {"r": 2.9, "door": Vector3(0, 0.9, -3.2), "base": [4.2, 5.0], "solid": [[Vector3(4.0, 2.2, 4.8), Vector3(0, 1.1, 0)], [Vector3(2.2, 1.4, 4.8), Vector3(0, 2.7, 0)]], "level": 0.95, "smoke": Vector3(0, 3.7, 0.6)},
 	"pl_towerstump": {"r": 2.7, "solid": "tower", "level": 0.7},
 	"pl_fallentree": {"r": 2.4, "solid": [[Vector3(5.6, 0.75, 0.75), Vector3(0.1, 0.36, 0)], [0.8, 1.4, Vector3(-2.8, 0, 0)]], "level": 0.5},
 	# These come in rows, three metres at a time.
@@ -82,7 +83,7 @@ const PLANS := {
 		["pl_corner", 6.8, -10.6, 215, 0.85], ["pl_colonnade", 12.4, 3.8, 70, 0.72], ["pl_shrine", 4.6, -8.6, 190], ["pl_rocks_a", 11.6, 1.6, 20, 0.8], ["pl_needle", 22.4, -3.6, 0, 0.8], ["row", "pl_wall", [[4.6, -10.8], [-4.4, -11.2]]],
 		["tree", "oak", -8.4, -8.8, 0.8], ["grove", "slim", 14.6, -1.0, 4.0, 5], ["grove", "slim", -9.0, -11.6, 4.0, 4]]},
 	"Ruin Isle": {"about": "the Windsmiths' temple", "list": [
-		["way", [[0.4, 13.4], [0, 9.6]], 0.0], ["way", [[0, -9.8], [0, -13.0]], 0.0], ["way", [[11.0, -7.2], [18, -11.5], [24.5, -16], [30, -19.4]], 10.0], ["way", [[-11.0, -8.0], [-18.5, -13], [-24.5, -16.5], [-30, -18.6]], 10.0],
+		["way", [[0.4, 13.4], [0, 9.6]], 0.0], ["way", [[0, -9.8], [0, -13.0]], 0.0], ["way", [[11.0, -7.4], [17.5, -12], [23, -16.5], [28, -20.4]], 10.0], ["way", [[-11.0, -8.0], [-18.5, -13], [-24.5, -16.5], [-30, -18.6]], 10.0],
 		["pl_arch", 23.6, -15.4, 60, 1.05], ["pl_floor", 31.0, -18.6, 20, 1.0], ["pl_colonnade", 30.4, -27.0, 185, 1.0], ["pl_colonnade", 26.6, -11.6, 30, 0.95], ["pl_colonnade", 38.6, -13.0, -60, 0.95], ["pl_corner", 37.0, -22.0, 225, 1.0], ["pl_shrine", 35.4, -20.4, [30, -18]], ["pl_colonnade", 32.6, -8.4, 5, 0.9],
 		["tree", "cypress", 26.0, -23.0, 1.0], ["tree", "cypress", 23.8, -20.0, 0.95], ["tree", "cypress", 35.4, -13.6, 1.0], ["tree", "cypress", 30.4, -11.6, 0.9], ["pl_wall_end", 40.4, -17.0, 90],
 		["pl_corner", -33.4, -23.6, 30, 1.0], ["pl_colonnade", -36.6, -17.0, 100, 0.9], ["pl_towerstump", -30.6, -12.8, [-30, -19], 0.85], ["tree", "oak", -24.6, -19.6, 0.95], ["pl_rocks_b", -28.6, -20.4, 30],
@@ -155,6 +156,37 @@ const PLANS := {
 	"Storm Isle": {"about": "don't", "list": [
 		["pl_arch", 0.4, 14.6, 0, 1.1], ["pl_corner", -13.0, 6.0, 60, 1.0], ["pl_corner", 13.0, 5.0, 240, 1.0], ["pl_colonnade", -12.6, -6.0, 70, 0.9], ["pl_colonnade", 12.6, -6.6, -70, 0.9], ["pl_needle", 14.6, 11.0, 0, 1.1], ["pl_needle", -15.0, 12.0, 60], ["pl_rocks_a", 0.0, -14.6, 0, 1.1]]},
 }
+# What you get if you knock.
+const KNOCKS := ["\"Not today.\"", "\"We've got one.\"", "\"It's open.\"\nIt isn't.", "\"Was that the wind?\"\n\"It's always the wind.\"",
+	"\"If it's about the goat, it was like that when we got it.\"", "It goes very quiet in there. It's the sort of quiet that takes three people.",
+	"\"Leave it on the step.\"\n\"Leave what?\"\n\"Whatever it is.\"", "\"Who is it?\"\nYou tell them.\n\"Never heard of you. Well done.\"", "\"We're not in.\"",
+	"\"I'm in the bath.\"\n\"So am I,\" says somebody else.", "\"Wipe your feet!\"\nThe door stays shut.", "\"He doesn't live here. He never did. What's he done?\"",
+	"Something falls over. Then something else falls over, more carefully, to make it sound deliberate.", "\"You'll be wanting next door.\"\nThere isn't a next door.",
+	"\"Come in!\"\n\"Don't come in!\"\nThere's some discussion.", "A small voice says they're not allowed to answer the door, and then tells you where everybody is, and when they'll be back, and where the biscuits are."]
+
+# Who's moved in. They walk up and down the way to the new bit, and go in when it's dark.
+const NEIGHBOURS := {
+	"Home Isle": [{"person": "pell", "name": "Winnie Thatch", "look": {0: Color(0.90, 0.68, 0.55), 1: Color(0.62, 0.60, 0.58), 2: Color(0.40, 0.30, 0.46), 12: Color(0.84, 0.70, 0.36)}, "size": 0.95, "pace": 0.9, "says": [
+		"Three cottages and a tree. We're calling it a village. Nobody's told the tree.", "This was all grass when I was a girl. I preferred it, but you can't live in grass.", "Somebody's had my washing again. It's always the one sock. Somewhere there's a person with one warm foot."]},
+		{"person": "ollie", "name": "Tib", "look": {0: Color(0.62, 0.42, 0.30), 1: Color(0.16, 0.11, 0.10), 2: Color(0.86, 0.60, 0.20), 12: Color(0.24, 0.46, 0.50)}, "size": 0.80, "pace": 2.3, "from": 4, "says": [
+		"I'm not allowed in the sea, or on the roof, or near the goat. There's not a lot left.", "I'm going to be a captain. I've got the shouting done. I'm just waiting on the boat.", "I can hold my breath for a minute. I did it yesterday. Everybody was very cross."]}],
+	"Breezy Isle": [{"person": "mags", "name": "Farmer Oatley", "look": {0: Color(0.86, 0.62, 0.48), 1: Color(0.70, 0.52, 0.30), 2: Color(0.34, 0.46, 0.30), 12: Color(0.88, 0.74, 0.44)}, "size": 1.05, "pace": 0.95, "says": [
+		"You don't sow, up here. You let go of it, and hope it was pointing at the field.", "That's a good haystack, that. It was over there this morning.", "People say the wind's free. They've never had to go and fetch a barn back."]}],
+	"Ruin Isle": [{"person": "tess", "name": "Miss Lintel", "look": {0: Color(0.78, 0.55, 0.42), 1: Color(0.20, 0.14, 0.12), 2: Color(0.74, 0.70, 0.60), 12: Color(0.40, 0.52, 0.44)}, "pace": 0.8, "says": [
+		"I'm drawing it as it was. So far I've got the grass.", "That pillar's holding up the sky. The other two are just stood there.", "The Professor says it's a temple. I say it's got a drain in it. We're not speaking."]}],
+	"Gull Rock": [{"person": "quill", "name": "Mr Plover", "look": {0: Color(0.88, 0.68, 0.56), 1: Color(0.80, 0.78, 0.74), 2: Color(0.30, 0.42, 0.34), 12: Color(0.30, 0.42, 0.34), 15: Color(0.90, 0.88, 0.80)}, "pace": 0.75, "says": [
+		"There are nine hundred gulls on this rock, and I've named every one of them Steven.", "Shh. ...No, he's seen you. That's Tuesday gone.", "The tower's so I can watch them. I've since found out what it's for from their side."]}],
+	"Brawler's Ring": [{"person": "tamsin", "name": "Bettina Odds", "look": {0: Color(0.92, 0.72, 0.60), 1: Color(0.76, 0.28, 0.18), 2: Color(0.18, 0.40, 0.42), 12: Color(0.94, 0.78, 0.34)}, "pace": 1.0, "says": [
+		"Evens on you. Evens on the other one, as well. It's a living.", "I don't bet. I hold the hat. Nobody ever lost anything holding the hat.", "Marlo's never lost. He's been put down eleven times, but he won't have it written up as losing."]}],
+	"Clinker's Rock": [{"person": "ollie", "name": "Young Ash", "look": {0: Color(0.84, 0.62, 0.50), 1: Color(0.86, 0.52, 0.22), 2: Color(0.34, 0.28, 0.26), 12: Color(0.24, 0.22, 0.24)}, "size": 0.92, "pace": 1.3, "says": [
+		"Ma says I can use the big hammer when I can lift the big hammer.", "I carry the coal over there, and then she burns it, and then I carry some more. I think I've spotted the problem.", "I'm the apprentice. The last apprentice is fine. He's just shorter."]}],
+	"Hookspire": [{"person": "tamsin", "name": "Joan Halyard", "look": {0: Color(0.44, 0.29, 0.21), 1: Color(0.12, 0.09, 0.09), 2: Color(0.72, 0.42, 0.20), 12: Color(0.86, 0.82, 0.70)}, "pace": 1.15, "says": [
+		"That tower's for looking out. So far what we've seen out is out.", "Give me enough rope and I'll give you it back, coiled. I can't leave rope like that.", "Everything on a boat's a rope, and none of them's called a rope. That's how you know it's a trade."]}],
+	"Rimehold": [{"person": "halla", "name": "Ragna", "look": {0: Color(0.93, 0.74, 0.66), 1: Color(0.86, 0.66, 0.38), 2: Color(0.40, 0.28, 0.24), 12: Color(0.44, 0.58, 0.70)}, "pace": 1.0, "says": [
+		"This isn't cold. This is fresh. You'll know cold when you can't say cold.", "We've eleven words for snow. Nine of them are rude.", "I put the washing out in spring. It's nearly ready."]}],
+	"The Mainland": [{"person": "wren", "name": "Auntie Flo", "look": {0: Color(0.92, 0.72, 0.62), 1: Color(0.92, 0.90, 0.88), 2: Color(0.60, 0.28, 0.30), 12: Color(0.36, 0.46, 0.60)}, "size": 1.0, "pace": 0.7, "says": [
+		"That's my croft, that's my wall, and that's my sheep. The sheep disagrees.", "I've lived here ninety years. I'm hoping to be asked to stay.", "Muckle's goats got in the kitchen garden. There's a kitchen, now."]}],
+}
 # The five little ones haven't got names, so it goes by where they are.
 const SCRAPS := [
 	["tree", "palm", -1.8, 1.6, 0.9], ["tree", "palm", 1.2, -2.2, 0.8], ["pl_shrine", 2.2, -0.6, "out"]]
@@ -187,6 +219,7 @@ func build() -> void:
 			g.seed = hash(isl.pos)
 			_isle(isl, SCRAPS.filter(func(_q): return g.randf() < 0.8))
 	Join.forget()
+	_move_in()
 	done = true
 	finished.emit()
 	for i in 5:
@@ -237,6 +270,25 @@ func _isle(isl: Dictionary, list: Array) -> void:
 				p.busy.append([Vector2(n.position.x - p.here.x, n.position.z - p.here.z), 0.8 if kind == "pickup.gd" else 1.3])
 	for q in isl.body.get_meta("trees", []):
 		p.busy.append([Vector2(q.x, q.z), 0.9])
+	for a in main.fauna.get_children():
+		if a is Node3D and a.get("home") is Vector3 and a.home.distance_to(p.here) < wide:
+			p.busy.append([Vector2(a.home.x - p.here.x, a.home.z - p.here.z), 2.2])
+	for town in main.get_children():
+		if town.get_script() != FolkScript or town.position.distance_to(p.here) > wide:
+			continue
+		# Wherever anybody walks about of a morning.
+		for one in town.folk:
+			var way: Array = one.get("path", []).duplicate()
+			if one.has("round"):
+				for i in 16:
+					way.append(one.round + Vector3(sin(i * TAU / 16.0), 0, cos(i * TAU / 16.0)) * one.out)
+			for i in way.size():
+				var a: Vector3 = town.position + way[i] - p.here
+				var b: Vector3 = town.position + way[(i + 1) % way.size()] - p.here
+				var n := maxi(int(a.distance_to(b)), 1)
+				for k in n:
+					var on := a.lerp(b, float(k) / n)
+					p.busy.append([Vector2(on.x, on.z), 0.8])
 	var ground: Dictionary = isl.body.get_meta("ground", {})
 	var rock: Color = ground.get("rock", Color(0.52, 0.51, 0.48))
 	p.paint = {0: rock.lerp(Color(0.66, 0.64, 0.58), 0.45), 1: rock.darkened(0.28), 2: Color(0.38, 0.52, 0.26).lerp(ground.get("grass", Color(0.38, 0.52, 0.26)), 0.6), 5: Color(1.0, 0.78, 0.42, 1.7), 6: ground.get("leaf", Color(0.34, 0.54, 0.27)).darkened(0.08), 8: Color(0.92, 0.74, 0.40)}
@@ -264,6 +316,35 @@ func _isle(isl: Dictionary, list: Array) -> void:
 				n.queue_free()
 				break
 	Join.run(p.root, [], 22.0)
+
+
+func _knock(count: Array) -> void:
+	main.play_sfx("crate")
+	count[0] += 1
+	main.open_dialog("The door", [KNOCKS[absi(count[0]) % KNOCKS.size()]])
+
+
+func _move_in() -> void:
+	for isl in main.islands:
+		if not NEIGHBOURS.has(isl.name) or isl.get("land", {}).get("path", []).is_empty():
+			continue
+		var town := FolkScript.new()
+		town.main = main
+		town.position = isl.pos
+		main.add_child(town)
+		# There and back.
+		var line: Array = isl.land.path.back() if isl.name != "The Mainland" else isl.land.path[-2]
+		var way: Array = []
+		for i in range(2, line.size() / 3):
+			way.append(Vector3(line[i * 3], Land.y_at(isl.land, line[i * 3], line[i * 3 + 1]), line[i * 3 + 1]))
+		for i in range(way.size() - 2, 0, -1):
+			way.append(way[i])
+		for who in NEIGHBOURS[isl.name]:
+			var one: Dictionary = who.duplicate()
+			one.path = way.slice(int(who.get("from", 0))) + way.slice(0, int(who.get("from", 0)))
+			one.erase("from")
+			one.unless = func(): return main.night > 0.55
+			town.add(one)
 
 
 func _floor(p: Plot, at: Vector2) -> float:
@@ -403,6 +484,16 @@ func _piece(p: Plot, q: Array) -> void:
 		return
 	if q.size() > 3 and not q[3] is float and not q[3] is int:
 		yaw = _yaw(q[3], Vector2(at.x, at.z))
+	if how.has("door"):
+		# There's got to be something outside the front door.
+		for t in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2, PI]:
+			var good := true
+			for k in [0.0, 1.0, 1.9]:
+				var step: Vector3 = Basis(Vector3.UP, yaw + t) * ((how.door as Vector3) * Vector3(1, 0, 1) - Vector3(0, 0, k)) * s
+				good = good and absf(_floor(p, Vector2(at.x + step.x, at.z + step.z)) - top) < 0.34 + k * 0.28
+			if good:
+				yaw += t
+				break
 	if how.has("base") and top - at.y > 0.10:
 		# Made level with whatever stone was lying about.
 		var low := at.y - 0.35
@@ -443,6 +534,10 @@ func _stand(p: Plot, model: String, at: Vector3, yaw: float, s: float, over := {
 				cs.shape = c
 				cs.position = at + turn * ((b[2] as Vector3) + Vector3(0, b[1] * 0.5, 0)) * s
 				p.root.add_child(cs)
+	if how.has("door"):
+		var step: Vector3 = p.here + at + turn * (how.door as Vector3) * s
+		main.add_interactable(step, 1.5, "E  Knock", _knock.bind([hash(step.round())]), func(): return not main.player.in_boat)
+		p.busy.append([Vector2(step.x - p.here.x, step.z - p.here.z), 1.3])
 	if how.has("lamp"):
 		lamps.append(p.here + at + turn * (how.lamp as Vector3) * s)
 	if how.has("smoke") and g.randf() < 0.8:

@@ -10,8 +10,8 @@ func check(what: String, good: bool, extra := "") -> void:
 	print("%s %s %s" % ["ok  " if good else "FAIL", what, extra])
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
-	var f := FileAccess.open("user://gale_isles_save.json", FileAccess.WRITE)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
+	var f := FileAccess.open("user://seaward_trials_save.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify({"stacks_broken": ["stack_1"]}))
 	f.close()
 	main = load("res://main.tscn").instantiate()

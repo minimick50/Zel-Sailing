@@ -19,7 +19,7 @@ func tap(key: String):
 	Input.action_release(key)
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
@@ -518,7 +518,7 @@ func t_keep():
 	await go("Home Isle", Vector3(6, 5, 6))
 	await hold(1.0)
 	main.save_game()
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("and it's all in the file", d.fauna.met.size() == 2 and d.benches.sat.size() == 1)
 	f.unpack({})
 	main.benches.unpack({})

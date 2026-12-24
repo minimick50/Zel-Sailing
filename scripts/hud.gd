@@ -188,7 +188,7 @@ func _build_title() -> void:
 	shade.texture = gt
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.anchor_right = 0.56
+	shade.anchor_right = 0.62
 	shade.anchor_bottom = 1.0
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_box.add_child(shade)
@@ -196,8 +196,8 @@ func _build_title() -> void:
 	logo.texture = LOGO
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	logo.position = Vector2(52, 34)
-	logo.size = Vector2(608, 218.5)
+	logo.position = Vector2(50, 40)
+	logo.size = Vector2(813, 210)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_box.add_child(logo)
 	var words := Control.new()

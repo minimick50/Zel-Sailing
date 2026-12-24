@@ -11,7 +11,7 @@ func ok(what: String, yes: bool, note = "") -> void:
 func hold(s: float): await get_tree().create_timer(s).timeout
 
 func fresh():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	get_tree().root.add_child.call_deferred(main)

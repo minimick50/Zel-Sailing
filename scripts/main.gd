@@ -170,7 +170,7 @@ const KeyNames = preload("res://scripts/key_names.gd")
 const WarmupScript = preload("res://scripts/warmup.gd")
 const DEEP_DYE := [Color(0.13, 0.20, 0.30), Color(0.52, 0.86, 1.0)]
 const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
-const SAVE_PATH := "user://gale_isles_save.json"
+const SAVE_PATH := "user://seaward_trials_save.json"
 const STORM_CENTER := Vector3(0, 0, -215)
 const OCEAN_SHADER = preload("res://shaders/ocean.gdshader")
 const CLOUD_SHADER = preload("res://shaders/cloud.gdshader")
@@ -382,7 +382,7 @@ const ROCK_SPOTS := [
 	{"id": "breezy", "pos": Vector3(102, 1.85, -59), "contents": "glass", "amount": 100},
 	{"id": "ruin", "pos": Vector3(23, 1.85, 128), "contents": "heart_container", "amount": 0},
 ]
-const STACK_SPOTS := [Vector3(-80, 0, 95), Vector3(155, 0, -70), Vector3(-170, 0, -20), Vector3(70, 0, -160)]
+const STACK_SPOTS := [Vector3(-80, 0, 95), Vector3(155, 0, -70), Vector3(-184, 0, -52), Vector3(70, 0, -160)]
 const FEATHER_SPOTS := [Vector3(-6, 11.0, -6), Vector3(6, 7.2, -6), Vector3(104.5, 14.2, -47), Vector3(96, 10.4, -54),
 	Vector3(-101, 4.6, -32), Vector3(-108.5, 5.2, -28), Vector3(15, 6.0, 134), Vector3(-150, 5.4, 107),
 	Vector3(-45, 7.0, 65), Vector3(145, 7.0, 50), Vector3(40, 7.0, -110), Vector3(674.5, 306.5, 674.5)]
@@ -6627,7 +6627,7 @@ func on_boss_defeated() -> void:
 	play_sfx("pearl")
 	shake_camera(0.8)
 	hud.flash(Color(1, 1, 1, 1), 2.0)
-	hud.show_message("The Squall King is defeated!\nThe storm lifts and calm winds return to the Gale Isles.\n\nThank you for playing GALE ISLES!", 12.0)
+	hud.show_message("The Squall King is defeated!\nThe storm lifts and calm winds return to the Gale Isles.\n\nThank you for playing SEAWARD TRIALS!", 12.0)
 	for c in storm_clouds:
 		var tw := create_tween()
 		tw.tween_property(c, "position:y", 160.0, 6.0)
@@ -6653,11 +6653,11 @@ func _show_credits() -> void:
 	if scenes.ending(_show_credits):
 		return
 	var mins := int(playtime / 60.0)
-	open_dialog("~ Gale Isles ~", [
+	open_dialog("~ Seaward Trials ~", [
 		"The Squall King is defeated, and gentle winds blow across the Gale Isles once more.",
 		"Captain Brine tells the tale of your voyage in every harbour. Pell even names a sail after you.",
 		"Your voyage:\n  Time at sea: %d min\n  Doubloons: %d\n  Bottled letters: %d / %d\n  Sunken treasures: %d / 6\n  Vigor Charms: %d / %d" % [mins, glass, bottles.size(), BOTTLES_TOTAL, salvaged.size(), heart_upgrades, CHARMS_TOTAL],
-		"Thank you for playing GALE ISLES!\nThe sea is yours. Keep exploring for anything you missed."])
+		"Thank you for playing SEAWARD TRIALS!\nThe sea is yours. Keep exploring for anything you missed."])
 
 
 func shake_camera(amount: float) -> void:
@@ -6885,7 +6885,23 @@ func save_game() -> void:
 		f.store_string(JSON.stringify(data))
 
 
+func _bring_voyage_over() -> void:
+	## This was called Gale Isles once, and kept its voyages in a folder of that name. Fetches yours, the first
+	## time only, and leaves the old one where it is.
+	var mark := "user://moved_in"
+	if FileAccess.file_exists(mark):
+		return
+	var f := FileAccess.open(mark, FileAccess.WRITE)
+	if f:
+		f.store_string("yes")
+		f.close()
+	var old := ProjectSettings.globalize_path("user://").path_join("../Gale Isles/gale_isles_save.json").simplify_path()
+	if FileAccess.file_exists(old) and not FileAccess.file_exists(SAVE_PATH):
+		DirAccess.copy_absolute(old, ProjectSettings.globalize_path(SAVE_PATH))
+
+
 func _load_game() -> void:
+	_bring_voyage_over()
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
 	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)

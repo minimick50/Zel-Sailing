@@ -2,7 +2,7 @@ extends Node
 ## Plays the Captain's Papers: renown, ranks, knots and what they do, medals, the
 ## menu pages, a reload and credit for an old save. Arg "pics" saves shots.
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
-const SAVE := "user://gale_isles_save.json"
+const SAVE := "user://seaward_trials_save.json"
 var main
 var ok := 0
 var bad := 0

@@ -25,7 +25,7 @@ func let_go():
 	for k in ["jump", "roll", "attack", "shield", "aim", "interact", "move_forward", "move_back", "move_left", "move_right"]: Input.action_release(k)
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)

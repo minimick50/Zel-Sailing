@@ -7,7 +7,7 @@ var shots := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 const S := Vector3(-80, 0, 95)
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -55,7 +55,7 @@ func _process(d):
 			print("floating treasure near stack: ", floating)
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(SHOTS + "seastack_broken.png")
-			var s = JSON.parse_string(FileAccess.get_file_as_string("user://gale_isles_save.json"))
+			var s = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 			print("saved stacks: ", s.get("stacks_broken"))
 			get_tree().quit()
 	if t > 30:

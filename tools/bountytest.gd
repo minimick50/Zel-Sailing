@@ -4,7 +4,7 @@ var t := 0.0
 var step := 0
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	main.start_game()
@@ -30,7 +30,7 @@ func _process(d):
 				m.sloops_sunk = 5
 				m._read_bounty()
 				print("claimed=%s glass %d->%d dye=%s" % [m.bounty_claimed, g0, m.glass, m.sail_dye])
-				var f = FileAccess.open("user://gale_isles_save.json", FileAccess.READ)
+				var f = FileAccess.open("user://seaward_trials_save.json", FileAccess.READ)
 				var data = JSON.parse_string(f.get_as_text())
 				print("saved bounty=", data.get("bounty_claimed"), " dye=", data.get("sail_dye"))
 				m.load_game() if m.has_method("load_game") else null

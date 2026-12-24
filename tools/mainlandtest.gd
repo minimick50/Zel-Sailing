@@ -31,7 +31,7 @@ func clear():
 		if e != m.laird and e.global_position.distance_to(p.global_position) < 40.0: e.queue_free()
 
 func _ready():
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://gale_isles_save.json"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://seaward_trials_save.json"))
 	main = load("res://main.tscn").instantiate()
 	main.warming = false
 	add_child(main)
