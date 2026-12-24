@@ -5,7 +5,7 @@ extends RefCounted
 const NOTES := {
 	"Vigor Charm": "One more bar of health, for good.",
 	"Swift Sail": "A third faster in any wind.",
-	"Bomb Bag": "Opens cracked boulders. There's one behind the lighthouse.",
+	"Powder Satchel": "Opens cracked boulders. There's one behind the lighthouse.",
 	"Refill bombs": "Fills the bag right up.",
 	"Bundle of 5 planks": "Each one mends a hole in the hull.",
 	"5 chain shot": "For the boat's gun. Shreds sails, so a ship can't run.",
@@ -23,7 +23,7 @@ const NOTES := {
 	"Deep Hold": "Cargo pays more, and a full hold no longer slows you.",
 	"Ironbound Hull": "Holes leak half as fast.",
 	"Hire": "He patches holes while you steer.",
-	"Treasure Chart": "Marks every unopened chest on your sea chart.",
+	"My own map": "Marks every unopened chest on your sea chart.",
 	"Moon Charm": "Doubloons you pick up count double.",
 }
 

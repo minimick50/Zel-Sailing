@@ -58,7 +58,7 @@ func _process(_delta: float) -> void:
 	if now == "":
 		seen_title = ""
 	elif now != seen_title and main.state == "play" and not get_tree().paused and (main.player.is_on_floor() or main.player.in_boat):
-		# Feet on the ground first. Nobody wants to be stopped half way through a glide.
+		# Feet on the ground first. Nobody wants to be stopped half way through a fall.
 		seen_title = now
 		if FOES.has(now) and not main.player.in_boat and main.player.health > 0:
 			_find(now)

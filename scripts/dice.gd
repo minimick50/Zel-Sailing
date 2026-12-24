@@ -207,4 +207,4 @@ func _give_hat() -> void:
 	main.play_sfx("heart")
 	main.save_game()
 	main.open_dialog(BO, ["Bo holds up a paw. He reaches under the table, rummages, and sets something on your head.",
-		"You got BO'S BOWLER! He nods, as one gentleman to another. (Change hats at Pell's shop.)"])
+		"BO'S BOWLER is yours. He nods, as one gentleman to another. (Change hats at Pell's shop.)"])

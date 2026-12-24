@@ -12,13 +12,13 @@ func _ready():
 	get_tree().create_timer(150.0).timeout.connect(get_tree().quit)
 	await get_tree().create_timer(1.0).timeout
 	main.hud.controls_label.modulate.a = 0.0
-	main.pearls = 1
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
 	main.boat.global_position = Vector3(-40, 0, -120)
 	main.player.global_position = main.boat.global_position + Vector3(0, 1, 0)
 	main._board_boat()
 	main.squall_timer = 0.5
 	await get_tree().create_timer(2.0).timeout
-	print("timer=", main.squall_timer, " pearls=", main.pearls, " in_boat=", main.player.in_boat, " race=", main.race_state, " fwd=", main.boat.forward())
+	print("timer=", main.squall_timer, " in_boat=", main.player.in_boat, " race=", main.race_state, " fwd=", main.boat.forward())
 	print("squall spawned=", is_instance_valid(main.squall), " at ", main.squall.global_position if is_instance_valid(main.squall) else Vector3.ZERO)
 	if not is_instance_valid(main.squall):
 		get_tree().quit()

@@ -27,7 +27,11 @@ const SPOTS := [Vector2(-11, 3), Vector2(11, 3), Vector2(-16, 14), Vector2(16, 1
 
 var main: Node
 var phase := ""                # "", line, between, flag, won
-var line := 0                  # how many have gone already, even if you've had to go home since
+var line: int:                 # how many have gone already, even if you've had to go home since
+	get:
+		return main.lease.line
+	set(v):
+		main.lease.line = v
 var fleet: Array = []
 var friends: Array = []
 var meridian: Node3D

@@ -163,7 +163,6 @@ func _ready():
 		main.galley.bag = ["bun", "pie"]
 		main.galley.eaten = "chowder"
 		main.galley.left = 240.0
-		main.has_boomerang = true
 		main.tonics = 1
 		main.crew.refresh()
 		look(Vector3(1.4, 2.0, 9.4), Vector3(1.6, 0, 2.6))
@@ -641,7 +640,7 @@ func _ready():
 		await pic("plot_stakes")
 		for k in main.might.GREAT:
 			if k != "crake": main.set(main.might.GREAT[k][0], true)
-		main.tide.beaten = true
+		main.lease.beaten = true
 		main.glass = 9000
 		main.might.iron = 40
 		for p in H.PLANS:

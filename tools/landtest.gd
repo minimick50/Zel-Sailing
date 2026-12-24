@@ -54,12 +54,12 @@ func things() -> void:
 	for q in main.interactables:
 		var s := sunk(q.pos, 0.7)
 		if s != "": lost.append("%s  %s" % [str(q.prompt).left(24), s])
-	for g in ["chests", "feathers", "pearls", "enemies", "crystals", "pages"]:
+	for g in ["chests", "washing", "enemies", "pages"]:
 		for e in get_tree().get_nodes_in_group(g):
 			var s := sunk(e.global_position, 0.7)
 			if s != "": lost.append("%s  %s" % [g, s])
 	for e in main.find_children("*", "", true, false):
-		if e is Node3D and e.get_script() and str(e.get_script().resource_path).get_file() in ["pickup.gd", "npc.gd", "chest.gd", "crystal.gd", "bramble.gd", "crackrock.gd", "frostseal.gd", "brazier.gd", "puzzle.gd"]:
+		if e is Node3D and e.get_script() and str(e.get_script().resource_path).get_file() in ["pickup.gd", "npc.gd", "chest.gd", "bramble.gd", "crackrock.gd", "frostseal.gd", "brazier.gd", "puzzle.gd"]:
 			var s := sunk(e.global_position, 0.6)
 			if s != "": lost.append("%s  %s" % [str(e.get_script().resource_path).get_file(), s])
 	for l in lost: print("      ", l)
@@ -136,11 +136,6 @@ func hull() -> void:
 	ok("no hull gets ashore", aground.is_empty(), "%d" % aground.size())
 
 func late() -> void:
-	main.pearls = main.PEARLS_TOTAL
-	for id in main.STONES:
-		if not main.collected_pearls.has(id): main.collected_pearls.append(id)
-	if main.has_method("_spawn_storm_isle"): main._spawn_storm_isle()
-	elif main.has_method("_build_storm"): main._build_storm()
 	await hold(0.4)
 	var storm := {}
 	for isl in main.islands:

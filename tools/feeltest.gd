@@ -305,9 +305,7 @@ func t_lesson():
 	var w: Vector3 = main.wind_dir
 	ok("the breeze held", w.distance_to(Vector3(sin(1.95), 0, cos(1.95))) < 0.01)
 	# Home again, dead upwind, still only doing what it says.
-	main.collected_pearls = ["east"]
-	main.pearls = 1
-	main.has_conch = false
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
 	seen = []
 	var hw: float = atan2(105.0, -50.0)
 	b.global_position = Vector3(70, 0, -36)
@@ -330,8 +328,7 @@ func t_lesson():
 	main._leave_boat()
 	b.anchored = true
 	b.speed = 0.0
-	main.pearls = 0
-	main.collected_pearls = []
+	main.lease.mine = {}
 
 func obey(seen: Array, lines: Array) -> float:
 	if seen.is_empty() or seen[-1] != main.sail_lesson: seen.append(main.sail_lesson)
@@ -398,10 +395,9 @@ func t_wake():
 	ok("with no beach on record you wake at home", p.global_position.distance_to(main.HOME_SPAWN) < 3.0 and p.health > 0)
 
 func t_tips():
-	main.pearls = 0
-	main.collected_pearls = []
+	main.lease.mine = {}
 	var tips: Array = main.captain_tips()
-	var far := tips.filter(func(t): return t.contains("Redsails have built") or t.contains("Phantom Ship") or t.contains("Sky Temple") or t.contains("Rimehold"))
+	var far := tips.filter(func(t): return t.contains("Phantom Ship") or t.contains("Sky Temple") or t.contains("Rimehold"))
 	ok("a new sailor isn't sent to the fort", far.is_empty() and tips[0].contains("straw fellow"), "%d tips" % tips.size())
 	var a: Array = main.pause_hints()
 	ok("pause advice holds still", a == main.pause_hints() and a.size() == 2, a)
@@ -410,12 +406,8 @@ func t_tips():
 	ok("asking twice gets two tips", one != two and one == tips[0] and two == tips[1])
 	for i in tips.size(): main._captain_tip()
 	ok("and he starts over at the end", main._captain_tip() != "")
-	main.pearls = 1
-	main.collected_pearls = ["east"]
-	main.has_conch = false
-	ok("first stone sends you back to Brine", main.objective_text().contains("Brine") and main.pause_hints()[0].contains("Brine"), main.objective_text())
-	main.has_conch = true
-	ok("then to the next stone", main.objective_is_stone() and main.objective_place() in ["Stone Isle", "Ruin Isle"], main.objective_place())
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
+	ok("with an isle or two won, it's on to the next", main.objective_place() == main.lease.next_isle() and main.lease.next_isle() != "", main.objective_place())
 	main.save_game()
 	var d = JSON.parse_string(FileAccess.get_file_as_string("user://seaward_trials_save.json"))
 	ok("lesson, story and tips are saved", d.has("sail_lesson") and d.has("brine_heard") and d.tips_told is Array)

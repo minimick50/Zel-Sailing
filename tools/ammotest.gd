@@ -20,7 +20,7 @@ func _ready():
 	get_tree().create_timer(90.0).timeout.connect(get_tree().quit)
 	await get_tree().create_timer(1.0).timeout
 	main.hud.controls_label.modulate.a = 0.0
-	main.pearls = 1
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
 	main.glass = 200
 	main.boat.global_position = Vector3(60, 0, 210)
 	main.player.global_position = main.boat.global_position + Vector3(0, 1, 0)

@@ -357,7 +357,7 @@ func hit(_dir: Vector3, dmg: int) -> void:
 		health = maxi(health - 1, 1)
 		hurt = 0.18
 		main.play_sfx("clang")
-		_hint("plates", "Shot glances off those iron plates.\nHook one with the harpoon (X) and heave!")
+		_hint("plates", "Shot glances off those iron plates.\nHook one with the harpoon (G) and heave!")
 		return
 	health -= maxi(dmg, 1)
 	hurt = 0.35

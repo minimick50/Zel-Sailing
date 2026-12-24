@@ -378,8 +378,8 @@ const STACK_SPOTS := [Vector3(-80, 0, 95), Vector3(155, 0, -70), Vector3(-184, 0
 const WASHING := [
 	["A Sock, Left", Vector3(-6, 11.0, -6), Color(0.80, 0.30, 0.26)], ["Somebody's Vest", Vector3(6, 7.2, -6), Color(0.93, 0.92, 0.86)], ["A Tablecloth, With Tea On", Vector3(104.5, 14.2, -47), Color(0.36, 0.56, 0.66)],
 	["Farmer Oatley's Good Trousers", Vector3(96, 10.4, -54), Color(0.44, 0.40, 0.30)], ["A Bonnet", Vector3(-101, 4.6, -32), Color(0.94, 0.78, 0.44)], ["Bloomers, Large", Vector3(-108.5, 5.2, -28), Color(0.94, 0.80, 0.82)],
-	["A Pillowcase With a Duck On", Vector3(15, 6.0, 134), Color(0.96, 0.90, 0.70)], ["A Sock, Also Left", Vector3(-150, 5.4, 107), Color(0.80, 0.30, 0.26)], ["Half a Pair of Curtains", Vector3(-45, 7.0, 65), Color(0.52, 0.36, 0.60)],
-	["The Vicar's Nightshirt", Vector3(145, 7.0, 50), Color(0.92, 0.92, 0.96)], ["A Cardigan, With an Elbow Out", Vector3(40, 7.0, -110), Color(0.40, 0.58, 0.36)], ["The Other Half of the Curtains", Vector3(25, 10.4, 129.4), Color(0.52, 0.36, 0.60)]]
+	["A Pillowcase With a Duck On", Vector3(15, 5.2, 134), Color(0.96, 0.90, 0.70)], ["A Sock, Also Left", Vector3(-150, 5.4, 107), Color(0.80, 0.30, 0.26)], ["Half a Pair of Curtains", Vector3(-45, 5.3, 65), Color(0.52, 0.36, 0.60)],
+	["The Vicar's Nightshirt", Vector3(145, 5.3, 50), Color(0.92, 0.92, 0.96)], ["A Cardigan, With an Elbow Out", Vector3(40, 5.3, -110), Color(0.40, 0.58, 0.36)], ["The Other Half of the Curtains", Vector3(25, 7.4, 129.4), Color(0.52, 0.36, 0.60)]]
 const CAVE_MOUTH := Vector3(-108.5, 1.85, -29.4)
 var landed := {}               # what you've brought in, and where to
 var bought_back := 0            # doubloons for things you haven't got any more
@@ -512,7 +512,7 @@ var flagship: Node3D
 const BOUNTY_GOAL := 5
 const CHEST_TOTAL := 71
 const CHARMS_TOTAL := 23
-# Grapple perches off the old islands: [island centre, outward angle (deg), top height, chest id, contents, amount]
+# Perches off the old islands, to be got at with a rope: [island centre, outward angle (deg), top height, chest id, contents, amount]
 const PERCHES := [
 	[Vector3(-110, 0, -40), 200.0, 11.0, "perch_stone", "heart_container", 0],
 	[Vector3(105, 0, -50), 20.0, 10.0, "perch_breezy", "glass", 60],
@@ -1130,7 +1130,7 @@ func start_game() -> void:
 	cam_rig.target = player
 	cam_rig.distance = 9.0
 	cam_rig.height = 1.6
-	# A new game opens looking past Captain Brine to the first beam of light.
+	# A new game opens looking past Captain Brine and the table he's hiding from.
 	cam_rig.yaw = 0.0 if has_save else -1.0
 	cam_rig.pitch = -0.35
 	player.controls_enabled = true
@@ -1148,6 +1148,28 @@ func start_game() -> void:
 		_board_boat()
 		cam_rig.yaw = boat.heading
 		cam_rig.snap()
+	if old_voyage:
+		_while_you_were_out.call_deferred()
+
+
+func _while_you_were_out() -> void:
+	## A voyage from before any of this. Everything you had's still yours, and there's a table on the lawn.
+	old_voyage = false
+	might.told("reels_begun")
+	might.told("scenes_begun")
+	# There's a new end to it, whoever you've already seen off.
+	credits_shown = false
+	for id in ["ending", "crake", "cat", "pub1", "brine", "meanwhile1"]:
+		might.lessons.erase("scene_" + id)
+	var pages_ := ["(A letter, in Captain Brine's writing. It gets bigger as it goes on.)\n\"Glad you're BACK. While you were out the Redsails came ashore, with TABLES. They've got a lease on every isle there is. They say it's always been theirs. It's in very small print.\"",
+		"\"Your money's where you left it. So's your gear, and your boat, and your crew, and your house. It's only the ISLES that have gone.\""]
+	if bought_back > 0:
+		glass += bought_back
+		pages_.append("\"They had a few of your old things off the hook by the door, for BACK RENT. I made them pay what they were worth. I held on to somebody's hat until they did.\"\n(+%d doubloons)" % bought_back)
+		bought_back = 0
+	pages_.append("\"There's four ways to get an isle back, and there's ROPE in the boat. Come and find me. I'm behind the barrel.\"")
+	open_dialog("", pages_)
+	save_game()
 
 
 # ---------------------------------------------------------------- world
@@ -2195,7 +2217,7 @@ func _build_islands() -> void:
 	_sign(home, Vector3(11, 1.85, 2.5),
 		"\"Seaward Harbour\"\nBoard with E. W raises the sail a notch, S lowers it, A/D turn the wheel, R drops anchor.\nWind on the beam is fastest. Dead into the wind, you barely crawl.\nOr stand on the dock and press E to fish. Pell pays for a full fish log!")
 	_sign(home, Vector3(-2, 1.85, 9),
-		"\"NOTICE\"\nThis isle is the property of Redsail Isles & Holdings.\nSomebody's written NO IT ISN'T underneath. Click three times for a spin slash. That's written underneath as well.")
+		"\"NOTICE\"\nThis isle is the property of Redsail Isles & Holdings.\nSomebody's written NO IT ISN'T underneath. Click three times and the third one moves him. That's written underneath as well.")
 	for p in [Vector3(13, 0.7, -6), Vector3(-12, 0.7, 7), Vector3(-13.5, 0.7, -3), Vector3(4, 0.7, 13.5), Vector3(-4, 0.7, -13.5), Vector3(12.5, 0.7, 7.5)]:
 		_palm(home, p, rng.randf_range(4.5, 6.5))
 	_barrels(home, [Vector3(3.2, 1.85, -2.8), Vector3(2.4, 1.85, -3.6), Vector3(9.5, 1.85, -9.5), Vector3(-9, 1.85, -1)])
@@ -2211,7 +2233,7 @@ func _build_islands() -> void:
 	add_child(fishing)
 	add_interactable(Vector3(23.5, 1.0, -0.6), 1.8, "E  Fish off the dock", func(): fishing.start(), func(): return not player.in_boat)
 	_sign(home, Vector3(-10.5, 1.85, -9),
-		"\"Gull Rock\"\nFar to the SOUTH-WEST stands Gull Rock, where the old windsmith hid his Gale Boomerang.")
+		"\"Gull Rock\"\nSOUTH-WEST of here, and louder. There's something in a cage up there that somebody didn't want pecked.")
 	var dummy := DummyScript.new()
 	dummy.main = self
 	dummy.position = Vector3(-5, 1.85, 5)
@@ -2283,7 +2305,7 @@ func _build_islands() -> void:
 	for a in 8:
 		var ang := a * TAU / 8.0
 		_pillar(south, Vector3(cos(ang) * 10.5, 1.85, sin(ang) * 10.5), rng.randf_range(2.0, 3.0) if a % 3 == 0 else 4.5, a % 3 == 0)
-	_npc("scholar", south_c + Vector3(5, 1.85, 10), "Professor Quill", _talk_quill)
+	_npc("scholar", south_c + Vector3(5, 1.85, 10), "Professor Nib", _talk_quill)
 	_build_vault_hatch(south)
 	_barrels(south, [Vector3(7, 1.85, 4), Vector3(-6, 1.85, 7), Vector3(-5.2, 1.85, 7.8)])
 	for p in [Vector3(15, 0.7, 5), Vector3(-14, 0.7, 9), Vector3(5, 0.7, -16)]:
@@ -3065,7 +3087,7 @@ func on_merchant_rescued(ship: Node3D) -> void:
 		player.max_health += 2
 		player.health = player.max_health
 		play_sfx("heart")
-		open_dialog("Trader Juno", ["Thank the winds! Those Redsail brutes nearly had my whole cargo.", "Here, take this. I found it in a sunken chest off the Far Reefs. You've earned it more than I have.", "(You got a Vigor Charm! Your health grows.)"])
+		open_dialog("Trader Juno", ["Thank the winds! Those Redsail brutes nearly had my whole cargo.", "Here, take this. I found it in a sunken chest off the Far Reefs. You've earned it more than I have.", "(A VIGOR CHARM. You feel a good deal sturdier.)"])
 	else:
 		glass += 80
 		bombs = bomb_cap() if has_bombs else bombs
@@ -3520,6 +3542,7 @@ func _read_trade_board(origin: String) -> void:
 
 func on_cargo_delivered(amount: int, on_time: bool, cond: int, goods: String, to: String) -> void:
 	glass += amount
+	landed["cargo:" + to] = int(landed.get("cargo:" + to, 0)) + 1
 	voyages_done += 1
 	cargo_rolls += 1
 	play_sfx("win")
@@ -3555,7 +3578,7 @@ func wanted_info(id: String) -> Dictionary:
 
 func _read_wanted() -> void:
 	if lease.stage() < 1:
-		open_dialog("Wanted Posters", ["The posters are blank for now. Find your first Lodestone, and the Redsail captains will start showing their faces."])
+		open_dialog("Wanted Posters", ["The posters are blank for now. Win an isle back, and the Redsail captains will start showing their faces."])
 		return
 	if wanted_active != "":
 		var w := wanted_info(wanted_active)
@@ -3729,7 +3752,7 @@ func _talk_nyx() -> void:
 	var options: Array = []
 	var actions: Array = []
 	if not treasure_chart:
-		options.append("Treasure Chart  (150 doubloons)")
+		options.append("My own map  (150 doubloons)")
 		actions.append("chart")
 	if not moon_charm:
 		options.append("Moon Charm  (250 doubloons)")
@@ -3743,7 +3766,7 @@ func _talk_nyx() -> void:
 	if actions.size() == 1:
 		open_dialog("Nyx", [intro, "Alas, you've bought all I carry tonight. May the moon light your way, little sailor."])
 		return
-	open_dialog("Nyx", [intro, "The Treasure Chart marks every unopened chest on your sea chart. The Moon Charm doubles the doubloons you gather. And a Vigor Charm is... always welcome."],
+	open_dialog("Nyx", [intro, "My own map's got every chest I haven't been back for yet. The Moon Charm doubles the doubloons you gather. And a Vigor Charm is... always welcome."],
 		options, func(choice): _nyx_pick(actions[choice]))
 
 
@@ -3751,7 +3774,7 @@ func _nyx_pick(act: String) -> void:
 	if act == "chart":
 		_nyx_buy(150, func():
 			treasure_chart = true
-			hud.show_message("Treasure Chart! Unopened chests now show on your sea chart (M).", 3.5))
+			hud.show_message("Nyx's own map! Every chest she hasn't been back for is on your sea chart now (M).", 3.5))
 	elif act == "charm":
 		_nyx_buy(250, func():
 			moon_charm = true
@@ -4793,7 +4816,7 @@ func _update_interaction() -> void:
 		var prey: Node3D = boardable()
 		if prey != null and maw == null:
 			maw = prey
-			prompt = "E  Grapple alongside and board"
+			prompt = "E  Come alongside and board"
 		if shanty.on or (shanty.can_sing() and prompt.begins_with("E  Leave boat")):
 			prompt += "      Space  %s" % ("HAUL on the beat" if shanty.on else "Sing")
 		if Input.is_action_just_pressed("jump") and shanty.can_sing():
@@ -5304,8 +5327,8 @@ func _talk_quill() -> void:
 		else:
 			missing.append(n)
 	if quill_paid:
-		open_dialog("Professor Quill", ["Your chart of the isles is the finest I've seen! I read it every night.",
-			"Did you know? These ruins were built by the Windsmiths, who sang to the gales. The Lodestones were their greatest work."])
+		open_dialog("Professor Nib", ["Your chart of the isles is the finest I've seen! I read it every night.",
+			"Did you know? These ruins were put up by the first people who ever lived here. They kept a daybook. Somebody's been through it and torn out twelve pages, and I should very much like to know what was on them."])
 		return
 	if missing.is_empty():
 		quill_paid = true
@@ -5313,7 +5336,7 @@ func _talk_quill() -> void:
 		weapons.give("Gale Blaster")
 		play_sfx("win")
 		save_game()
-		open_dialog("Professor Quill", ["You've set foot on every one of the great isles! Remarkable!",
+		open_dialog("Professor Nib", ["You've set foot on every one of the great isles! Remarkable!",
 			"Please accept 150 doubloons for your chart. And take this: a Windsmith relic I dug up. They called it a Gale Blaster.",
 			"It fires bottled storm! Do be careful where you point it."], [],
 			func(_c): hud.show_message("Got the GALE BLASTER and 150 doubloons!\nPress 4 to ready it, right click to aim.", 4.0))
@@ -5321,7 +5344,7 @@ func _talk_quill() -> void:
 	var hint := ""
 	if missing.size() <= 3:
 		hint = "\nYou still need: " + ", ".join(missing) + "."
-	open_dialog("Professor Quill", ["Ah, a traveller! I am Professor Quill, scholar of the Windsmith ruins.",
+	open_dialog("Professor Nib", ["Ah, a traveller! I am Professor Nib, scholar of the Windsmith ruins.",
 		"I'm charting the %d great isles of this sea, but I get terribly seasick. Would you visit them for me?" % CHART_ISLES.size(),
 		"Set foot on each one. So far you've been to %d of %d.%s Come back when you've seen them all!" % [seen, CHART_ISLES.size(), hint]])
 
@@ -5429,7 +5452,7 @@ func _wren_and_the_kites() -> void:
 			play_sfx("heart")
 			save_game()
 			open_dialog.call_deferred("Old Wren", ["\"Kite 12,\" she reads. \"It had a biscuit on it.\"", "She reads it again. Then she reads it to the birds.",
-				"They SAW it. Well. Well, then. Sit down, dearie. I've biscuits in.\n(You got a Vigor Charm! Your health grows.)"]))
+				"They SAW it. Well. Well, then. Sit down, dearie. I've biscuits in.\n(A VIGOR CHARM. You feel a good deal sturdier.)"]))
 
 
 func _captain_tip() -> String:
@@ -5482,7 +5505,7 @@ func captain_tips() -> Array:
 
 
 func _tip_stage() -> int:
-	## How far along you are: 1 before the first stone, 2 after it, 4 once you're ready for anything.
+	## How far along you are: 1 before the first isle, 2 after it, 4 once you're ready for anything.
 	if lease.stage() >= 2 or sword_level > 0 or weapons.owned.size() >= 3:
 		return 4
 	return 2 if lease.stage() >= 1 else 1
@@ -5541,7 +5564,7 @@ func _all_tips() -> Array:
 	if laird_beaten and not mine_beaten:
 		tips.append([4, "The Muckles had a mine, once, off the side of that tunnel through the tor. Shut it when something moved in and started asking for TIMESHEETS. You'd want a gun that means it, and something to hold on to.", true])
 	if balloon.for_sale():
-		tips.append([4, "Zuzu, at Driftmarket. She's been buying up old sails. All of them. I asked her what for and she just pointed UP, and she didn't blink.", true])
+		tips.append([3, "Zuzu, at Driftmarket. She's been buying up old sails. All of them. I asked her what for and she just pointed UP, and she didn't blink.", true])
 	elif balloon.owned and balloon.got.size() < balloon.KITES.size():
 		tips.append([4, "Kites, up there? There was a lad flew kites off the headland when the Windsmiths were packing up. Every day, one a day. Nobody had the heart to ask him who for.", true])
 	if reef.bucket == 0:
@@ -5569,7 +5592,7 @@ func _all_tips() -> Array:
 	elif homestead.owned and homestead.built.size() < HomesteadScript.PLANS.size() and planks >= 8:
 		tips.append([4, "Got planks to spare? The plans are on the table, out at your Plot. (%d of %d built)" % [homestead.built.size(), HomesteadScript.PLANS.size()], [heights.done.size(), HeightsScript.TOPS.size()], true])
 	if not daybook.done() and lease.stage() >= 1:
-		tips.append([4, "Bits of an old book keep blowing about. Windsmiths' handwriting, terrible. There's a page on most of the isles, if you look round the back of things. Quill'd give his other glove for the set. (%d of %d)" % [pages.size(), DaybookScript.PAGES.size()], true])
+		tips.append([4, "Bits of an old book keep blowing about. Windsmiths' handwriting, terrible. There's a page on most of the isles, if you look round the back of things. Nib'd give his other glove for the set. (%d of %d)" % [pages.size(), DaybookScript.PAGES.size()], true])
 	if not many_beaten and (tide_slain or lease.stage() >= 3):
 		tips.append([4, "Far to the SOUTH, past Ruin Isle, there's a patch of sea called the Long Dark. Boats go in. It's something with a great many arms. You'll want better guns than you've got, and a deck full of planks.", true])
 	if boss_defeated and might.highest == 0:
@@ -5627,7 +5650,7 @@ func _all_tips() -> Array:
 	if reach_cleared and not (ironbound and has_jib and has_pump and deep_hold and has_deckhand):
 		tips.append([3, "Tamsin at Wreckers' Reach builds boat upgrades: an Ironbound Hull, a Jib Sail for sharper turns, a Bilge Pump and a Deep Hold for cargo runs. She can also send her deckhand Ollie to crew for you.", true])
 	if lease.stage() == 0:
-		tips.append([0, "That straw fellow by the lighthouse won't hit back. Three quick clicks and you'll spin like a top. Q shoves him, but he's on a pole.", false])
+		tips.append([0, "That straw fellow by the lighthouse won't hit back. Three quick clicks, and the third one's got your shoulder behind it. Or HOLD it, let go, and you'll run straight through him. Q shoves him, but he's on a pole.", false])
 		tips.append([0, "Smash every barrel you see. Somebody keeps leaving doubloons in them, and it isn't me.", false])
 		tips.append([0, "Bogtoads can't turn in the air. Roll aside with Shift, then clout them when they land.", false])
 	if lease.stage() >= 1 and not crew.hired.has("mags"):
@@ -5826,7 +5849,7 @@ func _talk_shop(row := -1) -> void:
 		options.append("Swift Sail  (80 doubloons)")
 		actions.append("sail")
 	if not has_bombs:
-		options.append("Bomb Bag with 10 bombs  (70 doubloons)")
+		options.append("Powder Satchel with 10 bombs  (70 doubloons)")
 		actions.append("bombbag")
 	elif bombs < bomb_cap():
 		options.append("Refill bombs to %d  (20 doubloons)" % bomb_cap())
@@ -5905,7 +5928,7 @@ func _talk_shop(row := -1) -> void:
 				_buy(70, func():
 					has_bombs = true
 					bombs = bomb_cap()
-					hud.show_message("Bomb Bag! Press G to throw a bomb.\nCracked boulders hide secrets. Stand back!", 4.0))
+					hud.show_message("Powder Satchel! Press G to throw a bomb.\nCracked boulders hide secrets. Stand back!", 4.0))
 			elif act == "crossbow":
 				_buy(150, _gun_bought.bind("Crossbow"))
 			elif act == "blunderbuss":
@@ -6006,7 +6029,7 @@ func _hat_pick(choice: int, actions: Array, in_shop := false) -> void:
 
 func _gun_bought(gun: String) -> void:
 	weapons.give(gun)
-	hud.show_message("You got the %s!\n%s\nHold right click to aim, 1-7 to switch guns." % [gun.to_upper(), WeaponsScript.SPECS[gun].desc], 4.5)
+	hud.show_message("One %s, used.\n%s\nHold right click to aim, 1-7 to switch guns." % [gun.to_upper(), WeaponsScript.SPECS[gun].desc], 4.5)
 
 
 func _tonic_bought() -> void:
@@ -6181,7 +6204,7 @@ func _first_steps() -> String:
 
 
 func _objective_spot() -> Array:
-	## [where, what to call it, is it a Lodestone], or [] when there is nowhere in particular to be.
+	## [where, what to call it, nothing], or [] when there is nowhere in particular to be.
 	if state == "title" or in_cave or (gallery and gallery.state != ""):
 		return []
 	if regatta.on() and not regatta.gates.is_empty() and regatta.state != "after":
@@ -6277,6 +6300,7 @@ func _show_credits() -> void:
 		return
 	if scenes.ending(_show_credits):
 		return
+	credits_shown = true
 	var mins := int(playtime / 60.0)
 	open_dialog("~ Seaward Trials ~", [
 		"Admiral Crake's gone home, and she's taken her tables with her. Nobody owns the isles now, apart from everybody on them.",
@@ -6358,7 +6382,7 @@ func progress_rows() -> Array:
 		["", "Isles that are their own again", "%d / %d" % [lease.count(), LeaseScript.Leases.ISLES.size()], true],
 		["", "Isles charted", "%d / %d" % [CHART_ISLES.filter(func(n): return visited.has(n)).size(), CHART_ISLES.size()], true],
 		["", "Treasure chests", "%d / %d" % [chests, CHEST_TOTAL], true],
-		["Voyage", "Bomb Bag", "%d bombs" % bombs, has_bombs],
+		["Voyage", "Powder Satchel", "%d bombs" % bombs, has_bombs],
 		["Voyage", "The Counting House", "cleaned out" if cave_cleared else "open for business", cave_cleared or been.call("Stone Isle")],
 		["Voyage", "Emberwick vault", "open" if ember_solved else "shut", ember_solved or visited.has("Emberwick Isle")],
 		["Voyage", "The Records Office", "cleared" if vault_cleared else "open", vault_cleared or vault_open],

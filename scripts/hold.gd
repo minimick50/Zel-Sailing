@@ -58,6 +58,26 @@ func _ready() -> void:
 	watch.keg_spots = [Vector3(3.6, 0, -62.4), Vector3(-3.0, 0, -62.6), Vector3(7.6, 0, -58), Vector3(-6.5, 0, -14.4)]
 	watch.ledge(Vector3(-11.4, 4.6, -73.6), Vector3(-8.0, 4.6, -69.0))
 	watch.link(Vector3(-8.6, 4.0, -58.6), Vector3(-9.6, 4.6, -70.4), "E  Down the laundry chute", "E  Up the laundry chute")
+	# Other people's things, with numbers on.
+	watch.desk(Vector3(-4.8, 0, 0.4), PI * 0.5)
+	watch.piece("pl_rowboat", Vector3(4.9, 0, -2.6), 0.2, 1.0, Vector3(1.4, 0.7, 3.4))
+	watch.ticket(Vector3(4.9, 1.3, -2.6), "No. 9.  BOAT.  Owed: 4")
+	watch.piece("rm_armchair", Vector3(-4.6, 0, -4.8), 0.8, 1.05, Vector3(0.9, 0.9, 0.8), {}, "room")
+	watch.ticket(Vector3(-4.6, 1.5, -4.8), "No. 31.  CHAIR.\nGRAN COLLECTED.")
+	watch.piece("pl_rowboat", Vector3(1.4, 0, -54.0), 0.0, 1.0, Vector3(1.4, 0.7, 3.4))
+	watch.piece("pl_rowboat", Vector3(1.4, 0.62, -54.2), 0.35, 1.0)
+	watch.ticket(Vector3(1.4, 2.0, -54.0), "No. 10 to 22.  BOATS")
+	watch.piece("rm_dresser", Vector3(9.1, 0, -47.0), -PI * 0.5, 1.05, Vector3(1.5, 1.6, 0.6), {}, "room")
+	watch.piece("rm_pendulum", Vector3(9.3, 0, -55.2), -PI * 0.5, 1.0, Vector3(0.7, 2.0, 0.5), {}, "room")
+	watch.ticket(Vector3(8.8, 2.4, -55.2), "No. 40.  CLOCK.\nSTILL GOING.")
+	watch.piece("anchor_iron", Vector3(8.8, 0.2, -60.8), 0.5, 1.1, Vector3(1.0, 1.2, 0.6))
+	watch.ticket(Vector3(8.4, 1.9, -60.8), "No. 1.  ANCHOR.  (Whole boat attached.)")
+	watch.piece("rm_wardrobe", Vector3(-4.2, 0, -63.4), 0.0, 1.0, Vector3(1.4, 2.0, 0.7), {}, "room")
+	watch.files(Vector3(6.4, 0, -45.0))
+	for q in [Vector3(-11.3, 0, -84.0), Vector3(11.3, 0, -76.0), Vector3(11.3, 0, -84.0)]:
+		watch.files(q, PI * 0.5 if q.x < 0.0 else -PI * 0.5)
+	for q in [[Vector3(-4.2, 3.7, -6.1), 0.0], [Vector3(4.6, 4.2, -63.0), 0.0], [Vector3(-4.4, 4.8, -90.9), 0.0], [Vector3(4.4, 4.8, -90.9), 0.0]]:
+		watch.banner(q[0], q[1])
 
 	_ledge_hall()
 	if main.hold_cleared:

@@ -31,7 +31,7 @@ const GAUNTLET_PAY := 200
 const GRUDGES := [
 	{"id": "mother", "name": "The Bogtoad Mother", "danger": 2, "cry": "She's had time to think about it."},
 	{"id": "ironshell", "name": "The Ironshell", "danger": 3, "cry": "It's been polished. That's not a good sign."},
-	{"id": "barnacle", "name": "The Barnacle King", "danger": 3, "cry": "New barnacles. Same king. Bring your hook."},
+	{"id": "barnacle", "name": "The Barnacle King", "danger": 3, "cry": "New barnacles. Same king. Bring a rope."},
 	{"id": "redmane", "name": "Captain Redmane", "danger": 4, "cry": "\"I slipped. LAST time, I slipped.\""},
 	{"id": "gulper", "name": "Old Gulper", "danger": 4, "cry": "They had to bring the pool as well."},
 	{"id": "hawk", "name": "The Thunderhawk", "danger": 4, "cry": "Nobody's sure how they got it into the envelope."},
@@ -476,7 +476,7 @@ func _win() -> void:
 		main.might.dress()
 		main.open_dialog("Marlo", ["WHAT A BRAWL! You're the new champion of the ring!",
 			"This is the Gale Blade. It cuts a whole grade above whatever you were swinging before, and it'll take a smith's work as well as any. Wield it well!"], [],
-			func(_c): main.hud.show_message("You got the Gale Blade!\nYour sword is worth one grade more from now on.", 4.0))
+			func(_c): main.hud.show_message("The Gale Blade's yours.\nYour sword's worth one grade more from now on.", 4.0))
 	else:
 		main.glass += 50
 		main.hud.show_message("Champion again! +50 doubloons", 3.0)

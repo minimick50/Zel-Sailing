@@ -21,7 +21,7 @@ func _ready():
 	print("before lodestone: ", main.hud.dialog_pages)
 	main.hud.dialog_panel.visible = false
 	main.state = "play"
-	main.pearls = 1
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
 	main._read_wanted()
 	print("options=", main.hud.dialog_options)
 	main.hud.dialog_panel.visible = false

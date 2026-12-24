@@ -10,9 +10,10 @@ func _ready():
 	await get_tree().create_timer(2.5).timeout
 	var m = main.might
 	var done: bool = "done" in OS.get_cmdline_user_args()
-	print("[old] pearls %d, great foes %d, iron %d, blade good for %d, coat good for %d, storm %s, arena rematches %d" % [main.pearls, m.beaten(), m.iron, m.grade("blade") + 1, m.grade("coat") + 1, main.storm_spawned, main.arena.owed().size()])
+	print("[old] doubloons %d, great foes %d, iron %d, blade good for %d, coat good for %d, isles %d, arena rematches %d" % [main.glass, m.beaten(), m.iron, m.grade("blade") + 1, m.grade("coat") + 1, main.lease.count(), main.arena.owed().size()])
+	print("[old] a letter: ", main.hud.dialog_pages if main.state == "dialog" else [])
 	print("[old] objective: ", main.objective_text())
-	var fine: bool = m.beaten() == (6 if done else 3) and m.iron > 0 and main.storm_spawned == done and m.grade("blade") == 1
+	var fine: bool = m.beaten() == (6 if done else 3) and m.iron > 0 and main.lease.count() == 0 and main.state == "dialog" and str(main.hud.dialog_pages).contains("TABLES") and m.grade("blade") == 1
 	main.save_game()
 	print("[old] ", "ok" if fine else "FAIL")
 	get_tree().quit(0 if fine else 1)

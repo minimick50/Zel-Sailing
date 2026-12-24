@@ -21,7 +21,7 @@ static func rows(main: Node, aboard: bool, everything := false) -> Array:
 		if everything or main.battle.on():
 			out.append([["T"], "Signal your fleet"])
 	else:
-		out = [[["WASD"], "Move"], [["Mouse"], "Look"], [["Space"], "Jump"], [["Click"], "Sword (hold to spin)"], [["Shift"], "Roll"], [["F"], "Shield (hold)"], [["Q"], "Shove"], [["X"], "Rope: throw it, tie it, coil it"], [["E"], "Talk, read, board"]]
+		out = [[["WASD"], "Move"], [["Mouse"], "Look"], [["Space"], "Jump"], [["Click"], "Sword (hold: running cut)"], [["Shift"], "Roll"], [["F"], "Shield (hold)"], [["Q"], "Shove"], [["X"], "Rope: throw it, tie it, coil it"], [["E"], "Talk, read, board"]]
 		if everything or main.weapons.has_any():
 			out.append([["Right click"], "Aim, then click to fire"])
 		if everything or main.weapons.owned.size() > 1:

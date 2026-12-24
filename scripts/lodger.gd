@@ -316,7 +316,7 @@ func talk() -> void:
 		main.save_game()
 		return
 	if not lamp:
-		main.open_dialog(WHO, [["It wants a flame carrying up to it. A boomerang through the fire'd do it, or anything else that burns. I'd go myself, but I've seen the stair.",
+		main.open_dialog(WHO, [["It wants a flame carrying up to it. A bolt through the fire'd do it, or a rope from here to there. Fire goes along a rope lovely. I've lost four ropes. I'd go myself, but I've seen the stair.",
 			"%s today. Yesterday it was somebody else's isle altogether. I've written to the sea about it." % _side(),
 			"You hear a sort of... scuttling? At night? No. No, nor me."][randi() % 3]])
 		return
@@ -362,7 +362,7 @@ func _give_pane() -> void:
 	main.save_game()
 	main.open_dialog(WHO, ["They ran! Did you see? They RAN! And that big fellow, and then a... a LEG came down. Was that you? It looked like a leg.",
 		"You'll want something for that. Here: it's the spare. Out of the lamp. My father used to hide behind it when my mother wanted him.",
-		"(You got the KEEPER'S PANE! It covers more of you than the buckler, and whatever it stops goes back where it came from.)"])
+		"(The KEEPER'S PANE is yours. It covers more of you than the buckler, and whatever it stops goes back where it came from.)"])
 
 
 # ---------------------------------------------------------------- the lamp

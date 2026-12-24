@@ -12,7 +12,7 @@ const KNOTS := {
 		["heels", "Quick Heels", "You roll a fifth further."],
 		["arm", "Long Arm", "Your sword reaches half a stride further."],
 		["riposte", "Riposte", "Block a blow, and your next cut within two seconds does double."],
-		["whirl", "Whirlpool", "The charged spin winds up in half the time."],
+		["whirl", "Head Start", "The running cut winds up in half the time."],
 		["breath", "Second Breath", "A counter gives you a bar of health back, once every ten seconds."],
 	],
 	"powder": [

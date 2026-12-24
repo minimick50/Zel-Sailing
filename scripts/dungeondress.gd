@@ -307,7 +307,7 @@ func _cave_hall(r: Rect2) -> void:
 	_pipe_drop(w.w, 1.6, 3.2, 7.4, 0.10)
 	on_wall(w.w, "dg_anvil", 3.9, 0, -0.75, Vector3.ONE * 1.1)
 	on_wall(w.w, "dg_kegrack", 5.3, 0, -0.2, Vector3(0.42, 0.42, 0.5))
-	# The bench where the boomerangs were made.
+	# Somebody's bench.
 	on_wall(w.e, "dg_bench", -1.7, 0, -0.42)
 	on_wall(w.e, "dg_pegboard", -1.7, 2.05, -0.10)
 	_pipe_run(w.e, -6.4, 1.4, 3.55)

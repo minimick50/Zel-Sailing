@@ -276,11 +276,11 @@ func _fly_kites() -> void:
 # ---------------------------------------------------------------- buying it
 
 func for_sale() -> bool:
-	return not owned and main.sky_cleared
+	return not owned and (main.sky_cleared or main.lease.abroad() >= 1)
 
 
 func pitch() -> void:
-	main.open_dialog("Zuzu Sparks", ["You've been UP there! Right up! What was it LIKE? No, don't tell me. I've made a thing.",
+	main.open_dialog("Zuzu Sparks", ["You've been UP there! Right up! What was it LIKE? No, don't tell me. I've made a thing." if main.sky_cleared else "You look at the TOPS of things. I've seen you. You stand at the bottom and you look at the top. Well! I've made a thing.",
 		"It's every old sail in the market, and a stove. It goes UP. That's its name, that's what it does. I'm still working on the other one.",
 		"Now, listen, because the last one didn't: there's no wheel. There's a different WIND, every few yards. You want to go that way? Find the height that's going that way!\n(%d doubloons for THE UP.)" % PRICE],
 		["Buy the Up  (%d doubloons)" % PRICE, "I like the ground"], func(c: int):

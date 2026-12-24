@@ -201,7 +201,7 @@ func _ready():
 	await pic("ram")
 	s.queue_free()
 	# Castaway.
-	main.pearls = 1
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
 	main.boat.speed = 0.0
 	main.boat.global_position = Vector3(60, 0, 95)
 	await hold(0.2)

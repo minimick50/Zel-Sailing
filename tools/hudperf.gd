@@ -28,7 +28,7 @@ func _ready():
 	await get_tree().create_timer(1.0).timeout
 	main.hud.show_message("", 0.0)
 	await _measure("on foot")
-	main.has_harpoon = true; main.has_conch = true; main.fort_freed = true; main.has_bombs = true; main.tonics = 1
+	main.has_harpoon = true; main.fort_freed = true; main.has_bombs = true; main.tonics = 1
 	main._board_boat()
 	main.hud.controls_label.modulate.a = 1.0
 	await get_tree().create_timer(1.0).timeout

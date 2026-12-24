@@ -96,10 +96,20 @@ func walk_in(room: Node3D, from_z: float, to_z: float) -> bool:
 	return room.to_local(p.global_position).z <= to_z
 
 
-func boss_death(room: Node3D, enter: Callable, door: Node3D, z0: float, z1: float, boss_var: String, title: String) -> void:
-	if is_instance_valid(door):
-		door.queue_free()
+func _everybody_out(room: Node3D) -> void:
+	## The bell's gone, and there's nobody left to have rung it.
+	room.watch.loud = true
+	for m in room.watch.men:
+		m.queue_free()
+	room.watch.men.clear()
+	for g in room.watch.gates:
+		if is_instance_valid(g.node):
+			g.node.queue_free()
+
+
+func boss_death(room: Node3D, enter: Callable, z0: float, z1: float, boss_var: String, title: String) -> void:
 	enter.call()
+	_everybody_out(room)
 	await wait(0.6)
 	ok(title + ": quiet at the entrance", room.fight == "idle" and main.hud.boss_name == "")
 	ok(title + ": first walk in starts the fight", await walk_in(room, z0, z1) and room.fight == "on" and is_instance_valid(room.get(boss_var)))
@@ -114,6 +124,7 @@ func boss_death(room: Node3D, enter: Callable, door: Node3D, z0: float, z1: floa
 	ok(title + ": boss bar and music let go", main.hud.boss_name == "")
 	ok(title + ": den emptied, shutter gone", room.fight == "idle" and foes_in(room) == 0 and not is_instance_valid(room.shutter))
 	enter.call()
+	_everybody_out(room)
 	await wait(0.5)
 	ok(title + ": can walk back in and fight again", await walk_in(room, z0, z1) and room.fight == "on")
 	var b = room.get(boss_var)
@@ -137,23 +148,16 @@ func boss_death(room: Node3D, enter: Callable, door: Node3D, z0: float, z1: floa
 func part_cave() -> void:
 	main.enter_cave()
 	await wait(0.8)
-	ok("Gale Cave: Ironshell stays asleep in its vault", main.vault.fight == "idle" and not is_instance_valid(main.vault.boss) and main.hud.boss_name == "")
-	var birds := 0
-	var high := 0.0
-	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.get_script() == main.DivebirdScript and e.global_position.y > 200.0:
-			birds += 1
-			high = maxf(high, e.global_position.y)
-	ok("Gale Cave: dive birds are under the ceiling (%d, highest %.1f)" % [birds, high], birds == 2 and high < 309.0)
-	await boss_death(main.dungeon, main.enter_cave, main.dungeon.door, -26.0, -36.0, "queen", "Bogtoad Mother")
+	ok("Counting House: Ironshell stays asleep in its vault", main.vault.fight == "idle" and not is_instance_valid(main.vault.boss) and main.hud.boss_name == "")
+	await boss_death(main.dungeon, main.enter_cave, -26.0, -36.0, "queen", "Bogtoad Mother")
 
 
 func part_vault() -> void:
-	await boss_death(main.vault, main.enter_vault, main.vault.vdoor, -57.0, -66.0, "boss", "Ironshell")
+	await boss_death(main.vault, main.enter_vault, -57.0, -66.0, "boss", "Ironshell")
 
 
 func part_hold() -> void:
-	await boss_death(main.hold, main.enter_hold, main.hold.rdoor, -64.0, -72.0, "boss", "Barnacle King")
+	await boss_death(main.hold, main.enter_hold, -64.0, -72.0, "boss", "Barnacle King")
 	# No ring on the way back: the drop from the column to the near bank has to be jumpable.
 	var h: Node3D = main.hold
 	p.global_position = h.to_global(Vector3(-2.5, 0.2, -27.2))
@@ -171,7 +175,7 @@ func part_hold() -> void:
 	Input.action_release("jump")
 	Input.action_release("move_forward")
 	var lp := h.to_local(p.global_position)
-	ok("Rigger's Hold: a jump gets you back from the column (%.1f, %.1f)" % [lp.y, lp.z], lp.y > -1.0 and lp.z > -19.0)
+	ok("Impound: a jump gets you back from the column (%.1f, %.1f)" % [lp.y, lp.z], lp.y > -1.0 and lp.z > -19.0)
 
 
 func part_reload() -> void:
@@ -194,24 +198,8 @@ func part_reload() -> void:
 	ok("reload: one prize chest, counted once", prizes == 1 and main.opened_chests.count("cave_prize") == 1)
 
 
-func part_raid() -> void:
-	main.pearls = 2
-	p.global_position = Vector3(0, 2.5, 6)
-	await wait(1.0)
-	ok("raid: starts on landing", main.raid_state == "on")
-	await shut_up()
-	main.pearls = 3
+func part_credits() -> void:
 	main.boss_defeated = true
-	for n in main.raid_nodes:
-		n.queue_free()
-	await wait(1.2)
-	ok("raid: ends though the Squall King is dead", main.raid_state == "" and main.raid_done)
-	print("[landfix]       Brine says: ", main.hud.dialog_pages)
-	ok("raid: Brine doesn't send you after a lodestone you have", not str(main.hud.dialog_pages).contains("last Lodestone"))
-	await shut_up()
-	main.raid_done = false
-	await wait(1.0)
-	ok("raid: none starts after the Squall King", main.raid_state == "")
 	main.credits_shown = true
 	main.open_dialog("Pell", ["Mid-sentence..."])
 	main._show_credits()
@@ -252,7 +240,7 @@ func part_gun() -> void:
 	var w = main.weapons
 	p.global_position = Vector3(-4, 40, 0)
 	p.set_physics_process(false)
-	var kinds := {"barrel": main.BarrelScript, "dummy": main.DummyScript, "rune stone": load("res://scripts/frostseal.gd"), "wind crystal": load("res://scripts/crystal.gd")}
+	var kinds := {"barrel": main.BarrelScript, "dummy": main.DummyScript, "rune stone": load("res://scripts/frostseal.gd")}
 	for k in kinds:
 		var spot := Vector3(0, 40, 0)
 		var b = kinds[k].new()
@@ -300,40 +288,16 @@ func _state(n: Node) -> String:
 
 
 func part_small() -> void:
-	# Doors while the hook is out.
-	main.has_grapple = true
+	# Doors with a rope in your hand.
 	p.global_position = main.HOOK_C + Vector3(3, 2.4, 8.5)
-	main.cam_rig.yaw = atan2(-17.0, 14.0)
 	await wait(0.6)
-	var ring = main.grapple.target
-	ok("hook: a ring is in view by the trapdoor", ring != null)
-	if ring == null:
-		main.grapple.target = {"pos": main.grapple.points[0].pos, "land": main.grapple.points[0].land}
-	main.grapple.fire()
-	main.grapple.tip = p.global_position
-	Input.action_press("interact")
-	main._update_interaction()
-	Input.action_release("interact")
-	ok("hook: no door opens mid-throw", not main.in_cave)
+	main.rope._landed({"kind": "spot", "pos": main.rope.points[4].pos, "land": main.rope.points[4].land})
+	ok("rope: got hold of one", main.rope.held != null)
 	main.enter_hold()
-	ok("hook: going through a door lets go", not main.grapple.busy() and not p.grappling)
+	ok("rope: going through a door lets go", main.rope.held == null and not main.rope.busy())
 	await wait(0.5)
 	main.exit_hold()
-	# Boomerang left behind by a door.
 	await wait(0.4)
-	main.has_boomerang = true
-	main._throw_boomerang()
-	await frames(2)
-	main.enter_cave()
-	await frames(4)
-	ok("boomerang: back in hand after a door", main.boomerang_node == null)
-	main.exit_cave()
-	await wait(0.4)
-	main._throw_boomerang()
-	await wait(0.2)
-	ok("boomerang: still flies as usual", main.boomerang_node != null)
-	await wait(2.5)
-	ok("boomerang: and still comes back", main.boomerang_node == null)
 	# Sky isle bird.
 	var low := 999.0
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -356,8 +320,7 @@ func part_small() -> void:
 	ok("race: called off when you sail away", main.race_state == "")
 	main.boat.global_position = main.BOAT_DOCK
 	# The Squall King's last ring.
-	main.pearls = 3
-	main._spawn_storm_isle()
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought", "Stone Isle": "fought", "Gull Rock": "fought", "Clinker's Rock": "fought", "Ruin Isle": "fought", "Hookspire": "fought"}
 	await frames(3)
 	var king: Node3D = null
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -435,9 +398,9 @@ func part_spots() -> void:
 		if not fits.call(p.global_position):
 			bad_spots.append("door '%s' drops you inside something" % q[0])
 	main.exit_cave()
-	for pt in main.grapple.points:
+	for pt in main.rope.points:
 		if not fits.call(pt.land):
-			bad_spots.append("hook landing blocked at %s" % pt.land)
+			bad_spots.append("rope landing blocked at %s" % pt.land)
 	for b in bad_spots:
 		print("[landfix]       ", b)
 	ok("spots: nothing floats, nothing is walled off", bad_spots.is_empty())
@@ -447,7 +410,7 @@ func _ready() -> void:
 	get_viewport().scaling_3d_scale = 0.3
 	var parts := Array(OS.get_cmdline_user_args())
 	if parts.is_empty():
-		parts = ["cave", "vault", "hold", "reload", "raid", "arena", "gun", "small", "spots"]
+		parts = ["cave", "vault", "hold", "reload", "credits", "arena", "gun", "small", "spots"]
 	for part in parts:
 		await boot()
 		await call("part_" + part)

@@ -452,7 +452,7 @@ func talk_grett() -> void:
 			main.heart_upgrades += 1
 			main.player.max_health += 2
 			main.player.health = main.player.max_health
-			pages.append("Gildfin, moonfish AND a sabre marlin? Nobody's landed all three since my mother. Here, this was hers.\n(You got a Vigor Charm! Your health grows.)")
+			pages.append("Gildfin, moonfish AND a sabre marlin? Nobody's landed all three since my mother. Here, this was hers.\n(A VIGOR CHARM. You feel a good deal sturdier.)")
 		main.save_game()
 		main.open_dialog(who, pages)
 		return
@@ -475,7 +475,7 @@ func talk_grett() -> void:
 func fit_harpoon() -> void:
 	main.has_harpoon = true
 	main.boat.set_harpoon(true)
-	main.hud.show_message("BOW HARPOON fitted!\nAt sea, look at your target and press X. Hold X to reel.", 5.0)
+	main.hud.show_message("BOW HARPOON fitted!\nAt sea, look at your target and press G. Hold G to reel.", 5.0)
 
 
 func talk_fitch() -> void:

@@ -37,7 +37,6 @@ func _ready():
 	p = main.player
 	b = main.balloon
 	a = main.attic
-	main.has_glider = true
 	main.might.lessons.append("mothilda")
 	fit()
 	var only := OS.get_cmdline_user_args()

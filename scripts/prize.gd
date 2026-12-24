@@ -1,6 +1,6 @@
 extends "res://scripts/sloop.gd"
 ## A Redsail cutter: twice a sloop's size, with a crew worth fighting. Batter her
-## to a standstill, grapple alongside, take her deck, and decide what becomes of her.
+## to a standstill, come alongside, take her deck, and decide what becomes of her.
 
 const AllyScript = preload("res://scripts/ally.gd")
 

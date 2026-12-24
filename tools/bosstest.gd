@@ -36,7 +36,7 @@ func _ready():
 func mother():
 	var d = main.dungeon
 	main.in_cave = true
-	main.cave_door_open = true
+	d.watch.loud = true
 	safe()
 	main.player.global_position = d.to_global(Vector3(0, 0.3, -36.5))
 	await hold(0.8)
@@ -129,6 +129,7 @@ func mother():
 func iron():
 	var v = main.vault
 	main.in_cave = true
+	v.watch.loud = true
 	safe()
 	main.player.global_position = v.to_global(Vector3(0, 0.3, -66))
 	await hold(0.6)

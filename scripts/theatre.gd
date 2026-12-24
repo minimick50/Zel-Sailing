@@ -706,7 +706,7 @@ func _notices() -> void:
 	var said: String = ["They want their money back. I've told them it's a comedy.", "One of them stayed awake. I'll frame it.", "\"It happened.\" That's from a REVIEW.", "They liked the wave. You were near it. Well done.", "Did you HEAR them? One of them dropped his PIE!", "They're standing on the BENCHES! They're CRYING! He's crying on HER!"][r]
 	var pages: Array = [said, "\"%s\"\n%d of 5 roses.%s" % [PLAYS[which][0], r, ("  Your share: %d doubloons." % pay) if pay > 0 else "  They'd all seen it today, so there's no takings."]]
 	if crowned:
-		pages.append("Three full houses! Here, have the crown. It's only paper. It's been on some very good heads.\n(You got the PAPER CROWN! Wear it from Pell's hats, or your wardrobe.)")
+		pages.append("Three full houses! Here, have the crown. It's only paper. It's been on some very good heads.\n(The PAPER CROWN is yours. Wear it from Pell's hats, or your wardrobe.)")
 	main.open_dialog(WHO, pages)
 
 

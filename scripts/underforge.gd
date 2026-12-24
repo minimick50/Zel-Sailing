@@ -423,7 +423,7 @@ func _win_f() -> void:
 	main.save_game()
 	get_tree().create_timer(5.5).timeout.connect(func():
 		main.open_dialog("", ["The hammers stop. It is very quiet.", "You take the FOREMAN'S REGULATOR off the end of a pipe. It's still warm.",
-			"Your charged spin now throws a ring of fire. It hits harder, lights braziers, burns brambles, and there's at least one frozen warlord who won't like it at all.", "(+220 doubloons)"]))
+			"Hold a swing and let go, and there's a ring of fire where you were and a cut one where you've been. It hits harder, lights braziers, burns brambles, and there's at least one frozen warlord who won't like it at all.", "(+220 doubloons)"]))
 
 
 func _spawn_prize_f() -> void:

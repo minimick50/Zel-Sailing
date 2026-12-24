@@ -35,7 +35,7 @@ func _ready() -> void:
 	f.close()
 	ok("this game's folder has the new name (%s)" % here, here.contains("Seaward Trials") or ProjectSettings.get_setting("application/config/name") != "Seaward Trials")
 	var main = await boot()
-	ok("the old voyage is there: %d doubloons, %d lodestone" % [main.glass, main.pearls], main.has_save and main.glass == 777 and main.pearls == 1)
+	ok("the old voyage is there: %d doubloons, and a letter" % main.glass, main.has_save and main.glass == 777 and main.lease.count() == 0)
 	ok("and the old copy's been left alone", FileAccess.file_exists(old.path_join("gale_isles_save.json")))
 	main.start_game()
 	main.glass = 900

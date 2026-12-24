@@ -122,7 +122,7 @@ def ls_ferry():
     """The Ferret. She's broad, she's flat, and she's never once been early."""
     m = Place("ls_ferry")
     big = dict(lo=(-2.5, -1.6, -5.6), hi=(2.5, 4.6, 5.6))
-    hull_ = loft([(-1.0, 1.10, 3.7), (-0.55, 1.75, 4.5), (0.0, 1.98, 4.85), (0.62, 2.05, 5.05)], 0.03, 2.7)
+    hull_ = loft([(-1.0, 1.10, 3.7), (-0.55, 1.75, 4.5), (0.0, 1.98, 4.85), (0.62, 2.05, 5.05), (2.6, 2.10, 5.20)], 0.03, 2.7)
     pinch = lambda p: np.stack((p[:, 0] / np.maximum(1 - (np.abs(p[:, 2]) / 5.35) ** 4.0, 0.06) ** 0.55, p[:, 1] - 0.34 * (np.abs(p[:, 2]) / 5.0) ** 3, p[:, 2]), 1)
     shell = F(lambda p: hull_(pinch(p)) * 0.55)
     skin_ = both(shell.shell(0.13), below(0.58)).plus(lambda p: -0.014 * np.maximum(np.sin(p[:, 1] * 24), 0))

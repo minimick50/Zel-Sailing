@@ -214,13 +214,13 @@ func talk() -> void:
 			"\"It's fifteen doubloons. That's to KEEP. It's cheap because it's got a hole in it. It's only a LITTLE hole.\""], ["Buy a bucket  (%d doubloons)" % PRICE, "Not past the knees"], func(c: int):
 				if c == 0:
 					if main.glass < PRICE:
-						main.open_dialog.call_deferred(WHO, ["\"You haven't GOT fifteen. You've got %d. ...All right, you can have it for that. Don't tell anybody.\"\n(You got A BUCKET! Stand at the front of the raft, or by one of the blue barrels out at sea, and put it on.)" % main.glass])
+						main.open_dialog.call_deferred(WHO, ["\"You haven't GOT fifteen. You've got %d. ...All right, you can have it for that. Don't tell anybody.\"\n(One BUCKET. Stand at the front of the raft, or by one of the blue barrels out at sea, and put it on.)" % main.glass])
 						main.glass = 0
 						_give()
 					else:
 						main.glass -= PRICE
 						_give()
-						main.open_dialog.call_deferred(WHO, ["\"NO refunds! You just stand on the edge and jump. You go up by going up.\"\n(You got A BUCKET! Stand at the front of the raft, or by one of the blue barrels out at sea, and put it on.)",
+						main.open_dialog.call_deferred(WHO, ["\"NO refunds! You just stand on the edge and jump. You go up by going up.\"\n(One BUCKET. Stand at the front of the raft, or by one of the blue barrels out at sea, and put it on.)",
 							"\"And look at EVERYTHING. I'm writing a book. It's called What's Down There, by Nettie. And if you see any MARBLES, they're mine. I've lost them. NOT like that.\""]))
 		return
 	var pages: Array = []
@@ -251,7 +251,7 @@ func _hand_over(n: int) -> String:
 		if had < step[0] and paid >= step[0] and bucket < step[1]:
 			bucket = step[1]
 			main.play_sfx("win")
-			say += "\n\n\"You can have this one. %s\"\n(You got %s! There's %d seconds of air in it.%s)" % ["It hasn't got a hole. I thought they all had holes." if step[1] == 2 else "It's my GOOD bucket. It's got a candle in the top, and it's got my name in.", BUCKETS[step[1]].to_upper(), int(HOLDS[step[1]]), " And a light." if step[1] == 3 else ""]
+			say += "\n\n\"You can have this one. %s\"\n(One %s. There's %d seconds of air in it.%s)" % ["It hasn't got a hole. I thought they all had holes." if step[1] == 2 else "It's my GOOD bucket. It's got a candle in the top, and it's got my name in.", BUCKETS[step[1]].to_upper(), int(HOLDS[step[1]]), " And a light." if step[1] == 3 else ""]
 	if had < 15 and paid >= 15:
 		main.might.iron += 5
 		main.glass += 150
@@ -284,7 +284,7 @@ func noted(id: String) -> void:
 		main.player.max_health += 2
 		main.player.health = main.player.max_health
 		main.play_sfx("win")
-		main.hud.show_message("That's everything! WHAT'S DOWN THERE, by Nettie, AND YOU.\n(You got a VIGOR CHARM. She'd been using it as a bookmark.)", 6.0)
+		main.hud.show_message("That's everything! WHAT'S DOWN THERE, by Nettie, AND YOU.\n(It\'s a VIGOR CHARM. She'd been using it as a bookmark.)", 6.0)
 	main.save_game()
 
 

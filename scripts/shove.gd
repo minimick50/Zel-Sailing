@@ -75,17 +75,20 @@ func _land(p: Node3D) -> void:
 		FX.shock_ring(main, p.global_position + p.facing * 1.2 + Vector3.UP * 0.9, 0.5)
 
 
-func push(e: Node3D, dir: Vector3, hard: float) -> void:
-	## Off they go. The bigger they are the less they do.
+func push(e: Node3D, dir: Vector3, hard: float, by_blade := false) -> void:
+	## Off they go. The bigger they are the less they do. By_blade: they've been hit already, this is only the going.
 	if e.is_in_group("loose"):
 		going.append([e, dir, FLIGHT, 9.0 * hard, 0.0, false])
 		return
 	if e.get("truce") == true:
 		main.lease.provoke(e)
-	main.renown.count("shoves")
+	if not by_blade:
+		main.renown.count("shoves")
 	var wide := _wide(e)
-	var arm_up: bool = e.has_method("off_guard") and e.off_guard()
-	if arm_up:
+	var arm_up: bool = not by_blade and e.has_method("off_guard") and e.off_guard()
+	if by_blade:
+		pass
+	elif arm_up:
 		main.renown.count("caught")
 		main.might.strike(e, dir, 3.0, "shove")
 		main.hitmarks.shout(["BUTTERFINGERS", "NOT LIKE THAT", "OFF BALANCE", "TOO SLOW"][randi() % 4], e.global_position + Vector3.UP * (1.6 + wide))

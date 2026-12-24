@@ -1,5 +1,5 @@
 extends RefCounted
-## The Driftmarket Players have got hold of the Windsmiths' daybook. They've cut everybody out of card,
+## The Driftmarket Players have got hold of the first daybook. They've cut everybody out of card,
 ## put a lamp behind a sheet, and B. Flounce is doing the talking. Three parts, one every four pages.
 
 const Toon = preload("res://scripts/toon.gd")
@@ -320,20 +320,38 @@ func part1() -> Array:
 				var k := smoothstep(0.6, 2.8, u)
 				crown.position = Vector3(0.62, lerpf(5.4, 3.02, k) + (0.30 * absf(sin(u * 4.4)) if u > 3.0 else 0.0), z)
 				crown.rotation.z = 0.10 * sin(u * 3.0) * (1.0 - k) - 0.10, 0.0, 1.2),
-		_shot("And they made three great stones to keep the wind in. That morning, you could hear people hanging out washing.", func():
+		_shot("And they put it in a shed. It took eleven of them, and a sack. That morning, you could hear people hanging out washing.", func():
 			waves(0.6, 0.12, INK, 0.05, 0.06)
-			for k in 3:
-				var x := -3.0 + k * 3.0
-				hills([Vector2(x - 1.1, -1), Vector2(x - 0.95, 0.9), Vector2(x - 0.3, 1.25), Vector2(x + 0.4, 1.2), Vector2(x + 1.0, 0.85), Vector2(x + 1.1, -1)])
-				var stone := puppet(Vector3.ZERO)
-				_flat(Toon.sphere(0.36, 14, 8), TEAL, Vector3.ZERO, Vector3(0.85, 1.15, 0.05), stone)
-				for b in 3:
-					_flat(Toon.box(Vector3(0.62 - 0.12 * absf(b - 1.0), 0.05, 0.01)), INK, Vector3(0, (b - 1) * 0.2, 0.03), Vector3.ONE, stone)
-				_on(stone, Vector3(x, -0.4, 0), Vector3(x, 2.9, 0), 2.6, 0.5 + k * 0.7, 0.0, 0.03)
-			var line := puppet(Vector3(0, 0, 0), Callable(), 0)
-			_flat(Toon.box(Vector3(3.0, 0.02, 0.01)), INK, Vector3(-1.5, 2.0, 0), Vector3.ONE, line)
+			hills([Vector2(-6, -1), Vector2(-6, 1.0), Vector2(6, 1.0), Vector2(6, -1)])
+			var shed := puppet(Vector3(2.4, 1.0, 0))
+			_shed(shed)
+			bits[-1][1] = func(u: float, _d: float) -> void:
+				var full := smoothstep(2.6, 3.6, u)
+				shed.scale = Vector3(1.0 + full * 0.06 * sin(u * 9.0), 1.0 - full * 0.05 * sin(u * 9.0), 1.0)
+				shed.rotation.z = full * 0.03 * sin(u * 13.0)
 			for k in 4:
-				_flat(Toon.box(Vector3(0.34, 0.46 - 0.1 * float(k % 2), 0.01)), INK, Vector3(-2.6 + k * 0.72, 1.75, 0), Vector3.ONE, line), 0.0, 0.0, 1.08)]
+				var w := swirl(Vector3(0, 3, 0), 0.42, STORM, 4.0)
+				var z := w.position.z
+				bits[-1][1] = func(u: float, _d: float) -> void:
+					var a := smoothstep(0.2 + k * 0.4, 2.0 + k * 0.4, u)
+					w.position = Vector3(lerpf(-4.6, 2.4, a), 2.6 + 0.8 * sin(u * 2.0 + k) * (1.0 - a) - 0.9 * a, z)
+					w.scale = Vector3.ONE * lerpf(1.2, 0.1, a)
+					w.visible = a < 0.98
+			var line := puppet(Vector3(0, 0, 0), Callable(), 0)
+			_flat(Toon.box(Vector3(3.0, 0.02, 0.01)), INK, Vector3(-2.2, 2.3, 0), Vector3.ONE, line)
+			for k in 4:
+				_flat(Toon.box(Vector3(0.34, 0.46 - 0.1 * float(k % 2), 0.01)), INK, Vector3(-3.3 + k * 0.72, 2.05, 0), Vector3.ONE, line), 0.0, 0.0, 1.08)]
+
+
+func _shed(on: Node3D) -> Node3D:
+	## Four walls, a roof, and a door that opens.
+	cut_poly(on, [Vector2(-0.80, 0), Vector2(-0.80, 1.25), Vector2(0, 1.85), Vector2(0.80, 1.25), Vector2(0.80, 0)])
+	var door := Node3D.new()
+	door.position = Vector3(-0.30, 0.02, 0.05)
+	on.add_child(door)
+	cut_poly(door, [Vector2(0, 0), Vector2(0, 0.98), Vector2(0.60, 0.98), Vector2(0.60, 0)], TEAL)
+	_flat(Toon.sphere(0.05, 8, 5), EMBER, Vector3(0.50, 0.50, 0.03), Vector3(1, 1, 0.2), door)
+	return door
 
 
 func part2() -> Array:
@@ -368,7 +386,7 @@ func part2() -> Array:
 			bits[-1][1] = func(u: float, _d: float) -> void:
 				hawk.scale = Vector3.ONE * (0.18 + 0.95 * smoothstep(0.5, 5.2, u))
 				hawk.position.y = 2.42 + 0.05 * sin(u * 3.0)),
-		_shot("With nothing to push it along, the north stopped. The Jarl came down to complain, and while he was complaining, he stopped as well.", func():
+		_shot("With no wind to push it along, the north stopped. The Jarl came down to complain, and while he was complaining, he stopped as well.", func():
 			hills([Vector2(-6, -1), Vector2(-6, 1.2), Vector2(6, 1.2), Vector2(6, -1)])
 			var hall := puppet(Vector3(-3.0, 1.15, 0), Callable(), 0)
 			cutout(hall, "longhouse", Vector3.ZERO, 1.15, 0.0)
@@ -385,7 +403,46 @@ func part2() -> Array:
 			bits[-1][1] = func(u: float, _d: float) -> void:
 				ice.visible = u > 3.6
 				if u > 3.6: jarl.set_meta("act", "stagger" if u < 3.7 else "still")),
-		_shot("And all that wind they'd tidied away had to go somewhere. It leaned on the sea. The sea leaned on a town.", func():
+		_shot("And then a man came, with a very neat hat, and asked if he could rent the shed. They said there was something in it. He said he'd take it as seen.", func():
+			hills([Vector2(-6, -1), Vector2(-6, 1.0), Vector2(6, 1.0), Vector2(6, -1)])
+			var shed := puppet(Vector3(2.4, 1.0, 0))
+			_shed(shed)
+			bits[-1][1] = func(u: float, _d: float) -> void: shed.rotation.z = 0.03 * sin(u * 13.0)
+			var man := person(Vector3.ZERO, "redmane", "idle", 1.0, 0.64)
+			_on(man, Vector3(-4.6, 1.0, 0), Vector3(-0.6, 1.0, 0), 3.0, 0.2, 0.06, 0.04)
+			person(Vector3(0.7, 1.0, 0), "quill", "idle", -1.0, 0.60)
+			var paper := puppet(Vector3(-0.1, 2.9, 0), Callable(), 0)
+			_flat(Toon.box(Vector3(0.7, 0.95, 0.01)), INK, Vector3.ZERO, Vector3.ONE, paper)
+			bits[-1][1] = func(u: float, _d: float) -> void:
+				paper.visible = u > 3.6
+				paper.rotation.z = 0.08 * sin(u * 2.0))]
+
+
+func part3() -> Array:
+	box = null
+	return [_show_card("Part the Last.", "Sorry About the Toad"),
+		_shot("He paid them an egg. He hadn't got an egg. He said he'd owe them. And he opened the door.", func():
+			hills([Vector2(-6, -1), Vector2(-6, 1.0), Vector2(6, 1.0), Vector2(6, -1)])
+			var shed := puppet(Vector3(1.6, 1.0, 0))
+			var door := _shed(shed)
+			bits[-1][1] = func(u: float, _d: float) -> void:
+				door.rotation.y = -1.9 * smoothstep(3.0, 3.3, u)
+				shed.rotation.z = 0.05 * sin(u * 17.0) * (1.0 - smoothstep(3.0, 5.0, u))
+			var man := person(Vector3(-0.2, 1.0, 0), "redmane", "idle", 1.0, 0.64)
+			bits[-1][1] = func(u: float, _d: float) -> void:
+				var a := smoothstep(3.2, 4.6, u)
+				man.position.x = -0.2 - 5.4 * a
+				man.position.y = 1.0 + 1.6 * sin(a * PI)
+				man.rotation.z = 3.4 * a
+			for k in 5:
+				var w := swirl(Vector3(1.6, 1.8, 0), 0.5, STORM, 5.0)
+				var z := w.position.z
+				bits[-1][1] = func(u: float, _d: float) -> void:
+					var a := clampf((u - 3.1 - k * 0.22) / 1.8, 0.0, 1.0)
+					w.visible = a > 0.0
+					w.position = Vector3(1.6 - 7.0 * a, 1.7 + 0.5 * k * a + 0.4 * sin(u * 5.0 + k), z)
+					w.scale = Vector3.ONE * (0.3 + 1.2 * a), 0.0, 0.0, 0.86),
+		_shot("It leaned on the sea. The sea leaned on a town. They heard the bells go under.", func():
 			for k in 4:
 				var h := puppet(Vector3.ZERO, Callable(), 0)
 				cutout(h, ["quiet_house_a", "steeple", "quiet_house_a", "quiet_house_a"][k], Vector3.ZERO, [0.42, 0.40, 0.48, 0.38][k])
@@ -396,33 +453,8 @@ func part2() -> Array:
 			waves(1.1, -0.5, INK, 0.7, 0.26)
 			var bell := puppet(Vector3(3.4, 4.5, 0), Callable(), 0)
 			for k in 2:
-				swirl(Vector3(-3.2 + k * 1.3, 4.2, 0), 0.5, STORM, 3.0), 0.0, 0.0, 0.82)]
-
-
-func part3() -> Array:
-	box = null
-	return [_show_card("Part the Last.", "Sorry About the Toad"),
-		_shot("They heard the bells go under. And they looked at each other. And somebody said: we'll have to let it go.", func():
-			hills([Vector2(-6, -1), Vector2(-6, 1.0), Vector2(6, 1.0), Vector2(6, -1)])
-			person(Vector3(-1.6, 1.0, 0), "tamsin", "idle", 1.0, 0.66)
-			person(Vector3(-0.4, 1.0, 0), "quill", "cower", 1.0, 0.64)
-			person(Vector3(1.4, 1.0, 0), "clinker", "idle", -1.0, 0.66)
-			var stone := puppet(Vector3(2.9, 1.65, 0))
-			_flat(Toon.sphere(0.5, 14, 8), TEAL, Vector3.ZERO, Vector3(0.85, 1.15, 0.05), stone), 0.0, 0.6, 0.8),
-		_shot("They pulled up the stones, and threw them as far as they'd fly.", func():
-			waves(0.6, 0.3, INK, 0.5, 0.12)
-			hills([Vector2(-6, -1), Vector2(-6, 1.9), Vector2(-3.2, 1.9), Vector2(-2.6, 1.2), Vector2(-2.2, -1)])
-			person(Vector3(-3.6, 1.9, 0), "clinker", "slash", 1.0, 0.62)
-			for k in 3:
-				var stone := puppet(Vector3.ZERO, Callable(), 0)
-				_flat(Toon.sphere(0.24, 12, 7), TEAL, Vector3.ZERO, Vector3(0.85, 1.15, 0.05), stone)
-				var z := stone.position.z
-				bits[-1][1] = func(u: float, _d: float) -> void:
-					var a := clampf((u - 0.7 - k * 0.8) / 2.0, 0.0, 1.0)
-					stone.visible = a > 0.0 and a < 1.0
-					stone.position = Vector3(lerpf(-3.0, -0.4 + k * 2.2, a), 2.6 + sin(a * PI) * (2.0 + 0.3 * k) - 2.2 * a, z)
-					stone.rotation.z = -u * 6.0, 0.0, 0.0, 0.8),
-		_shot("It all came back at once. It came back ANGRY. And it went into the first thing it found that was wearing a crown.", func():
+				swirl(Vector3(-3.2 + k * 1.3, 4.2, 0), 0.5, STORM, 3.0), 0.0, 0.0, 0.82),
+		_shot("It had come out all at once, and it had come out ANGRY. And it went into the first thing it found that was wearing a crown.", func():
 			hills([Vector2(-6, -1), Vector2(-6, 0.95), Vector2(6, 0.95), Vector2(6, -1)])
 			var toad := puppet(Vector3(0, 0.95, 0))
 			cutout(toad, "toad", Vector3.ZERO, 1.0, -PI * 0.5)
@@ -460,7 +492,7 @@ func part3() -> Array:
 			cut_poly(crown, [Vector2(-0.52, 0), Vector2(-0.62, 0.62), Vector2(-0.30, 0.34), Vector2(0, 0.78), Vector2(0.30, 0.34), Vector2(0.62, 0.62), Vector2(0.52, 0)], EMBER)
 			bits[-1][1] = func(u: float, _d: float) -> void: king.rotation.z = 0.02 * sin(u * 1.4)
 			var man := person(Vector3(-3.3, 0.7, 0), "quill", "cower", 1.0, 0.42), 0.0, 0.0, 0.74),
-		_shot("Anyway. That's what's up there. That's who it's always been.", func():
+		_shot("Anyway. That's who's up there. And the man with the neat hat went home, and got out his piece of paper, and very carefully crossed out 'shed'.", func():
 			hills([Vector2(-6, -1), Vector2(-6, 0.95), Vector2(6, 0.95), Vector2(6, -1)])
 			var toad := puppet(Vector3(0.6, 0.95, 0))
 			cutout(toad, "toad", Vector3.ZERO, 0.8, -PI * 0.5)

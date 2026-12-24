@@ -9,6 +9,7 @@ extends Node3D
 ##   D  the strongroom (0, -42)  20 x 20   through the gate, along the rafters, or in at the roof
 
 const Toon = preload("res://scripts/toon.gd")
+const Leases = preload("res://scripts/leases.gd")
 const StrongholdScript = preload("res://scripts/stronghold.gd")
 const QueenScript = preload("res://scripts/queen.gd")
 const Kit = preload("res://scripts/dungeonkit.gd")
@@ -71,6 +72,24 @@ func _ready() -> void:
 	watch.ring(Vector3(4.2, 7.5, -23.6), Vector3(5.9, 4.8, -24.4))
 	watch.ledge(Vector3(6.2, 4.6, -36.4), Vector3(9.6, 4.6, -32.6))
 	watch.link(Vector3(6.8, 4.6, -26.4), Vector3(8.4, 4.6, -33.6), "E  Along the pipe, on your elbows", "E  Back along the pipe")
+	# It's an office. It's got a queue in it, with nobody in the queue.
+	watch.files(Vector3(-6.4, 0, 0.6), PI * 0.5)
+	watch.files(Vector3(-6.4, 0, -2.0), PI * 0.5)
+	watch.piece("ls_board", Vector3(4.6, 0, -6.2), PI, 1.0, Vector3(1.4, 2.0, 0.3), {7: Leases.RED})
+	for k in 3:
+		watch.piece("ls_shackle", Vector3(5.6, 0, 1.6 - k * 1.5), 0.4 * k, 0.8)
+	watch.files(Vector3(-1.25, 0, -20.0))
+	watch.files(Vector3(1.25, 0, -20.0))
+	watch.desk(Vector3(0, 0, -17.9), PI)
+	watch.desk(Vector3(-2.3, 0, -22.2), 0.0)
+	watch.piece("dg_sacks", Vector3(2.2, 0, -21.6), 0.4, 0.9)
+	watch.files(Vector3(-25.4, 0, -18.4), PI * 0.5)
+	watch.piece("dg_sacks", Vector3(-24.6, 0, -15.4), 1.2, 1.0)
+	watch.piece("dg_sacks", Vector3(-20.4, 0, -25.0), 2.2, 1.1)
+	watch.files(Vector3(-9.3, 0, -43.0), PI * 0.5)
+	watch.files(Vector3(9.3, 0, -43.0), -PI * 0.5)
+	for q in [[Vector3(-4.0, 3.7, -6.0), 0.0], [Vector3(4.0, 3.9, -27.0), 0.0], [Vector3(-4.0, 3.9, -27.0), 0.0], [Vector3(-3.4, 4.4, -50.9), 0.0], [Vector3(3.4, 4.4, -50.9), 0.0]]:
+		watch.banner(q[0], q[1])
 	main._chest(to_global(Vector3(-22, 0, -20)), "cave_key", "glass", 50)
 	_build_boss_room()
 

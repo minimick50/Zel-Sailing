@@ -53,9 +53,9 @@ func aboard(at := Vector3.INF):
 	await hold(0.1)
 
 func t_buy():
-	ok("not for sale till you've been up there", not b.for_sale())
+	ok("not for sale till you've an isle or two", not b.for_sale())
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
 	main.sky_cleared = true
-	main.has_glider = true
 	main.glass = 500
 	ok("then it is", b.for_sale())
 	var o: Vector3 = main.driftmarket.POS
@@ -198,7 +198,6 @@ func t_kites():
 	b.overboard = false
 
 func t_out():
-	main.has_glider = true
 	await aboard(Vector3(110, 60, 70))
 	main.boat.global_position = Vector3(-226, 0, 200)
 	await hold(0.3)

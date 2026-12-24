@@ -25,47 +25,15 @@ func _physics_process(d):
 	match step:
 		0:
 			if t > 1.0:
-				main.has_glider = true
 				for e in get_tree().get_nodes_in_group("enemies"):
 					if e != sky.hawk: e.queue_free()
 				p.global_position = sky.BASE + Vector3(0, 2.3, 0)
 				main.cam_rig.yaw = 0.0
 				main.cam_rig.snap()
+				p.global_position = sky.ISLES[2].c + Vector3(0, 1.0, 7.0)
 				leg = 0
-				step = 1
+				step = 2
 				t = 0
-		1:
-			# Ride the vent; once above the next isle's height + 3, glide toward it.
-			p.health = p.max_health
-			var target: Vector3 = sky.ISLES[leg].c
-			if p.global_position.y > target.y + 3.0 or has_meta("gliding"):
-				set_meta("gliding", 1)
-				Input.action_press("jump")
-				var to: Vector3 = target - p.global_position
-				to.y = 0
-				main.cam_rig.yaw = atan2(-to.x, -to.z)
-				Input.action_press("move_forward")
-			if leg == 0 and t > 2.0 and not has_meta("s0"):
-				set_meta("s0", 1)
-				shot("sky_ride")
-			if p.is_on_floor() and has_meta("gliding") and absf(p.global_position.y - target.y) < 1.5:
-				Input.action_release("jump")
-				Input.action_release("move_forward")
-				remove_meta("gliding")
-				print("leg %d: landed on sky isle %d at %s (t=%.1f)" % [leg, leg, p.global_position, t])
-				leg += 1
-				if leg >= sky.ISLES.size():
-					step = 2
-					t = 0
-				else:
-					# walk to the next vent on this isle
-					var vents = [sky.ISLES[0].c + Vector3(-1.5, 0, -2.0), sky.ISLES[1].c + Vector3(2.0, 0, -2.5)]
-					p.global_position = vents[leg - 1] + Vector3(0, 0.5, 0)
-					t = 0
-			elif p.global_position.y < 5.0 and t > 3.0:
-				print("FELL on leg %d, pos=%s" % [leg, p.global_position]); get_tree().quit()
-			elif t > 25:
-				print("TIMEOUT leg %d pos=%s" % [leg, p.global_position]); get_tree().quit()
 		2:
 			if t > 0.4 and not has_meta("s1"):
 				set_meta("s1", 1)
@@ -73,7 +41,6 @@ func _physics_process(d):
 			if t > 1.5:
 				var h = sky.hawk
 				print("hawk active=%s hp=%d" % [h.active, h.health])
-				main.set_lock(h)
 				Input.action_press("shield")
 				step = 3
 				t = 0
@@ -101,7 +68,6 @@ func _physics_process(d):
 					tap("attack")
 			else:
 				Input.action_press("shield")
-				if main.lock_target == null and h.active: main.set_lock(h)
 			if h.health < 24 and not has_meta("dmg_seen"):
 				set_meta("dmg_seen", 1)
 				print("first damage on hawk at t=%.1f mode=%s hp=%d" % [t, h.mode, h.health])

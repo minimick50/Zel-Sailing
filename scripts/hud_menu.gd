@@ -72,7 +72,7 @@ func open(title_side: bool, first := "log") -> void:
 		c.queue_free()
 	buttons.clear()
 	var entries: Array = [["Settings", "settings"], ["Controls", "controls"], ["Back", "back"]] if title_side \
-		else [["Resume", "back"], ["Captain's Log", "log"], ["Gear", "gear"], ["Errands", "errands"], ["Trials", "trials"], ["Renown", "renown"], ["Medals", "medals"], ["Take a Picture", "photo"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
+		else [["Resume", "back"], ["The Isles", "isles"], ["Captain's Log", "log"], ["Gear", "gear"], ["Errands", "errands"], ["Trials", "trials"], ["Renown", "renown"], ["Medals", "medals"], ["Take a Picture", "photo"], ["Settings", "settings"], ["Controls", "controls"], ["Save & Quit", "quit"]]
 	if not title_side and not main.trials.met:
 		entries = entries.filter(func(e): return e[1] != "trials")
 	if not title_side and not main.pages.is_empty():
@@ -84,7 +84,7 @@ func open(title_side: bool, first := "log") -> void:
 		var what: String = e[1]
 		b.pressed.connect(func(): _pick(what))
 		b.focus_entered.connect(func():
-			if what in ["log", "gear", "errands", "daybook", "trials", "renown", "medals", "settings", "controls"]:
+			if what in ["isles", "log", "gear", "errands", "daybook", "trials", "renown", "medals", "settings", "controls"]:
 				show_page(what))
 		list.add_child(b)
 		buttons[what] = b
@@ -187,10 +187,14 @@ func _draw_controls() -> void:
 		var y := 128.0
 		Kit.text(sheet, Vector2(x, y + 18), ["On foot", "At the helm"][side], 26, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
 		y += 32.0
-		for r in Controls.rows(main, side == 1, true):
-			_control_line(Vector2(x, y), Controls.caps(r[0], side == 1), r[1])
-			y += 33.0
-	var y2 := 566.0
+		# There's a good many of them these days. They budge up.
+		var list: Array = Controls.rows(main, side == 1, true)
+		var k: float = minf((572.0 - y) / (33.0 * maxi(list.size(), Controls.rows(main, side == 0, true).size())), 1.0)
+		sheet.draw_set_transform(Vector2(x, y), 0.0, Vector2.ONE * k)
+		for i in list.size():
+			_control_line(Vector2(0, 33.0 * i), Controls.caps(list[i][0], side == 1), list[i][1])
+		sheet.draw_set_transform(Vector2.ZERO)
+	var y2 := 576.0
 	var x2 := 76.0
 	for r in [["M", "Sea chart"], ["K", "Renown"], ["Esc", "Pause"], ["F1", "Controls while you play"]]:
 		var k := Keys.one(r[0])

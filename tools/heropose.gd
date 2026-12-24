@@ -151,7 +151,6 @@ func _ready():
 		await snap("fall")
 		await hold(0.5)
 	if "glide" in want:
-		main.has_glider = true
 		p.global_position = spot + Vector3(0, 9, 0)
 		await hold(0.3)
 		Input.action_press("jump")

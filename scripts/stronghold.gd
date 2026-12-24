@@ -12,6 +12,8 @@ const KegScript = preload("res://scripts/keg.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const Land = preload("res://scripts/land.gd")
+const Leases = preload("res://scripts/leases.gd")
+const Indoors = preload("res://scripts/indoors.gd")
 
 var main: Node
 var den: Node3D                # the place itself
@@ -89,6 +91,55 @@ func ring(p: Vector3, land: Vector3) -> void:
 	Toon.add(den, Toon.cyl(0.05, 0.05, 1.4, 6), Color(0.28, 0.28, 0.32), p + Vector3(0, 0.95, 0))
 	Toon.add(den, Toon.torus(0.24, 0.36), brass, p, Vector3(90, 0, 0)).material_override = Toon.mat(brass)
 	main.rope.add_point(w(p), w(land))
+
+
+func piece(model: String, p: Vector3, yaw := 0.0, s := 1.0, solid := Vector3.ZERO, over := {}, place := "isle") -> void:
+	## Something of theirs, or something of somebody else's.
+	var mi := Beasts._scenery(den, place, DressScript.BASE if place == "isle" else Indoors.PAINT, model, p, yaw, s, over)
+	mi.visibility_range_end = 60.0
+	if solid != Vector3.ZERO:
+		var turned := Basis(Vector3.UP, yaw) * solid
+		den._box(Vector3(absf(turned.x), solid.y, absf(turned.z)), p + Vector3(0, solid.y * 0.5, 0))
+
+
+func files(p: Vector3, yaw := 0.0) -> void:
+	## Every isle's papers. You can't see through them, and neither can he.
+	piece("ls_shelf", p, yaw, 1.0, Vector3(2.35, 2.35, 0.55))
+
+
+func desk(p: Vector3, yaw := 0.0) -> void:
+	piece("captains_table", p, yaw, 1.0, Vector3(1.9, 0.95, 1.0))
+	var turn := Basis(Vector3.UP, yaw)
+	for i in 3:
+		var sheet := Toon.add(den, Toon.box(Vector3(0.30, 0.02 + 0.05 * i, 0.40)), Color(0.94, 0.90, 0.78), p + turn * Vector3(-0.55 + i * 0.5, 1.0, 0.12 * (i % 2)), Vector3(0, rad_to_deg(yaw) + 9.0 * i, 0))
+		sheet.visibility_range_end = 30.0
+
+
+func banner(p: Vector3, yaw := 0.0, tall := 2.6) -> void:
+	## So you know whose cellar it is.
+	var n := Node3D.new()
+	n.position = p
+	n.rotation.y = yaw
+	den.add_child(n)
+	Toon.add(n, Toon.cyl(0.05, 0.05, 1.7, 7), Color(0.86, 0.66, 0.30), Vector3(0, tall * 0.5 + 0.04, 0), Vector3(0, 0, 90))
+	var cloth := Toon.flag(n, Vector2(1.5, tall), Leases.RED.lightened(0.12), Vector3(-0.75, 0, 0.05), 0.0, Leases.CREAM, 1, Leases.RED)
+	cloth.material_override.set_shader_parameter("flutter", 0.02)
+	cloth.visibility_range_end = 70.0
+
+
+func ticket(p: Vector3, words: String) -> void:
+	## What they've written on it.
+	var l := Label3D.new()
+	l.text = words
+	l.font_size = 40
+	l.pixel_size = 0.0055
+	l.outline_size = 10
+	l.modulate = Color(0.96, 0.90, 0.74)
+	l.outline_modulate = Color(0.16, 0.10, 0.08)
+	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	l.position = p
+	l.visibility_range_end = 9.0
+	den.add_child(l)
 
 
 func link(a: Vector3, b: Vector3, words: String, back: String) -> void:

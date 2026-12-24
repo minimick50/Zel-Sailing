@@ -40,7 +40,7 @@ func _ready():
 	main.enemy_drop(Vector3(0, 2, 0), 1.0)
 	r.review()
 	check("first foe: renown and a medal", r.points == 2 + 15 + 10 and r.medals == ["toe"], "%d %s" % [r.points, str(r.medals)])
-	main.pearls = 1
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
 	r.review()
 	check("a Lodestone makes you a Deckhand", r.points == 67 and r.rank() == 1 and r.into_rank() == 27 and r.spare() == 1, "%d rank %d" % [r.points, r.rank()])
 	check("knots go in order", not r.tie("blade", 1) and r.tie("blade", 0) and r.has("heels") and r.spare() == 0 and not r.tie("sea", 0))

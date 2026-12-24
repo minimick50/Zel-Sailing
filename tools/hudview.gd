@@ -1,7 +1,7 @@
 extends Node
 ## Dev-only: photographs the screens of the on-screen display.
 ## Usage: hudview -- <folder> <shot> <shot> ...   (no shots: all of them)
-const ALL := ["title", "titleset", "foot", "boat", "irons", "chart", "chart2", "pause", "pause2", "settings", "controls", "shop", "talk", "card", "boss", "pad"]
+const ALL := ["title", "titleset", "foot", "boat", "irons", "chart", "chart2", "pause", "isles", "pause2", "settings", "controls", "shop", "talk", "card", "boss", "pad"]
 var main
 var dir := ""
 
@@ -15,11 +15,11 @@ func wait(s: float) -> void:
 	await get_tree().create_timer(s, true).timeout
 
 func rich() -> void:
-	main.pearls = 2; main.glass = 412; main.has_bombs = true; main.bombs = 7; main.bottles = ["a", "b"]; main.has_boomerang = true; main.has_grapple = true
-	main.fort_freed = true; main.has_conch = true; main.has_harpoon = true; main.has_broadside = true; main.tonics = 2; main.chain_shot = 5; main.player.max_health = 12; main.player.health = 9
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "bought", "Stone Isle": "starved", "Gull Rock": "locals"}; main.lease.paid = 34; main.glass = 412; main.has_bombs = true; main.bombs = 7; main.bottles = ["a", "b"]
+	main.fort_freed = true; main.has_harpoon = true; main.has_broadside = true; main.tonics = 2; main.chain_shot = 5; main.player.max_health = 12; main.player.health = 9
 	main.visited = ["Home Isle", "Breezy Isle", "Stone Isle", "Gull Rock", "Hookspire", "Redsail Fort", "Rimehold"]
 	main.rumours = ["Driftmarket", "Lanternmire", "Coilwater"]
-	main.letters_known = true; main.feathers_known = true; main.sloops_sunk = 3; main.fort_towers = [1, 2, 3]; main.bounty_claimed = true; main.voyages_done = 2; main.cave_cleared = true
+	main.letters_known = true; main.sloops_sunk = 3; main.fort_towers = [1, 2, 3]; main.bounty_claimed = true; main.voyages_done = 2; main.cave_cleared = true
 	main.fish_log = {"a": 1}; main.game_best = {"m": 1}; main.race_best = 48.2; main.playtime = 9200.0; main.opened_chests = ["a", "b", "c", "d", "e", "f"]; main.stacks_broken = ["s"]; main.gallery_best = 14
 
 func _ready() -> void:

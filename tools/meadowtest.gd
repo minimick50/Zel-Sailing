@@ -58,7 +58,9 @@ func _ready():
 			if free % 7 != 0: continue
 			var at := Vector3(m.at.x + o % w, c.r, m.at.y + o / w)
 			var hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 3.5, at + Vector3.DOWN * 1.5, 1))
-			if hit.is_empty() or absf(hit.position.y - c.r) > 0.4: off += 1
+			if hit.is_empty() or absf(hit.position.y - c.r) > 0.4:
+				off += 1
+				if off < 8: print("      adrift ", at.snapped(Vector3.ONE * 0.1), " ", hit.get("position", Vector3.ZERO).snapped(Vector3.ONE * 0.1), " ", hit.get("collider"))
 		ok("%s: planted, and on the ground" % land.key, free > 25 and off <= free / 7 / 30 + 1, "%d m of it, %d adrift" % [free, off])
 		for line in land.get("path", []):
 			var at := Vector3(line[3], line[5], line[4]) if line.size() > 5 else Vector3.ZERO

@@ -57,7 +57,6 @@ func _process(d):
 				step = 4; t = 0
 		4:
 			if t > 2.0:
-				m.has_grapple = true
 				p.global_position = foe.global_position + foe.face * 9.0 + Vector3.UP * 0.5
 				step = 5; t = 0
 		5:

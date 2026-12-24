@@ -83,6 +83,25 @@ func _ready() -> void:
 	watch.ring(Vector3(0, 7.2, -44), Vector3(0, 0.3, -49.4))
 	watch.ledge(Vector3(-11.4, 4.6, -67.6), Vector3(-8.0, 4.6, -62.8))
 	watch.link(Vector3(-26.4, 0, -56.6), Vector3(-9.6, 4.6, -64.0), "E  Up the paper chute", "E  Down the paper chute")
+	# Leases, A to Z, in aisles. Good for reading in. Better for standing behind.
+	watch.desk(Vector3(-4.6, 0, -1.4), PI * 0.5)
+	watch.piece("ls_board", Vector3(4.6, 0, -6.2), PI, 1.0, Vector3(1.4, 2.0, 0.3), {7: Leases.RED})
+	for x in [-2.7, 3.3]:
+		for z in [-18.8, -21.2]:
+			watch.files(Vector3(x, 0, z), PI * 0.5)
+	for q in [["A - F", Vector3(-2.7, 2.65, -17.4)], ["G - M", Vector3(3.3, 2.65, -17.4)], ["N - Z  (WET)", Vector3(-5.4, 2.4, -46.4)]]:
+		watch.ticket(q[1], q[0])
+	watch.files(Vector3(-22.6, 0, -49.4), PI * 0.5)
+	watch.files(Vector3(-22.6, 0, -54.6), PI * 0.5)
+	for q in [Vector3(-11.3, 0, -72.0), Vector3(-11.3, 0, -77.0), Vector3(11.3, 0, -72.0), Vector3(11.3, 0, -77.0)]:
+		watch.files(q, PI * 0.5 if q.x < 0.0 else -PI * 0.5)
+	# What's left of last week's.
+	for k in 26:
+		var a := k * 2.4
+		var bit := Toon.add(self, Toon.box(Vector3(0.34, 0.012, 0.10)), Color(0.93, 0.90, 0.80), Vector3(cos(a) * (1.2 + 0.32 * k), 0.03 + 0.004 * (k % 4), -76.0 + sin(a) * (1.0 + 0.28 * k)), Vector3(0, k * 47.0, 0))
+		bit.visibility_range_end = 34.0
+	for q in [[Vector3(-4.0, 3.7, -6.2), 0.0], [Vector3(5.6, 4.0, -55.0), 0.0], [Vector3(-5.6, 4.0, -55.0), 0.0], [Vector3(-4.4, 4.6, -84.9), 0.0], [Vector3(4.4, 4.6, -84.9), 0.0]]:
+		watch.banner(q[0], q[1])
 	_build_bridge()
 	for p in [Vector3(-6, 0, -68), Vector3(6, 0, -68), Vector3(-6, 0, -80), Vector3(6, 0, -80)]:
 		_box(Vector3(1.6, H, 1.6), Vector3(p.x, H * 0.5, p.z))

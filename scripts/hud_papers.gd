@@ -54,7 +54,7 @@ func _ready() -> void:
 
 func show_page(p: String) -> void:
 	page = p
-	visible = p in ["gear", "errands", "daybook", "trials", "renown", "medals"]
+	visible = p in ["isles", "gear", "errands", "daybook", "trials", "renown", "medals"]
 	for b in knots:
 		b.visible = p == "renown"
 	turner.visible = p == "medals"
@@ -103,6 +103,8 @@ func _draw() -> void:
 		_draw_medals()
 	elif page == "trials":
 		_draw_trials()
+	elif page == "isles":
+		_draw_isles()
 	elif page == "gear":
 		_draw_gear()
 	elif page == "errands":
@@ -115,6 +117,45 @@ func _head(s: String, right: String) -> void:
 	Kit.text(self, Vector2(76, 96), s, 48, RED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
 	draw_line(Vector2(76, 110), Vector2(784, 110), Color(Kit.SEPIA, 0.45), 1.2)
 	Kit.text(self, Vector2(434, 96), right, 18, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 350)
+
+
+func _draw_isles() -> void:
+	## Who's got what, and what it'd take.
+	var l: Node = main.lease
+	_head("The Isles", "Yours: %d of %d" % [l.count(), l.sites.size()])
+	var teal := Color(0.10, 0.40, 0.46)
+	var i := 0
+	for n in l.Leases.ids():
+		if not l.sites.has(n):
+			continue
+		var at := Vector2(76 + 362 * (i / 8), 134 + 47 * (i % 8))
+		var yours: bool = l.ours(n)
+		var col := teal if yours else RED
+		draw_line(at + Vector2(3, 0), at + Vector2(3, 34), Kit.SEPIA, 2.4)
+		draw_colored_polygon(PackedVector2Array([at + Vector2(4, 1), at + Vector2(30, 1), at + Vector2(23, 9), at + Vector2(30, 17), at + Vector2(4, 17)]), col)
+		Kit.text(self, at + Vector2(40, 17), n, 22, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
+		if yours:
+			Kit.text(self, at + Vector2(40, 34), "Sends %s" % l.info(n).ship[0], 14, teal, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+			var g := int(l.guns.get(n, 0))
+			if g > 0:
+				Kit.text(self, at + Vector2(190, 17), "%d gun%s" % [g, "" if g == 1 else "s"], 15, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 148)
+		else:
+			var r: Array = l.roster(n)
+			var price: int = l.price(n)
+			Kit.text(self, at + Vector2(190, 17), "danger %d" % l.danger(n), 15, RED if l.danger(n) > main.might.ready_for() else Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 148)
+			Kit.text(self, at + Vector2(40, 34), "%d men,  %d supper%s,  %s,  %d in 10 with you" % [r[0] + r[1] + (1 if r[2] else 0), l.ships(n) - int(l.starved.get(n, 0)), "" if l.ships(n) - int(l.starved.get(n, 0)) == 1 else "s", "%d dbl" % price if int(l.info(n).price) > 0 else "not for sale", int(round(l.with_you(n) / 10.0))], 14, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		i += 1
+	draw_line(Vector2(76, 516), Vector2(784, 516), Color(Kit.SEPIA, 0.3), 1.0)
+	var next: String = l.next_isle()
+	if next == "":
+		Kit.text(self, Vector2(76, 544), "Every one of them. There isn't a table left standing.", 18, teal)
+	else:
+		Kit.text(self, Vector2(76, 540), "What'd bring %s round:" % next, 17, Kit.SEPIA)
+		var todo: Array = l.Leases.DEEDS.get(next, []).filter(func(d): return not l.deed(d, next))
+		for k in mini(todo.size(), 6):
+			Kit.text(self, Vector2(76 + 238 * (k % 3), 562 + 21 * (k / 3)), "- " + str(todo[k][3]), 14, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+	if l.paid > 0 and not l.beaten:
+		Kit.text(self, Vector2(434, 540), "Fees paid so far: %d.  You've kept the receipts." % l.paid, 14, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 350, Kit.PLAIN)
 
 
 func _draw_gear() -> void:

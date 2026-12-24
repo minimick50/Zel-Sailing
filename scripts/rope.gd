@@ -400,7 +400,7 @@ func prompt() -> String:
 	if swinging:
 		return "E  Climb      Shift  Let some out      Space  Let go"
 	if held != null:
-		return "X  Tie it to that" if not look.is_empty() else "X  Coil it up"
+		return ("E  Climb it      " if _up() else "") + ("X  Tie it to that" if not look.is_empty() else "X  Coil it up")
 	if main.player.in_boat:
 		for l in lines:
 			if l.b.kind == "boat" or l.a.kind == "boat":
@@ -416,7 +416,7 @@ func prompt() -> String:
 func interact() -> bool:
 	## E, when there's nothing better to do with it.
 	if held != null or going != null:
-		return swinging or going != null
+		return swinging or going != null or _up()
 	var l := near_line()
 	if l != null:
 		_take_hold(l)
@@ -427,6 +427,11 @@ func interact() -> bool:
 		main.play_sfx("tick")
 		return true
 	return false
+
+
+func _up() -> bool:
+	## Whatever it's tied to is over your head, and isn't going anywhere.
+	return held != null and is_fixed(held.a) and at(held.a).y > main.player.global_position.y + 1.9 and not main.player.in_boat
 
 
 func cast_off() -> bool:
@@ -644,7 +649,15 @@ func _hold(p: CharacterBody3D, delta: float) -> void:
 		coil()
 		return
 	var above := from.y > p.global_position.y + 1.9
-	if p.is_on_floor():
+	if above and is_fixed(held.a) and not swinging and Input.is_action_pressed("interact"):
+		# Straight up it, from wherever you are.
+		swinging = true
+		p.move_and_collide(Vector3.UP * 0.45)
+		p.velocity = Vector3(p.velocity.x, 4.0, p.velocity.z)
+		out = clampf(d - 0.3, 2.0, reach())
+		main.play_sfx("whirr")
+		_teach("swing", "E climbs, Shift lets some out, Space lets go. Lean the way you're going.")
+	if p.is_on_floor() and not (above and swinging and Input.is_action_pressed("interact")):
 		swinging = false
 		out = clampf(maxf(out, d), 2.0, reach())
 		if d > out:
@@ -692,7 +705,11 @@ func _hold(p: CharacterBody3D, delta: float) -> void:
 
 func _reel(p: CharacterBody3D, _from: Vector3, r: Vector3, d: float) -> void:
 	var n := r / d
-	p.move_and_collide(-n * (d - out))
+	# Round the edge of things, if there's an edge in the way.
+	var hit := p.move_and_collide(-n * (d - out))
+	if hit != null:
+		var off := hit.get_normal()
+		p.move_and_collide(hit.get_remainder().slide(off) + off * 0.05)
 	var outward := p.velocity.dot(n)
 	if outward > 0.0:
 		p.velocity -= n * outward

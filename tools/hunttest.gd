@@ -188,7 +188,7 @@ func ring(m):
 	main.sky_cleared = true
 	main.gulper_beaten = true
 	for f in ["cave_cleared", "hold_cleared", "flagship_beaten", "jarl_beaten", "forge_beaten", "boss_defeated"]: main.set(f, true)
-	main.tide.beaten = true
+	main.lease.beaten = true
 	await hold(0.7)
 	await close()
 	ok("a letter from each of them", a.owed().size() == a.GRUDGES.size() - 1, str(a.owed().size()))

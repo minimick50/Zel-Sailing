@@ -36,7 +36,6 @@ func _ready():
 		f.ask("breezy")
 		ok("no cape, no falling", main.state == "dialog" and f.on == "")
 		await talk_out()
-	main.has_glider = true
 	if "flap" in only:
 		f.second_wind = true
 		hills = []

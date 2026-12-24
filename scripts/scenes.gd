@@ -129,7 +129,7 @@ func _process(delta: float) -> void:
 
 func _what_has_happened() -> void:
 	var since: Dictionary = reels.due()
-	since.merge({"meanwhile1": main.lease.abroad() >= 1, "meanwhile2": main.fort_freed, "meanwhile3": main.flagship_beaten, "meanwhile4": main.loft_beaten, "meanwhile5": main.boss_defeated and main.credits_shown})
+	since.merge({"meanwhile1": main.lease.abroad() >= 1, "meanwhile2": main.fort_freed, "meanwhile3": main.flagship_beaten, "meanwhile4": main.loft_beaten, "meanwhile5": main.boss_defeated and not main.lease.beaten})
 	if main.might.told("scenes_begun"):
 		# Whatever was over and done with before there were any of these stays that way.
 		for id in since:
@@ -940,10 +940,10 @@ func _meanwhile(bits: Array, others: Array) -> void:
 
 func _scene_meanwhile1() -> void:
 	_meanwhile([
-		_says("Pimm", "Admiral? Somebody's picked up one of the Lodestones, ma'am.", "door"),
+		_says("Pimm", "Admiral? Somebody's won one of the isles back, ma'am. They shoved the clerk.", "door"),
 		_says("Admiral Crake", "\"Somebody.\""),
 		_says("Pimm", "A sailor. In a small boat. We thought it was a bath, at first."),
-		_says("Admiral Crake", "Then somebody had better go and ask for it back. Nicely."),
+		_says("Admiral Crake", "Then somebody had better go and ask for it back. With a table. Nicely."),
 		_says("Captain Redmane", "I'll do it. I can do nicely."),
 		_says("Admiral Crake", "You'll do it your way, Redmane, and then you'll tell me it was nicely."),
 		_says("Captain Redmane", "...Aye, ma'am. That's what I'll do."),

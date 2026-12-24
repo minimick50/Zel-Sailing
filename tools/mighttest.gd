@@ -93,7 +93,6 @@ func _ready():
 	kit(0)
 	main.player.health = 6; main.player.max_health = 6
 	main.player.global_position = main.STORM_CENTER + Vector3(0, 3, 0)
-	main.open_storm()
 	await get_tree().process_frame
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.global_position.distance_to(main.STORM_CENTER) < 40.0: e.queue_free()
@@ -124,16 +123,6 @@ func _ready():
 	main.sword_level = 1
 	ok("Marlo's blade is worth a grade", m.grade("blade") == 3)
 	main.sword_level = 0
-	# The storm.
-	main.cave_cleared = false
-	main.pearls = 3
-	ok("three stones alone don't open the storm", not m.storm_open())
-	for f in ["cave_cleared", "vault_cleared", "hold_cleared", "sky_cleared"]: main.set(f, true)
-	ok("nor do four great foes", not m.storm_open(), str(m.toward_storm()))
-	main.jarl_beaten = true
-	ok("five do", m.storm_open())
-	main.pearls = 2
-	ok("but not without the stones", not m.storm_open())
 	# Old saves and new ones.
 	m.iron = 7; m.grades.coat = 3
 	var d: Dictionary = JSON.parse_string(JSON.stringify(m.pack()))
@@ -141,6 +130,7 @@ func _ready():
 	ok("a save from before all this starts clean", m.iron == 0 and m.grades.coat == 0)
 	m.unpack(d)
 	ok("and a new one comes back as it was", m.iron == 7 and m.grades.coat == 3)
+	for f in ["cave_cleared", "vault_cleared", "hold_cleared", "sky_cleared", "jarl_beaten"]: main.set(f, true)
 	m.paid = []
 	m.tick = 0.0
 	await get_tree().create_timer(0.7).timeout

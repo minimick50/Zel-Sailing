@@ -65,7 +65,6 @@ func _ready():
 	main.attic.beaten = true
 	await at("the Attic", "attic")
 	p.global_position = main.attic.to_global(main.attic.LAND + Vector3(0, -30, 60))
-	main.has_glider = true
 	Input.action_press("jump")
 	await at("and off the end of it", "sky")
 	print("[done] ok=%d fail=%d" % [good, bad])

@@ -32,7 +32,7 @@ func _process(d):
 				p.global_position = Vector3(0, 3, 3)
 				m._board_boat()
 				p.max_health = 40; p.health = 40
-				m.bounty_claimed = true; m.has_grapple = true; m.tod = 0.4; m.pearls = 3
+				m.bounty_claimed = true; m.tod = 0.4; m.pearls = 3
 				m.sloop_timer = 9999
 				m._maybe_spawn_flagship()
 				fs = m.flagship

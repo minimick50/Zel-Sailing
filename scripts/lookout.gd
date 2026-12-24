@@ -73,7 +73,7 @@ func _physics_process(delta: float) -> void:
 			horn_t = BREATH
 			main.play_sfx("squawk")
 			if main.might.told("lookout"):
-				main.hud.show_message("The lookout's seen you! Stop him before he blows that horn. Shoot him, or hook him down.", 3.5)
+				main.hud.show_message("The lookout's seen you! Stop him before he blows that horn. Shoot him, or get a rope on him.", 3.5)
 	else:
 		horn_t -= delta
 		if horn_t < 0.0:

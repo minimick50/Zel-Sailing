@@ -173,7 +173,8 @@ func when():
 	## Just the choosing.
 	var seen := {}
 	for d in [1, 2, 3, 5]:
-		main.pearls = [0, 2, 3, 3][[1, 2, 3, 5].find(d)]
+		main.lease.mine = {}
+		for n in main.lease.Leases.ids().slice(0, [0, 4, 7, 12][[1, 2, 3, 5].find(d)]): main.lease.mine[n] = "fought"
 		for k in main.might.GREAT:
 			if k != "crake": main.set(main.might.GREAT[k][0], false)
 		var beat: Array = main.might.GREAT.keys().filter(func(k): return k != "crake" and k != "king").slice(0, [0, 0, 3, 12][[1, 2, 3, 5].find(d)])

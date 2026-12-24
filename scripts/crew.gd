@@ -24,8 +24,8 @@ const MEET := {
 			"\"Mags Underhill. Bosun, thirty-nine years. I'd still be one, only my last ship and I had a disagreement about a reef, and the reef won.\"",
 			"\"Trouble is, the landlord's holding my sea chest against a tab. Sixty doubloons. Settle it and I'll have your sails up before you've finished asking.\""],
 		"options": ["Settle her tab  (60 doubloons)", "Maybe later"], "cost": 60, "yes": "\"Ha! Right then. First rule: nobody touches my marlinspike. Second rule: we sing.\""},
-	"pike": {"isle": "Home Isle", "at": Vector3(17.4, 0.75, -0.3), "yaw": 1.6, "act": "wave", "need": "castaways",
-		"pages": ["\"You're the one. With the raft. Rafts. People off rafts. They told me at the dock.\"",
+	"pike": {"isle": "Home Isle", "at": Vector3(17.4, 0.75, -0.3), "yaw": 1.6, "act": "wave", "need": "home",
+		"pages": ["\"You're the one. With the table. I saw it from here. You shoved a man, and he went in the SEA, and he had a BADGE on.\"",
 			"\"Pike. Dunmore Pike. I'm a lookout, which is awkward, because I don't care for heights. But I care for not-seeing-things a good deal less.\"",
 			"\"I could sit in your crow's nest and shout. I'm very good at shouting. I've been told it's mostly what I do.\""],
 		"options": ["Climb aboard, Pike", "Not just now"], "cost": 0, "yes": "\"Oh. Oh good. Is it, er. Is it a tall one?\""},
@@ -134,7 +134,7 @@ func _stand(id: String, where: String, at: Vector3, yaw: float, act: String) -> 
 func _ready_to_meet(id: String) -> bool:
 	match MEET[id].need:
 		"always": return true
-		"castaways": return main.castaways_saved >= 2
+		"home": return main.lease.ours("Home Isle")
 		"arena": return main.arena_won
 		"reach": return main.reach_cleared
 	return false

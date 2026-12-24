@@ -1,7 +1,6 @@
 extends Node
-## Dev-only: plays the main story start to finish and checks the save. The storm must
-## stay shut until enough great foes are beaten, and the Squall King must be hopeless
-## in starter gear and fair in good gear, with a real pair of hands swinging.
+## Dev-only: the Squall King, who can be gone and looked for at any time. Hopeless in starter gear and fair in
+## good gear, with a real pair of hands swinging; and gone for good after a reload.
 var main
 var t := 0.0
 var step := 0
@@ -23,28 +22,8 @@ func _physics_process(d):
 	var p = main.player if is_instance_valid(main) else null
 	match step:
 		0:
-			# grab each pearl by teleporting onto it
-			for pe in get_tree().get_nodes_in_group("pearls"):
-				p.global_position = pe.global_position
-				break
-			if main.pearls >= 3:
-				say("all pearls: pearls=%d storm=%s objective='%s'" % [main.pearls, main.storm_spawned, main.objective_text()]); step = 10; t = 0
-			elif t > 8: say("FAIL pearls=%d" % main.pearls); get_tree().quit(1)
-		10:
 			if t > 1.0:
-				if main.storm_spawned: say("FAIL the storm opened with nobody beaten"); get_tree().quit(1)
-				for k in ["cave_cleared", "vault_cleared", "hold_cleared", "flagship_beaten"]: main.set(k, true)
-				step = 11; t = 0
-		11:
-			if t > 1.0:
-				say("four great foes: storm=%s objective='%s'" % [main.storm_spawned, main.objective_text()])
-				if main.storm_spawned: say("FAIL four was enough"); get_tree().quit(1)
-				main.sky_cleared = true
-				step = 12; t = 0
-		12:
-			if main.storm_spawned:
-				say("five: the storm opens by itself, objective='%s'" % main.objective_text()); step = 1; t = 0
-			elif t > 4.0: say("FAIL the storm never opened"); get_tree().quit(1)
+				say("nobody's sent you: objective='%s'" % main.objective_text()); step = 1; t = 0
 		1:
 			p.global_position = main.STORM_CENTER + Vector3(0, 3, 6)
 			step = 2; t = 0
@@ -79,5 +58,6 @@ func _physics_process(d):
 				_load(); step = 5; t = 0
 		5:
 			if t > 1.0:
-				say("reloaded: pearls=%d boss_defeated=%s storm=%s pearl_nodes=%d objective='%s'" % [main.pearls, main.boss_defeated, main.storm_spawned, get_tree().get_nodes_in_group("pearls").size(), main.objective_text()])
+				say("reloaded: boss_defeated=%s isles=%d objective='%s'" % [main.boss_defeated, main.lease.count(), main.objective_text()])
+				if not main.boss_defeated: say("FAIL he's back")
 				get_tree().quit()

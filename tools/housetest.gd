@@ -146,7 +146,7 @@ func t_doors():
 		for it in main.interactables:
 			if it.pos == d.at: line = it
 		var off := Vector2(stood.x - d.at.x, stood.z - d.at.z).length()
-		ok("%s: somewhere to stand and knock" % id, not line.is_empty() and line.valid.call() and stood.distance_to(d.at) < line.r and off < 0.7 and stood.y > 0.6 and p.is_on_floor(), "%s off %.2f down %.2f prompt '%s'" % [stood.snapped(Vector3.ONE * 0.1), off, d.at.y - stood.y, [main.state, line.is_empty() or line.valid.call(), I.hush(), main.raid_state, main.race_state, main.hud.boss_name, main.mainland.rent.on, main.regatta.on(), main.theatre.on, main.falls.on, p.riding, p.is_on_floor(), stood.distance_to(d.at)]])
+		ok("%s: somewhere to stand and knock" % id, not line.is_empty() and line.valid.call() and stood.distance_to(d.at) < line.r and off < 0.7 and stood.y > 0.6 and p.is_on_floor(), "%s off %.2f down %.2f prompt '%s'" % [stood.snapped(Vector3.ONE * 0.1), off, d.at.y - stood.y, [main.state, line.is_empty() or line.valid.call(), I.hush(), main.battle.on(), main.race_state, main.hud.boss_name, main.mainland.rent.on, main.regatta.on(), main.theatre.on, main.falls.on, p.riding, p.is_on_floor(), stood.distance_to(d.at)]])
 		main.night = 0.0
 		I.crossed = -9999
 		var began := Time.get_ticks_usec()
@@ -193,9 +193,9 @@ func t_doors():
 	print("[door] ms to open: ", slow)
 	ok("none of them stick", slow.values().max() < 1500, slow.values().max())
 	# And not when there's a war on.
-	main.raid_state = "on"
-	ok("nobody opens up in a raid", I.hush())
-	main.raid_state = ""
+	main.battle.phase = "line"
+	ok("nobody opens up in the middle of a battle", I.hush())
+	main.battle.phase = ""
 
 func _within(q: Vector3) -> bool:
 	if I.spec.has("round"): return Vector2(q.x, q.z).length() < float(I.spec.round) - 0.3

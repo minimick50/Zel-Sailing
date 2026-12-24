@@ -1,8 +1,8 @@
 extends CharacterBody3D
 ## Captain Redmane of the Crimson Maw. A deck duel: parries most plain sword
 ## hits from the front, slashes in combos and lunges across the deck. Block a
-## slash or lunge with your shield, counter his windups, or hook him with the
-## grapple to break his guard. Hang back and he draws a pistol. Past half way he
+## slash or lunge with your shield, shove him when his arm's up, or get a rope on
+## him to break his guard. Hang back and he draws a pistol. Past half way he
 ## holds some of his swings to catch you out, whirls if you crowd him, and lights bombs.
 
 const People = preload("res://scripts/people.gd")

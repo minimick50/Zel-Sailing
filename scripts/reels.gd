@@ -325,9 +325,9 @@ func _at_stone_isle() -> Array:
 
 
 func _at_ruin_isle() -> Array:
-	s.aside(["Professor Quill"])
+	s.aside(["Professor Nib"])
 	var at := on("Ruin Isle", 5.0, 10.0)
-	var q: Dictionary = s.actor("Professor Quill", "quill", at, PI + 0.3, "idle")
+	var q: Dictionary = s.actor("Professor Nib", "quill", at, PI + 0.3, "idle")
 	var map := Node3D.new()
 	map.position = Vector3(0, 1.18, -0.42)
 	map.rotation = Vector3(-0.5, 0, PI)
@@ -343,7 +343,7 @@ func _at_ruin_isle() -> Array:
 	l.position = Vector3(0, 0, -0.012)
 	l.rotation.y = PI
 	map.add_child(l)
-	return [near("Professor Quill", "Thirty years I've been digging on this isle. I'm very nearly at the door.", 0.35, 2.7, {"acts": {"Professor Quill": {"act": "idle", "mood": "happy"}}}), near("Professor Quill", "It says so here.", -0.25, 2.5, {"t": 2.6})]
+	return [near("Professor Nib", "Thirty years I've been digging on this isle. I'm very nearly at the door.", 0.35, 2.7, {"acts": {"Professor Nib": {"act": "idle", "mood": "happy"}}}), near("Professor Nib", "It says so here.", -0.25, 2.5, {"t": 2.6})]
 
 
 func _at_gull_rock() -> Array:
@@ -992,7 +992,7 @@ func pub1() -> void:
 	s.cast["Nan Tucket"].lent.erase("path")
 	s.play([wide("", o + Vector3(1.6, 2.5, 3.6), o + Vector3(-2.6, 1.0, 0.4), {"tod": 0.90, "rain": 0.0, "cue": "pub", "top": "Meanwhile, in the Dry Dock", "t": 3.8}),
 		near("Port", "I SAW it. It was about THAT big. It was more of a hat with a sail on.", 0.35, 2.3, {"high": 1.15, "acts": {"Port": {"act": "wave"}}}), near("Starboard", "It was smaller than that. I thought it was a duck.", -0.4, 2.3, {"high": 1.15, "acts": {"Port": {"act": "drink"}}}),
-		near("One-Eyed Jem", "And they've took TWO of them stones?", 0.4, 2.4, {"acts": {"One-Eyed Jem": {"mood": "shock"}}}), near("Port", "Two. In a HAT.", 0.35, 2.1, {"high": 1.15}),
+		near("One-Eyed Jem", "And they've took FOUR isles off the Redsails?", 0.4, 2.4, {"acts": {"One-Eyed Jem": {"mood": "shock"}}}), near("Port", "Four. In a HAT.", 0.35, 2.1, {"high": 1.15}),
 		near("Nan Tucket", "Well, when they come in, nobody laughs at the boat.", 0.3, 2.6, {"acts": {"Nan Tucket": {"act": "idle", "mood": "cross"}}}), near("Starboard", "What if it's funny?", -0.4, 2.1, {"high": 1.15}),
 		near("Nan Tucket", "Then you laugh at Port. Same as always.", 0.3, 2.4, {"acts": {"Nan Tucket": {"mood": "smug"}}}), home_again()])
 
@@ -1014,7 +1014,7 @@ func brine() -> void:
 	s.actor("Captain Brine", "brine", o + Vector3(0.88, 0.06, 1.10), -PI * 0.56, "sit")
 	main.indoors.put("rm_supper", Vector3(1.48, 0.87, 0.95), 0.4, 1.0)
 	s.play([wide("", o + Vector3(2.2, 2.2, 2.7), o + Vector3(-0.4, 1.0, 0.8), {"tod": 0.87, "rain": 0.0, "cue": "hearth", "top": "Meanwhile, at Captain Brine's", "t": 3.6}),
-		near("Old Mrs Brine", "Three stones, that sailor's fetched. And you said it couldn't be done.", 0.4, 2.3, {"high": 1.1}), near("Captain Brine", "I said I couldn't do it, Mam. That's different. I'm very specific.", 0.5, 2.3, {"high": 1.2, "acts": {"Captain Brine": {"mood": "sad"}}}),
+		near("Old Mrs Brine", "Six isles, that sailor's had back. And you said it couldn't be done.", 0.4, 2.3, {"high": 1.1}), near("Captain Brine", "I said I couldn't do it, Mam. That's different. I'm very specific.", 0.5, 2.3, {"high": 1.2, "acts": {"Captain Brine": {"mood": "sad"}}}),
 		near("Old Mrs Brine", "Eat your soup.", 0.4, 2.1, {"high": 1.1}), near("Captain Brine", "It's got a TIDE in it.", 0.5, 2.0, {"high": 1.2, "acts": {"Captain Brine": {"mood": "shock"}}}),
 		near("Old Mrs Brine", "Then hold the BOWL still, love.", 0.4, 2.1, {"high": 1.1, "acts": {"Old Mrs Brine": {"mood": "happy"}}}), home_again()])
 
@@ -1096,7 +1096,7 @@ func golden() -> void:
 			main.spawn_burst(at, Color.from_hsv(randf(), 0.6, 1.0), 46, 0.5)
 			main.sounds.at("boom", at, -6.0, 200.0)
 	s.play([wide("They'd all come down to the dock. Nobody had organised it.", Vector3(27, 4.4, 8.5), Vector3(11, 2.8, 0), {"tod": 0.87, "rain": 0.0, "cue": "after", "each": bang, "t": 5.4, "lamp": 14.0, "sfx": [[0.4, "cheer"]]}),
-		{"t": 5.6, "from": Vector3(18.6, 2.5, -1.5), "to": Vector3(18.0, 2.4, -1.0), "look": Vector3(12.0, 2.4, 0.4), "fov": 48.0, "say": "Every stone, and every feather, and every goat. There wasn't a thing on the Isles you hadn't picked up and asked about.", "each": bang, "lamp": 14.0},
+		{"t": 5.6, "from": Vector3(18.6, 2.5, -1.5), "to": Vector3(18.0, 2.4, -1.0), "look": Vector3(12.0, 2.4, 0.4), "fov": 48.0, "say": "Every isle, and every letter, and every goat. There wasn't a thing on the Isles you hadn't picked up and asked about.", "each": bang, "lamp": 14.0},
 		{"t": 6.4, "from": Vector3(24, 3.0, 1.0), "to": Vector3(52, 24, 26), "look": Vector3(12, 3, 0), "look2": Vector3(4, 8, -2), "fov": 50.0, "say": "And somebody at the back, very quietly, said: \"So what'll they do TOMORROW?\"", "each": bang, "sfx": [[4.8, "cheer"]]}, home_again()])
 
 

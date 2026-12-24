@@ -4,15 +4,15 @@ extends CanvasLayer
 
 const Kit = preload("res://scripts/hud_kit.gd")
 # [seconds, from, to, looking at (from), looking at (to), what's said]
-const SHOTS := [
-	[7.0, Vector3(128, 42, 205), Vector3(66, 24, 172), Vector3(-30, 10, 60), Vector3(-60, 16, 40), "Long ago, three Lodestones kept the breezes of the isles gentle and kind."],
-	[6.2, Vector3(-150, 7, 195), Vector3(-118, 5, 128), Vector3(-90, 16, 120), Vector3(-62, 20, 100), "But one stormy night the Lodestones were scattered across the sea, and the winds grew wild."],
-	[6.0, Vector3(58, 20, -96), Vector3(34, 11, -128), Vector3(0, 26, -215), Vector3(0, 32, -215), "Now a dark squall gathers, far to the north..."],
-	[6.4, Vector3(46, 40, 52), Vector3.ZERO, Vector3(0, 4, 0), Vector3.ZERO, "...and a young sailor on Home Isle is about to set out."],
+var shots := [
+	[7.0, Vector3(128, 42, 205), Vector3(66, 24, 172), Vector3(-30, 10, 60), Vector3(-60, 16, 40), "The isles belonged to whoever was stood on them. It had never been written down. Nobody thought it needed to be."],
+	[7.0, Vector3(-150, 7, 195), Vector3(-118, 5, 128), Vector3(-90, 16, 120), Vector3(-62, 20, 100), "Then some people in red turned up, with a great many small tables, and a piece of paper for every one."],
+	[6.2, Vector3(58, 20, -96), Vector3(34, 11, -128), Vector3(0, 26, -215), Vector3(0, 32, -215), "The papers said that all of it was theirs. The isles, and the sea, and any weather."],
+	[6.6, Vector3(46, 40, 52), Vector3.ZERO, Vector3(0, 4, 0), Vector3.ZERO, "And on Home Isle, one morning, somebody looked out of a window, and there was a table outside."],
 ]
 # and what it's like out: [time of day, rain], or as you find it
-const SKIES := [[], [0.93, 0.95], [0.70, 0.90], []]
-const FLASHES := {1: [1.5, 1.72, 4.1], 2: [2.6, 4.3, 4.45]}
+const SKIES := [[], [0.34, 0.0], [0.70, 0.90], []]
+const FLASHES := {2: [1.2, 2.6, 4.3, 4.45]}
 const DIP := 0.45              # seconds of dark between one and the next
 
 var main: Node
@@ -42,6 +42,15 @@ func begin() -> void:
 	visible = true
 	shot = -1
 	t = 0.0
+	# One of the tables, with somebody sat at it.
+	var s: Dictionary = main.lease.sites.get("Breezy Isle", {})
+	if not s.is_empty():
+		var out := Basis(Vector3.UP, s.yaw) * Vector3(0, 0, -1)
+		var side := out.cross(Vector3.UP)
+		shots[1][1] = s.at + out * 8.6 + side * 4.4 + Vector3.UP * 3.0
+		shots[1][2] = s.at + out * 6.2 + side * 1.6 + Vector3.UP * 2.1
+		shots[1][3] = s.at + Vector3.UP * 1.3
+		shots[1][4] = s.at + Vector3.UP * 1.3
 	main.state = "opening"
 	main.hud.visible = false
 	main.player.controls_enabled = false
@@ -50,7 +59,7 @@ func begin() -> void:
 	cam.fov = 58.0
 	cam.far = 1500.0
 	main.add_child(cam)
-	cam.global_transform = Transform3D(Basis.IDENTITY, SHOTS[0][1]).looking_at(SHOTS[0][3], Vector3.UP)
+	cam.global_transform = Transform3D(Basis.IDENTITY, shots[0][1]).looking_at(shots[0][3], Vector3.UP)
 	# The game's camera has a moment to find its place, in the dark, and then it waits.
 	main.cam_rig.snap()
 
@@ -72,17 +81,17 @@ func _process(delta: float) -> void:
 	if t > 0.3 and ["attack", "jump", "interact", "roll", "pause", "ui_accept"].any(func(a): return InputMap.has_action(a) and Input.is_action_just_pressed(a)):
 		_end()
 		return
-	var s: Array = SHOTS[shot]
+	var s: Array = shots[shot]
 	if t >= s[0]:
 		shot += 1
 		t = 0.0
-		if shot >= SHOTS.size():
+		if shot >= shots.size():
 			_end()
 			return
-		s = SHOTS[shot]
+		s = shots[shot]
 	_sky(delta)
 	var k: float = t / s[0]
-	if shot < SHOTS.size() - 1:
+	if shot < shots.size() - 1:
 		var eye: Vector3 = (s[1] as Vector3).lerp(s[2], k)
 		cam.global_transform = Transform3D(Basis.IDENTITY, eye).looking_at((s[3] as Vector3).lerp(s[4], k), Vector3.UP)
 	else:
@@ -132,8 +141,8 @@ func _draw_board() -> void:
 	if shot < 0:
 		board.draw_rect(Rect2(Vector2.ZERO, s), Color(0.01, 0.01, 0.03))
 		return
-	var whole: float = SHOTS[shot][0]
-	var final: bool = shot == SHOTS.size() - 1
+	var whole: float = shots[shot][0]
+	var final: bool = shot == shots.size() - 1
 	var dark := 1.0 - smoothstep(0.0, DIP, t)
 	if not final:
 		dark = maxf(dark, smoothstep(whole - DIP, whole, t))
@@ -145,6 +154,6 @@ func _draw_board() -> void:
 	board.draw_rect(Rect2(0, 0, s.x, bar), Color(0.01, 0.01, 0.03))
 	board.draw_rect(Rect2(0, s.y - bar, s.x, bar), Color(0.01, 0.01, 0.03))
 	var a := smoothstep(0.5, 1.3, t) * (1.0 - smoothstep(whole - 1.1, whole - 0.4, t))
-	Kit.text(board, Vector2(s.x * 0.08, s.y * 0.835), SHOTS[shot][5], 28, Color(0.98, 0.95, 0.88, a), HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.84, Kit.BODY, 8)
+	Kit.text(board, Vector2(s.x * 0.08, s.y * 0.835), shots[shot][5], 28, Color(0.98, 0.95, 0.88, a), HORIZONTAL_ALIGNMENT_CENTER, s.x * 0.84, Kit.BODY, 8)
 	if shot == 0:
 		Kit.text(board, Vector2(0, s.y - bar * 0.38), "any button to skip", 16, Color(1, 1, 1, 0.45 * smoothstep(1.5, 2.5, t) * (1.0 - smoothstep(whole - 1.0, whole - 0.4, t))), HORIZONTAL_ALIGNMENT_RIGHT, s.x - 26.0, Kit.PLAIN)

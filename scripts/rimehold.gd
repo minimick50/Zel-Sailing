@@ -392,7 +392,7 @@ func on_jarl_beaten(at: Vector3) -> void:
 	for i in 8:
 		main.spawn_pickup("glass", 5, at + Vector3(randf_range(-2, 2), 1.0, randf_range(-2, 2)), true)
 	main.open_dialog("", ["The Rime Jarl is beaten. In the shards of his armour lies a gun with a heart of ice.",
-		"You got the RIMELOCK, and %d doubloons from his barrow!" % GOLD_PAY,
+		"The RIMELOCK's yours, and %d doubloons from his barrow!" % GOLD_PAY,
 		"It freezes foes solid. Hit a frozen foe to shatter it. Fire at the sea and the water freezes: a raft of ice you can stand on, for a while.",
 		"Press 5 to draw it. His HORNED HELM is yours too: Pell can fit it. Halla will want to hear about this."])
 	main.save_game()

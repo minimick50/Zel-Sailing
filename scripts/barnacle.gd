@@ -1,8 +1,8 @@
 extends CharacterBody3D
 ## The Barnacle King: a giant crab crusted in barnacle plates. Swords bounce off
-## the plates. Hook a plate with the Grapple to tear it off and daze the crab,
+## the plates. Get a rope on a plate and pull to tear it off and daze the crab,
 ## then strike its soft shell while it reels. Shield its claw snap to knock it back.
-## It also pounds the floor (jump the ring, then hook it while its claws are stuck), and
+## It also pounds the floor (jump the ring, then rope it while its claws are stuck), and
 ## once the last plate's gone it remembers it's a crab and comes at you sideways.
 
 const Toon = preload("res://scripts/toon.gd")
@@ -176,7 +176,7 @@ func _pound() -> void:
 	main.shake_camera(0.5)
 	main.spawn_burst(global_position + facing * 1.8 + Vector3.UP * 0.4, Color(0.62, 0.66, 0.64), 26, 0.28)
 	ShockScript.send(main, Vector3(global_position.x, home.y, global_position.z), home_radius + 5.0, 10.5)
-	# Its claws are in the floor. Now's the time for a hook.
+	# Its claws are in the floor. Now's the time for a rope.
 	mode = "recoil"
 	timer = 1.9
 	velocity = Vector3.ZERO
@@ -219,7 +219,7 @@ func hit(dir: Vector3, dmg: int) -> void:
 		hurt = 0.2
 		if not main.get_meta("barnacle_hint", false):
 			main.set_meta("barnacle_hint", true)
-			main.hud.show_message("The barnacles turn your blade! Shield its claw snap, then hook a plate (X) while it reels.", 3.5)
+			main.hud.show_message("The barnacles turn your blade! Block its claw (F), and while it reels get a rope on a plate (X) and pull.", 3.5)
 		return
 	health -= dmg
 	hurt = 0.3

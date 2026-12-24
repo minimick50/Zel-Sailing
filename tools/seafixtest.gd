@@ -82,7 +82,7 @@ func _ready():
 
 
 func wanted():
-	main.pearls = 1
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}
 	main.wanted_active = "maddox"
 	var lair: Vector3 = main.wanted_info("maddox").lair
 	var spawns := [0]
@@ -198,14 +198,11 @@ func race():
 
 func passenger():
 	sail(Vector3(60, 0, 20))
-	main.has_conch = true
 	main.visited = ["Home Isle", "Stone Isle"]
 	main.castaways.look = {}
 	main.castaways.pick_up()
 	main.castaways.port = "Home Isle"
 	await run(0.2)
-	await tap("warp")
-	check("the conch refuses a passenger", main.state == "play" and main.hud.banner.text.contains("passenger"), main.hud.banner.text)
 	var g0: int = main.glass
 	var n0: int = main.castaways_saved
 	main.boat.punch_hole(Vector3(1, 0, 0))

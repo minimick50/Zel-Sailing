@@ -57,7 +57,6 @@ func ready_her():
 	b.spoke = true
 	main.flagship_beaten = true
 	main.sky_cleared = true
-	main.has_glider = true
 	await get_tree().process_frame
 	await get_tree().process_frame
 

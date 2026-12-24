@@ -377,7 +377,7 @@ func _word_gets_about() -> void:
 			if not main.hats_owned.has(HAT):
 				main.hats_owned.append(HAT)
 			main.play_sfx("win")
-			main.hud.show_message("Thirty of them! Somebody's knitted you something.\n(You got the WOOLLY HAT. It's got a bit of everybody in it.)", 6.0)
+			main.hud.show_message("Thirty of them! Somebody's knitted you something.\n(One WOOLLY HAT. It's got a bit of everybody in it.)", 6.0)
 		60:
 			main.might.iron += 6
 			main.play_sfx("win")
@@ -388,7 +388,7 @@ func _word_gets_about() -> void:
 				main.player.max_health += 2
 				main.player.health = main.player.max_health
 				main.play_sfx("cheer")
-				main.hud.show_message("That's EVERYBODY. You know everybody.\n(You got a VIGOR CHARM. Gerald had it. The other Gerald.)", 7.0)
+				main.hud.show_message("That's EVERYBODY. You know everybody.\n(It\'s a VIGOR CHARM. Gerald had it. The other Gerald.)", 7.0)
 
 
 # ---------------------------------------------------------------- keeping it

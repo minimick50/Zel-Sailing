@@ -1,6 +1,6 @@
 extends Node3D
 ## The Sky Temple: a chain of floating islands high above Windspire Islet.
-## Ride the great updraft, then glide (Feather Cape) from isle to isle.
+## Ride the great updraft, then throw a rope to the ring on the next isle and climb.
 ## The Thunderhawk guards the shrine at the top.
 
 const Toon = preload("res://scripts/toon.gd")
@@ -41,8 +41,8 @@ var clock := 0.0
 
 func build() -> void:
 	var body: StaticBody3D = main._island(BASE, 10.0, false, "Windspire Islet")
-	main._sign(body, Vector3(3.0, 1.85, 5.0), "\"Windspire\"\nThe great wind rises to the Sky Temple.\nOnly those with wings can cross between the sky isles.\n(Hold Jump in the air to glide.)")
-	_vent(BASE + Vector3(0, 1.85, 0), 54.0)
+	main._sign(body, Vector3(3.0, 1.85, 5.0), "\"Windspire\"\nStand in the middle and mind your hat. It goes up a long way.\nThere's a ring on the edge of everything up there. Throw a rope at it (X), jump, and climb (E).")
+	_vent(BASE + Vector3(0, 1.85, 0), 62.0)
 	for k in 4:
 		var a := k * TAU / 4.0 + 0.4
 		main._rock(body, Vector3(cos(a) * 5.5, 1.85, sin(a) * 5.5), 0.9)
@@ -51,6 +51,12 @@ func build() -> void:
 		_sky_isle(ISLES[i].c, ISLES[i].r, i)
 	_vent(ISLES[0].c + Vector3(-1.5, 0, -2.0), 13.0)
 	_vent(ISLES[1].c + Vector3(2.0, 0, -2.5), 13.0)
+	# A ring to throw at, on the near edge of each.
+	var before := BASE
+	for q in ISLES:
+		var way: Vector3 = ((before - q.c) * Vector3(1, 0, 1)).normalized()
+		_ring(q.c + way * (q.r - 0.6), way)
+		before = q.c
 	# Foes on the way up.
 	var c0: Vector3 = ISLES[0].c
 	main.spawn_enemy(c0 + Vector3(3, 1.0, 2), c0, 5.0, Color(0.55, 0.75, 1.0))
@@ -87,6 +93,20 @@ func build() -> void:
 		hawk.arena_center = top
 		hawk.arena_r = ISLES[2].r
 		main.add_child.call_deferred(hawk)
+
+
+func _ring(at: Vector3, way: Vector3) -> void:
+	## A post with an arm on it, and a ring on the arm, hung out over nothing.
+	var wood := Color(0.44, 0.32, 0.22)
+	var brass := Color(0.95, 0.75, 0.3)
+	Toon.add(main, Toon.cyl(0.10, 0.14, 3.4, 8), wood, at + Vector3.UP * 1.7)
+	var arm := Toon.add(main, Toon.cyl(0.07, 0.09, 3.0, 6), wood, at + Vector3.UP * 3.2 + way * 1.4)
+	arm.basis = Basis(Quaternion(Vector3.UP, way))
+	var hoop := Toon.add(main, Toon.torus(0.26, 0.40), brass, at + Vector3.UP * 2.75 + way * 2.6)
+	hoop.basis = Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.RIGHT, PI * 0.5)
+	hoop.material_override = Toon.mat(brass, Color(0.4, 0.28, 0.06))
+	main._collider(main.islands[0].body, at + Vector3.UP * 1.6 - main.islands[0].pos, main._cyl_shape(0.18, 3.2))
+	main.rope.add_point(at + Vector3.UP * 2.75 + way * 2.6, at - way * 1.6 + Vector3.UP * 0.3)
 
 
 func _vent(pos: Vector3, h: float) -> void:
@@ -180,7 +200,7 @@ func _bell(body: Node3D, pos: Vector3, yaw: float, s: float) -> void:
 
 
 func _dress_sky() -> void:
-	## What hangs between the isles: flag lines along the glide path, a waterfall, the nest.
+	## What hangs between the isles: flag lines along the way, a waterfall, the nest.
 	for leg in 2:
 		var from: Dictionary = ISLES[leg]
 		var to: Dictionary = ISLES[leg + 1]

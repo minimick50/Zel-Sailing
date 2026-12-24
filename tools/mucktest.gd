@@ -243,7 +243,6 @@ func t_die():
 
 func t_keys():
 	# Nothing you'd press on foot does anything daft in the cart.
-	main.has_boomerang = true
 	main.has_bombs = true
 	main.bombs = 5
 	main.mainland.beaten = true
@@ -251,7 +250,7 @@ func t_keys():
 	await hold(0.4)
 	m._ride_down()
 	await hold(0.5)
-	for a in ["boomerang", "bomb", "lock", "whistle", "grapple", "interact", "swap_arm", "warp", "shield", "roll", "attack", "map", "map", "papers"]:
+	for a in ["shove", "bomb", "order", "whistle", "rope", "interact", "swap_arm", "warp", "shield", "roll", "attack", "map", "map", "papers"]:
 		await get_tree().process_frame
 		Input.action_press(a)
 		await hold(0.1)
@@ -264,7 +263,7 @@ func t_keys():
 			await hold(0.2)
 			if main.state == "dialog": await talk_out()
 	ok("still in it, still going", p.cart == m.cart and m.riding == "down" and main.state == "play" and m.cart.s > 10.0, "%s, %.0f m" % [main.state, m.cart.s])
-	ok("nothing thrown over the side", main.bombs == 5 and main.boomerang_node == null and not p.riding)
+	ok("nothing thrown over the side", main.bombs == 5 and main.rope.lines.is_empty() and not p.riding)
 	var said := {}
 	for i in 500:
 		await get_tree().physics_frame

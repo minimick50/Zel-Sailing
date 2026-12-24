@@ -43,8 +43,9 @@ func swings(e: Node3D, secs: float) -> int:
 			p._attack()
 		e.hurt_timer = maxf(e.hurt_timer - 1.0 / 60.0, 0.0)
 		await get_tree().physics_frame
-		p.global_position.x = home.x
-		p.global_position.z = home.z
+		# Kept up with, as you would.
+		p.global_position.x = e.global_position.x
+		p.global_position.z = e.global_position.z + 1.9
 		t += 1.0 / 60.0
 	return had - int(e.health)
 
@@ -100,7 +101,28 @@ func _ready():
 		took[id + " back"] = b.health < 400
 		b.queue_free()
 		await get_tree().physics_frame
-	ok("only the cutlass's third swing catches what's behind you", took["Cutlass back"] and not took["Boarding Axe back"] and not took["Whale Lance back"])
+	ok("only the gavel cares what's behind you", took["The Gavel back"] and not took["Cutlass back"] and not took["Boarding Axe back"] and not took["Whale Lance back"])
+	# The cutlass moves people, and goes through them.
+	m.take_up("Cutlass")
+	stand()
+	var c: Node3D = await dummy(Vector3(0, 0, -1.8))
+	stand()
+	p.combo = 3
+	var was: Vector3 = c.global_position
+	p._land_blow(false)
+	for i in 40: await get_tree().physics_frame
+	ok("the cutlass's third sends them backwards", c.global_position.distance_to(was) > 1.0, "%.1f m" % c.global_position.distance_to(was))
+	c.queue_free()
+	stand()
+	var line: Array = []
+	for z in [-2.0, -3.6]: line.append(await dummy(Vector3(0.2, 0, z)))
+	stand()
+	p.facing = Vector3(0, 0, -1)
+	var from: Vector3 = p.global_position
+	p._attack(true)
+	for i in 40: await get_tree().physics_frame
+	ok("held and let go, it goes through both of them", line.all(func(e): return e.health < 400) and p.global_position.distance_to(from) > 3.5, "%.1f m, %s" % [p.global_position.distance_to(from), line.map(func(e): return e.health)])
+	for e in line: e.queue_free()
 	# A beat late, and a roll calls it off.
 	m.take_up("Boarding Axe")
 	stand()

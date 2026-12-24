@@ -325,7 +325,6 @@ func _ready():
 			continue
 		if w.begins_with("fall="):
 			# fall=hill:n - gliding in at hoop n (0: stood at the board)
-			main.has_glider = true
 			var f = main.falls
 			var id := w.get_slice("=", 1).get_slice(":", 0)
 			var n := int(w.get_slice(":", 1))
@@ -433,7 +432,6 @@ func _ready():
 			# attic=x,y,z:yaw:pitch:secs[:fly] | attic=moth:mode:secs:yaw
 			var q := w.get_slice("=", 1).split(":")
 			var a = main.attic
-			main.has_glider = true
 			main.might.grades.coat = 6
 			main.player.max_health = 60
 			main.player.health = 60
@@ -482,7 +480,6 @@ func _ready():
 			main.balloon.spoke = true
 			main.flagship_beaten = true
 			main.sky_cleared = true
-			main.has_glider = true
 			main.might.grades.coat = 6
 			main.might.grades.powder = 5
 			main.player.max_health = 60

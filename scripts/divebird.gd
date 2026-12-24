@@ -1,6 +1,6 @@
 extends Node3D
 ## Divebird: circles high over its island, then swoops at the player.
-## Too high for the sword while circling: hit it as it dives, or use the boomerang.
+## Too high for the sword while circling: hit it as it dives, or shoot it.
 
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")

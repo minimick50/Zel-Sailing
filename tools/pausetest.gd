@@ -11,7 +11,7 @@ func _process(d):
 	t += d
 	if t > 1.0 and not has_meta("p"):
 		set_meta("p", 1)
-		main.pearls = 1; main.has_grapple = true; main.bounty_claimed = true
+		main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought"}; main.bounty_claimed = true
 		main.set_paused(true)
 		await get_tree().create_timer(0.5).timeout
 		await RenderingServer.frame_post_draw

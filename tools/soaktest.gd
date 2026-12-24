@@ -2,7 +2,7 @@ extends Node
 ## Dev-only: somebody's little brother has the keyboard. Goes anywhere, starts anything, presses
 ## whatever, leaves half way through, and dies when it's least convenient. After each go, everything has
 ## to be put back: you can move, the camera's yours, nothing's still on. Args: a seed, and how long.
-const KEYS := ["jump", "roll", "shield", "attack", "aim", "interact", "boomerang", "bomb", "grapple", "swap_arm", "warp", "lock", "spyglass", "whistle", "anchor", "move_forward", "move_back", "move_left", "move_right", "weapon_next", "map"]
+const KEYS := ["jump", "roll", "shield", "attack", "aim", "interact", "shove", "bomb", "rope", "harpoon", "swap_arm", "warp", "order", "spyglass", "whistle", "anchor", "move_forward", "move_back", "move_left", "move_right", "weapon_next", "map"]
 var main
 var p
 var bad := 0
@@ -98,7 +98,6 @@ func go() -> String:
 		10:
 			ashore()
 			if main.in_cave: return "nothing"
-			main.has_glider = true
 			var ids: Array = main.falls.HILLS.map(func(h): return h.id) if main.falls.HILLS is Array else main.falls.HILLS.keys()
 			main.falls.begin(ids[g.randi() % ids.size()])
 			return "falling off something"
@@ -196,10 +195,7 @@ func _ready():
 	await hold(0.8)
 	p = main.player
 	main.sail_lesson = 9
-	main.has_grapple = true
-	main.has_boomerang = true
 	main.has_bombs = true
-	main.has_glider = true
 	main.laird_beaten = true
 	main.crumb.met = true
 	main.crumb.with = true

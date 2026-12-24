@@ -1,8 +1,8 @@
 extends CharacterBody3D
 ## Mossguard: a lumbering moss-grown stone sentry with a great wooden shield.
 ## Sword hits from the front thud off the shield. Get behind it while it turns,
-## counter its overhead slam, blast the shield with a bomb, or rip the shield
-## away with the Grapple Hook.
+## shove it off its overhead slam, blast the shield with a bomb, or rope the shield
+## and lean the other way.
 
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")

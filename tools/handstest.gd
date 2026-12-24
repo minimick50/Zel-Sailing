@@ -1,6 +1,5 @@
 extends Node
-## Plays the Redsail Tide: hiring hands, boarding a cutter, squadrons, an occupied
-## isle, the Red Meridian, Admiral Crake, songs, the consort and a reload. Arg "pics" saves shots.
+## Hiring hands, songs, boarding a cutter, the consort, the Red Meridian, Admiral Crake and a reload.
 const SHOTS := "/tmp/claude-0/s/611976034616/scratchpad/shots/"
 var main
 var ok := 0
@@ -76,12 +75,11 @@ func _ready():
 	await hold(0.6)
 	var p = main.player
 	var crew = main.crew
-	var tide = main.tide
 	p.max_health = 6
 	main.tod = 0.45
 	main.glass = 10
 	main.sloop_timer = 9999.0
-	check("no crew, no tide on a new game", crew.hired.is_empty() and not tide.on and main.consort == null)
+	check("no crew on a new game", crew.hired.is_empty() and main.consort == null)
 	# Mags: too poor, then not.
 	var mp: Vector3 = crew._isle_pos("Driftmarket") + crew.MEET.mags.at
 	go(mp + Vector3(0.9, 0.3, 0.9))
@@ -99,7 +97,8 @@ func _ready():
 	await close()
 	check("Mags joins for sixty", crew.aboard == ["mags"] and main.glass == 140 and crew.deck.has("mags"), str(crew.aboard) + str(main.glass))
 	# Others need their moment.
-	check("Pike waits for castaways", not crew._ready_to_meet("pike"))
+	check("Pike waits till Home's its own again", not crew._ready_to_meet("pike"))
+	main.lease.mine = {"Home Isle": "fought"}
 	main.castaways_saved = 2
 	main.arena_won = true
 	main.reach_cleared = true
@@ -187,71 +186,18 @@ func _ready():
 	main._check_consort()
 	await hold(0.6)
 	check("a consort keeps company", main.consort != null and main.consort.global_position.distance_to(main.boat.global_position) < 80.0)
-	# The Tide.
-	main.boss_defeated = true
-	tide.begin()
-	tide.since_letter = 99.0
-	await wait_for(func(): return main.state == "dialog", 8.0)
-	check("a letter arrives", main.state == "dialog" and tide.on)
-	await close()
-	tide.timer = 0.0
-	await wait_for(func(): return not tide.squad.is_empty(), 4.0)
-	check("a squadron sets out", not tide.squad.is_empty() and main.objective_text().contains("squadron"), main.objective_text())
-	main.hud.map_open = true
-	tide.squad.t = 90.0
-	await hold(0.3)
-	await pic("chart")
-	main.hud.map_open = false
-	sail(tide.spot() + Vector3(0, 0, 40), 0.0)
-	await wait_for(func(): return not tide.squad.ships.is_empty(), 5.0)
-	check("you cut them off", tide.squad.get("ships", []).size() == 2, str(tide.squad.get("ships", []).size()))
-	await hold(0.5)
-	await pic("squadron")
-	for s in tide.squad.ships.duplicate():
-		if is_instance_valid(s.node): 
-			s.node.hurt = 0.0
-			s.node.hit(Vector3.FORWARD, 99)
-	await wait_for(func(): return tide.flags == 1, 5.0)
-	check("squadron broken, one flag", tide.flags == 1 and tide.squad.is_empty(), str(tide.flags))
-	# One gets through.
-	tide._occupy("Breezy Isle")
-	var fp: Vector3 = tide.poles["Breezy Isle"].global_position
-	go(fp + Vector3(1.2, 1.2, 1.2))
-	await hold(0.9)
-	check("the flag stands on the ground", absf(p.global_position.y - fp.y) < 0.5 and tide._left("Breezy Isle") == 4, "%s left %d" % [str(p.global_position - fp), tide._left("Breezy Isle")])
-	await pic("occupied")
-	check("can't touch it while they're there", not tide.held.is_empty() and act("E  Look at the flag"))
-	for f in tide.garrison["Breezy Isle"]:
-		if is_instance_valid(f):
-			f.hurt = 0.0
-			f.health = 1
-			f.caught(Vector3.FORWARD, 9) if f.has_method("caught") else f.hit(Vector3.FORWARD, 9)
-	await hold(0.4)
-	check("haul it down", act("E  Haul down"), str(tide._left("Breezy Isle")))
-	check("isle free, two flags", tide.held.is_empty() and tide.flags == 2, str(tide.flags))
-	for n in ["Stone Isle", "Ruin Isle", "Gull Rock", "Emberwick Isle"]:
-		var q: Vector3 = tide.poles[n].global_position
-		go(q + Vector3(0.9, 2.0, 0.9))
-		await hold(0.9)
-		check("flag spot on %s is on the ground" % n, absf(p.global_position.y - q.y) < 0.6, str(p.global_position - q))
-	tide.letter_due = -1
-	tide.flags = 4
-	tide._flag("Test.")
-	tide.letter_due = -1
-	await close()
-	check("five flags bring her out", tide.meridian != null)
-	var m = tide.meridian
-	main.spared = 2
-	sail(m.global_position + Vector3(-42, 0, -10), PI)
-	await hold(1.0)
-	check("the Meridian sees you", m.announced and main.hud.boss_name == "The Red Meridian")
-	await pic("meridian")
-	m.broad_t = 0.0
-	await hold(1.6)
-	await pic("broadside")
+	# The Red Meridian, with nobody in front of her.
+	for n in main.lease.Leases.ids().slice(0, 8): main.lease.mine[n] = "fought"
+	main.lease.timer = 9999.0
+	main.battle.line = 3
+	main.battle.begin()
+	await wait_for(func(): return main.battle.phase == "flag", 12.0)
+	var m = main.battle.meridian
+	check("she's out there", is_instance_valid(m) and m.phase == "masts" and not m.held)
+	sail(m.global_position + Vector3(-34, 0, 0), 0.0)
+	main.boat.anchored = true
 	for k in m.masts:
 		k.hurt = 0.0
-		k.get_node("Status").chain()
 		k.hit(Vector3.FORWARD, 99)
 		await hold(0.5)
 	await pic("timber")
@@ -301,7 +247,7 @@ func _ready():
 	await pic("yield")
 	await close()
 	await hold(0.6)
-	check("the Tide is turned", tide.beaten and p.in_boat and main.hats_owned.has("Admiral's Bicorne") and main.sail_dye == "White Ensign")
+	check("they go home", main.lease.beaten and p.in_boat and main.hats_owned.has("Admiral's Bicorne") and main.sail_dye == "White Ensign")
 	await pic("won")
 	for k in 3: 
 		await close()
@@ -313,6 +259,6 @@ func _ready():
 	add_child(main)
 	main.start_game()
 	await hold(0.8)
-	check("a reload keeps crew, prizes and peace", main.crew.hired.size() == 5 and main.crew.aboard.size() == 2 and main.prizes == 3 and main.tide.beaten and main.tide.meridian == null and main.consort != null, str(main.crew.aboard))
-	print("TIDE TEST DONE  %d ok, %d failed" % [ok, bad])
+	check("a reload keeps crew, prizes and peace", main.crew.hired.size() == 5 and main.crew.aboard.size() == 2 and main.prizes == 3 and main.lease.beaten and main.battle.meridian == null and main.consort != null, str(main.crew.aboard))
+	print("HANDS TEST DONE  %d ok, %d failed" % [ok, bad])
 	get_tree().quit()

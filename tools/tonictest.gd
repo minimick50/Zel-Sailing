@@ -18,7 +18,7 @@ func _process(d):
 	match step:
 		0:
 			if t > 1.0:
-				m.glass = 200; m.has_boomerang = true; m.has_grapple = true
+				m.glass = 200
 				m._buy(50, m._tonic_bought); m._buy(50, m._tonic_bought)
 				print("tonics=%d glass=%d" % [m.tonics, m.glass])
 				p.global_position = Vector3(2, 2.2, 6)

@@ -48,6 +48,7 @@ var starved := {}              # isle: supply ships that never arrived
 var tier := {}                 # isle: times it's been taken back, which is how much worse they've got about it
 var guns := {}                 # isle: guns of your own, pointing out
 var rung := {}                 # isle: the day its bell was last rung
+var line := 0                  # how many of her lines have gone, in the last battle
 var paid := 0                  # everything you've been charged for standing on things
 var fee_day := {}
 var letters: Array = []
@@ -1353,7 +1354,7 @@ func _pennant(l: Control, c: Vector2, col: Color, k: float) -> void:
 # ---------------------------------------------------------------- keeping it
 
 func pack() -> Dictionary:
-	return {"mine": mine, "starved": starved, "tier": tier, "guns": guns, "rung": rung, "paid": paid, "letters": letters, "watching": watching, "beaten": beaten, "lost": lost_ever, "met": met, "fee_day": fee_day, "line": main.battle.line}
+	return {"mine": mine, "starved": starved, "tier": tier, "guns": guns, "rung": rung, "paid": paid, "letters": letters, "watching": watching, "beaten": beaten, "lost": lost_ever, "met": met, "fee_day": fee_day, "line": line}
 
 
 func unpack(d: Dictionary) -> void:
@@ -1366,7 +1367,7 @@ func unpack(d: Dictionary) -> void:
 					out[str(n)] = str(q[n]) if k == "mine" else int(q[n])
 		set(k, out)
 	paid = int(d.get("paid", 0))
-	main.battle.line = int(d.get("line", 0))
+	line = int(d.get("line", 0))
 	letters = Array(d.get("letters", [])).map(func(v): return int(v))
 	watching = str(d.get("watching", ""))
 	if not Leases.ISLES.has(watching) or mine.has(watching):

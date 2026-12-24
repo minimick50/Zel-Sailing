@@ -2,7 +2,7 @@ extends Node
 ## Rope, and shoving. Tie a man to a man, a man to a post, a post to a post. Swing on it, climb it, go
 ## along it. Pull things off things with the boat. Send fire down it. Then shove people into each
 ## other, a wall, a keg and the sea; and take the crew ashore, and go down the Society's wire.
-## ONLY = parts (tie,swing,haul,fire,shove,crew,wire).
+## ONLY = parts (tie,swing,haul,fire,shove,crew,wire,wash,sky).
 const CAGE := Vector3(-158, 1.85, 123.4)
 var bad := 0
 var good := 0
@@ -77,7 +77,7 @@ func _ready() -> void:
 	for n in main.lease.sites:
 		main.lease.sites[n].at.y += 500.0      # nobody on duty while we're at this
 	var only := OS.get_environment("ONLY")
-	for part in ["tie", "swing", "haul", "fire", "shove", "crew", "wire"]:
+	for part in ["tie", "swing", "haul", "fire", "shove", "crew", "wire", "wash", "sky"]:
 		if only == "" or part in only.split(","):
 			await call("_" + part)
 	print("[rope] done ok=%d fail=%d" % [good, bad])
@@ -280,7 +280,7 @@ func _fire() -> void:
 	var hot: Node3D = null
 	var cold: Array = []
 	for b in get_tree().get_nodes_in_group("braziers"):
-		if b.global_position.distance_to(main.EMBER_POS) > 60.0:
+		if b.global_position.distance_to(main.EMBER_POS) > 34.0:
 			continue
 		if b.eternal:
 			hot = b
@@ -461,3 +461,71 @@ func _wire() -> void:
 		ok("%s: down in %.0f seconds, %d of %d rings, medal %d" % [id, secs / 60.0, f.got, f.hoops.size(), int(f.best.get(id, 0))], int(f.best.get(id, 0)) >= 1, "lowest %.1f" % low)
 		f._clear()
 		await wait(10)
+
+
+func _wash() -> void:
+	## Every piece of washing: stood under it, or near it, and jump.
+	for i in main.WASHING.size():
+		var at: Vector3 = main.WASHING[i][1]
+		var got := false
+		for off in [Vector3.ZERO, Vector3(0.9, 0, 0), Vector3(-0.9, 0, 0), Vector3(0, 0, 0.9), Vector3(0, 0, -0.9)]:
+			var hit: Dictionary = get_viewport().world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + off + Vector3.UP * 0.5, at + off + Vector3.DOWN * 12.0, 1))
+			if hit.is_empty() or hit.position.y < 0.4:
+				continue
+			main.player.respawn(hit.position + Vector3.UP * 0.2)
+			await wait(16)
+			await press("jump", 3)
+			await wait(50)
+			if main.washing.has(i):
+				got = true
+				break
+		ok("%s" % main.WASHING[i][0], got, at)
+
+
+func _sky() -> void:
+	## Up on the wind, and across by rope.
+	var r: Node3D = main.rope
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.queue_free()
+	main.player.invuln = 999.0
+	var isles: Array = main.sky.ISLES
+	var from: Vector3 = main.sky.BASE + Vector3(0, 2.3, 0)
+	main.player.respawn(from)
+	for k in isles.size():
+		var ring: Dictionary = r.points.filter(func(q): return q.pos.distance_to(isles[k].c) < float(isles[k].r) + 4.0 and q.land.distance_to(isles[k].c) < float(isles[k].r))[0]
+		if k == 0:
+			for i in 900:
+				await wait(1)
+				if main.player.global_position.y > ring.pos.y - 3.0:
+					break
+		else:
+			var way: Vector3 = ((ring.pos - isles[k - 1].c) * Vector3(1, 0, 1)).normalized()
+			await stand(isles[k - 1].c + way * (float(isles[k - 1].r) - 1.6) + Vector3.UP * 0.4)
+			main.player.invuln = 999.0
+		await look_at(ring.pos)
+		await press("rope")
+		for i in 40:
+			await wait(1)
+			if r.held != null:
+				break
+		var held: bool = r.held != null and r.held.a.get("land") != null
+		var way2: Vector3 = ring.pos - main.player.global_position
+		main.cam_rig.yaw = atan2(-way2.x, -way2.z)
+		if k == 0:
+			Input.action_press("move_forward")
+		Input.action_press("interact")
+		var swung := false
+		for i in 700:
+			await wait(1)
+			if OS.get_environment("TRACE") != "" and i % 20 == 0:
+				print("      ", k, " ", i, " ", main.player.global_position.snapped(Vector3.ONE * 0.1), " out %.1f" % r.out, " ", r.swinging, " ", r.held != null)
+			swung = swung or r.swinging
+			var here: Vector3 = main.player.global_position - isles[k].c
+			if r.held == null or (k == 0 and Vector2(here.x, here.z).length() < float(isles[0].r) - 1.0 and here.y < 2.0):
+				break
+		Input.action_release("interact")
+		Input.action_release("move_forward")
+		await wait(30)
+		r.cancel()
+		ok("sky isle %d" % (k + 1), absf(main.player.global_position.y - isles[k].c.y) < 1.6, [held, swung, main.player.global_position.round(), ring.pos.round()])
+		await stand(isles[k].c + Vector3.UP * 0.5)

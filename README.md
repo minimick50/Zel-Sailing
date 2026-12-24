@@ -1,10 +1,15 @@
 # Seaward Trials
 
-A cel-shaded island-hopping sailing adventure made in **Godot 4.3**.
+A cel-shaded sailing adventure about getting some islands back, made in **Godot 4.3**.
 
-Sail a little sloop between islands, trim your sail to the shifting wind, fight with cutlass,
-flintlock, crossbow, blunderbuss and Gale Blaster, blast Snapfins with the swivel gun, solve island
-puzzles, and recover the three Lodestones before facing the Squall King on Storm Isle.
+Overnight, some people in red came ashore with a great many small tables, and a lease for every isle
+there is. Go round and get them back, in any order you like. There are four ways to win each one:
+knock down whoever's guarding it, sink the ships that bring their supper, buy it, or do right by the
+people who live there until they all ask at once. Every isle you win sends a boat. When there are
+enough of you, go and see the Admiral.
+
+You've a little sloop and a shifting wind, a cutlass, a rope that'll tie anything to anything, a good
+hard shove, guns, bombs, and a crew who come ashore and fight beside you.
 
 Everything out there has a **danger** number, and so does everything you carry. Better steel, a
 better coat and better powder let you hold your own further out, and each great foe is a bigger job
@@ -24,7 +29,20 @@ Download the zip for your system from the
 
 ## What's new
 
-The latest things to go and find. An old save picks all of these up where it left off.
+**The big one: the story and the tools have been started again from nothing.** An old save keeps its
+money, gear, boat, crew, houses, medals and everything you've finished. The isles start out the
+Redsails', and there's a letter about it.
+
+- **Redsail Isles & Holdings.** Sixteen isles, sixteen tables, sixteen clerks, and four ways to win every one of them. Each isle you win gives you something: rope, powder, a quicker boat, cheaper forging. They'd like them back, too. Squadrons set out for your isles, and you can meet them at sea, fight them on the beach, or put a gun up and trust to it.
+- **The last battle.** With eight isles or more, call the fleet out: a barge with a windmill on it, eleven wrestlers and one oar, a boat that's on fire on purpose, a balloon. Three lines of the Admiral's ships, and then the Red Meridian. Every isle that's come can do one thing, once, when you run its signal up.
+- **Rope.** From the start. Throw one end at a thing and the other at another thing. Trip a man, tie two of them together, swing off a balcony, climb a wall, go hand over hand across a gap, pull a gun off its tower with the boat. Fire runs along it.
+- **Shove.** Into the sea, into each other, into a wall, into a keg. Catch somebody with their arm up and they'll drop what they're holding.
+- **Your crew come ashore.** Point them at somebody, or have them wait.
+- **Three strongholds.** The Counting House, the Records Office and the Impound, each with people walking up and down in it, a bell, and more than one way in. Get to the bottom without the bell going and whatever lives there is still asleep.
+- **The Ferret.** A ferry between any isles that are their own again. Your boat comes along behind on a string. Now and then somebody would like to see your ticket.
+- **A daybook with an ending.** Twelve torn pages, and what the Redsails have actually got a lease on.
+
+From the updates before that:
 
 - **The Seaward Trials.** There's a carved stone on sixteen of the isles, with a hole in it, and something different behind each one. Read it, say you'll have a go, and for most of them a round stone floor comes up out of the sea to have it on: chimes to play back, wooden birds to shoot, wind to stand up in, barrels to jump, a floor that's on, ice that won't hold you, an anvil to hit in time, and somebody's grandmother, who's only resting her eyes. Others are held on the isle: bread to take round, hens to get in, spoons to dig up. Bronze, silver and gold. People come down to watch.
 - **What you get for it:** a medal in the hole in the stone, money, and something extra at four, eight and twelve stones. The **Trials** page in the menu keeps count, and the stones are on your chart.
@@ -37,14 +55,14 @@ The latest things to go and find. An old save picks all of these up where it lef
 - **Ten new neighbours** to talk to, walking about in the new bits. They go in when it gets dark.
 - The race courses, one whirlpool and the giant crab's favourite mooring have all been moved over to make room.
 - **The Mainland:** it isn't, but nobody's had the heart. By far the biggest isle in the game, south-west past Windspire, with a harbour, a tor you can climb, a tarn, a waterfall, woods, a tunnel through the rock, a moor with a ring of standing stones, and a tower you walk out to. Ishbel Muckle has lost six goats on it. Bring them home and something up on the moor will want a word: the Laird, a ram the size of a cart. Beat him and you can ride him. Then the Redsails send a letter about the rent: they land on up to four beaches at once, after the goats, and it goes up every time you see them off.
-- **The Up:** beat the Thunderhawk, then see Zuzu at Driftmarket about a balloon. There's no wheel. There's a different wind at every height, so you steer by picking how high to be. There are some very old kites up there, with something written on them.
+- **The Up:** once you've an isle or two, see Zuzu at Driftmarket about a balloon. There's no wheel. There's a different wind at every height, so you steer by picking how high to be. There are some very old kites up there, with something written on them.
 - **The Overhang:** a Redsail airship, going round and round out east, a long way up. You'll want the Up to get to her, and Captain Redmane and the Thunderhawk out of the way first. Her guns are set for the height you're at, so keep changing it, or shoot them out, or drop something on them. Then land on the deck and see her commander, who's been up there for eleven years and would really rather you didn't mention it. Beat him and she's yours: tell Nev at the wheel which isle, and stand on the deck and watch it all go by. Once a day, if you're out in her, the Redsails come and ask for her back.
 - **The Attic:** it's where everything goes that you put somewhere safe. A long way up, north-west of home, held up by nobody knows what. There are eight things in it that belong to people you know, and one very large moth who's cold.
 - **Crumb.** Bring all six of Ishbel's goats home, put to sea, and keep an eye on your lunch.
 - **Muckle's Mine:** a boarded-up door in the side of the Mainland's tunnel, for once the Laird's sat down and your powder's up to it. You go down three hundred metres of old rails in a mine cart: hop the breaks, duck the beams, shoot the kegs. At the bottom is the Undermanager, who's a mole, and you fight him from the cart. Then the roof comes in. There's something in it for your guns.
 - **Residents:** there are 127 animals on the Isles, of fifteen sorts, and every one's got a name: sheep, highland cattle, deer, foxes, cats, seals, penguins, puffins and the rest. The shy ones run if you charge at them. Stand still for a bit, and they'll come to see what you are. Pat one and you'll find out who it is.
 - **What it sounds like:** your boots know what they're walking on. Every place has its own noise, birds call from the trees, the boat creaks, caves echo, and people make a sound when they talk. Home, Emberwick, the Redsail fort and the sea at night have tunes of their own.
-- **Cutscenes:** the first sight of each isle, what the Lodestones do, and what's being said about you, meanwhile, aboard the Red Meridian. Any button gets on with it, and there's a setting to turn them off.
+- **Cutscenes:** the first sight of each isle, what happens when you win one, and what's being said about you, meanwhile, aboard the Red Meridian. Any button gets on with it, and there's a setting to turn them off.
 - **Who else is about:** jackdaws who want your money, a wasps' nest that puts things to a vote, the Late Shift (up the beach at dusk, back in at dawn), a Redsail drummer who hurries everybody else along, and some snowmen at Rimehold that definitely weren't there before.
 - **What happened next:** sink a sea monster and somebody has to take the sign down. Whenever you do something the Isles would notice, you'll be shown them noticing: the guards handing their hats in, a Jarl who's a hundred and thirty years late for his soup, a robot being told about the sea. There are thirty-nine cutscenes all told, some of them inside people's houses, and nothing in them is on a still face.
 - **Somebody at every landing:** the first look at an isle now has a second look, at whatever's going on there when it thinks nobody's come.
@@ -61,18 +79,18 @@ The latest things to go and find. An old save picks all of these up where it lef
 - **People.** Driftmarket has passers-by now, and there turn out to be more Muckles. They've all got something to say.
 - **Grass.** Proper grass, on every isle that has any. It bends out of your way, and you can see the gusts go over it. (Turn Graphics down to Low if it's too much for your machine.)
 - **The Driftmarket Players:** there's a theatre barge tied up at Driftmarket now. B. Flounce writes plays about the great foes you've beaten, from what he's overheard, and he's short of a lead. Do what the card says when it says it, and they'll throw roses. There are nineteen of them, one for every great foe, and a hat in it if you're any good.
-- **The Society for Falling Off Things:** once you've got the Feather Cape, there's a board at the top of eight of the hills. Leap off, glide through the hoops, land on the quoit. Bronze, silver and gold for each, and three golds gets you **Second Wind**: one beat of the cape in mid-glide, to climb.
-- **Redsail camps** at the back of nine isles. The one on the crates has a horn: shoot him or hook him down before he blows it, or there'll be a lot more of them. Knocking them off a cliff counts. Clear a camp and it's yours to cook and sleep at. They do come back for them, and not with fewer.
+- **The Society for Falling Off Things:** there's a board at the top of eight of the hills, and a very long wire. Hang on to the wheel, lean for the rings, let go over the raft. Bronze, silver and gold for each, and three golds is worth having.
+- **Redsail camps** at the back of nine isles. The one on the crates has a horn: shoot him or rope him down before he blows it, or there'll be a lot more of them. Knocking them off a cliff counts. Clear a camp and it's yours to cook and sleep at. They do come back for them, and not with fewer.
 - **Two more hunts** on the board, both on the Mainland, and five more chests.
 - **Real islands:** every isle has its own shape, size and height now, with hills, cliffs, bays, reefs, sea stacks and arches, and paths up to the tops of them. The chart draws them as they are. Some of them take a while to walk round, so bring your boots.
-- **Cairns:** there's a pile of stones on twenty-one of those tops. Add yours to it. Six make you quicker on your feet, twelve let you glide further, and the whole lot is worth the walk.
+- **Cairns:** there's a pile of stones on twenty-one of those tops. Add yours to it. Six make you quicker on your feet, twelve have you up a rope half as fast again, and the whole lot is worth the walk.
 - **Sixteen new chests**, wrecks, camps and trouble, out on the new headlands and reefs.
 - **The Lodger:** an isle with a blue lighthouse that's never in the same place two mornings running.
 - **The Regatta:** six boat races against three rivals. Look for the boat with all the flags, north-east of home. Finish a course and next time a ghost of your own best run sails it with you.
 - **The Grudge Bell:** a bell on a buoy, straight out from the Brawler's Ring. Ring it to call back the great foes of the sea: the Phantom Ship, the Tidecoil, Old Shipback and Old Many. They always come up at least a match for your cannon, they're stronger every time, and from the second time on each of them has learned something new. Settle all four for bronze plates on your hull.
 - **The Plot:** an empty isle for sale, south-east of home, with eight things to build on it.
 - **Lenswick:** a light-and-mirrors puzzle to the south-east, with a gun that fires sunlight at the end of it.
-- **The Windsmiths' daybook:** twelve torn pages on twelve isles, and boots that jump twice for finding them all.
+- **The first daybook:** twelve torn pages on twelve isles, and boots that jump twice for finding them all.
 - **Fishing spots** on nine isles, five more **hunts**, nine more **favours**, eleven **meals** to cook and two more **weapons** to swing.
 - **Fights:** the Thunderhawk, Captain Redmane, the Barnacle King and Old Gulper all have new tricks and a harder second half, and every great foe makes an entrance the first time you meet. Ten of them will now come back for a rematch in Marlo's ring.
 - **At sea:** as the Redsails begin to worry about you they send fireships, mortar boats and minelayers, and later on they come in pairs.
@@ -84,29 +102,30 @@ The latest things to go and find. An old save picks all of these up where it lef
 | --- | --- | --- |
 | Move | WASD / arrows | Left stick |
 | Camera | Mouse (scroll to zoom) | Right stick |
-| Jump (hold in the air to glide, once you have the Feather Cape) | Space | A |
-| Sword (3-hit combo, 3rd is a spin) | Left click / J | X |
-| Charged spin | Hold attack, then release | Hold X, then release |
+| Jump | Space | A |
+| Sword (three to a go, and the third one sends them backwards) | Left click / J | X |
+| Running cut, straight through whoever's there | Hold attack, then release | Hold X, then release |
 | Roll | Shift | B |
 | Balloon: up / down / get out | Space / Shift / E | A / B / Y |
 | Mine cart: pump, brake / hop / duck | W, S / Space / Shift | Left stick / A / B |
 | Shield (hold) | F | RB |
-| Lock on to enemy | C or middle mouse | Right stick click |
-| Tide Conch (in boat, after your first lodestone) | T | D-pad up |
+| Shove | Q | LB |
+| Point your crew at somebody, or have them wait | C or middle mouse | Right stick click |
+| Signal book (in the boat, in the last battle) | T | D-pad up |
 | Spyglass (once found, hold) | Z | D-pad down |
-| Grapple Hook (once found, aim at a brass ring) | X | D-pad left |
+| Rope: throw it, tie it, coil it up (in the boat: throw it, cast it off) | X | D-pad left |
+| On a rope: climb / let some out / let go | E (hold) / Shift / Space | Y / B / A |
 | Talk / interact / board boat / fish | E | Y |
 | Aim gun (hold), then fire | Right click or V, then left click | Left trigger, then X |
 | Switch gun | 1-7 | D-pad right |
 | Take a picture | P | From the pause menu |
-| Gale Boomerang (once found) | Q | LB |
 | Change blade (once you have more than one) | R | Left stick click |
 | Eat a packed meal | T | D-pad up |
 | Whistle for the Laird, or get down (once you've beaten him) | Y | From the pause menu |
 | Sail (in boat) | W / S to raise or lower the sail, A/D to turn the wheel | Left stick |
 | Drop / weigh anchor | R | RB |
 | Fire swivel gun (in boat) | Left click | X |
-| Harpoon (in boat, once fitted): fire, then hold to reel | X | D-pad left |
+| Harpoon (in boat, once fitted): fire, then hold to reel | G | RT |
 | Broadside (in boat, once won) | Q | LB |
 | Patch a hull hole (in boat, hold) | H | Left stick click |
 | Switch cannon shot (in boat) | B | D-pad right |
@@ -120,24 +139,35 @@ The latest things to go and find. An old save picks all of these up where it lef
 
 ## Tips
 
-- Talk to Captain Brine by the dock first.
-- **Danger** runs from 1 upward. White flags in the corner (and over a foe you've locked on to) mean you're a match for it; red ones mean you're not. A foe one danger over you takes about half as many swings again; four over takes four times as many, and it hits you far harder too.
+- Talk to Captain Brine by the dock first, then go and see about the table by the flagpole. Reading the lease tells you the four ways to win that isle and how each one stands. The guards leave you alone until you start something.
+- **Fight:** hit anybody, or touch the flag, and they'll all come. The one by the crate has a horn. When nobody's left standing, haul the flag down.
+- **Starve them out:** a store ship with somebody's supper aboard is always on its way somewhere. It's on your chart. Sink enough of them and the garrison goes home.
+- **Buy it:** the clerk will sell you any lease but the fort's. Emptying the Counting House takes a quarter off.
+- **Get everybody on your side:** the lease lists what'd bring people round: favours, trials, cargo, hunts, castaways. When they're all with you, ring the bell.
+- **The Isles** page in the pause menu has the whole lot at a glance.
+- Won isles pay you a little every morning. The Redsails will try for them. Talk to whoever's at the table to put up a gun, and see whether the place would hold without you.
+- **Rope (X):** throw it at a thing, then at another thing. Hold E on a rope that's tied above you and you'll climb it. Brass rings are always worth a throw. Win Hookspire for a longer rope, and a second one.
+- From the boat, throw a rope at a cage, a gate or a gun on a tower, and sail away.
+- **Shove (Q)** when somebody's arm is up. They'll drop their cutlass, and if you pick it up they'll go home.
+- **The strongholds** are under Stone Isle, Ruin Isle and Hookspire. Have a walk round the outside first. Guards can't see behind them, and they don't look up. If one sees you he'll run for the bell: stop him, or take the clapper out before you start.
+- With eight isles won, Captain Brine will **call the fleet out**. There's no hurry. Every isle you've got is another boat on your side.
+- **Danger** runs from 1 upward. White flags in the corner (and over a foe you're looking at) mean you're a match for it; red ones mean you're not. A foe one danger over you takes about half as many swings again; four over takes four times as many, and it hits you far harder too.
 - **Clinker's Rock**, just west of home, is where you do something about that. Ma Clinker betters your blade, coat, powder and cannon, six grades each, for storm iron and doubloons. Her finest work wants proof you've beaten great foes. The Gear page in the pause menu shows where you stand.
 - **Storm iron** comes from great foes, hunts, chests, Marlo's ring, the Stair and the odd tough customer on the wilder isles.
-- Great foes have a **guard**, the second bar under their health. Plain swings barely scratch it. Finishing spins, charged spins, counters, shot and bombs wear it down; when it goes, hit them with everything.
+- Great foes have a **guard**, the second bar under their health. Plain swings barely scratch it. Third swings, running cuts, shoves, shot and bombs wear it down; when it goes, hit them with everything.
 - The **hunt board** by the forge has nineteen named beasts on it. Each fights differently: some burn, some freeze, some call their young, some go off when they die. You can't take one that's two dangers over your head.
 - Under Emberwick the **Underforge** is still running. The iron door round the back of the volcano is too hot without a Mail-lined Coat. Mind the hammers, turn the right wheels, and if you must argue with the Foreman, do it near a quench tank. Beat him and your charged spin throws a ring of fire.
-- The storm round Storm Isle comes down once you have all three Lodestones and have beaten **five great foes**, in any order you like. Brine will suggest who's next.
+- **The Squall King** isn't on anybody's list. He's up in the storm to the north, he's danger 6, and you can go and look for him whenever you like.
 - **Cooking:** any pot over a fire will do; there's one by the well at home. Fish, toad legs, crab claws, eggs, puffcaps, marrow bones and hardtack make eleven different meals. Pack up to three, and press T on foot to eat one before a fight. They mend you, toughen you, sharpen your blade, speed your guns or your boat, or get you up again when you fall.
 - **Favours:** once you've met somebody, a mark over their head means they want something: supper, a bone, or a few of whatever's been keeping them up. There are twenty-nine. The Errands page in the pause menu keeps track of what you've promised and what's in your larder.
-- **Four things to swing.** The cutlass is quick and its third swing goes all the way round. Bosun Blunt, on the hunt board, has a **Boarding Axe**: slow, but it splits shields and shells and wears guards down twice as fast. Once you've landed a big fish, Grett sells the **Whale Lance**, which reaches twice as far. **The Gavel** is the Adjudicator's, until it isn't: very slow, and it flattens whatever's near. Press R to change. Ma Clinker's work on your blade counts for all four.
+- **Four things to swing.** The cutlass is quick, its third swing sends people backwards, and if you hold it and let go you run straight through them. Bosun Blunt, on the hunt board, has a **Boarding Axe**: slow, but it splits shields and shells and wears guards down twice as fast. Once you've landed a big fish, Grett sells the **Whale Lance**, which reaches twice as far. **The Gavel** is the Adjudicator's, until it isn't: very slow, and it flattens whatever's near. Press R to change. Ma Clinker's work on your blade counts for all four.
 - A **Spinejack** hurts your hand if you hit it while its spines are out: shoot it, use the lance, or let it roll past and go soft. A **Burrowmaw** is a hump in the ground coming your way; when it stops, move. A **Hushlight** lets go of lights that follow you: bat them back, or wait until it has to rest. A **Powder Monkey** throws bombs you can bat back too.
 - **Lenswick**, to the south-east past Ruin Isle, has one beam of sun and three crystals that want it. Turn the four mirrors to walk the light where you need it; a mirror edge-on lets it straight past, and a crystal that's had its fill stays lit. Inside the observatory is the **Burning Glass**, a gun you hold down.
 - **Fishing spots:** a forked stick and a bucket on the beach mark one. Nine isles have them, each with a fish that lives nowhere else.
 - **The Regatta:** the boat with all the flags, north-east of home, is Commodore Tibbs and the race committee. Six courses against three rivals who sail by the same wind you do. Come first or second to be let into the next one; each is quicker than the last. Green arrows on the water are gusts, and worth steering for. Winning also gets you a racing keel, a tin of racing wax and, for the lot, a chequered sail.
-- **The Lodger** is an isle with a blue lighthouse on it that's never in the same place two mornings running. The keeper blames the sea. Carry a flame up to the lamp (a boomerang through the fire below will do it) and see who turns up. There's a better shield in it.
+- **The Lodger** is an isle with a blue lighthouse on it that's never in the same place two mornings running. The keeper blames the sea. Carry a flame up to the lamp (a bolt through the fire below will do it, or a rope from one to the other) and see who turns up. There's a better shield in it.
 - **The Plot**, south-east of home, is an empty isle for sale. Buy the deed for 150 doubloons and there are eight things to build on it with doubloons, planks and storm iron: a cottage to sleep in (four more health for a while, and a wardrobe of coats), a garden, a jetty, a smokehouse, a storehouse, a melting bench, a weathercock that turns the wind, and a wall that fills up with something from every great foe you beat.
-- The **Windsmiths' daybook** has been torn up and scattered: twelve pages, on twelve isles. They say what happened here. Take the lot to Professor Quill for the **Gale Boots**, which let you jump again in the air.
+- The **first daybook** has been torn up and scattered: twelve pages, on twelve isles. They say what happened here. Take the lot to Professor Nib for the **Gale Boots**, which let you jump again in the air, and keep it by you for the legal department.
 - Far to the south, past Ruin Isle, a warning buoy marks **the Long Dark**. What lives there is called Old Many. Shoot its arms down from the boat (keep out of the shadows on the water) and it comes up to see who's doing it. Bring a good cannon and plenty of planks.
 - *Blows you take* in the settings can be Gentle, Fair or Cruel.
 - After the Squall King, ask Brine about **storm signals**. Each one puts everything up a danger, fills the hunt board again and pays better. Marlo also starts getting letters from great foes who want a **grudge match**, and they come back worse every time you win.
@@ -145,8 +175,8 @@ The latest things to go and find. An old save picks all of these up where it lef
 - The Rime Jarl: block his sweeps, and step aside when the axe goes over his head. Hit him while it's stuck. Fire hurts him most, and Halla's campfire will light a crossbow bolt. He guards the **Rimelock**, a gun that freezes foes, or freezes the sea into rafts of ice you can stand on.
 - Halla fits an **Ice Ram** to your bow once the Jarl is beaten. At speed it smashes drift ice and pirate ships.
 - Due west past Stone Isle lies **Lanternmire**. Four wisps have fled their lanterns: corner one, or stun it with a hit, then carry it to a dark lantern without getting hurt. Then mind the pool. When Old Gulper breathes in, run, and let it swallow its own sporelings.
-- Beat Old Gulper and a **wisp companion** joins you. Every few moments it darts toward the nearest chest, feather, bottle or sunken treasure you haven't found.
-- Far to the south-west floats **Driftmarket**, a town of old ships lashed together. Grett fits a **bow harpoon**: fire with X, hold X to reel while a fish is tired, and let go when it runs or the line snaps. She buys whatever you land, up to three fish at a time.
+- Beat Old Gulper and a **wisp companion** joins you. Every few moments it darts toward the nearest chest, bottle, lost washing or sunken treasure you haven't found.
+- Far to the south-west floats **Driftmarket**, a town of old ships lashed together. Grett fits a **bow harpoon**: fire with G, hold G to reel while a fish is tired, and let go when it runs or the line snaps. She buys whatever you land, up to three fish at a time.
 - The harpoon also hauls in drifting crates and rips planks off pirate ships.
 - On clear nights **stars fall into the sea**. Sail to the shafts of light and scoop them up. Fitch at Driftmarket carves them into figureheads, each with its own knack.
 - Zuzu sells the **Starburst**, a hand mortar that fires fireworks. Bo the otter will play you at dice. He's lost his hat before.
@@ -155,64 +185,60 @@ The latest things to go and find. An old save picks all of these up where it lef
 - West of the Coilwater, in the far north-west, a barge called the **Kettle** lowers you to **the Quiet**, a drowned town. Watch your air: vents, the bell and some of the houses fill it up. Guns won't fire wet, but a crossbow will. Ring the three lost handbells to open the churchyard.
 - The church down there is called the Sexton. Your sword bounces off it until you ring a churchyard bell while it's close.
 - Once Redsail Fort is free, look down its well. **The Stair** never ends. Clear a floor, take one thing from the ledge, then go deeper or climb out with the pot. Fall and you keep half. It gets a danger worse every four floors, every fifth has a keeper, and there are prizes at floors 5, 10, 15 and 20.
-- You can hire a **crew**. Two hands sail with you and the rest wait on Home Isle, where you can swap them. Mags is at Driftmarket. Others turn up once you've rescued castaways, won the Brawler's Ring, cleared Wreckers' Reach or boarded a ship. Each is good at one job, and has a story if you sail together long enough.
+- You can hire a **crew**. Two hands sail with you and the rest wait on Home Isle, where you can swap them. Mags is at Driftmarket. Pike's on the dock at Home once you've won it back. Others turn up once you've won the Brawler's Ring, cleared Wreckers' Reach or boarded a ship. Each is good at one job, and has a story if you sail together long enough.
 - After you've sunk three sloops, bigger **Redsail cutters** appear. Batter one below half health, come alongside and press E to **board** it. Win the deck and choose: strip her, keep her, scuttle her or let them go. Three prizes earn you a consort ship. Anyone you let go may help you later.
 - On a boarding, hit a powder keg and stand back, or cut the halyard to drop a sail on the enemy.
-- Beating the Squall King isn't the end. The **Redsail Tide** sends squadrons at the isles: cut them off at sea, or beat the garrison and haul down their flag. Five signal flags bring out the Red Meridian and Admiral Crake. Don't swing at her guard. Wait for her thrust, block or sidestep it, then strike.
+- Pike will sign on as soon as Home's its own again. The others have their moments.
 - Red flares at sea mean someone's adrift on a raft. Slow down beside them to haul them aboard, then take them to the isle they ask for. Save three for a new sail.
 - Once you've won the Brawler's Ring, Marlo offers the **Gauntlet**: seven harder waves for a big purse and the Wolf Hood.
 - The wind shifts every minute or two. Watch the pennant on the compass. Sailing with the wind on your side (a beam reach) is fastest; you can't sail straight into it, so zig-zag.
 - Drop anchor (R) before you hop off, or come back to find your boat where you left it anyway: leaving the boat drops anchor for you.
-- You start with a flintlock. Pell sells a crossbow and a blunderbuss, and Quill pays you with the Gale Blaster. Hold right click to aim over the shoulder.
+- You start with a flintlock. Pell sells a crossbow and a blunderbuss, and Professor Nib pays you with the Gale Blaster. Hold right click to aim over the shoulder.
 - Shoot a crossbow bolt through a burning brazier and it catches fire. A flaming bolt lights braziers and burns thorny brambles.
-- Beams of light in the sky mark Lodestones.
 - Swing at a crab's foam ball to send it back.
 - When the Squall King lands, his shockwave rolls outward. Jump over it. A third of the way down he calls lightning: step out of the glowing circles. In his last third he leaps three times running and drops a ring of bolts round you: find the gap.
-- When a pirate raises its cutlass, a Shellback charges at you, or the Barnacle King winds up its claw, "Counter!" flashes. Attack right then to flip behind it and land a heavy blow.
+- A Shellback that charges into a wall, a shield or a rope tied across its way goes over on its back. So does a pirate, near enough.
 - Hold F to raise your shield. It blocks hits from the front and bounces crab spit straight back. Lightning goes right through it.
-- Shellback beetles on Stone Isle and the Ruins charge in a straight line, and their horned fronts shrug off your sword. Block the charge with your shield (or bonk them with the boomerang) and they get dizzy. Then strike!
-- Pell sells a Bomb Bag. Press G to throw a bomb, then stand back! Bombs break the cracked boulders on Home Isle, Breezy Isle and the Ruins (treasure underneath), crack sea stacks, and blast Shellbacks from any side.
+- Shellback beetles on Stone Isle and the Ruins charge in a straight line, and their horned fronts shrug off your sword. Block the charge with your shield, or tie a rope across their path, and they get dizzy. Then strike!
+- Pell sells a Powder Satchel. Press G to throw a bomb, then stand back! Bombs break the cracked boulders on Home Isle, Breezy Isle and the Ruins (treasure underneath), crack sea stacks, and blast Shellbacks from any side.
 - Far to the south-east lies the Brawler's Ring. Talk to Marlo and survive five waves without leaving the ring to win the Gale Blade, a sword that's worth a whole grade over whatever you had.
-- Once you have the Feather Cape, ride the great wind on Windspire Islet (far south-west) up to the Sky Temple. Glide from isle to isle. At the top, the Thunderhawk throws storm feathers: raise your shield or swing your sword to send them back, and block its dive to knock it down.
+- Stand in the great wind on Windspire Islet (far south-west) and it takes you up to the **Sky Temple**. There's a brass ring on the edge of every isle up there: throw a rope, climb. At the top, the Thunderhawk throws storm feathers: raise your shield or swing your sword to send them back, and block its dive.
 - The Adventure Log in the pause menu shows your completion percentage. Reach 100% for a golden sail.
 - Pell also sells sail dyes. Once you own a colour you can switch back to it any time.
 - Pell also sells Revive Tonics (carry up to 2). If your health runs out, one restores it on the spot.
 - Pell sells hats too: a Straw Hat and a Sailor Cap. Beat Captain Redmane for his Tricorn, and reach 100% for the Gale Crown. Swap hats any time from his Hats menu.
-- Far east lies Hookspire, a rigger's camp the Redsail pirates have taken. Beat them to unchain the Grapple Hook, then face a brass ring and press X to be reeled up to it. Climb the sea pillars for a Vigor Charm. Aim the hook at a Bogtoad, crab or pirate to yank it right up to your sword, dazed.
-- Once you have the Grapple Hook, the pirates' trapdoor on Hookspire swings open: Rigger's Hold lies below. Hook across the chasm and up to the high ledge for the key. Down in the den, the Barnacle King's plates turn swords aside: shield its claw snap (or bat a foam ball back at it), then hook a plate while it reels and strike.
-- Small brass rings on stakes along the shores of Stone, Breezy and Ruin Isle point out to sea, toward tall rock perches. Grapple up to each one for a chest.
-- Emberwick Isle smokes in the far west. Throw the boomerang through the brazier that never goes out and it catches fire for a few seconds. Hit an unlit brazier with the flaming boomerang to light it. Light all four before any burns out to open the volcano vault.
-- Thorny brambles on Emberwick shrug off your sword, but a flaming boomerang burns them away. Two of them hide chests, one with a hat inside.
-- Mossguards on Ruin Isle and Gull Rock block every sword hit from the front with their wooden shields. They turn slowly: circle behind them, counter their overhead slam, splinter the shield with a bomb, or rip it away with the Grapple Hook.
-- Can't wait for night? Rest in the hammock by the dock on Home Isle. On clear nights the trader Nyx moors on Home Isle's west beach, selling a Treasure Chart (marks unopened chests on your sea chart), a Moon Charm (double doubloons) and a Vigor Charm.
+- **Hookspire**, far to the east, has a ring on every one of its pillars. Rope from one to the next, or tie a line between two and go along it. There's a Vigor Charm at the top.
+- Down in the **Impound**, under Hookspire, the Barnacle King's plates turn swords aside: block his claw, get a rope on a plate while he reels, and pull.
+- Small brass rings on stakes along the shores of Stone, Breezy and Ruin Isle point out to sea, toward tall rock perches. Rope up to each one for a chest.
+- Emberwick Isle smokes in the far west. One brazier there never goes out. Light the other four from it with a burning bolt, or tie a rope from one to the next and let the fire walk along it.
+- Thorny brambles on Emberwick shrug off your sword, but fire goes through them. Two of them hide chests, one with a hat inside.
+- Mossguards on Ruin Isle and Gull Rock block every sword hit from the front with their wooden shields. They turn slowly: circle behind them, shove them off their overhead slam, splinter the shield with a bomb, or get a rope on it and pull.
+- Can't wait for night? Rest in the hammock by the dock on Home Isle. On clear nights the trader Nyx moors on Home Isle's west beach, selling her own map (marks unopened chests on your sea chart), a Moon Charm (double doubloons) and a Vigor Charm.
 - In heavy rain at sea, waterspouts can form. Steer clear of the pull, or burst one with two cannon shots for a shower of doubloons.
-- After your first Lodestone, Redsail pirate sloops hunt you on the open sea by day. Keep the boat moving and sink them with two cannon hits for doubloons. The bounty board on Home Isle pays out after 5 sloops, with a Corsair sail as a prize.
+- Once you've won an isle or two, Redsail sloops hunt you on the open sea by day. Keep the boat moving and sink them with two cannon hits for doubloons. The bounty board on Home Isle pays out after 5 sloops, with a Corsair sail as a prize.
 - As you get further, worse things than sloops turn up. A **fireship** has nobody aboard and is aimed at you: sink it early, ideally next to its friends. A **mortar boat** drops shells where you're heading (watch for rings on the water), but it's slow and can't touch you up close. A **minelayer** runs away and leaves barrels behind it: shoot them or go round.
 - Once you've sunk a couple of sloops, you may spot smoke on the horizon: a merchant ship under attack. Sink both raiders, then sail alongside and press E to hail the trader for a reward.
-- Claim the sloop bounty and a new notice appears: Captain Redmane's flagship, the Crimson Maw, is anchored far east of Redsail Fort. Knock out its three broadside guns with your cannon, pull alongside and press E to board, then duel Redmane on deck. He parries plain sword swings, so block, counter and hook him.
+- Claim the sloop bounty and a new notice appears: Captain Redmane's flagship, the Crimson Maw, is anchored far east of Redsail Fort. Knock out its three broadside guns with your cannon, pull alongside and press E to board, then duel Redmane on deck. He parries plain sword swings, so block, shove him when his arm's up, or get a rope on him.
 - Smash barrels, salvage sunken treasure (golden glints on the water) and spend doubloons at
   Pell's shop on Home Isle.
-- The Gale Boomerang waits on Gull Rock, far to the south-west. It stuns foes, grabs doubloons
-  from afar and hits targets the sword can't reach.
+- There's a cage with a chest in it on Gull Rock, far to the south-west. A sword won't do it. A rope and a boat will.
 - Stand at the end of the home dock and press E to fish. Press E again the moment the bobber dives.
 - At night a Phantom Ship may rise from the sea. Sink it with your cannon for a big haul of doubloons.
 - The Coilwater, a ring of black rocks far north-west, hides the Tidecoil sea serpent. Sail in, and when its head rises, hit it with the cannon. Keep moving: its water bombs are aimed ahead of you, and once hurt it lunges up from below (sail out of the churning ring!). Beat it to get the Twin Cannon.
 - Redsail Fort sits far to the north-east. Its three cannon towers fire on your boat: keep moving and knock them down with the cannon to open the gate. Inside, pirates parry plain sword swings, so block their slash with your shield, then strike while they reel. Free Skipper Tess for her Spyglass. Afterwards she runs a Cannon Gallery: 60 seconds of pop-up targets in the bay (golden ones are worth 3). Ask her about "Gun work" too: she fits one upgrade to each gun you own (Rifled Barrel, Repeater Crank, Bell Mouth, Overcharge).
-- After your second Lodestone, keep an eye on Home Isle...
-- Divebirds circle out of sword reach. Hit them as they swoop, or use the boomerang.
-- Gale Cave on Stone Isle is a small dungeon: find the Small Key, open the locked door and beat the Bogtoad Mother.
-- A sealed hatch on Ruin Isle leads down into the Tidewell Vault, the second dungeon. Bomb the seal to get in. Inside: bomb cracked walls, hit the eye across the pit to raise the bridge, find the Vault Key, and beat the Ironshell (shield its charge or let it ram a pillar, then strike). The prize is the Big Bomb Bag (20 bombs).
-- Sky Feathers hide in high places. Bring them to Old Wren on Breezy Isle. Collect all 12 for the Feather Cape (hold Jump in the air to glide).
+- Divebirds circle out of sword reach. Hit them as they swoop, or shoot them down.
+- The way into the Records Office is sealed with a boulder. Bombs are good with boulders. There are other ways in.
+- The wind's had Old Wren's **washing**. Twelve pieces of it, in high places. She's on Breezy Isle, she'd like it back, and she's good for it.
 - Whirlpools drag your boat toward their centre. Get full sail up with the wind on your beam and sail out.
 - Four cracked sea stacks stand out at sea. Swords bounce off, but two cannon shots break them open for floating treasure.
-- **Professor Quill** on Ruin Isle pays 150 doubloons once you've set foot on every named isle. Check *Isles charted* in the pause menu.
+- **Professor Nib** on Ruin Isle pays 150 doubloons once you've set foot on every named isle. Check *Isles charted* in the pause menu.
 - Cannon fire and musket balls hole your hull instead of hurting you. Water pours in and slows the boat; fill up completely and you founder and get towed home, dropping some doubloons. Hold H to nail a plank over each hole. Out of planks? Holding H bails water with a bucket instead, which buys time but won't keep up with many holes. Your boat only takes on water while you're aboard. Planks come from Pell, Tamsin, sunken sloops, floating barrels, waterspouts and the Phantom Ship. Tamsin will also hire out Ollie, a deckhand who rides with you and patches holes on his own (about one every 6 seconds, using your planks) and bails when the planks run out.
 - Wreckers' Reach lies far to the north, east of Storm Isle. Its five Wreckers fire muskets: watch for the red sight line and roll or raise your shield. Clear them for a reward, then the shipwright Tamsin sells cheap planks, fire shot and boat upgrades: an Ironbound Hull (leaks half as fast), a Jib Sail (turns much sharper), a Bilge Pump (slower leaks, drains fast) and a Deep Hold (cargo pays more and doesn't slow you).
-- Cargo voyages: read the trade board by the Home Isle dock (or at Wreckers' Reach once it's free) and pick a contract. Follow the gold beam to the harbour ring at the other island and sail into it to deliver. On time pays half again as much. Shots that hit the boat smash some cargo, water in the hold spoils it, and fragile cargo pays more but breaks easier. A loaded boat sails a little slower, and the Tide Conch won't carry cargo. Five deliveries make you a trusted hauler: better pay and the Trader sail dye.
-- Squalls drift across the open sea once you've found a Lodestone. Inside one the swells rise, rain lashes down and the wind fills your sail far beyond normal, so riding one is fast. But lightning hunts boats: when a pale glow and a column of light mark the water near you, turn hard before it strikes, or it holes the hull. Storm flotsam (doubloons and planks) bobs inside. Squalls show on the sea chart.
-- Your boat cannon takes three kinds of shot. Round shot is free. Chain shot (from Pell, after your first Lodestone) shreds a ship's sails so it crawls along and can't run. Fire shot (from Tamsin at Wreckers' Reach) sets a ship burning for a few extra hits of damage. Press B in the boat to switch.
-- After your first Lodestone, a wanted board appears next to the bounty board on Home Isle. Pick a Redsail captain and their patrol waters are marked on your sea chart. Their brigs are bigger than sloops, fire double or triple volleys, and some sail with escorts. Sink one for a big bounty and extra cannon shot; sink all three for the Hunter sail dye.
-- Map tins: once you have a Lodestone, a tarred tin with a little red flag sometimes bobs up ahead while you sail. Sail into it for a scrap of map that marks a buried cache on an island (an X on your chart, and a red X in the sand). Press E on the spot to dig up doubloons and supplies. Dig up five for the Castaway sail dye.
+- Cargo voyages: read the trade board by the Home Isle dock (or at Wreckers' Reach once it's free) and pick a contract. Follow the gold beam to the harbour ring at the other island and sail into it to deliver. On time pays half again as much. Shots that hit the boat smash some cargo, water in the hold spoils it, and fragile cargo pays more but breaks easier. A loaded boat sails a little slower, and the Ferret won't take cargo. Five deliveries make you a trusted hauler: better pay and the Trader sail dye.
+- Squalls drift across the open sea once you've won an isle or two. Inside one the swells rise, rain lashes down and the wind fills your sail far beyond normal, so riding one is fast. But lightning hunts boats: when a pale glow and a column of light mark the water near you, turn hard before it strikes, or it holes the hull. Storm flotsam (doubloons and planks) bobs inside. Squalls show on the sea chart.
+- Your boat cannon takes three kinds of shot. Round shot is free. Chain shot (from Pell, once you've an isle or two) shreds a ship's sails so it crawls along and can't run. Fire shot (from Tamsin at Wreckers' Reach) sets a ship burning for a few extra hits of damage. Press B in the boat to switch.
+- Once you've won an isle, a wanted board appears next to the bounty board on Home Isle. Pick a Redsail captain and their patrol waters are marked on your sea chart. Their brigs are bigger than sloops, fire double or triple volleys, and some sail with escorts. Sink one for a big bounty and extra cannon shot; sink all three for the Hunter sail dye.
+- Map tins: once you've won an isle, a tarred tin with a little red flag sometimes bobs up ahead while you sail. Sail into it for a scrap of map that marks a buried cache on an island (an X on your chart, and a red X in the sand). Press E on the spot to dig up doubloons and supplies. Dig up five for the Castaway sail dye.
 - Rain comes and goes. Look away from the sun when it stops.
 - The pause menu shows an Adventure Log of what you've found.
 - If the game runs slowly, turn on Low graphics in the pause menu (Esc).

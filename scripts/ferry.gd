@@ -73,6 +73,9 @@ func wait_at(n: String) -> void:
 	if main.lease.trouble_here() or main.battle.on():
 		main.open_dialog("Skipper Moll", ["\"I'm not stopping. There's people with swords.\""])
 		return
+	if main.cargo.active() or main.castaways.active():
+		main.open_dialog("Skipper Moll", ["\"%s\"" % ("That's freight, that is. I'm not insured for freight. I'm not insured for me." if main.cargo.active() else "You've promised that one a ride already, love. I don't poach.")])
+		return
 	var here: Vector3 = main.lease.berth(n)
 	list.sort_custom(func(a, b): return main.lease.berth(a).distance_to(here) < main.lease.berth(b).distance_to(here))
 	var rows: Array = []

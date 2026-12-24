@@ -75,7 +75,7 @@ func _ready() -> void:
 		await shot("title")
 	main.start_game()
 	main.hud.visible = false
-	main.pearls = 0
+	main.lease.mine = {}
 	main.player.health = 99
 	main.weather_timer = 9999.0
 	main.squall_timer = 9999.0

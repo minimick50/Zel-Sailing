@@ -440,7 +440,7 @@ func t_skip():
 		if str(id).begins_with("scene"): main.might.lessons.erase(id)
 	main.fort_freed = true
 	main.flagship_beaten = true
-	main.pearls = 2
+	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought", "Stone Isle": "fought", "Gull Rock": "fought"}
 	s.look_t = 0.0
 	await hold(2.6)
 	ok("an old hand isn't sat down and told it all", not s.on and s.waiting.is_empty() and main.might.lessons.has("scene_meanwhile3"), s.waiting)
@@ -458,7 +458,7 @@ func t_skip():
 	main.fort_freed = false
 	main.flagship_beaten = false
 	main.loft_beaten = false
-	main.pearls = 0
+	main.lease.mine = {}
 	s.enabled = false
 
 func t_bye():

@@ -184,7 +184,8 @@ func t_horn():
 	var foe = main.spawn_enemy(p.global_position + Vector3(6, 0.5, 0), p.global_position + Vector3(6, 0, 0), 5.0, Color(0.6, 0.35, 0.9))
 	foe.health = 60
 	await hold(0.3)
-	main.lock_target = foe
+	main.last_struck = foe
+	main.struck_t = 5.0
 	m.whistle()
 	ok("he goes when you point", m.horn_t > 30.0 and not p.riding)
 	await hold(1.4)
@@ -193,7 +194,7 @@ func t_horn():
 	m.whistle()
 	ok("and then he needs a minute", not p.riding)
 	if is_instance_valid(foe): foe.queue_free()
-	main.lock_target = null
+	main.last_struck = null
 	await hold(0.2)
 	m.whistle_t = 0.0
 	m.whistle()

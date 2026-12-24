@@ -32,7 +32,7 @@ const LOST := [
 	["Marlo", "a bear in shorts", Vector3(15.6, 4.35, 6.4), "bear", ["Never seen it before. Don't know whose that is. Give it here.", "...His name's Mr Punch, and he's undefeated. You didn't see this."]],
 	["Ma Clinker", "a love letter, singed", Vector3(12.3, 8.05, -6.6), "letter", ["I put that in the FORGE. I put it in the forge MYSELF.", "He must have had very thick paper. ...He was a very thick man. Leave it on the side."]],
 	["Zuzu Sparks", "an egg that's ticking", Vector3(-9.6, 9.2, -13.4), "egg", ["You found Gerald! Is he still going? He's still GOING!", "He's not a bomb. He's not NOT a bomb. He's for later."]],
-	["Professor Quill", "the corner of a map", Vector3(10.2, 9.2, -32.6), "map", ["THAT'S where it ends! I've had a map with a hole in it for thirty years, and I've been telling people it was the hole that was interesting.", "It's just more sea. Look at that. Lovely, plain, ordinary sea."]],
+	["Professor Nib", "the corner of a map", Vector3(10.2, 9.2, -32.6), "map", ["THAT'S where it ends! I've had a map with a hole in it for thirty years, and I've been telling people it was the hole that was interesting.", "It's just more sea. Look at that. Lovely, plain, ordinary sea."]],
 	["Tamsin the Shipwright", "a shadow, folded up", Vector3(-10.8, 9.2, -33.2), "shadow", ["So THAT'S where it went. I've been borrowing the cat's.", "Hold still, you. It wants pressing. It's got a crease down the middle and it's going to make me look thin."]],
 ]
 
@@ -520,7 +520,7 @@ func _pick_up(i: int) -> void:
 
 
 static func _short(who: String) -> String:
-	return {"Captain Brine": "Brine", "Pell the Trader": "Pell", "Old Wren": "Old Wren", "Zuzu Sparks": "Zuzu", "Professor Quill": "Quill", "Tamsin the Shipwright": "Tamsin"}.get(who, who)
+	return {"Captain Brine": "Brine", "Pell the Trader": "Pell", "Old Wren": "Old Wren", "Zuzu Sparks": "Zuzu", "Professor Nib": "Nib", "Tamsin the Shipwright": "Tamsin"}.get(who, who)
 
 
 func due(who: String) -> int:
@@ -543,7 +543,7 @@ func hand_back(who: String) -> void:
 		main.heart_upgrades += 1
 		main.player.max_health += 2
 		main.player.health = main.player.max_health
-		pages.append("That's all of it. Everything that anybody's ever put somewhere safe.\n(You got a VIGOR CHARM, and 6 storm iron. It was down the back of something.)")
+		pages.append("That's all of it. Everything that anybody's ever put somewhere safe.\n(It\'s a VIGOR CHARM, and 6 storm iron. It was down the back of something.)")
 	main.save_game()
 	main.open_dialog(who, pages)
 

@@ -15,7 +15,7 @@ func _process(d):
 	match step:
 		0:
 			if t > 1.0:
-				p.max_health = 10; p.health = 10; m.vault_open = true; m.vault_wall_open = true; m.vault_bridge = true; m.vault_door_open = true
+				p.max_health = 10; p.health = 10; m.vault_open = true; m.vault_wall_open = true; m.vault_bridge = true
 				m.enter_vault()
 				p.global_position = m.vault.to_global(Vector3(0, 0.5, -66))
 				step = 1; t = 0
