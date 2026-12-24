@@ -24,7 +24,7 @@ const TOPS := {
 	"ember": ["Cinder Back", "Warm underfoot. That's the hill, not your boots."],
 	"mire": ["High Ground", "Three metres. The mire's very proud of it."],
 	"clinker": ["The Tip", "Everything Ma's ever thrown away. It's a nice view of it."],
-	"rimehold": ["The Long Stair", "You can see all of the Gale Isles from here. You can see the cold, as well."],
+	"rimehold": ["The Long Stair", "You can see every isle there is from here. You can see the cold, as well."],
 	"skerry": ["The Barb", "The wolves have been sitting here. It's still warm."],
 	"calving": ["Blue Table", "It creaks. It's thinking about leaving."],
 	"mainland": ["The Tor", "Thirty-seven metres. You can see the whole of the Mainland from here. That's the trouble with it."],
@@ -138,7 +138,7 @@ func add_stone(key: String) -> void:
 	elif done.size() == TOPS.size():
 		main.glass += 250
 		main.might.earn(6, "every top there is")
-		main.hud.toast("Every cairn in the Gale Isles has your stone on it. +250 doubloons, and a sail dye with Pell: Skyline.", "quest", 9.0)
+		main.hud.toast("Every cairn on every isle has your stone on it. +250 doubloons, and a sail dye with Pell: Skyline.", "quest", 9.0)
 	main.save_game()
 
 

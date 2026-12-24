@@ -42,7 +42,7 @@ func _ready() -> void:
 	main.tod = 0.42
 	await wait(1.6)
 	if "foot" in want:
-		main.hud.show_message("Welcome to the Gale Isles!\nTalk to Captain Brine by the dock (walk up and press E).", 60.0)
+		main.hud.show_message("Welcome to Seaward Trials!\nTalk to Captain Brine by the dock (walk up and press E).", 60.0)
 		await wait(0.6)
 		await snap("foot")
 	main.hud.banner_time = 0.0

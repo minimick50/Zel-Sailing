@@ -1119,7 +1119,7 @@ func start_game() -> void:
 	player.controls_enabled = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not has_save and get_parent() != get_tree().root:
-		hud.show_message("Welcome to the Gale Isles!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0)
+		hud.show_message("Welcome to Seaward Trials!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0)
 	elif not has_save:
 		var opening := OpeningScript.new()
 		opening.main = self
@@ -2187,7 +2187,7 @@ func _build_islands() -> void:
 	Toon.part(home, "dock_ladder", WOOD.darkened(0.15), Vector3.ZERO, 4)
 	_collider(home, Vector3(21.2, 0.6, 0), _box_shape(Vector3(13.3, 0.3, 2.3)))
 	_sign(home, Vector3(11, 1.85, 2.5),
-		"\"Gale Isles Harbour\"\nBoard with E. W raises the sail a notch, S lowers it, A/D turn the wheel, R drops anchor.\nWind on the beam is fastest. Dead into the wind, you barely crawl.\nOr stand on the dock and press E to fish. Pell pays for a full fish log!")
+		"\"Seaward Harbour\"\nBoard with E. W raises the sail a notch, S lowers it, A/D turn the wheel, R drops anchor.\nWind on the beam is fastest. Dead into the wind, you barely crawl.\nOr stand on the dock and press E to fish. Pell pays for a full fish log!")
 	_sign(home, Vector3(-2, 1.85, 9),
 		"\"Lodestones\"\nOne lies to the east, one to the west, one far to the south.\nBogtoads guard them. Use your sword: click three times for a spin slash!")
 	for p in [Vector3(13, 0.7, -6), Vector3(-12, 0.7, 7), Vector3(-13.5, 0.7, -3), Vector3(4, 0.7, 13.5), Vector3(-4, 0.7, -13.5), Vector3(12.5, 0.7, 7.5)]:
@@ -5509,7 +5509,7 @@ func _talk_captain() -> void:
 	var again := brine_heard >= chapter
 	brine_heard = maxi(brine_heard, chapter)
 	if boss_defeated:
-		pages = ["The Gale Isles owe you one, sailor. Sail wherever the wind takes you!"]
+		pages = ["The isles owe you one, sailor. Sail wherever the wind takes you!"]
 		if not again:
 			pages.push_front("Ha! The sky's clear as a bell. You did it!")
 	elif pearls >= PEARLS_TOTAL and might.storm_open():
@@ -6468,7 +6468,7 @@ func objective_text() -> String:
 	if tide and tide.objective() != "":
 		return tide.objective()
 	if boss_defeated:
-		return "The Gale Isles are at peace. Explore freely!"
+		return "The isles are at peace. Explore freely!"
 	if pearls >= PEARLS_TOTAL:
 		if might.storm_open():
 			return "Sail NORTH to Storm Isle and defeat the Squall King"
@@ -6627,7 +6627,7 @@ func on_boss_defeated() -> void:
 	play_sfx("pearl")
 	shake_camera(0.8)
 	hud.flash(Color(1, 1, 1, 1), 2.0)
-	hud.show_message("The Squall King is defeated!\nThe storm lifts and calm winds return to the Gale Isles.\n\nThank you for playing SEAWARD TRIALS!", 12.0)
+	hud.show_message("The Squall King is defeated!\nThe storm lifts and calm winds return to the isles.\n\nThank you for playing SEAWARD TRIALS!", 12.0)
 	for c in storm_clouds:
 		var tw := create_tween()
 		tw.tween_property(c, "position:y", 160.0, 6.0)
@@ -6654,7 +6654,7 @@ func _show_credits() -> void:
 		return
 	var mins := int(playtime / 60.0)
 	open_dialog("~ Seaward Trials ~", [
-		"The Squall King is defeated, and gentle winds blow across the Gale Isles once more.",
+		"The Squall King is defeated, and gentle winds blow across the isles once more.",
 		"Captain Brine tells the tale of your voyage in every harbour. Pell even names a sail after you.",
 		"Your voyage:\n  Time at sea: %d min\n  Doubloons: %d\n  Bottled letters: %d / %d\n  Sunken treasures: %d / 6\n  Vigor Charms: %d / %d" % [mins, glass, bottles.size(), BOTTLES_TOTAL, salvaged.size(), heart_upgrades, CHARMS_TOTAL],
 		"Thank you for playing SEAWARD TRIALS!\nThe sea is yours. Keep exploring for anything you missed."])
@@ -6714,7 +6714,7 @@ func _check_completion() -> void:
 	apply_hat()
 	play_sfx("pearl")
 	hud.flash(Color(1.0, 0.9, 0.5, 0.7), 1.2)
-	open_dialog("The Gale Isles", ["100% complete! Every lodestone, chest, feather, fish and secret of the Gale Isles is yours.",
+	open_dialog("Seaward Trials", ["100% complete! Every lodestone, chest, feather, fish and secret of the isles is yours.",
 		"The winds themselves salute you. Your sail now shines GOLD, and the Gale Crown is yours to wear. Thank you for playing!"])
 
 
@@ -6886,8 +6886,8 @@ func save_game() -> void:
 
 
 func _bring_voyage_over() -> void:
-	## This was called Gale Isles once, and kept its voyages in a folder of that name. Fetches yours, the first
-	## time only, and leaves the old one where it is.
+	## Older versions kept their voyages in a folder with another name. Fetches yours, the first time only, and
+	## leaves the old one where it is.
 	var mark := "user://moved_in"
 	if FileAccess.file_exists(mark):
 		return

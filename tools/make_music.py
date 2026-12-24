@@ -1,4 +1,4 @@
-"""Composes and renders the Gale Isles soundtrack to audio/*.wav (dev tool)."""
+"""Composes and renders the Seaward Trials soundtrack to audio/*.wav (dev tool)."""
 import numpy as np, wave, os, sys
 
 SR = 32000

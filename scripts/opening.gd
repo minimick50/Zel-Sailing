@@ -5,7 +5,7 @@ extends CanvasLayer
 const Kit = preload("res://scripts/hud_kit.gd")
 # [seconds, from, to, looking at (from), looking at (to), what's said]
 const SHOTS := [
-	[7.0, Vector3(128, 42, 205), Vector3(66, 24, 172), Vector3(-30, 10, 60), Vector3(-60, 16, 40), "Long ago, three Lodestones kept the breezes of the Gale Isles gentle and kind."],
+	[7.0, Vector3(128, 42, 205), Vector3(66, 24, 172), Vector3(-30, 10, 60), Vector3(-60, 16, 40), "Long ago, three Lodestones kept the breezes of the isles gentle and kind."],
 	[6.2, Vector3(-150, 7, 195), Vector3(-118, 5, 128), Vector3(-90, 16, 120), Vector3(-62, 20, 100), "But one stormy night the Lodestones were scattered across the sea, and the winds grew wild."],
 	[6.0, Vector3(58, 20, -96), Vector3(34, 11, -128), Vector3(0, 26, -215), Vector3(0, 32, -215), "Now a dark squall gathers, far to the north..."],
 	[6.4, Vector3(46, 40, 52), Vector3.ZERO, Vector3(0, 4, 0), Vector3.ZERO, "...and a young sailor on Home Isle is about to set out."],
@@ -124,7 +124,7 @@ func _end() -> void:
 	main.player.controls_enabled = true
 	main.player.input_lock = 0.25
 	main.player.clear_buffers()
-	main.hud.show_message("Welcome to the Gale Isles!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0)
+	main.hud.show_message("Welcome to Seaward Trials!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0)
 
 
 func _draw_board() -> void:
