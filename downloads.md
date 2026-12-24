@@ -1,9 +1,9 @@
 # Seaward Trials: ready-to-play downloads
 
-- [Windows](https://github.com/minimick50/Seaward-Trials/raw/downloads/SeawardTrials-Windows.zip)
-- [Linux](https://github.com/minimick50/Seaward-Trials/raw/downloads/SeawardTrials-Linux.zip)
-- [Mac with an Apple chip (M1 or newer)](https://github.com/minimick50/Seaward-Trials/raw/downloads/SeawardTrials-macOS-AppleSilicon.zip)
-- [Mac with an Intel chip](https://github.com/minimick50/Seaward-Trials/raw/downloads/SeawardTrials-macOS-Intel.zip)
+- [Windows](../../raw/downloads/SeawardTrials-Windows.zip)
+- [Linux](../../raw/downloads/SeawardTrials-Linux.zip)
+- [Mac with an Apple chip (M1 or newer)](../../raw/downloads/SeawardTrials-macOS-AppleSilicon.zip)
+- [Mac with an Intel chip](../../raw/downloads/SeawardTrials-macOS-Intel.zip)
 
 Unzip, then run the game. On Windows that is SeawardTrials.exe. The builds are not code-signed, so you may see a warning the first time.
 
