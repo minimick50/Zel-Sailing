@@ -203,6 +203,7 @@ var why := {}
 var top := 0.0                 # and how high the highest bit of the last place it looked was
 var tick := 0.0
 var stones := {}               # isle: where its trial stone went
+var built := {}                # isle: what's been put up on it, for whoever moves in
 var g := RandomNumberGenerator.new()
 
 
@@ -543,6 +544,9 @@ func _piece(p: Plot, q: Array) -> void:
 		mi.material_override = Toon.mat_surface(p.paint[1].lightened(0.12), 3)
 		_solid(p, size, Vector3(at.x, low + size.y * 0.5, at.z), yaw)
 	_stand(p, q[0], at - Vector3(0, 0.03, 0), yaw, s, q[5] if q.size() > 5 else {})
+	if not built.has(p.isl.name):
+		built[p.isl.name] = []
+	built[p.isl.name].append({"model": q[0], "at": p.here + at, "off": Vector2(at.x, at.z), "yaw": yaw, "s": s})
 	p.busy.append([Vector2(at.x, at.z), how.r * s * 0.9])
 	p.mown.append([Vector2(at.x, at.z), how.r * s + 0.2])
 

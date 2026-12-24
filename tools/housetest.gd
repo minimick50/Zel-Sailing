@@ -33,8 +33,11 @@ func _ready():
 	I = main.indoors
 	H = I.houses
 	fit()
-	var only := OS.get_cmdline_user_args()
-	for part in ["doors", "light", "brine", "mill", "darts", "fitch", "zuzu", "granny", "twins", "goats", "cellar", "hall", "morel", "shack", "own", "sound", "keep"]:
+	while not main.places.done:
+		await get_tree().process_frame
+	await get_tree().physics_frame
+	var only: Array = OS.get_cmdline_user_args() if OS.get_environment("ONLY") == "" else OS.get_environment("ONLY").split(",")
+	for part in ["doors", "light", "brine", "mill", "darts", "fitch", "zuzu", "granny", "twins", "goats", "cellar", "hall", "morel", "shack", "winnie", "ragna", "flo", "joan", "own", "sound", "keep"]:
 		if only.is_empty() or part in only:
 			fit()
 			await call("t_" + part)
@@ -125,8 +128,8 @@ func t_doors():
 	main.homestead._dress()
 	await get_tree().physics_frame
 	var ids: Array = I.doors.map(func(d): return d.id)
-	ok("fourteen front doors", ids.size() == 14, ids)
-	ok("thirteen things to be given", H.GIFTS.size() == H.PLACES and H.GIFTS.keys().all(func(k): return k in ids))
+	ok("eighteen front doors", ids.size() == 18, ids)
+	ok("seventeen things to be given", H.GIFTS.size() == H.PLACES and H.GIFTS.keys().all(func(k): return k in ids))
 	var before: int = main.interactables.size()
 	var kids: int = I.get_child_count()
 	var slow := {}
@@ -546,7 +549,84 @@ func t_own():
 	await press("E  Bed")
 	await chat(1)
 	ok("a home's worth twice the sleep", main.homestead.rested > 900.0, main.homestead.rested)
-	ok("log says so", main.progress_rows().any(func(q): return q[1] == "Housewarming presents" and q[2] == "13 / 13"))
+	ok("log says so", main.progress_rows().any(func(q): return q[1] == "Housewarming presents" and q[2] == "17 / 17"))
+
+func t_winnie():
+	H.gifts.erase("winnie")
+	await into("winnie")
+	await press("E  Talk to Winnie")
+	await chat(0)
+	ok("it starts to rain", H.bits.has("rain"))
+	var n := 0
+	while H.bits.has("rain") and n < 3600:
+		n += 1
+		for d in H.bits.leaks:
+			if d.on and d.t > 0.6:
+				await put(d.n.position + Vector3(0.4, 0, 0.3))
+				await press("E  Put a pan")
+		await get_tree().process_frame
+	await get_tree().process_frame
+	await shut_up()
+	ok("nine drips, and she gives you the pans", H.gifts.has("winnie"), n)
+	ok("nobody left waiting for a drip", not offered("E  Put a pan"))
+	I.leave()
+
+func t_ragna():
+	H.gifts.erase("ragna")
+	await into("ragna")
+	p.health = 3
+	var n := 0
+	while not H.gifts.has("ragna") and n < 60 * 60:
+		n += 1
+		if main.state == "dialog":
+			await chat()
+			continue
+		if float(H.bits.heat) < 0.60:
+			await press("E  Ladle some on")
+		await get_tree().process_frame
+	ok("done to a turn", H.gifts.has("ragna") and p.health == p.max_health, H.bits.get("soak"))
+	H.gifts.erase("ragna")
+	H.bits.over = false
+	H.bits.soak = 10.0
+	for i in 5: await press("E  Ladle some on")
+	for i in 3: await get_tree().process_frame
+	ok("too much is too much", float(H.bits.soak) < 5.0 and float(H.bits.heat) < 0.8, H.bits.soak)
+	H.gifts.append("ragna")
+	I.leave()
+
+func t_flo():
+	H.gifts.erase("flo")
+	await into("flo")
+	ok("no poking about before you're asked", not offered("E  Look under the cushion"))
+	await press("E  Talk to Auntie Flo")
+	await chat(0)
+	for words in ["E  Look under the cushion", "E  Look in the dresser", "E  Look in the teapot", "E  Look behind the clock"]:
+		ok(words.substr(3), await press(words))
+	await press("E  Talk to Auntie Flo")
+	ok("she's keeping count", "4" in await chat())
+	await press("E  Look in the bread")
+	await get_tree().process_frame
+	await shut_up()
+	ok("an island in the shape of a cat", H.gifts.has("flo") and not H.bits.jig.cat.visible)
+	I.leave()
+
+func t_joan():
+	H.gifts.erase("joan")
+	await into("joan")
+	var right: int = range(5).filter(func(i): return H.bits.ropes[i].does == "hamper")[0]
+	var bell: int = range(5).filter(func(i): return H.bits.ropes[i].does == "bell")[0]
+	var pail: int = range(5).filter(func(i): return H.bits.ropes[i].does == "bucket")[0]
+	ok("what she says is true, and only of one of them", absi(right - bell) == 1 and absi(right - pail) > 1, [right, bell, pail])
+	for i in 5:
+		if i != right:
+			ok("pulled %s" % H.bits.ropes[i].does, await press("E  Pull the %s one" % H.crofts.NAMES[i]))
+			for k in 40: await get_tree().process_frame
+	ok("no dinner yet", not H.gifts.has("joan"))
+	await press("E  Pull the %s one" % H.crofts.NAMES[right])
+	for k in 3: await get_tree().process_frame
+	await shut_up()
+	ok("dinner, and a rope", H.gifts.has("joan"))
+	I.leave()
 
 func t_sound():
 	var s = main.sounds

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Who lives where, what they've got, and what they want you to do about it. Every house gives you
-## something for a house of your own; get all thirteen and there'll be a party in it.
-## Building them's in indoors.gd, and the games people play in them are in parlour.gd.
+## something for a house of your own; get all of them and there'll be a party in it.
+## Four of them are in crofts.gd. Building them's in indoors.gd, and the games people play in them are in parlour.gd.
 
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
@@ -26,6 +26,10 @@ const GIFTS := {
 	"cellar": {"model": "rm_altimeter", "name": "An Altimeter, Reading Nought", "say": "Air Commodore Loft's. He glued the needle himself. He says he's never slept better."},
 	"hall": {"model": "rm_horn", "name": "A Drinking Horn", "say": "You can't put it down till it's empty. There's a stand. Using the stand's cheating."},
 	"morel": {"model": "rm_jar", "name": "A Jar of Light", "say": "It hums when it thinks you've gone. You stay very still, and it hums."},
+	"winnie": {"model": "rm_pans", "name": "A Set of Pans, Tuned", "say": "Every one of them's a different note. You've not got a leak. You've started hoping for one."},
+	"ragna": {"model": "rm_herbs", "name": "A Birch Whisk", "say": "For hitting yourself with, in the warm. It says GUESTS on it. You've not had any takers."},
+	"flo": {"model": "rm_frame", "name": "A Jigsaw of the Sea", "say": "899 pieces, and an island in the shape of a cat."},
+	"joan": {"model": "rope_coil", "name": "A Rope With Nothing On It", "say": "It's never held anything. It looks relaxed."},
 	"shack": {"model": "skiff", "name": "Half a Boat", "say": "Your boat, from the side. The other half's inside the wall, Bodge says. You've not looked."},
 }
 const COATS := {
@@ -35,10 +39,12 @@ const COATS := {
 }
 const PAINTS := 25
 const NAMES := ["The Second Attempt", "Mostly Dry", "Reasonable Doubt", "Not My Fault", "Lower Your Expectations", "The Good Idea", "Somebody Else's", "Wobbles", "The Unsinkable II", "Admiral Biscuit"]
-const PLACES := 13
+const PLACES := 17
+const CroftsScript = preload("res://scripts/crofts.gd")
 
 var main: Node
 var r: Node3D                  # the builder
+var crofts: RefCounted
 var been: Array = []
 var gifts: Array = []
 var poked: Array = []          # everything you've had a nose at
@@ -52,6 +58,11 @@ var bits := {}                 # whatever the house you're in needs to keep hold
 # ---------------------------------------------------------------- where they all are
 
 func hang_doors() -> void:
+	crofts = CroftsScript.new()
+	crofts.h = self
+	crofts.r = r
+	crofts.main = main
+	crofts.hang_doors()
 	var turn := func(yaw: float, v: Vector3) -> Vector3: return Basis(Vector3.UP, yaw) * v
 	var hut := deg_to_rad(-20.0)
 	r.door("brine", Vector3(6, 1.85, -6) + turn.call(hut, Vector3(0, 0.45, 3.0)), turn.call(hut, Vector3(0, 0, 1)), "E  Knock at Captain Brine's")
@@ -119,7 +130,7 @@ func spec(id: String) -> Dictionary:
 		"own":
 			var c := style("cloth")
 			return {"title": "Home", "line": "Yours. All the way up to the ceiling.", "w": 8.6, "d": 6.8, "h": 3.0, "wall": [style("walls")[1], style("walls")[2]], "floor": [style("floor")[1], style("floor")[2]], "windows": [[0, -2.7, 1.6], [0, 2.7, 1.6], [1, -0.4, 1.6], [3, 1.6, 1.6]], "curtains": c[1], "cam": 7.0}
-	return {}
+	return crofts.spec(id)
 
 
 func style(what: String) -> Array:
@@ -128,7 +139,10 @@ func style(what: String) -> Array:
 
 func build(id: String) -> void:
 	bits = {}
-	call("_" + id)
+	if has_method("_" + id):
+		call("_" + id)
+	else:
+		crofts.build(id)
 
 
 func arrive(_id: String) -> void:
@@ -244,6 +258,8 @@ func live(id: String, lp: Vector3, delta: float) -> void:
 		_pet_pose(q, delta)
 	if has_method("_live_" + id):
 		call("_live_" + id, lp, delta)
+	else:
+		crofts.live(id, lp, delta)
 
 
 # ---------------------------------------------------------------- Captain Brine's
@@ -1754,6 +1770,23 @@ func _shelve() -> void:
 				r.put(g.model, p + Vector3(0, 0.51, 0), 0.2, 1.2, {13: Color(0.55, 0.95, 1.0, 1.7)})
 				r.light(p + Vector3(0, 0.95, 0.1), Color(0.55, 0.92, 1.0), 0.35, 0.8, 3.6)
 				at = p + Vector3(0, 0.6, 0.6)
+			"winnie":
+				r.hang(2, g.model, 3.2, 2.05)
+				at = r.on(2, 2.55, 1.0, 0.75)
+			"ragna":
+				r.hang(1, g.model, -2.85, 2.35, {}, 1.2)
+				at = r.on(1, -2.75, 1.0, 0.7)
+			"flo":
+				r.hang(2, g.model, 0.02, 1.75, {}, 1.0)
+				var pic := Node3D.new()
+				pic.position = Vector3(-0.02, 1.75, -0.016)
+				r.walls[2].n.add_child(pic)
+				for q in [[Vector3(0.50, 0.20, 0.004), Vector3(0, 0.09, 0), Color(0.62, 0.82, 0.94)], [Vector3(0.50, 0.19, 0.004), Vector3(0, -0.10, 0), Color(0.18, 0.44, 0.58)], [Vector3(0.10, 0.03, 0.006), Vector3(0.12, 0.0, 0), Color(0.50, 0.34, 0.22)], [Vector3(0.05, 0.10, 0.006), Vector3(0.12, 0.07, 0), Color(0.95, 0.92, 0.84)], [Vector3(0.09, 0.06, 0.006), Vector3(-0.09, -0.08, 0), Color(0.36, 0.25, 0.17)]]:
+					Toon.add(pic, Toon.box(q[0]), q[2], q[1]).material_override = Toon.unshaded(q[2])
+				at = r.on(2, 0.02, 1.0, 0.7)
+			"joan":
+				isle(g.model, Vector3(3.65, 0, 2.85), 0.6, 1.0, {13: Color(0.76, 0.62, 0.42), 3: Color(0.76, 0.62, 0.42), 0: Color(0.76, 0.62, 0.42)})
+				at = Vector3(3.35, 0.6, 2.5)
 			_:
 				var q: Array = spots[id]
 				var it: MeshInstance3D = r.put(g.model, q[0], q[1], q[2])
