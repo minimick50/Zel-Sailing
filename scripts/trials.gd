@@ -82,7 +82,7 @@ const LIST := [
 		"say": "Ma Clinker says anybody can hit a thing. It's WHEN. She's said it for forty years, and she's usually holding a hammer when she says it.",
 		"how": "Stand at the anvil. When the ring in the air meets the ring on the floor, hit it. It gets quicker, and then it gets funny.",
 		"after": ["It was meant to be a horseshoe. It's more of a feeling.", "It's a horseshoe. For quite a strange horse.", "Good and square. Ma's turned it over twice and not said anything. That's a yes.", "It rang. You could hear it on Home Isle. Ma's gone to stand outside for a minute."]},
-	{"id": "ice", "isle": "Rimehold", "name": "Thin Ice", "kind": "ice", "mid": [-37.0, 9.0], "stone": [-41.6, 12.0], "sea": [-63.0, 15.0], "marks": [10, 17, 24], "unit": "Fish", "pays": 160, "who": "Ragna",
+	{"id": "ice", "isle": "Rimehold", "name": "Thin Ice", "kind": "ice", "mid": [-37.0, 9.0], "stone": [-41.6, 12.0], "sea": [-63.0, 15.0], "marks": [8, 14, 20], "unit": "Fish", "pays": 160, "who": "Ragna",
 		"say": "The fish jump on to the ice, because they think it's the sky. You've got about as long as they have.",
 		"how": "Run through the fish. Don't stand about: it cracks, and it doesn't mend. If a bit goes under, another bit turns up. Falling in costs you six seconds and your dignity.",
 		"after": ["You're the one that got away. Mostly downwards.", "Enough for supper. Not a sit-down supper.", "A proper catch, and dry above the knee. Ragna's impressed. That was the face.", "They've started jumping into your arms. Ragna says her grandfather could do that. Ragna's grandfather was a seal."]},
@@ -373,6 +373,8 @@ func _set_out() -> void:
 	game.set_up()
 	var at: Vector3 = game.from()
 	var look: Vector3 = (game.global_position if ground != null else middle(on)) - at
+	if game.facing() != Vector3.ZERO:
+		look = game.facing()
 	if Vector2(look.x, look.z).length() < 0.5:
 		look = Vector3.FORWARD
 	main._teleport(at, atan2(-look.x, -look.z))

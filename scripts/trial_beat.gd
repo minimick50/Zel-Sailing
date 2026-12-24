@@ -42,7 +42,11 @@ func set_up() -> void:
 
 
 func from() -> Vector3:
-	return global_position + Vector3(0, 0.05, 2.2)
+	return global_position + Vector3(1.5, 0.05, 1.5)
+
+
+func facing() -> Vector3:
+	return Vector3(-0.15, 0, -1.0)
 
 
 func play(delta: float) -> void:

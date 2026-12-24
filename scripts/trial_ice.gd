@@ -28,7 +28,7 @@ func set_up() -> void:
 			b.add_child(look)
 			var ice := Toon.add(look, Toon.cyl(1.30, 1.12, 0.55, 7), Color(0.80, 0.91, 0.97), Vector3(0, -0.28, 0), Vector3(0, g.randf() * 360, 0))
 			ice.material_override = Toon.mat_unique(Color(0.80, 0.91, 0.97))
-			var snow := Toon.add(look, Toon.cyl(1.16, 1.24, 0.06, 7), Color(0.96, 0.98, 1.0), Vector3(0, 0.0, 0), ice.rotation_degrees)
+			var snow := Toon.add(look, Toon.cyl(1.16, 1.24, 0.06, 7), Color(0.80, 0.86, 0.95), Vector3(0, 0.0, 0), ice.rotation_degrees)
 			floes.append({"body": b, "look": look, "ice": ice, "snow": snow, "at": at, "weight": 0.0, "down": 0.0})
 
 

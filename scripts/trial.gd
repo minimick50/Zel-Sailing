@@ -43,6 +43,11 @@ func from() -> Vector3:
 	return global_position + Vector3(0, 0.05, EDGE - 0.9)
 
 
+func facing() -> Vector3:
+	## Which way you're facing when it starts, if it isn't straight at the middle.
+	return Vector3.ZERO
+
+
 func wet() -> void:
 	## Off the edge. That's generally that.
 	over = true
