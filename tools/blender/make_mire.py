@@ -148,7 +148,7 @@ def lily():
 # ------------------------------------------------------------------ Morel
 def morel():
     """The lamplighter: half his height is hat. Moss for a beard, a lamp on a crook."""
-    m = Model("morel", body_joints(sh=(0.205, 0.905), elbow=0.755, hand=0.565, wrist_x=0.250, hip=(0.09, 0.32), knee=0.18, neck=0.985, chest=0.66, hips=0.42,
+    m = person("morel", body_joints(sh=(0.205, 0.905), elbow=0.755, hand=0.565, wrist_x=0.250, hip=(0.09, 0.32), knee=0.18, neck=0.985, chest=0.66, hips=0.42,
                                    extra={"crook": (None, (0.40, 0.0, -0.26)), "lamp": ("crook", (0.215, 1.505, -0.26)), "tail": ("hips", (0, 0.45, 0.12)), "beard": ("head", (0, 1.13, -0.22))}))
     fold = lambda a, y: 0.018 * sm(0.75, 0.05, y) * np.cos(a * 8 + 0.5)
     rows = [(0.10, 0.335, 0.310, 0.030), (0.28, 0.312, 0.288, 0.024), (0.48, 0.282, 0.258, 0.016), (0.66, 0.256, 0.226, 0.010), (0.82, 0.230, 0.194, 0.004), (0.92, 0.172, 0.146, 0.004), (0.98, 0.096, 0.088, 0.004)]
@@ -173,7 +173,7 @@ def morel():
     cy = 1.215
     skull = head_shape(cy, w=1.0, jaw=1.06, cheek=1.22, nose=1.60, nose_w=1.10, nose_up=-0.008, neck=(0.95, 0.074))
     neck = lambda p: {"head": sm(0.98, 1.06, p[:, 1]), "chest": 1 - sm(0.98, 1.06, p[:, 1])}
-    m.add(skull, SKIN, neck, 0.0125, 1800, face=(0, cy), lo=(-0.42, 0.93, -0.5), hi=(0.42, cy + 0.42, 0.42))
+    m.add(skull, SKIN, neck, 0.0068, 5200, face=skull.face, lo=(-0.42, 0.93, -0.5), hi=(0.42, cy + 0.42, 0.42))
     bw = lambda p: (lambda t: {"beard": t, "head": 1 - t})(0.9 * sm(1.17, 1.00, p[:, 1]))
     bd = []
     for k, x in enumerate(np.linspace(-0.225, 0.225, 11)):

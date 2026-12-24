@@ -18,7 +18,7 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 sys.path.append(os.path.join(ROOT, "tools", "blender"))
 import lands  # noqa
-from land import DEEP, ISLES, n2, sm
+from land import DEEP, ISLES, n2, seg, sm
 
 BOX, PX = 900.0, 768
 BEARINGS = 90
@@ -114,10 +114,14 @@ def _line(x, z, pts):
     return best
 
 
-def grow(i, g):
-    """Where the trees, stones, grass, flowers and beach odds and ends go: [kind, x, y, z, turn, size]."""
+def grow(i, g, only=None, got=()):
+    """Where the trees, stones, grass, flowers and beach odds and ends go: [kind, x, y, z, turn, size].
+    only: just round this quarter, and not on top of what's got there already."""
     x0, z0, x1, z1 = i.box(1.0)
-    got, what = [], []
+    if only:
+        p0, cr, _, _, _, p1, _ = only
+        x0, z0, x1, z1 = min(p0[0], p1[0]) - cr - 7, min(p0[1], p1[1]) - cr - 7, max(p0[0], p1[0]) + cr + 7, max(p0[1], p1[1]) + cr + 7
+    got, what = list(got), []
     big = i.r > 7
 
     def try_(n, kind, gap, ok, size, x0=x0, z0=z0, x1=x1, z1=z1):
@@ -129,6 +133,8 @@ def grow(i, g):
             q = np.array([x, x + 0.6, x - 0.6, x, x]), np.array([z, z, z, z + 0.6, z - 0.6])
             if math.hypot(x, z) < i.r * 0.80:
                 continue
+            if only and kind in (0, 1) and _line(x, z, [p0, (p1[0] + 0.001, p1[1])]) < cr + 0.8:
+                continue      # that's for houses
             h = i.top(*q)
             D, new = i.out(q[0][:1], q[1][:1])
             slope = max(abs(h[1] - h[2]), abs(h[3] - h[4])) / 1.2
@@ -148,7 +154,7 @@ def grow(i, g):
     dry = lambda x, z: all(math.hypot(x - a, z - b) > r * 1.25 for a, b, r, y, deep in i.pools) and all(_line(x, z, pts) > w + 1.2 for pts, w in i.rivers) and all(min(math.hypot(x - q[0], z - q[1]) for q in (pts[0], pts[-1])) > r + 2.5 for pts, r in i.tunnels)
     deep_in = lambda x, z: any(math.hypot(x - a, z - b) < r for a, b, r in i.forests)
     try_(trees, 0, 2.3, lambda h, s, d, x, z: flat(h, s, d, x, z) and dry(x, z) and not deep_in(x, z) and groves(x, z) > -0.15, lambda q: q.uniform(4.2, 7.4))
-    for a, b, r in i.forests:
+    for a, b, r in [] if only else i.forests:
         try_(int(r * r * 0.15), 0, 1.6, lambda h, s, d, x, z: flat(h, s, d, x, z) and dry(x, z) and math.hypot(x - a, z - b) < r, lambda q: q.uniform(5.6, 9.5), a - r, b - r, a + r, b + r)
     try_(int(area / 85), 1, 1.5, lambda h, s, d, x, z: d > 0.8 and h > 0.3 and (s > 0.25 or q_() < 0.3) and not near_top(x, z), lambda q: 0.45 + 1.15 * q.random() ** 2)
     try_(int(area / (17 if big else 14) * min(i.meadow, 1.5)), 2, 0.7, lambda h, s, d, x, z: flat(h, s, d, x, z) and dry(x, z), lambda q: 1.0)
@@ -168,7 +174,15 @@ def sow(key):
     if os.path.exists(kept):
         with open(kept) as f:
             return json.load(f)
-    what = grow(i, np.random.default_rng(int(i.seed * 77)))
+    what = grow(i.bare(), np.random.default_rng(int(i.seed * 77)))
+    if i.quarters:
+        # Whatever's still at the height it grew at stays exactly where it was.
+        at = np.array([[q[1], q[3]] for q in what])
+        h, new = i.top(at[:, 0], at[:, 1]), i.way(at[:, 0], at[:, 1])[0]
+        room = np.min([seg(at[:, 0], at[:, 1], q[0], q[5])[0] - q[1] for q in i.quarters], 0)
+        what = [q for q, y, w, d in zip(what, h, new, room) if abs(y - q[2]) < 0.12 and w < 0.05 and (d > 1.0 or q[0] > 1)]
+        for k, one in enumerate(i.quarters):
+            what += grow(i, np.random.default_rng(int(i.seed * 77) + 1 + k), one, [(q[1], q[3], 0.8) for q in what])
     os.makedirs(os.path.dirname(kept), exist_ok=True)
     with open(kept, "w") as f:
         json.dump(what, f)

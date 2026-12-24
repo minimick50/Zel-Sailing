@@ -239,7 +239,7 @@ func _ice_column(b: StaticBody3D, at: Vector3, top: float, r: float, rng: Random
 
 func _build_ice_field(rng: RandomNumberGenerator) -> void:
 	# Standing bergs: solid to boats. Drift ice: bumps a bare hull, shatters on a ram.
-	for q in [[Vector3(-70, 0, -288), 5.0, "berg_a"], [Vector3(-118, 0, -286), 6.0, "berg_b"], [Vector3(-66, 0, -334), 5.5, "berg_b"], [Vector3(-120, 0, -350), 7.0, "berg_a"], [Vector3(-168, 0, -306), 6.0, "berg_a"], [Vector3(-22, 0, -296), 4.6, "berg_b"], [Vector3(-92, 0, -345), 5.0, "berg_a"]]:
+	for q in [[Vector3(-70, 0, -288), 5.0, "berg_a"], [Vector3(-150, 0, -266), 6.0, "berg_b"], [Vector3(-66, 0, -334), 5.5, "berg_b"], [Vector3(-120, 0, -350), 7.0, "berg_a"], [Vector3(-168, 0, -306), 6.0, "berg_a"], [Vector3(-22, 0, -296), 4.6, "berg_b"], [Vector3(-92, 0, -345), 5.0, "berg_a"]]:
 		var body := StaticBody3D.new()
 		body.collision_layer = 1 | 2
 		body.collision_mask = 0

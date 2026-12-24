@@ -2,7 +2,7 @@ extends Node
 ## Dev-only: photographs the hazards. Args: comma list of shots, e.g. whirl_low,whirl_boat,spout_far.
 ## A shot may end in @0.95 to set the time of day, and in +1.5 to wait that long first.
 const OUT := "/tmp/claude-0/s/611976034616/scratchpad/wt/_out/hazards/"
-const WHIRL := Vector3(122, 0, 100)
+const WHIRL := Vector3(142, 0, 190)
 var main
 var cam: Camera3D
 var ghost

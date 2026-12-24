@@ -124,6 +124,13 @@ func _process(delta: float) -> void:
 	mat.set_shader_parameter("blow", clampf(0.55 + main.rain * 0.7, 0.0, 1.3))
 
 
+func _exit_tree() -> void:
+	# It's still walking about out there with a tape measure. Let it finish before the ground goes.
+	if job >= 0:
+		WorkerThreadPool.wait_for_task_completion(job)
+		job = -1
+
+
 func again(key: String) -> void:
 	## Something's been put up there. Have another look.
 	if maps.has(key) and maps[key].has("tex"):

@@ -139,6 +139,7 @@ func person(at: Vector3, who: String, act: String, face := 1.0, size := 0.62, ho
 		black.append(INK)
 	f.rig.mat.set_shader_parameter("pal", black)
 	f.rig.mat.set_shader_parameter("has_face", false)
+	f.rig.mat.set_shader_parameter("cast", false)
 	f.rig.mat.set_shader_parameter("emission_color", Color(INK.r, INK.g, INK.b, 1.0))
 	n.set_meta("f", f)
 	n.set_meta("act", act)

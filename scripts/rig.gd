@@ -55,6 +55,16 @@ func joint(joint_name: String) -> Node3D:
 	return joints[joint_name]
 
 
+func height_of(joint_name: String) -> float:
+	## How high it is when they're stood up straight.
+	var y := 0.0
+	var b := skel.find_bone(joint_name)
+	while b >= 0:
+		y += skel.get_bone_rest(b).origin.y
+		b = skel.get_bone_parent(b)
+	return y
+
+
 func reach(side: String, target: Vector3, pole := Vector3(0.7, -1.0, 0.25)) -> Array:
 	## Two-bone reach: how to turn the arm and forearm so the hand joint lands on
 	## `target`, given in the space of the arm's parent (the chest). `pole` is where

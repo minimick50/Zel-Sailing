@@ -122,7 +122,7 @@ func _pose(c: float, glance: float) -> void:
 			rig.joint("arm_r").quaternion = r[0]
 			rig.joint("fore_r").quaternion = r[1]
 			var hop := maxf(sin(t * 7.0), 0.0) * (1.0 if fmod(t, 5.0) < 0.9 else 0.0)
-			rig.joint("bird").position.y = 1.226 + hop * 0.05
+			rig.joint("bird").position.y = rig.skel.get_bone_rest(rig.skel.find_bone("bird")).origin.y + hop * 0.05
 			_turn("bird", Vector3(0, 0.6 * signf(sin(t * 1.1)) * smoothstep(0.2, 0.5, absf(sin(t * 1.1))), 0))
 		"scholar":
 			# Nose in the book; one hand leaves it to make a point.

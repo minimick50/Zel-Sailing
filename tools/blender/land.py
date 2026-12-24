@@ -4,6 +4,7 @@
 #
 # The green itself, and the beach round it, are built in the game and stay where they are. This is
 # everything beyond: land() is only used where it stands proud of the old round shore.
+import copy
 import math
 
 import numpy as np
@@ -46,6 +47,7 @@ class Isle:
         self.wood, self.meadow, self.steps, self.low = 1.0, 1.0, 0.0, 0.0
         self.look = (0.0, 0.0)
         self.pools, self.rivers, self.tunnels, self.forests = [], [], [], []
+        self.quarters = []
         self.vox, self.most = (0.62, 11500) if r > 7 else (0.42, 11500)
         self.keep = []                # bearings left as they were: (degrees, how far either side)
         self.skirt = 7.5 if r > 11 else (5.0 if r > 7 else 1.6)
@@ -86,6 +88,28 @@ class Isle:
             pts = on + [pts[-1]]
         self.paths.append((pts, w))
         return self
+
+    def quarter(self, at, r, y, way, neck=5.0, w=1.6, to=None, crown=1.5, turn=35.0):
+        """Somewhere to live: a level terrace, r across the middle to the edge and y high, built out
+        from the green, and (x, z, y) points of the way up to it. It can be longer one way (to), and
+        there's a smaller terrace at the back of it, crown higher, that slopes on the side you come up.
+        Nothing that was already growing moves."""
+        self.paths_, self.paths = self.paths, []
+        self.path(list(way) + [(at[0], at[1], y)], w)
+        d = np.array(to or at, float) - np.array(way[0][:2], float)
+        a = math.atan2(d[1], d[0]) + math.radians(turn)
+        c = (0.5 * (at[0] + (to or at)[0]) + math.cos(a) * r * 0.52, 0.5 * (at[1] + (to or at)[1]) + math.sin(a) * r * 0.52, r * 0.44, y + crown, a) if crown else None
+        self.quarters.append((at, r, y, self.paths[0], neck, to or at, c))
+        self.paths = self.paths_ + self.paths
+        del self.paths_
+        return self
+
+    def bare(self):
+        """The isle before anybody built out from it."""
+        b = copy.copy(self)
+        b.paths = [p for p in self.paths if all(p is not q[3] for q in self.quarters)]
+        b.quarters = []
+        return b
 
     def pool(self, x, z, r, y, deep=1.0):
         """Still water, r across the middle to the edge, its top at y."""
@@ -130,6 +154,11 @@ class Isle:
         for a, b, ra, rb in self.masses:
             q, t = seg(x, z, a, b)
             d = smin(d, q - (ra + (rb - ra) * t), self.k * 0.7)
+        for at, r, y, way, neck, to, crown in self.quarters:
+            q, t = seg(x, z, way[0][0][:2], at)
+            d = smin(d, q - (neck + (r + 4.2 - neck) * sm(0.2, 0.85, t)), self.k * 0.7)
+            if to != at:
+                d = smin(d, seg(x, z, at, to)[0] - r - 4.2, self.k * 0.7)
         d = d + w * sm(-2.0, 6.0, old)
         # Wherever a path goes, there's ground under it.
         for pts, pw in self.paths:
@@ -224,6 +253,18 @@ class Isle:
         lo = beach + rise * sm(3.6, 9.5, s)
         hi = DEEP + (full + rise - DEEP) * sm(-1.5, 0.9, s)
         h = lo + (hi - lo) * c
+        for at, r, up, way, neck, to, crown in self.quarters:
+            jag = 1.25 * n2(x, z, 0.070, self.seed + 21.0) + 0.45 * n2(x, z, 0.21, self.seed + 22.0)
+            q = seg(x, z, at, to)[0] + jag
+            k = (1.0 - sm(r, r + 1.5, q)) * sm(self.r * 0.80, self.r * 1.0, old)
+            flat = up + 0.05 * n2(x, z, 0.14, self.seed + 23.0)
+            if crown:
+                cx, cz, cr, cy, ca = crown
+                q = np.hypot(x - cx, z - cz)
+                # Steep at the back, and a slope to walk up at the front.
+                front = sm(0.35, 0.85, -((x - cx) * math.cos(ca) + (z - cz) * math.sin(ca)) / np.maximum(q, 0.3))
+                flat = flat + (cy - up) * (1.0 - sm(cr, cr + 1.2 + 3.0 * front, q + jag * 0.4))
+            h = h + (flat - h) * k * sm(0.4, 1.6, s)
         W, Y = self.way(x, z)
         h = h + (Y - h) * W * sm(0.4, 1.6, s)
         for px, pz, pr, py, deep in self.pools:
@@ -257,6 +298,10 @@ class Isle:
         for a, b, ra, rb in self.masses:
             X += [a[0] - ra, a[0] + ra, b[0] - rb, b[0] + rb]
             Z += [a[1] - ra, a[1] + ra, b[1] - rb, b[1] + rb]
+        for at, r, y, way, neck, to, crown in self.quarters:
+            for p in (at, to):
+                X += [p[0] - r - 5, p[0] + r + 5]
+                Z += [p[1] - r - 5, p[1] + r + 5]
         for x, z, r, h, g in self.stacks:
             X += [x - r, x + r]
             Z += [z - r, z + r]

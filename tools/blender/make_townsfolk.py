@@ -16,7 +16,7 @@ def scalp(cy, w=1.0):
 # ------------------------------------------------------------------ Captain Brine
 def brine():
     """A stout old salt: greatcoat, gold shoulders, a great white beard and a peg leg."""
-    m = Model("brine", body_joints(sh=(0.335, 1.205), elbow=1.0, hand=0.745, wrist_x=0.405, hip=(0.15, 0.66), knee=0.38, neck=1.36, chest=0.95, hips=0.74,
+    m = person("brine", body_joints(sh=(0.335, 1.205), elbow=1.0, hand=0.745, wrist_x=0.405, hip=(0.15, 0.66), knee=0.38, neck=1.36, chest=0.95, hips=0.74,
                                    extra={"tail": ("hips", (0, 0.80, 0.18)), "beard": ("head", (0, 1.56, -0.20))}))
     fold = lambda a, y: 0.018 * sm(0.80, 0.42, y) * np.cos(a * 8 + 0.3)
     rows = [(0.36, 0.405, 0.365, 0.014), (0.55, 0.398, 0.362, 0.0), (0.72, 0.386, 0.362, -0.016), (0.88, 0.374, 0.354, -0.026), (1.02, 0.354, 0.318, -0.018),
@@ -113,7 +113,7 @@ def brine():
 # ------------------------------------------------------------------ Pell the Trader
 def pell():
     """The shopkeeper: apron full of pockets, headscarf, a long ginger braid."""
-    m = Model("pell", body_joints(sh=(0.246, 1.205), elbow=1.015, hand=0.765, wrist_x=0.285, neck=1.385,
+    m = person("pell", body_joints(sh=(0.246, 1.205), elbow=1.015, hand=0.765, wrist_x=0.285, neck=1.385,
                                   extra={"tail": ("hips", (0, 0.86, 0.10)), "braid": ("head", (0.13, 1.56, 0.20)), "knot": ("head", (0, 1.68, 0.30))}))
     fold = lambda a, y: 0.016 * sm(0.88, 0.58, y) * np.cos(a * 8)
     rows = [(0.55, 0.318, 0.285, 0.022), (0.70, 0.278, 0.240, 0.014), (0.82, 0.232, 0.190, 0.006), (0.90, 0.212, 0.168, 0.0), (1.02, 0.222, 0.170), (1.13, 0.238, 0.176), (1.215, 0.240, 0.160, 0.004), (1.285, 0.180, 0.128, 0.010), (1.335, 0.108, 0.094, 0.012)]
@@ -196,7 +196,7 @@ def pell():
 # ------------------------------------------------------------------ Old Wren
 def wren():
     """Tiny and bent, wrapped in a feathered shawl, with a stick and a small yellow bird."""
-    m = Model("wren", body_joints(sh=(0.200, 0.905), elbow=0.755, hand=0.565, wrist_x=0.245, hip=(0.09, 0.32), knee=0.18, neck=0.985, chest=0.66, hips=0.42,
+    m = person("wren", body_joints(sh=(0.200, 0.905), elbow=0.755, hand=0.565, wrist_x=0.245, hip=(0.09, 0.32), knee=0.18, neck=0.985, chest=0.66, hips=0.42,
                                   extra={"stick": (None, (0.37, 0.0, -0.24)), "bird": ("stick", (0.44, 1.226, -0.24)), "tail": ("hips", (0, 0.45, 0.12))}))
     fold = lambda a, y: 0.020 * sm(0.75, 0.05, y) * np.cos(a * 9 + 0.5)
     rows = [(0.045, 0.345, 0.325, 0.045), (0.22, 0.318, 0.298, 0.042), (0.45, 0.280, 0.258, 0.035), (0.66, 0.250, 0.222, 0.020), (0.82, 0.226, 0.192, -0.005), (0.92, 0.170, 0.148, -0.028), (0.98, 0.092, 0.088, -0.045)]
@@ -242,7 +242,7 @@ def wren():
     go = lambda f: f.move((0, 0, dz))
     skull = head_shape(cy, w=0.96, jaw=0.98, cheek=1.22, nose=1.30, nose_w=1.05, nose_up=-0.006, neck=(0.95, 0.070))
     neck = lambda p: {"head": sm(0.98, 1.06, p[:, 1]), "chest": 1 - sm(0.98, 1.06, p[:, 1])}
-    m.add(go(skull), SKIN, neck, 0.0125, 1800, face=(0, cy), lo=(-0.42, 0.93, -0.5), hi=(0.42, cy + 0.42, 0.42))
+    m.add(go(skull), SKIN, neck, 0.0068, 5200, face=skull.face, lo=(-0.42, 0.93, -0.5), hi=(0.42, cy + 0.42, 0.42))
     C, R = (0, cy + 0.06, 0.025 + dz), (0.262, 0.262, 0.275)
     dome = ell(C, R)
     S = lambda *rows_, r, flat=0.55: strand(C, R, rows_, r, flat)
@@ -271,7 +271,7 @@ def wren():
     k_ = len(m.pieces)
     spectacles(m, cy, 0.106, 0.066, 0.0080, -0.292, drop=-0.006)
     for q in m.pieces[k_:]:
-        q["P"] = q["P"] + np.array([0, 0, dz])
+        q["P"] = q["P"] + np.array([0, 0, dz * m.build.head[2]])
     # A crook grown rather than carved; it stands by itself so the hand can lean on it.
     sx, sz = 0.37, -0.24
     staff = lock([(sx, 0.0, sz), (sx + 0.012, 0.25, sz), (sx - 0.012, 0.52, sz), (sx + 0.008, 0.80, sz), (sx, 1.02, sz), (sx + 0.045, 1.18, sz), (sx + 0.125, 1.205, sz), (sx + 0.155, 1.125, sz), (sx + 0.105, 1.075, sz)], [0.022, 0.024, 0.025, 0.027, 0.030, 0.031, 0.028, 0.023, 0.014], n=34)
@@ -297,7 +297,7 @@ def stripes(y0, step, fill=0.5):
 # ------------------------------------------------------------------ Professor Quill
 def quill():
     """Tall, thin and distracted: star-chart robe, half-moon glasses, a book always open."""
-    m = Model("quill", body_joints(sh=(0.214, 1.335), elbow=1.12, hand=0.862, wrist_x=0.252, hip=(0.10, 0.80), knee=0.45, neck=1.51, chest=1.05, hips=0.88,
+    m = person("quill", body_joints(sh=(0.214, 1.335), elbow=1.12, hand=0.862, wrist_x=0.252, hip=(0.10, 0.80), knee=0.45, neck=1.51, chest=1.05, hips=0.88,
                                    extra={"tail": ("hips", (0, 0.80, 0.10)), "beard": ("head", (0, 1.66, -0.20)), "book": ("chest", (0, 1.15, -0.36)), "plume": ("head", (0.20, 2.06, 0.06))}))
     fold = lambda a, y: 0.020 * sm(1.0, 0.1, y) * np.cos(a * 8 + 0.3)
     rows = [(0.05, 0.345, 0.325, 0.045), (0.32, 0.286, 0.262, 0.034), (0.66, 0.226, 0.200, 0.016), (0.95, 0.186, 0.152, 0.002), (1.14, 0.200, 0.152), (1.30, 0.212, 0.146, 0.004),
@@ -382,7 +382,7 @@ def quill():
 # ------------------------------------------------------------------ Skipper Tess
 def tess():
     """Fastest sails in the Isles: racing jacket, goggles up, hair always in the wind."""
-    m = Model("tess", body_joints(sh=(0.246, 1.215), elbow=1.022, hand=0.768, wrist_x=0.282, neck=1.390,
+    m = person("tess", body_joints(sh=(0.246, 1.215), elbow=1.022, hand=0.768, wrist_x=0.282, neck=1.390,
                                   extra={"tail": ("hips", (0, 0.90, 0.12)), "pony": ("head", (0.04, 1.86, 0.27)), "scarf": ("chest", (-0.10, 1.33, 0.10))}))
     rows = [(0.80, 0.232, 0.186, 0.004), (0.90, 0.212, 0.166, 0.0), (1.02, 0.222, 0.168), (1.13, 0.240, 0.174), (1.215, 0.240, 0.160, 0.004), (1.285, 0.182, 0.130, 0.010), (1.340, 0.106, 0.094, 0.012)]
     body = loft(rows, 0.02, 2.2)
@@ -460,7 +460,7 @@ def tess():
 # ------------------------------------------------------------------ Tamsin the Shipwright
 def tamsin():
     """Broad shoulders, sawdust and a hammer: overalls, tool belt, headwrap, heavy braids."""
-    m = Model("tamsin", body_joints(sh=(0.284, 1.225), elbow=1.020, hand=0.765, wrist_x=0.325, neck=1.395,
+    m = person("tamsin", body_joints(sh=(0.284, 1.225), elbow=1.020, hand=0.765, wrist_x=0.325, neck=1.395,
                                     extra={"tail": ("hips", (0, 0.86, 0.10)), "braid": ("head", (0, 1.52, 0.0))}))
     rows = [(0.74, 0.246, 0.200, 0.006), (0.84, 0.240, 0.186, 0.0), (0.95, 0.240, 0.178), (1.08, 0.262, 0.186), (1.19, 0.276, 0.182), (1.265, 0.226, 0.148, 0.008), (1.330, 0.120, 0.100, 0.012)]
     body = loft(rows, 0.02, 2.25)
@@ -537,7 +537,7 @@ def tamsin():
 # ------------------------------------------------------------------ Nyx
 def nyx():
     """The night merchant: a star-sewn cloak, a hood with two points, two yellow eyes."""
-    m = Model("nyx", body_joints(sh=(0.226, 1.150), elbow=0.955, hand=0.708, wrist_x=0.262, hip=(0.11, 0.62), knee=0.35, neck=1.300, chest=0.88, hips=0.70,
+    m = person("nyx", body_joints(sh=(0.226, 1.150), elbow=0.955, hand=0.708, wrist_x=0.262, hip=(0.11, 0.62), knee=0.35, neck=1.300, chest=0.88, hips=0.70,
                                  extra={"tail": ("hips", (0, 0.70, 0.14)), "lamp": ("hand_r", (0.262, 0.680, 0.0)), "cat": ("hips", (0, 0.40, 0.25))}))
     ragged = lambda a: 0.050 + 0.030 * np.abs(np.sin(a * 4.5 + 0.4)) + 0.018 * np.abs(np.sin(a * 9.5))
     fold = lambda a, y: 0.026 * sm(1.0, 0.1, y) * np.cos(a * 9 + 0.2)
@@ -604,7 +604,7 @@ def nyx():
 # ------------------------------------------------------------------ Marlo
 def marlo():
     """Champion of the ring: mountainous arms, handlebar moustache, a very large belt."""
-    m = Model("marlo", body_joints(sh=(0.405, 1.310), elbow=1.045, hand=0.765, wrist_x=0.500, hip=(0.150, 0.70), knee=0.39, neck=1.460, chest=1.00, hips=0.78,
+    m = person("marlo", body_joints(sh=(0.405, 1.310), elbow=1.045, hand=0.765, wrist_x=0.500, hip=(0.150, 0.70), knee=0.39, neck=1.460, chest=1.00, hips=0.78,
                                    extra={"tail": ("hips", (0, 0.80, 0.16)), "knot": ("head", (0, 1.83, 0.29))}))
     rows = [(0.78, 0.262, 0.212, 0.0), (0.90, 0.286, 0.232, -0.006), (1.04, 0.342, 0.262, -0.008), (1.18, 0.392, 0.276, -0.004), (1.30, 0.392, 0.246, 0.006), (1.385, 0.292, 0.186, 0.016), (1.455, 0.150, 0.124, 0.018)]
     trunk = loft(rows, 0.02, 2.25)

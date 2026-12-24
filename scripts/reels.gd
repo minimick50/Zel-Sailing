@@ -2,6 +2,7 @@ extends RefCounted
 ## What happened next, what's going on while you're not there, and somebody at every landing.
 ## scenes.gd does the filming; this is who stands where and what they say about it.
 
+const RigScript = preload("res://scripts/rig.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const Gear = preload("res://scripts/gear.gd")
@@ -150,7 +151,11 @@ func near(who: String, words: String, round_ := 0.45, back := 2.3, more := {}) -
 	var n: Node3D = c.n
 	var k: float = n.scale.y
 	var at: Vector3 = more.get("at", (n.get_parent() as Node3D).global_transform * n.position)
-	var high: float = more.get("high", 1.42) * k
+	# "high" is for somebody sat down or bent over, and was worked out for somebody of middling height.
+	var tall := 1.42
+	if c.get("rig") is RigScript and c.rig.joints.has("head"):
+		tall = c.rig.height_of("head") + 0.07
+	var high: float = (float(more.high) + (tall - 1.42) * 0.5 if more.has("high") else tall) * k
 	var look := at + Vector3.UP * high * 0.95
 	# Wherever you can see them from without somebody's hat in the way.
 	var best := 99.0
@@ -841,7 +846,7 @@ func crewnight() -> void:
 	var glow := func(u: float, _d: float): l.light_energy = 1.25 + 0.15 * sin(u * 9.0) + 0.10 * sin(u * 15.0)
 	var mid := T * Vector3(0, 1.4, -0.5)
 	var list := [wide("All five of them, for once, and nobody's shooting at anybody.", T * Vector3(6.4, 3.0, -4.0), mid, {"tod": 0.90, "rain": 0.0, "cue": "after", "each": glow, "t": 5.0}),
-		near("Pudding", "It's my mam's. I've got it right this time. It's got a boot in it.", -0.35, 2.2, {"high": 1.55, "each": glow, "acts": {"Pudding": {"mood": "happy"}}}), near("Pike", "Mine's moving.", 0.3, 2.1, {"each": glow, "high": 1.72, "acts": {"Pike": {"mood": "shock"}}}),
+		near("Pudding", "It's my mam's. I've got it right this time. It's got a boot in it.", -0.35, 2.2, {"each": glow, "acts": {"Pudding": {"mood": "happy"}}}), near("Pike", "Mine's moving.", 0.3, 2.1, {"each": glow, "acts": {"Pike": {"mood": "shock"}}}),
 		near("Mags", "Then it's fresh.", 0.4, 2.2, {"each": glow, "acts": {"Mags": {"mood": "smug"}}}), near("Ines", "I've counted us. We're all here. I just like counting.", 0.3, 2.2, {"each": glow, "acts": {"Ines": {"mood": "happy"}}}),
 		near("Bex", "...It's good, this. Don't tell him.", 0.4, 2.1, {"each": glow, "acts": {"Bex": {"mood": "happy"}, "Pudding": {"mood": "joy"}}}),
 		{"t": 5.6, "from": mid + Vector3(5, 3, 5), "to": mid + Vector3(9, 12, 10), "look": mid, "look2": mid + Vector3(0, 6, 0), "fov": 50.0, "say": "(He can hear you, Bex. He's washing the same bowl for the third time.)", "each": glow}]
@@ -878,9 +883,9 @@ func crake() -> void:
 		eyes.append(e)
 	s.beast("cat", "cat", heap.position + Vector3(-0.55, 0, 0.30), PI - 0.5, "sit", {0: Color(0.95, 0.93, 0.88), 2: Color(0.45, 0.72, 0.95)}, 1.25)
 	var list := [wide("Breezy Isle. A Tuesday.", o + Vector3(2.4, 2.2, 4.0), o + Vector3(-0.8, 1.1, 0.2), {"tod": 0.34, "rain": 0.0, "cue": "after", "t": 4.4}),
-		near("Mrs Crake", "Forty-one buns out. Forty buns paid for. Explain, Hobb.", 0.35, 2.5, {"high": 1.62, "acts": {"Mrs Crake": {"mood": "cross"}}}), near("Hobb", "I gave one to a lad. He looked hungry.", 0.5, 2.3, {"acts": {"Hobb": {"act": "idle", "mood": "sad"}}}),
-		near("Mrs Crake", "I see. ...I'll put it under Defence.", 0.35, 2.5, {"high": 1.62, "acts": {"Mrs Crake": {"mood": "smug"}}}), near("Pimm", "Permission to say it smells nice in here, ma'am?", 0.3, 2.3, {"acts": {"Pimm": {"mood": "happy"}}}),
-		near("Mrs Crake", "Granted, Pimm.", 0.35, 2.5, {"high": 1.62, "t": 2.6, "acts": {"Mrs Crake": {"mood": "happy"}}})]
+		near("Mrs Crake", "Forty-one buns out. Forty buns paid for. Explain, Hobb.", 0.35, 2.5, {"acts": {"Mrs Crake": {"mood": "cross"}}}), near("Hobb", "I gave one to a lad. He looked hungry.", 0.5, 2.3, {"acts": {"Hobb": {"act": "idle", "mood": "sad"}}}),
+		near("Mrs Crake", "I see. ...I'll put it under Defence.", 0.35, 2.5, {"acts": {"Mrs Crake": {"mood": "smug"}}}), near("Pimm", "Permission to say it smells nice in here, ma'am?", 0.3, 2.3, {"acts": {"Pimm": {"mood": "happy"}}}),
+		near("Mrs Crake", "Granted, Pimm.", 0.35, 2.5, {"t": 2.6, "acts": {"Mrs Crake": {"mood": "happy"}}})]
 	if bex:
 		list.append(near("Bex", "Morning, Mum. ...Is it Thursday? Is it currant?", 0.3, 2.3, {"acts": {"Bex": {"mood": "happy"}, "Mrs Crake": {"yaw": PI - 0.2, "mood": "joy"}}}))
 	list.append_array([{"t": 5.6, "from": heap.position + Vector3(0.3, 0.75, 2.3), "to": heap.position + Vector3(0.1, 0.62, 1.8), "look": heap.position + Vector3(-0.05, 0.22, 0), "fov": 40.0, "say": "(The cat's found the flour. The cat's gone.)", "sfx": [[1.9, "thump"]], "each": func(u: float, d: float):

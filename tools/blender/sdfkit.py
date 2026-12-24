@@ -86,7 +86,7 @@ def clumps(fs, amount=0.1, seed=3, base=1.0, extra=None):
     r = np.random.default_rng(seed).permutation(len(fs)) / max(len(fs) - 1, 1)
 
     def fn(p):
-        near = np.argmin(np.stack([f(p) for f in fs]), 0)
+        near = _heap(fs, p, True) if len(fs) >= 16 and len(p) > 3000 else np.argmin(np.stack([f(p) for f in fs]), 0)
         t = base + (r[near] - 0.5) * 2 * amount
         return t + extra(p) if extra is not None else t
     return fn
@@ -97,9 +97,37 @@ def smin(a, b, k):
     return b + (a - b) * h - k * h * (1.0 - h)
 
 
+def _heap(fs, p, which=False):
+    """The nearest of a lot of separate things: each is only asked about the points it could be nearest to."""
+    lo = p.min(0)
+    size = max(float(np.ptp(p, 0).max()) / 26, 0.05)
+    cell = np.floor((p - lo) / size).astype(np.int64)
+    key = cell[:, 0] * 1000000 + cell[:, 1] * 1000 + cell[:, 2]
+    ids, first, home = np.unique(key, return_index=True, return_inverse=True)
+    home = home.ravel()
+    mid = lo + (cell[first] + 0.5) * size
+    rough = np.stack([f(mid) for f in fs])
+    want = rough <= rough.min(0) + size * 2.4
+    best, who = np.full(len(p), 1e9), np.zeros(len(p), np.int64)
+    order = np.argsort(home, kind="stable")
+    ends = np.append(np.searchsorted(home[order], np.arange(len(ids))), len(p))
+    for i, f in enumerate(fs):
+        on = np.nonzero(want[i])[0]
+        if len(on) == 0:
+            continue
+        at = np.concatenate([order[ends[c]:ends[c + 1]] for c in on])
+        d = f(p[at])
+        less = d < best[at]
+        best[at[less]] = d[less]
+        who[at[less]] = i
+    return who if which else best
+
+
 def U(*fs, k=0.0):
     """Union; k > 0 melts the pieces together over about k metres."""
     def fn(p):
+        if k <= 0 and len(fs) >= 16 and len(p) > 3000:
+            return _heap(fs, p)
         d = fs[0](p)
         for f in fs[1:]:
             d = smin(d, f(p), k) if k > 0 else np.minimum(d, f(p))
@@ -276,6 +304,9 @@ def spline(pts, n):
     return np.array(out)
 
 
+FAR = [0.035]       # how near counts as near. Has to be more than the softest join it'll be part of.
+
+
 def lock(pts, radii, flat=1.0, face=None, n=14):
     """A tapering strand along a spline. flat < 1 squashes it along `face`
     (the direction its broad side looks), which may be one vector or one per point."""
@@ -309,7 +340,20 @@ def lock(pts, radii, flat=1.0, face=None, n=14):
                 d = np.sqrt((w * w).sum(1)) - r
             best = np.minimum(best, d)
         return best
-    return F(fn)
+
+    mid = (P.min(0) + P.max(0)) / 2
+    ball = float(np.sqrt(((P - mid) ** 2).sum(1)).max()) + float(R.max())
+
+    def quick(p):
+        # A long way off, it's enough to know it's a long way off.
+        d = np.sqrt(((p - mid) ** 2).sum(1)) - ball
+        close = d < FAR[0]
+        if close.all():
+            return fn(p)
+        if close.any():
+            d[close] = fn(p[close])
+        return d
+    return F(quick)
 
 
 def loft(secs, cap_r=0.02, n=2.0, fold=None):
@@ -414,16 +458,30 @@ def grad(f, p, h=0.002):
 
 
 # ------------------------------------------------------------------ meshing
+def _near(f, ax, n, vox, B=5, care=2.6):
+    """The field on a grid. Only blocks near the surface are looked at closely; the rest just know which side they're on."""
+    if int(np.prod(n)) < 60000:
+        return np.asarray(f(np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)), np.float32).reshape(n)
+    k = [int(math.ceil(v / B)) for v in n]
+    mids = [np.array([a[i * B:(i + 1) * B].mean() for i in range(c)]) for a, c in zip(ax, k)]
+    M = np.stack(np.meshgrid(*mids, indexing="ij"), -1).reshape(-1, 3)
+    d = np.concatenate([f(c) for c in np.array_split(M, max(1, len(M) // 200000))])
+    V = np.repeat(np.repeat(np.repeat(d.reshape(k).astype(np.float32), B, 0), B, 1), B, 2)[:n[0], :n[1], :n[2]].copy()
+    todo = np.argwhere((np.abs(d) < B * vox * 0.87 * care).reshape(k))
+    o = np.stack(np.meshgrid(*[np.arange(B)] * 3, indexing="ij"), -1).reshape(-1, 3)
+    for part in np.array_split(todo, max(1, len(todo) // 2400)):
+        at = (part[:, None, :] * B + o[None]).reshape(-1, 3)
+        at = at[(at < n).all(1)]
+        V[tuple(at.T)] = f(np.stack([ax[i][at[:, i]] for i in range(3)], 1))
+    return V
+
+
 def net(f, lo, hi, vox, relax=3):
     """Surface nets over a grid: returns verts, quads (outward)."""
     lo, hi = np.array(lo, float), np.array(hi, float)
     n = np.ceil((hi - lo) / vox).astype(int) + 1
     ax = [lo[i] + np.arange(n[i]) * vox for i in range(3)]
-    V = np.empty(n, np.float32)
-    step = max(1, int(400000 / (n[1] * n[2])))
-    for i in range(0, n[0], step):
-        g = np.stack(np.meshgrid(ax[0][i:i + step], ax[1], ax[2], indexing="ij"), -1)
-        V[i:i + step] = f(g.reshape(-1, 3)).reshape(g.shape[:3])
+    V = _near(f, ax, n, vox)
     V = np.where(np.abs(V) < 1e-7, 1e-7, V)
     s = V < 0
     c = np.zeros(n - 1, np.int8)
@@ -606,12 +664,17 @@ def shade(f, P, T, crease=38.0):
 class Model:
     """Pieces that become one mesh. joints: {name: (parent or None, (x, y, z))}."""
 
-    def __init__(self, name, joints=None, origin=(0, 0, 0)):
+    def __init__(self, name, joints=None, origin=(0, 0, 0), build=None):
+        """build: a figure.Build, which moves everything from the plain body people are
+        written on to the one this person has got."""
         self.name = name
         self.origin = np.array(origin, float)
         self.joints = joints or {}
         self.order = list(self.joints)
         self.pieces = []
+        self.build = build
+        if build is not None:
+            self.joints = build.settle(self.joints)
 
     def add(self, f, pal, bone=None, vox=0.012, tris=800, tone=None, lo=None, hi=None, face=None, group="body", mirror=False, relax=3, crease=38.0):
         """pal: palette slot. bone: a joint name or fn(points) -> {joint: weights}.
@@ -623,7 +686,7 @@ class Model:
         P, T = thin(P, Q, tris)
         P = snap(f, P, vox, 2)
         P, N, T = shade(f, P, T, crease)
-        self._put(P, N, T, pal, bone, tone, face, group, mirror)
+        self._put(P, N, T, pal, bone, tone, face, group, mirror, _edges(f, P, vox) if self.build else None)
         return self
 
     def ribbon(self, pts, widths, face, pal, bone=None, thick=0.012, n=14, tone=None, group="body", mirror=False):
@@ -658,8 +721,8 @@ class Model:
         self._put(P, N, T, pal, bone, tone, None, group, mirror)
         return self
 
-    def _put(self, P, N, T, pal, bone, tone, face, group, mirror):
-        self.raw(P, N, T, pal, bone, tone, face, group)
+    def _put(self, P, N, T, pal, bone, tone, face, group, mirror, edge=None):
+        self.raw(P, N, T, pal, bone, tone, face, group, edge)
         if mirror:
             S = np.array([-1.0, 1, 1])
             swap = None
@@ -667,10 +730,24 @@ class Model:
                 swap = _swap(bone)
             elif bone is not None:
                 swap = lambda q, b=bone: {_swap(j): w for j, w in b(q * S).items()}
-            self.raw(P * S, N * S, T[:, ::-1], pal, swap, (lambda q, t=tone: t(q * S)) if tone else None, face, group)
+            self.raw(P * S, N * S, T[:, ::-1], pal, swap, (lambda q, t=tone: t(q * S)) if tone else None, face, group, edge)
 
-    def raw(self, P, N, T, pal, bone=None, tone=None, face=None, group="body"):
-        self.pieces.append(dict(P=P, N=N, T=T, pal=pal, bone=bone, tone=tone, face=face, group=group))
+    def raw(self, P, N, T, pal, bone=None, tone=None, face=None, group="body", edge=None):
+        p = dict(P=P, N=N, T=T, pal=pal, bone=bone, tone=tone, face=face, group=group)
+        if self.build is not None:
+            # Everything that's worked out from where a point is gets worked out before it's moved.
+            n = len(P)
+            t = np.broadcast_to(np.asarray(tone(P), float), (n,)).copy() if tone else np.ones(n)
+            if edge is not None:
+                t *= edge
+            table = bone or self.order[0]
+            table = {table: np.ones(n)} if isinstance(table, str) else {j: np.broadcast_to(np.asarray(w, float), (n,)).copy() for j, w in table(P).items()}
+            if face is not None:
+                p["uv"] = face(P)
+                p["uv"][N[:, 2] > -0.02] = (3.0, 3.0)
+            P, N = self.build.move(P, N, table)
+            p.update(P=P, N=N, bone=lambda q, w=table: w, tone=lambda q, w=t: w)
+        self.pieces.append(p)
 
     def bake(self, rays=56, reach=0.45, strength=0.9, ground=None):
         rng = np.random.default_rng(4)
@@ -732,7 +809,9 @@ class Model:
             c[:, 3] = 255
             C.append(c)
             uv = np.full((n, 2), -9.0)
-            if p["face"] is not None:
+            if "uv" in p:
+                uv = p["uv"]
+            elif p["face"] is not None:
                 uv = np.stack((p["P"][:, 0] - p["face"][0], p["P"][:, 1] - p["face"][1]), 1)
                 back = p["N"][:, 2] > -0.05
                 uv[back] = (3.0, 3.0)
@@ -743,7 +822,7 @@ class Model:
                 WE.append(w)
         write_glb(os.path.join(OUT, self.name + ".glb"), self.name, P, N, np.vstack(T), np.vstack(C),
                   np.vstack(UV) if any(p["face"] is not None for p in self.pieces) else None,
-                  np.vstack(JO) if JO else None, np.vstack(WE) if WE else None, self.joints)
+                  np.vstack(JO) if JO else None, np.vstack(WE) if WE else None, self.joints, P if self.build else None)
         print("  %s: %d verts, %d tris" % (self.name, len(P), sum(len(t) for t in T)))
 
     def _weights(self, p):
@@ -760,6 +839,18 @@ class Model:
         w /= np.maximum(w.sum(1), 1e-9)[:, None]
         ids = np.array([self.order.index(j) for j in names])
         return ids[top].astype(np.uint8), w.astype(np.float32)
+
+
+def _edges(f, P, vox, r=0.011):
+    """Corners a touch lighter and creases a touch darker, as if somebody had been round them with a brush."""
+    h = max(r, vox)
+    m = np.zeros(len(P))
+    for a in range(3):
+        e = np.zeros(3)
+        e[a] = h
+        m += f(P + e) + f(P - e)
+    bulge = (m - 6 * f(P)) / h
+    return 1.0 + np.clip(bulge * 0.10, -0.16, 0.13)
 
 
 def _swap(bone):
@@ -780,7 +871,7 @@ def bend(upper, lower, y, soft=0.05):
 
 
 # ------------------------------------------------------------------ glb
-def write_glb(path, name, P, N, T, C, UV, JO, WE, joints):
+def write_glb(path, name, P, N, T, C, UV, JO, WE, joints, rest=None):
     buf = bytearray()
     views, accs = [], []
 
@@ -810,6 +901,9 @@ def write_glb(path, name, P, N, T, C, UV, JO, WE, joints):
     if JO is not None:
         att["JOINTS_0"] = put(JO.astype(np.uint8), 5121, "VEC4", target=34962)
         att["WEIGHTS_0"] = put(WE.astype(np.float32), 5126, "VEC4", target=34962)
+    if rest is not None:
+        # Where it is when nobody's moving, so that cloth is woven in the same place all day.
+        att["_REST"] = put(rest.astype(np.float32), 5126, "VEC3", target=34962)
     ind = put(T.reshape(-1).astype(np.uint32), 5125, "SCALAR", target=34963)
     doc = {"asset": {"version": "2.0", "generator": "gale-isles sdfkit"}, "scene": 0,
            "meshes": [{"name": name, "primitives": [{"attributes": att, "indices": ind}]}]}

@@ -11,7 +11,7 @@ func _ready():
 	add_child(main)
 	main.start_game()
 	main._board_boat()
-	main.boat.global_position = Vector3(122, 0, 100) + Vector3(14, 0, 0)
+	main.boat.global_position = Vector3(142, 0, 190) + Vector3(14, 0, 0)
 	hp0 = main.player.health
 func _process(d):
 	t += d
@@ -32,7 +32,7 @@ func _process(d):
 				# Escape test: point away with wind behind and full sail.
 				main.player.health = main.player.max_health
 				main.player.invuln = 99.0
-				var out: Vector3 = main.boat.global_position - Vector3(122, 0, 100)
+				var out: Vector3 = main.boat.global_position - Vector3(142, 0, 190)
 				out.y = 0
 				main.wind_dir = out.normalized()
 				main.boat.heading = atan2(-out.x, -out.z)

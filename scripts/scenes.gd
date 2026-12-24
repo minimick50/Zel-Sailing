@@ -19,7 +19,7 @@ const CABIN := Vector3(-1700, 240, -1900)
 const BREATHER := 70.0        # nobody wants two on the trot
 # How to hold a face: brow (height, tilt), mouth (width, smile), lid, squint. Added to whatever they came with.
 const MOODS := {
-	"happy": {"tilt": -0.10, "smile": 0.75, "lid": 0.0}, "joy": {"tilt": -0.15, "smile": 0.9, "squint": 1.0}, "shock": {"up": 0.020, "tilt": -0.10, "smile": -0.10, "wide": 0.55, "lid": -0.3},
+	"happy": {"tilt": -0.10, "smile": 0.75, "lid": 0.0}, "joy": {"tilt": -0.15, "smile": 0.9, "squint": 1.0}, "shock": {"up": 0.009, "tilt": -0.10, "smile": -0.10, "wide": 0.55, "lid": -0.3},
 	"cross": {"tilt": 0.55, "smile": -0.55, "lid": 0.08, "slant": 0.35}, "sad": {"tilt": -0.55, "smile": -0.60, "lid": 0.12}, "smug": {"tilt": 0.10, "smile": 0.55, "lid": 0.30}, "asleep": {"lid": 1.0}, "": {}}
 const DIP := 0.40
 const NO_ARRIVAL := ["Home Isle", "The Lodger", "Storm Isle", "The Kettle"]
@@ -457,7 +457,7 @@ static func _face_now(m: ShaderMaterial) -> Dictionary:
 	var or_ := func(what: String, none: Variant) -> Variant:
 		var v: Variant = m.get_shader_parameter(what)
 		return none if v == null else v
-	return {"brow": or_.call("brow_shape", Vector4(0.094, 0.0, 0.0125, 0.058)), "mouth": or_.call("mouth_shape", Vector4(-0.118, 0.048, 0.35, 0.0)), "lid": or_.call("lid", Vector2(0.1, 0.0))}
+	return {"brow": or_.call("brow_shape", Vector4(0.0370, 0.0, 0.0058, 0.0310)), "mouth": or_.call("mouth_shape", Vector4(-0.1083, 0.0290, 0.25, 0.2)), "lid": or_.call("lid", Vector2(0.1, 0.0))}
 
 
 func _face(c: Dictionary, mood: String) -> void:
@@ -899,8 +899,8 @@ func _meanwhile(bits: Array, others: Array) -> void:
 	_put("Pimm", "redsail", Vector3(-1.5, 0, -1.1), PI - 0.35, {0: Color(0.95, 0.76, 0.64), 1: Color(0.80, 0.50, 0.22), 2: Color(0.20, 0.24, 0.36), 5: Color(0.86, 0.82, 0.72), 12: Color(0.76, 0.17, 0.15), 13: Color(0, 0, 0, 0), 14: Color(0, 0, 0, 0)})
 	# He's not cross. He's only worried.
 	var pimm: ShaderMaterial = cast["Pimm"].n.rig.mat
-	pimm.set_shader_parameter("brow_shape", Vector4(0.112, -0.34, 0.010, 0.048))
-	pimm.set_shader_parameter("mouth_shape", Vector4(-0.116, 0.034, -0.10, 0.0))
+	pimm.set_shader_parameter("brow_shape", Vector4(0.0440, -0.34, 0.0048, 0.0260))
+	pimm.set_shader_parameter("mouth_shape", Vector4(-0.1083, 0.0215, -0.10, 0.12))
 	pimm.set_shader_parameter("lid", Vector2(0.0, 0.0))
 	pimm.set_shader_parameter("stubble", 0.0)
 	pimm.set_shader_parameter("brow_color", Color(0.62, 0.36, 0.16))

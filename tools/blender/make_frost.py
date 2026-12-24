@@ -37,7 +37,7 @@ def tufts(f, y, n, ln, r, seed=1, up=1.0, jitter=0.02, radius=1.2, flat_=0.5):
 # ------------------------------------------------------------------ Halla
 def halla():
     """Harpooner of the north: wolf fur, war paint, a braid like a mooring rope."""
-    m = Model("halla", body_joints(sh=(0.262, 1.235), elbow=1.035, hand=0.780, wrist_x=0.298, neck=1.405,
+    m = person("halla", body_joints(sh=(0.262, 1.235), elbow=1.035, hand=0.780, wrist_x=0.298, neck=1.405,
                                    extra={"tail": ("hips", (0, 0.88, 0.12)), "braid": ("head", (-0.12, 1.56, 0.18)), "pike": (None, (0.42, 0.0, -0.26))}))
     fold = lambda a, y: 0.016 * sm(0.9, 0.55, y) * np.cos(a * 8)
     rows = [(0.56, 0.308, 0.275, 0.020), (0.72, 0.270, 0.230, 0.010), (0.86, 0.226, 0.180, 0.0), (0.98, 0.230, 0.174), (1.12, 0.254, 0.184), (1.22, 0.256, 0.170, 0.004), (1.295, 0.190, 0.136, 0.010), (1.350, 0.110, 0.096, 0.012)]
@@ -122,7 +122,7 @@ def halla():
 # ------------------------------------------------------------------ the Rime Jarl
 def jarl():
     """A drowned warlord grown huge in the ice. Shown at about twice life size."""
-    m = Model("jarl", body_joints(sh=(0.400, 1.300), elbow=1.040, hand=0.765, wrist_x=0.490, hip=(0.150, 0.72), knee=0.40, neck=1.430, chest=1.00, hips=0.80,
+    m = person("jarl", body_joints(sh=(0.400, 1.300), elbow=1.040, hand=0.765, wrist_x=0.490, hip=(0.150, 0.72), knee=0.40, neck=1.430, chest=1.00, hips=0.80,
                                   extra={"tail": ("hips", (0, 0.86, 0.16)), "beard": ("head", (0, 1.60, -0.22)), "mane": ("chest", (0, 1.36, 0.20))}))
     rows = [(0.78, 0.292, 0.238, 0.0), (0.92, 0.306, 0.246, -0.004), (1.06, 0.348, 0.266), (1.20, 0.386, 0.272), (1.31, 0.374, 0.242, 0.008), (1.39, 0.270, 0.180, 0.016), (1.445, 0.150, 0.124, 0.018)]
     body = loft(rows, 0.02, 2.25)

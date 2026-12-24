@@ -50,6 +50,10 @@ func build() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	await get_tree().physics_frame      # and once the benches are down
+	if not main.places.done:
+		await main.places.finished       # and the cottages
+	await get_tree().physics_frame
+	await get_tree().physics_frame
 	if not is_inside_tree():
 		return
 	var busy: Array = []
@@ -114,6 +118,8 @@ func _isle(isl: Dictionary, busy: Array) -> void:
 		for q in near:
 			if q.distance_squared_to(w) < 2.6:
 				return false
+		if kind != "reed" and Land.off_path(land, at) < 1.5:
+			return false      # feet go there
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(w.x, here.y + y + 5.0, w.y), Vector3(w.x, here.y + y - 1.5, w.y), 1))
 		if hit.is_empty() or hit.normal.y < 0.80 or absf(hit.position.y - here.y - y) > 0.40:
 			return false

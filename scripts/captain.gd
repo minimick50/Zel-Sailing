@@ -5,6 +5,7 @@ extends CharacterBody3D
 ## grapple to break his guard. Hang back and he draws a pistol. Past half way he
 ## holds some of his swings to catch you out, whirls if you crowd him, and lights bombs.
 
+const People = preload("res://scripts/people.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Gear = preload("res://scripts/gear.gd")
@@ -73,7 +74,7 @@ func _ready() -> void:
 	add_child(visual)
 	body = Fighter.make(visual, "redmane", "cutlass", {}, {7: Color(0.2, 0.14, 0.14), 9: Color(0.58, 0.10, 0.13)})
 	body.blade.scale = Vector3.ONE * 1.18
-	Gear.make(body.j["head"], "hat_tricorn", {3: Color(0.13, 0.11, 0.14), 9: Color(0.58, 0.10, 0.13)})
+	Gear.make(body.j["head"], "hat_tricorn", {3: Color(0.13, 0.11, 0.14), 9: Color(0.58, 0.10, 0.13)}).scale = People.HAT * 1.08
 	gun = Node3D.new()
 	gun.rotation.x = -PI * 0.5
 	gun.scale = Vector3.ONE * 1.25

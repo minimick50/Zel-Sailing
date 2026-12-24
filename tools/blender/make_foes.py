@@ -21,7 +21,7 @@ def rags(y0, depth=0.05, n=9.0, seed=0.0):
 # ------------------------------------------------------------------ Redsail raider
 def redsail():
     """A scruffy raider. Slots 12 (bandana), 13 (eye patch) and 14 (beard) can be hidden to vary the crew."""
-    m = Model("redsail", body_joints(sh=(0.268, 1.215), elbow=1.018, hand=0.765, wrist_x=0.302, neck=1.385,
+    m = person("redsail", body_joints(sh=(0.268, 1.215), elbow=1.018, hand=0.765, wrist_x=0.302, neck=1.385,
                                      extra={"tail": ("hips", (0, 0.86, 0.12)), "knot": ("head", (0.14, 1.78, 0.26))}))
     rows = [(0.74, 0.252, 0.210, 0.0), (0.86, 0.246, 0.200, -0.006), (0.98, 0.246, 0.194, -0.006), (1.10, 0.256, 0.188), (1.205, 0.256, 0.170, 0.004), (1.280, 0.196, 0.138, 0.010), (1.335, 0.112, 0.098, 0.012)]
     body = loft(rows, 0.02, 2.2)
@@ -88,10 +88,123 @@ def redsail():
     m.bake().save()
 
 
+def raider_b():
+    """Quicker than the others, and does their sums. Same slots as redsail; 14 is the plait."""
+    m = person("raider_b", body_joints(sh=(0.250, 1.215), elbow=1.018, hand=0.765, wrist_x=0.290, neck=1.385,
+                                      extra={"tail": ("hips", (0, 0.86, 0.12)), "knot": ("head", (-0.12, 1.76, 0.27))}))
+    rows = [(0.74, 0.250, 0.196, 0.0), (0.86, 0.212, 0.166, -0.004), (0.96, 0.206, 0.162, -0.006), (1.09, 0.240, 0.186, -0.010), (1.205, 0.240, 0.164, 0.002), (1.280, 0.186, 0.134, 0.010), (1.335, 0.110, 0.098, 0.012)]
+    body = loft(rows, 0.02, 2.2)
+    m.add(both(body, band(0.70, 1.32)), SHIRT, "chest", 0.0125, 800)
+    m.add(both(both(body.grow(0.0035), stripes(0.82, 0.080, 0.46)), band(0.90, 1.27)), ACCENT, "chest", 0.0088, 1200)
+    # A leather jerkin, laced, and cut off where it stops being useful.
+    skirt = coat_skin(leg=0.35, tail=0.45, top=0.84, low=0.62, up=(0.82, 0.95))
+    je = loft([(0.800, 0.232, 0.186, 0.0), (0.90, 0.226, 0.180, -0.004), (1.04, 0.246, 0.194, -0.006), (1.13, 0.258, 0.196, -0.006), (1.20, 0.244, 0.172, 0.0)], 0.014, 2.2)
+    gap = lambda y: 0.018 + 0.095 * sm(0.98, 1.20, y)
+    m.add(cut(cut(both(je.shell(0.024), above(0.815)), F(lambda p: np.maximum(np.abs(p[:, 0]) - gap(p[:, 1]), p[:, 2])), 0.008), cap((0.250, 1.215, 0.0), (0.42, 1.215, 0.0), 0.105).sym(), 0.010), COAT, "chest", 0.0105, 1700, tone=lambda p: 0.86 + 0.16 * sm(0.80, 1.2, p[:, 1]))
+    m.add(U(*[cap((-0.030, y, -0.215), (0.030, y + 0.022, -0.215), 0.0052) for y in np.arange(0.84, 1.02, 0.036)]), SHIRT, "chest", 0.0060, 260)
+    pad = both(ell((0.262, 1.222, 0.0), (0.122, 0.082, 0.116)).shell(0.020), above(1.195, (-0.5, 0)))
+    m.add(pad | both(ell((0.272, 1.190, 0.0), (0.122, 0.078, 0.114)).shell(0.018), above(1.160, (-0.5, 0))), LEATHER, "arm_r", 0.0095, 620, group="arm")
+    m.add(ell((0.330, 1.262, -0.055), 0.012) | ell((0.330, 1.262, 0.055), 0.012) | ell((0.362, 1.212, 0.0), 0.012), BRASS, "arm_r", 0.0065, 160, group="arm")
+    m.add(both(body.grow(0.022), band(0.775, 0.862), k=0.008).plus(lambda p: -0.006 * np.sin(p[:, 1] * 120 + p[:, 0] * 10)), ACCENT, "hips", 0.0110, 620, tone=lambda p: 0.85 + 0 * p[:, 0])
+    belt = both(body.grow(0.034), band(0.785, 0.828, (-0.10, 0)), k=0.005)
+    m.add(cut(belt, body), LEATHER, "hips", 0.0105, 460)
+    buckle(m, belt, 0.806, 0.046, 0.040)
+    m.ribbon([(0.215, 0.800, 0.100), (0.262, 0.700, 0.130), (0.268, 0.610, 0.140), (0.285, 0.540, 0.150)], [0.018, 0.040, 0.044, 0.034], (0.8, 0.1, 0.6), ACCENT, "tail", 0.013, 12)
+    pouch = box((-0.232, 0.752, -0.060), (0.040, 0.052, 0.050), 0.018, (0, 0, -7))
+    m.add(pouch, LEATHER, "hips", 0.0090, 240, tone=lambda p: 1.2 + 0 * p[:, 0])
+    m.add(ell((0, 0.78, 0.0), (0.226, 0.128, 0.184)), PANTS, "hips", 0.016, 260)
+    legs(m, 0.130, r0=0.124, r1=0.098)
+    boots(m, 0.130, s=0.96, top=0.47)
+    ax = 0.290
+    f = arms(m, (0.250, 1.215), (0.276, 1.018), (ax, 1.000), (0.082, 0.070, 0.066), SHIRT, 700)
+    m.add(both(f.grow(0.0035), stripes(0.955, 0.080, 0.46)), ACCENT, bend("arm_r", "fore_r", 1.018, 0.05), 0.0088, 900, mirror=True, group="arm")
+    arms(m, (0.274, 1.02), (0.280, 0.985), (ax, 0.858), (0.058, 0.058, 0.044), SKIN, 420, 0.0, 0.0100)
+    m.add(rev((ax, 0, 0), [(0.036, 0.838), (0.052, 0.836), (0.062, 0.955), (0.040, 0.960)], 0.005).plus(lambda p: -0.0025 * np.sin(p[:, 1] * 190)), LEATHER, "fore_r", 0.0082, 460, mirror=True, group="arm")
+    hands(m, (ax, 0.770), right="fist", left="loose", s=0.98, glove=LEATHER)
+    cy = 1.665
+    add_head(m, head_shape(cy, w=0.95, nose=1.10, nose_w=0.84, neck=(1.32, 0.072)), cy)
+    C, R = scalp(cy, 0.95)
+    dome = ell(C, R)
+    S = lambda *rows_, r, flat=0.55: strand(C, R, rows_, r, flat)
+    m.add(both(dome.grow(0.014), above(1.690, (0, -0.95)), k=0.02), HAIR, "head", 0.0120, 560, tone=lambda p: 0.76 + 0 * p[:, 0])
+    # A headscarf tied low at the back, a fringe that's escaped, and a plait over the shoulder.
+    cloth = both(dome.grow(0.036), above(1.800, (0, -0.42)), k=0.010).plus(lambda p: -0.005 * np.sin(p[:, 0] * 44 - p[:, 1] * 40 + p[:, 2] * 34) * sm(1.82, 1.88, p[:, 1]))
+    m.add(cut(cloth, dome.grow(0.004)), TOP, "head", 0.0105, 1200, tone=lambda p: 0.88 + 0.16 * sm(1.76, 1.98, p[:, 1]))
+    m.add(cut(both(dome.grow(0.043), band(1.796, 1.826, (0, -0.42)), k=0.005), dome.grow(0.01)), TOP, "head", 0.0095, 460, tone=lambda p: 0.70 + 0 * p[:, 0])
+    m.add(ell((-0.105, 1.700, 0.285), (0.044, 0.036, 0.034)), TOP, "head", 0.0092, 160)
+    m.ribbon([(-0.110, 1.697, 0.30), (-0.165, 1.62, 0.345), (-0.185, 1.52, 0.350), (-0.225, 1.44, 0.365)], [0.012, 0.038, 0.044, 0.020], (-0.6, 0.3, 1), TOP, "knot", 0.012, 11)
+    fr = [S((-6 - 11 * k, 50, 1.00), (-14 - 12 * k, 34, 1.17), (-22 - 13 * k, 14 - 4 * k, 1.17), (-24 - 13 * k, -4 - 9 * k, 1.10), r=[0.026, 0.044, 0.034, 0.004]) for k in range(4)] + [S((10 + 12 * k, 50, 1.00), (18 + 13 * k, 34, 1.16), (28 + 13 * k, 14 - 4 * k, 1.16), (34 + 12 * k, -2 - 9 * k, 1.10), r=[0.026, 0.042, 0.032, 0.004]) for k in range(4)]
+    m.add(U(*fr, k=0.006), HAIR, "head", 0.0095, 1300, tone=clumps(fr, 0.12, 3, 0.96), crease=50)
+    under = [S((a, 6, 0.98), (a, -14, 1.09), (a + 3, -34, 1.12), (a - 4, -50, 1.18), r=[0.038, 0.062, 0.046, 0.006]) for a in (86, 110, 134, 158, 182, 206, 230, 254, 274)]
+    m.add(U(*under, k=0.006), HAIR, "head", 0.0105, 1100, tone=clumps(under, 0.10, 5, 0.94), crease=50)
+    pl = braid([(0.170, 1.530, 0.170), (0.215, 1.440, 0.080), (0.170, 1.330, -0.130), (0.150, 1.180, -0.215), (0.150, 1.060, -0.228)], 0.050, 12)
+    m.add(U(*pl, k=0.006), EXTRA2, "chest", 0.0095, 1300, tone=clumps(pl, 0.10, 4, 1.0), crease=50)
+    m.add(cyl((0.150, 1.030, -0.228), 0.026, 0.016, 0.006) | ell((0.150, 0.990, -0.226), (0.024, 0.040, 0.022)), ACCENT, "chest", 0.0080, 200)
+    e = hit(head_shape(cy, w=0.95, nose=1.10, neck=None), (-0.106, cy - 0.002, -0.8), (0, 0, 1))
+    m.add(ell((-0.104, cy - 0.004, e[2] + 0.012), (0.062, 0.058, 0.034), (0, 20, 0)), EXTRA, "head", 0.0085, 240)
+    st_ = both(dome.grow(0.018), strip((0.40, 1.0, 0.0), float(np.dot(_n((0.40, 1.0, 0)), (-0.107, cy + 0.010, 0))), 0.0085), k=0.003)
+    m.add(both(cut(st_, dome.grow(-0.008)), below(1.82)), EXTRA, "head", 0.0070, 420)
+    m.add(tor((0.276, 1.592, 0.012), 0.027, 0.0068, "x").sym(), BRASS, "head", 0.0060, 260)
+    m.bake().save()
+
+
+def raider_c():
+    """The one they send in first. Same slots as redsail; 14 is the moustache."""
+    m = person("raider_c", body_joints(sh=(0.350, 1.240), elbow=1.010, hand=0.750, wrist_x=0.420, hip=(0.150, 0.72), knee=0.40, neck=1.400, chest=0.95, hips=0.78,
+                                      extra={"tail": ("hips", (0, 0.82, 0.22)), "knot": ("head", (0.10, 1.80, 0.27))}))
+    rows = [(0.68, 0.330, 0.300, -0.010), (0.80, 0.362, 0.344, -0.034), (0.93, 0.368, 0.350, -0.044), (1.06, 0.352, 0.306, -0.026), (1.18, 0.336, 0.244, 0.0), (1.28, 0.262, 0.182, 0.010), (1.350, 0.150, 0.128, 0.014)]
+    body = loft(rows, 0.02, 2.2)
+    strain = lambda p: -0.0045 * np.sin(p[:, 1] * 80 + np.abs(p[:, 0]) * 24) * np.exp(-((p[:, 1] - 0.90) / 0.12) ** 2)
+    m.add(body.plus(strain), SHIRT, "chest", 0.0140, 1200)
+    m.add(both(both(body.grow(0.0035), stripes(0.80, 0.104, 0.46)), band(0.80, 1.30)), ACCENT, "chest", 0.0095, 1500)
+    # Braces, doing a lot of work.
+    for s in (-1, 1):
+        q = both(both(body.grow(0.014), F(lambda p, s=s: np.abs(p[:, 0] - s * (0.150 + 0.05 * (p[:, 1] - 1.0))) - 0.030), k=0.004), band(0.80, 1.36))
+        m.add(cut(q, body.grow(-0.01)), LEATHER, "chest", 0.0105, 560)
+    m.add(U(*[ell(tuple(hit(body, (s * 0.142, 0.845, -0.9), (0, 0, 1)) + np.array([0, 0, -0.018])), 0.020) for s in (-1, 1)]), BRASS, "chest", 0.0080, 120)
+    belt = both(body.grow(0.018), band(0.735, 0.822), k=0.006)
+    m.add(cut(belt, body.grow(-0.01)), LEATHER, "hips", 0.0110, 620)
+    buckle(m, belt, 0.778, 0.078, 0.062)
+    m.ribbon([(-0.300, 0.780, 0.150), (-0.345, 0.680, 0.180), (-0.350, 0.580, 0.190), (-0.370, 0.500, 0.200)], [0.018, 0.048, 0.054, 0.042], (-0.8, 0.1, 0.6), ACCENT, "tail", 0.013, 12)
+    m.add(ell((0, 0.74, -0.005), (0.318, 0.140, 0.290)), PANTS, "hips", 0.018, 320)
+    lg = U(cap((0.150, 0.72, 0.0), (0.164, 0.44, -0.004), 0.176, 0.146), cap((0.164, 0.44, -0.004), (0.164, 0.300, 0.0), 0.146, 0.130), k=0.03).plus(creases((0.160, 0.46, 0), 0.012, 0.09))
+    cone = F(lambda p: (0.285 + 0.045 * np.abs(((np.arctan2(p[:, 0] - 0.164, p[:, 2]) * 7 / math.pi) % 2) - 1) - p[:, 1]) * 0.75)
+    m.add(both(lg, cone), PANTS, bend("leg_r", "shin_r", 0.41, 0.06), 0.0130, 900, mirror=True)
+    m.add(box((0.250, 0.545, -0.155), (0.052, 0.050, 0.030), 0.006, (0, -32, 8)), COAT, "leg_r", 0.0090, 160)
+    boots(m, 0.160, s=1.12, top=0.33, cuff=True, strap=True)
+    # Sleeves torn off at the shoulder. He says it was a shark.
+    ax = 0.420
+    arms(m, (0.350, 1.240), (0.392, 1.010), (ax, 0.830), (0.130, 0.106, 0.092), SKIN, 1200, 0.0, 0.0115)
+    ragged = F(lambda p: (1.135 + 0.022 * np.abs(((np.arctan2(p[:, 0] - 0.355, p[:, 2]) * 8 / math.pi) % 2) - 1) - p[:, 1]) * 0.8)
+    m.add(both(U(ell((0.316, 1.206, 0), (0.138, 0.118, 0.140), (0, 0, -24)), cap((0.342, 1.18, 0), (0.362, 1.09, 0), 0.128, 0.122), k=0.03), ragged), SHIRT, "arm_r", 0.0110, 620, mirror=True, group="arm")
+    m.add(rev((ax, 0, 0), [(0.056, 0.822), (0.078, 0.820), (0.090, 0.915), (0.062, 0.920)], 0.006), LEATHER, "fore_r", 0.0095, 320, mirror=True, group="arm")
+    m.add(U(*[ell((ax + math.sin(a) * 0.088, 0.868, math.cos(a) * 0.088), 0.013) for a in np.linspace(0, math.tau, 9)[:-1]]), BRASS, "fore_r", 0.0070, 420, mirror=True, group="arm")
+    hands(m, (ax, 0.750), right="fist", left="loose", s=1.12)
+    cy = 1.680
+    add_head(m, head_shape(cy, w=1.08, jaw=1.22, chin=1.30, nose=1.22, nose_w=1.35, neck=(1.33, 0.124)), cy, lo=1.32)
+    C, R = scalp(cy, 1.08)
+    dome = ell(C, R)
+    cloth = both(dome.grow(0.024), above(1.790, (0, -0.24)), k=0.010).plus(lambda p: -0.006 * np.sin(p[:, 0] * 44 - p[:, 1] * 40 + p[:, 2] * 34) * sm(1.81, 1.87, p[:, 1]))
+    m.add(cut(cloth, dome.grow(0.002)), TOP, "head", 0.0112, 1100, tone=lambda p: 0.88 + 0.16 * sm(1.76, 1.98, p[:, 1]))
+    m.add(cut(both(dome.grow(0.032), band(1.784, 1.820, (0, -0.24)), k=0.005), dome.grow(0.004)), TOP, "head", 0.0100, 460, tone=lambda p: 0.72 + 0 * p[:, 0])
+    m.add(ell((0.110, 1.776, 0.285), (0.046, 0.038, 0.036)), TOP, "head", 0.0092, 160)
+    m.ribbon([(0.115, 1.773, 0.30), (0.165, 1.695, 0.35), (0.180, 1.600, 0.36), (0.215, 1.520, 0.38)], [0.012, 0.040, 0.046, 0.022], (0.6, 0.3, 1), TOP, "knot", 0.012, 11)
+    e = hit(head_shape(cy, w=1.08, jaw=1.22, chin=1.30, nose=1.22, neck=None), (-0.112, cy - 0.002, -0.8), (0, 0, 1))
+    m.add(ell((-0.115, cy - 0.004, e[2] + 0.012), (0.068, 0.064, 0.034), (0, 20, 0)), EXTRA, "head", 0.0085, 240)
+    st_ = both(dome.grow(0.008), strip((0.40, 1.0, 0.0), float(np.dot(_n((0.40, 1.0, 0)), (-0.112, cy + 0.010, 0))), 0.0085), k=0.003)
+    m.add(both(cut(st_, dome.grow(-0.010)), below(1.81)), EXTRA, "head", 0.0070, 420)
+    ta = U(*[lock([(s * 0.010, 1.590, -0.288), (s * 0.080, 1.578, -0.290), (s * 0.138, 1.520, -0.250), (s * 0.146, 1.430, -0.235)], [0.020, 0.038, 0.030, 0.005], 0.75, (0, 0.2, -1), 14) for s in (-1, 1)], k=0.004)
+    m.add(ta, EXTRA2, "head", 0.0080, 760, crease=50)
+    jaw_ = [S_ for S_ in (strand(C, R, ((a, -6, 1.00), (a - 4 * (1 if a > 0 else -1), -30, 1.05), (a - 10 * (1 if a > 0 else -1), -52, 1.07)), [0.026, 0.040, 0.010], 0.5) for a in (74, 96, 118, -74, -96, -118))]
+    m.add(U(*jaw_, k=0.006), HAIR, "head", 0.0095, 700, tone=clumps(jaw_, 0.10, 4, 0.92), crease=50)
+    m.add(tor((0.320, 1.600, 0.012), 0.030, 0.0080, "x").sym(), BRASS, "head", 0.0065, 260)
+    m.bake().save()
+
+
 # ------------------------------------------------------------------ Wrecker
 def wrecker():
     """A gaunt salvage raider: caped oilskin, drooping hat, scarf up to the eyes."""
-    m = Model("wrecker", body_joints(sh=(0.250, 1.300), elbow=1.085, hand=0.825, wrist_x=0.290, hip=(0.12, 0.78), knee=0.44, neck=1.470, chest=1.02, hips=0.84,
+    m = person("wrecker", body_joints(sh=(0.250, 1.300), elbow=1.085, hand=0.825, wrist_x=0.290, hip=(0.12, 0.78), knee=0.44, neck=1.470, chest=1.02, hips=0.84,
                                      extra={"tail": ("hips", (0, 0.92, 0.12)), "scarf": ("chest", (0.10, 1.42, 0.12))}))
     fold = lambda a, y: 0.018 * sm(0.95, 0.40, y) * np.cos(a * 7 + 0.6)
     rows = [(0.34, 0.330, 0.300, 0.040), (0.55, 0.292, 0.258, 0.026), (0.78, 0.246, 0.208, 0.010), (0.94, 0.216, 0.176, 0.0), (1.08, 0.224, 0.172), (1.22, 0.242, 0.172), (1.305, 0.232, 0.154, 0.006), (1.375, 0.172, 0.124, 0.012), (1.425, 0.106, 0.094, 0.014)]
@@ -153,7 +266,7 @@ def wrecker():
 # ------------------------------------------------------------------ Captain Redmane
 def redmane():
     """Terror of the Redsails: a lion's mane of red hair and a coat to match."""
-    m = Model("redmane", body_joints(sh=(0.305, 1.235), elbow=1.030, hand=0.768, wrist_x=0.345, hip=(0.135, 0.74),
+    m = person("redmane", body_joints(sh=(0.305, 1.235), elbow=1.030, hand=0.768, wrist_x=0.345, hip=(0.135, 0.74),
                                      extra={"tail": ("hips", (0, 0.86, 0.12)), "beard": ("head", (0, 1.58, -0.20)), "mane": ("head", (0, 1.62, 0.18))}))
     fold = lambda a, y: 0.022 * sm(0.86, 0.40, y) * np.cos(a * 8 + 0.4)
     rows = [(0.36, 0.392, 0.356, 0.045), (0.55, 0.352, 0.312, 0.030), (0.74, 0.292, 0.244, 0.012), (0.88, 0.250, 0.200, 0.0), (1.00, 0.262, 0.202, -0.002), (1.12, 0.292, 0.208), (1.215, 0.296, 0.190, 0.004), (1.295, 0.232, 0.152, 0.010), (1.350, 0.130, 0.108, 0.014)]
@@ -240,7 +353,7 @@ def redmane():
 # ------------------------------------------------------------------ Ollie
 def ollie():
     """Deckhand: round, cheerful, knitted hat, jumper sleeves pushed up."""
-    m = Model("ollie", body_joints(sh=(0.270, 1.120), elbow=0.935, hand=0.695, wrist_x=0.312, hip=(0.128, 0.62), knee=0.36, neck=1.270, chest=0.86, hips=0.68,
+    m = person("ollie", body_joints(sh=(0.270, 1.120), elbow=0.935, hand=0.695, wrist_x=0.312, hip=(0.128, 0.62), knee=0.36, neck=1.270, chest=0.86, hips=0.68,
                                    extra={"tail": ("hips", (0, 0.74, 0.12)), "bob": ("head", (0, 1.93, 0.05))}))
     rows = [(0.60, 0.282, 0.250, -0.004), (0.74, 0.300, 0.272, -0.018), (0.88, 0.292, 0.258, -0.018), (1.00, 0.276, 0.218, -0.006), (1.105, 0.262, 0.180, 0.004), (1.175, 0.200, 0.144, 0.010), (1.225, 0.120, 0.102, 0.012)]
     body = loft(rows, 0.02, 2.15)
@@ -278,7 +391,7 @@ def ollie():
     m.bake().save()
 
 
-CAST = (redsail, wrecker, redmane, ollie)
+CAST = (redsail, raider_b, raider_c, wrecker, redmane, ollie)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

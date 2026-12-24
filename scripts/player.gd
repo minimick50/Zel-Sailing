@@ -50,6 +50,8 @@ var controls_enabled := false
 var in_boat := false
 var swimming := false
 var head_node: Node3D
+var thigh_long := 0.43
+var shin_long := 0.52
 var hat_node: Node3D
 
 var facing := Vector3(0, 0, -1)
@@ -278,6 +280,8 @@ func _build_model() -> void:
 	rig.set_process(false)
 	j = rig.joints
 	head_node = j["head"]
+	thigh_long = -j["shin_r"].position.y
+	shin_long = (j["leg_r"].position + j["hips"].position + j["shin_r"].position).y
 	sword_node = Node3D.new()
 	sword_node.rotation.x = -0.75
 	j["hand_r"].add_child(sword_node)
@@ -404,11 +408,14 @@ func set_hat(hat_name: String) -> void:
 		hat_node = Gear.make(head_node, HAT_MODELS[hat_name], HAT_PAINT.get(hat_name, {}))
 		if hat_name in ["Ember Circlet", "Gale Crown", "Paper Crown"]:
 			# Crowns sit over the hair rather than hiding it.
-			hat_node.scale = Vector3.ONE * 1.12
+			hat_node.scale = People.HAT * 1.16
 			hat_node.position = Vector3(0, -0.034, -0.002)
 		elif hat_name in ["Horned Helm", "Wolf Hood", "Bo's Bowler", "Admiral's Bicorne", "Diver's Helm", "Loft's Flying Cap", "Woolly Hat", "Party Hat"]:
-			hat_node.scale = Vector3.ONE * 1.085
-			hat_node.position = Vector3(0, -0.030, -0.004)
+			hat_node.scale = People.HAT * 1.12
+			hat_node.position = Vector3(0, -0.028, -0.004)
+		else:
+			hat_node.scale = People.HAT * 1.05
+			hat_node.position = Vector3(0, -0.012, 0)
 	hatted = on
 	_paint_hero()
 
@@ -954,7 +961,7 @@ func _enter(names: Array) -> void:
 func _foot_low(thigh: float, shin: float) -> float:
 	## How far a bent leg's sole hangs above the ground when the hips stay put.
 	var f := thigh + shin
-	return 0.74 - 0.33 * cos(thigh) - 0.41 * cos(f) - (0.15 * sin(-f) if f < 0.0 else 0.06 * sin(f))
+	return thigh_long + shin_long - thigh_long * cos(thigh) - shin_long * cos(f) - (0.15 * sin(-f) if f < 0.0 else 0.06 * sin(f))
 
 
 func _enemy_near() -> bool:
@@ -1166,8 +1173,8 @@ func _animate(delta: float, hspeed: float) -> void:
 	if sooty > 0.0:
 		_wear_the_soot(delta)
 	stern = move_toward(stern, 1.0 if in_hand or aiming else 0.0, delta * 4.0)
-	rig.mat.set_shader_parameter("brow_shape", Vector4(0.094 - 0.012 * stern, 0.42 * stern, 0.0125, 0.058))
-	rig.mat.set_shader_parameter("lid", Vector2(0.1 + 0.06 * stern, 0.32 * stern))
+	rig.mat.set_shader_parameter("brow_shape", Vector4(0.0370 - 0.0065 * stern, 0.42 * stern, 0.0058, 0.0310))
+	rig.mat.set_shader_parameter("lid", Vector2(0.12 + 0.08 * stern, 0.32 * stern))
 	rig.mat.set_shader_parameter("squint", 1.0 if hurt_t > 0.12 else 0.0)
 	if is_visible_in_tree():
 		rig.pose()
@@ -1506,8 +1513,8 @@ func _animate_helm(delta: float) -> void:
 	j["tail"].rotation = Vector3(-0.12 - 0.35 * pace + gust * (0.3 + pace), 0, gust * 0.3 - tilt)
 	j["knot"].rotation = Vector3(-0.25 - 0.95 * pace + gust * (0.6 + 1.4 * pace), sin(idle_t * 3.7) * 0.15, sin(idle_t * 4.3) * 0.12)
 	stern = move_toward(stern, 0.0, delta * 4.0)
-	rig.mat.set_shader_parameter("brow_shape", Vector4(0.094, 0.0, 0.0125, 0.058))
-	rig.mat.set_shader_parameter("lid", Vector2(0.1, 0.0))
+	rig.mat.set_shader_parameter("brow_shape", Vector4(0.0370, 0.0, 0.0058, 0.0310))
+	rig.mat.set_shader_parameter("lid", Vector2(0.12, 0.0))
 	rig.mat.set_shader_parameter("flash", Color(0, 0, 0, 0))
 	rig.mat.set_shader_parameter("squint", 0.0)
 	if is_visible_in_tree():

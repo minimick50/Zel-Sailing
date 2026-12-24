@@ -23,7 +23,7 @@ ENAMEL = 15
 def clinker():
     """Seventy, six foot, and hasn't heard a word since the big bell cracked. Leather
     apron, goggles shoved up, a hammer she calls Gerald."""
-    m = Model("clinker", body_joints(sh=(0.300, 1.250), elbow=1.040, hand=0.780, wrist_x=0.345, hip=(0.135, 0.74), knee=0.41, neck=1.420, chest=0.96, hips=0.78,
+    m = person("clinker", body_joints(sh=(0.300, 1.250), elbow=1.040, hand=0.780, wrist_x=0.345, hip=(0.135, 0.74), knee=0.41, neck=1.420, chest=0.96, hips=0.78,
                                      extra={"tail": ("hips", (0, 0.86, -0.22)), "horn": ("hips", (-0.26, 0.86, 0.02))}))
     rows = [(0.72, 0.268, 0.226, 0.006), (0.84, 0.276, 0.234, -0.004), (0.97, 0.284, 0.236, -0.010), (1.10, 0.300, 0.228, -0.006), (1.22, 0.296, 0.192, 0.002), (1.300, 0.214, 0.146, 0.010), (1.350, 0.120, 0.106, 0.014)]
     fold = lambda a, y: 0.006 * np.cos(a * 7 + y * 12)

@@ -3,7 +3,7 @@ extends RefCounted
 ## inside are already in the form Godot keeps them, so nothing is done per point.
 
 static var _open := {}
-static var _solid := {}         # land, until it has been stood on
+static var _solid := {}         # land and hills, until they have been stood on
 
 
 static func mesh(model: String) -> ArrayMesh:
@@ -66,7 +66,7 @@ static func _read(model: String) -> Dictionary:
 		s["bone_aabbs"] = h.bone_boxes.map(func(b): return AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5])))
 	var m := ArrayMesh.new()
 	m.set("_surfaces", [s])
-	if model.begins_with("land_"):
+	if model.begins_with("land_") or model == "kn_knoll":
 		_solid[model] = s
 	var out := {"mesh": m, "bones": h.get("bones", [])}
 	_open[model] = out

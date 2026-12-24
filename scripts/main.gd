@@ -108,6 +108,7 @@ const RaiderScript = preload("res://scripts/raider.gd")
 const EntranceScript = preload("res://scripts/entrance.gd")
 const BellScript = preload("res://scripts/bell.gd")
 const Land = preload("res://scripts/land.gd")
+const PlacesScript = preload("res://scripts/places.gd")
 const MainlandScript = preload("res://scripts/mainland.gd")
 const FallsScript = preload("res://scripts/falls.gd")
 const CampsScript = preload("res://scripts/camps.gd")
@@ -246,6 +247,7 @@ var camps: Node3D
 var theatre: Node3D
 var meadow: Node3D
 var undergrowth: Node3D
+var places: Node3D
 var wildlife: Node3D
 var crumb: Node3D
 var balloon: Node3D
@@ -380,7 +382,7 @@ const ROCK_SPOTS := [
 	{"id": "breezy", "pos": Vector3(102, 1.85, -59), "contents": "glass", "amount": 100},
 	{"id": "ruin", "pos": Vector3(23, 1.85, 128), "contents": "heart_container", "amount": 0},
 ]
-const STACK_SPOTS := [Vector3(-80, 0, 95), Vector3(150, 0, -60), Vector3(-170, 0, -20), Vector3(70, 0, -160)]
+const STACK_SPOTS := [Vector3(-80, 0, 95), Vector3(155, 0, -70), Vector3(-170, 0, -20), Vector3(70, 0, -160)]
 const FEATHER_SPOTS := [Vector3(-6, 11.0, -6), Vector3(6, 7.2, -6), Vector3(104.5, 14.2, -47), Vector3(96, 10.4, -54),
 	Vector3(-101, 4.6, -32), Vector3(-108.5, 5.2, -28), Vector3(15, 6.0, 134), Vector3(-150, 5.4, 107),
 	Vector3(-45, 7.0, 65), Vector3(145, 7.0, 50), Vector3(40, 7.0, -110), Vector3(674.5, 306.5, 674.5)]
@@ -731,7 +733,7 @@ func _ready() -> void:
 	recording_spawns = false
 	_send_isles_to_ocean()
 	_maybe_spawn_flagship()
-	for wp_pos in [Vector3(0, 0, -165), Vector3(-115, 0, 150), Vector3(122, 0, 100)]:
+	for wp_pos in [Vector3(0, 0, -165), Vector3(-115, 0, 150), Vector3(142, 0, 190)]:
 		var wp := WhirlpoolScript.new()
 		wp.main = self
 		wp.position = wp_pos
@@ -814,9 +816,13 @@ func _ready() -> void:
 	meadow = MeadowScript.new()
 	meadow.main = self
 	add_child(meadow)
+	places = PlacesScript.new()
+	places.main = self
+	add_child(places)
 	undergrowth = UndergrowthScript.new()
 	undergrowth.main = self
 	add_child(undergrowth)
+	places.build()
 	undergrowth.build()
 	wildlife = WildlifeScript.new()
 	wildlife.main = self
@@ -1608,6 +1614,27 @@ func _firefly_curve() -> Curve:
 	return c
 
 
+func _hill(body: StaticBody3D, r: float, paint: Dictionary, temple: bool, turn: float) -> void:
+	## The rise in the middle. Steps all the way round if it was built; ledges and grass if it wasn't.
+	if temple:
+		_terrain_shape(body, Toon.cyl(r * 0.33, r * 0.5, 2.0, 24), Vector3(0, 2.8, 0))
+		var stone: Color = paint.rock.lerp(Color(0.70, 0.67, 0.60), 0.45)
+		Beasts._scenery(body, "isle", DressScript.BASE, "kn_temple", Vector3(0, 1.80, 0), 0.0, r / 18.0, {0: stone, 1: paint.rock.darkened(0.25), 2: Color(0.38, 0.52, 0.26).lerp(paint.grass, 0.6)})
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model("kn_knoll")
+	mi.position = Vector3(0, 1.80, 0)
+	mi.scale = Vector3(r / 15.0, 1.0, r / 15.0)
+	mi.material_override = Land.paint_(paint)
+	mi.set_meta("loose", true)
+	body.add_child(mi)
+	var cs := CollisionShape3D.new()
+	cs.shape = Land.shape_("kn_knoll")
+	cs.position = mi.position
+	cs.scale = mi.scale
+	body.add_child(cs)
+
+
 func _island(center: Vector3, r: float, hill := false, island_name := "", look := {}) -> StaticBody3D:
 	# look overrides the colours; such places dress themselves, so no grass or flowers.
 	# The rest take their ground from the table in dress.gd and keep their meadows.
@@ -1644,9 +1671,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 		body.add_child(bk)
 	_terrain_look(body, Landform.bank(r * 0.715, r * 0.735, 0.1, 40, 0.3, iseed + 5.0), c_grass, Vector3(0, 1.82, 0), Color(0, 0, 0, 0), 0.0, 1 if ground != look else 0)
 	if hill:
-		_terrain_shape(body, Toon.cyl(r * 0.33, r * 0.5, 2.0, 24), Vector3(0, 2.8, 0))
-		_terrain_look(body, Landform.bank(r * 0.34, r * 0.52, 2.0, 30, 0.22, iseed + 9.0), c_rock.lerp(c_earth, 0.5), Vector3(0, 2.79, 0), c_grass.darkened(0.12) if ground.has("grass") else GRASS_DARK, center.y + 3.15)
-		_terrain_look(body, Landform.bank(r * 0.325, r * 0.345, 0.1, 30, 0.2, iseed + 9.0), c_grass.darkened(0.12) if ground.has("grass") else GRASS_DARK, Vector3(0, 3.77, 0), Color(0, 0, 0, 0), 0.0, 1 if ground != look else 0)
+		_hill(body, r, {"sand": c_sand, "earth": c_earth, "grass": c_grass, "rock": c_rock}, island_name == "Ruin Isle", iseed)
 	# Boulders along the waterline.
 	for i in int(r * 0.9):
 		var ra := rng.randf() * TAU
@@ -2369,7 +2394,7 @@ func _build_sea() -> void:
 		var b := spawn_pickup("bottle", 1, bottle_spots[i], false, true)
 		b.pearl_id = id
 	# Sunken treasure: look for golden glints on the water.
-	var spots := [Vector3(-75, 0, 25), Vector3(35, 0, -75), Vector3(120, 0, 15), Vector3(-25, 0, -170), Vector3(75, 0, 130), Vector3(-160, 0, -80)]
+	var spots := [Vector3(-75, 0, 25), Vector3(35, 0, -75), Vector3(120, 0, 15), Vector3(-25, 0, -170), Vector3(85, 0, 136), Vector3(-160, 0, -80)]
 	for i in spots.size():
 		var id := "salvage_%d" % i
 		if salvaged.has(id):
@@ -3870,23 +3895,9 @@ func _build_emberwick() -> void:
 	_terrain_shape(isl, Toon.cyl(1.2, 2.3, 1.4, 14), Vector3(0, 1.85 + 8.6, -4.5))
 	# A ridged cone with a glowing crater and lava creeping down its gullies.
 	var foot := Vector3(0, 1.7, -4.5)
-	var cone := MeshInstance3D.new()
-	cone.mesh = Landform.volcano(1.9, 7.2, 9.0, 4.2)
-	cone.material_override = Toon.mat_surface(Color(0.34, 0.3, 0.31), 3)
-	cone.position = foot
-	isl.add_child(cone)
+	Beasts._scenery(isl, "ember", DressScript.BASE, "em_cone", foot, 0.0, 1.0, {0: Color(0.40, 0.35, 0.36), 1: Color(0.25, 0.21, 0.23), 5: Color(1.0, 0.36, 0.08, 1.9), 8: Color(1.0, 0.80, 0.34, 2.4)})
 	var hot := Toon.unshaded(Color(1.0, 0.42, 0.1))
 	hot.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var core := Toon.unshaded(Color(1.0, 0.82, 0.35))
-	core.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for lv in [[0.72, 0.36, 0.26], [2.5, 0.22, 0.3], [4.3, 0.42, 0.24], [5.5, 0.12, 0.3]]:
-		for layer in [[1.0, 0.09, hot, 0.0], [0.45, 0.13, core, 0.04]]:
-			var rib := MeshInstance3D.new()
-			rib.mesh = Landform.lava_ribbon(lv[0], 1.0, lv[1] + layer[3], lv[2] * layer[0], layer[1], 1.9, 7.2, 9.0, 4.2)
-			rib.material_override = layer[2]
-			rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			rib.position = foot
-			isl.add_child(rib)
 	var lava := Toon.add(isl, Toon.cyl(1.35, 1.35, 0.1, 20), Color(1.0, 0.45, 0.1), foot + Vector3(0, 8.3, 0))
 	lava.material_override = hot
 	var crater_light := OmniLight3D.new()

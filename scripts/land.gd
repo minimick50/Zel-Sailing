@@ -126,6 +126,15 @@ static func aside(land: Dictionary, p: Vector3, room := 2.6) -> Vector3:
 	return p
 
 
+static func off_path(land: Dictionary, at: Vector2) -> float:
+	## How far it is to the nearest path.
+	var best := 999.0
+	for line in land.get("path", []):
+		for i in line.size() / 3 - 1:
+			best = minf(best, Geometry2D.get_closest_point_to_segment(at, Vector2(line[i * 3], line[i * 3 + 1]), Vector2(line[i * 3 + 3], line[i * 3 + 4])).distance_to(at))
+	return best
+
+
 static func grown(land: Dictionary, kind: int) -> Array:
 	## [position, turn, size] of everything of that sort.
 	var out: Array = []
@@ -147,29 +156,39 @@ static func coasts(land: Dictionary) -> Array:
 
 # ---------------------------------------------------------------- raising it
 
-static func raise_(main: Node, body: StaticBody3D, land: Dictionary, paint: Dictionary, snow := false) -> void:
-	## paint: sand, earth, grass, rock.
-	var mi := MeshInstance3D.new()
-	mi.name = "Land"
-	mi.mesh = Msh.mesh("land_" + land.key)
+static func shape_(model: String) -> ConcavePolygonShape3D:
+	## Something to stand on, the very shape it looks.
+	if not _shapes.has(model):
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(Msh.faces(model))
+		_shapes[model] = shape
+	return _shapes[model]
+
+
+static func paint_(paint: Dictionary) -> ShaderMaterial:
 	var m := Toon.mat_unique(paint.rock)
 	m.set_shader_parameter("surface", 7)
 	m.set_shader_parameter("albedo2", paint.grass)
 	m.set_shader_parameter("land_sand", paint.sand)
 	m.set_shader_parameter("land_earth", paint.earth)
 	m.set_shader_parameter("grass_line", 1.42)
+	return m
+
+
+static func raise_(main: Node, body: StaticBody3D, land: Dictionary, paint: Dictionary, snow := false) -> void:
+	## paint: sand, earth, grass, rock.
+	var mi := MeshInstance3D.new()
+	mi.name = "Land"
+	mi.mesh = Msh.mesh("land_" + land.key)
+	var m := paint_(paint)
 	if snow:
 		m.set_shader_parameter("cling", 0.52)
 	mi.material_override = m
 	mi.set_meta("loose", true)
 	body.add_child(mi)
 	var cs := CollisionShape3D.new()
-	if not _shapes.has(land.key):
-		var shape := ConcavePolygonShape3D.new()
-		shape.backface_collision = true
-		shape.set_faces(Msh.faces("land_" + land.key))
-		_shapes[land.key] = shape
-	cs.shape = _shapes[land.key]
+	cs.shape = shape_("land_" + land.key)
 	body.add_child(cs)
 	# What a hull bumps into: posts and rails, just off the shore.
 	var wall := StaticBody3D.new()

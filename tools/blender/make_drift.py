@@ -19,7 +19,7 @@ NIL = lambda p: 0 * p[:, 0]
 # ------------------------------------------------------------------ Grett
 def grett():
     """Weighmaster: built like a bollard, oilskin apron, a fish she hasn't put down."""
-    m = Model("grett", body_joints(sh=(0.330, 1.205), elbow=1.00, hand=0.745, wrist_x=0.405, hip=(0.135, 0.66), knee=0.36, neck=1.375, chest=0.94, hips=0.74,
+    m = person("grett", body_joints(sh=(0.330, 1.205), elbow=1.00, hand=0.745, wrist_x=0.405, hip=(0.135, 0.66), knee=0.36, neck=1.375, chest=0.94, hips=0.74,
                                    extra={"tail": ("hips", (0, 0.80, 0.16)), "fish": ("hand_r", (0.405, 0.720, -0.02)), "knot": ("head", (0, 1.78, 0.29))}))
     fold = lambda a, y: 0.014 * sm(0.80, 0.45, y) * np.cos(a * 9)
     rows = [(0.42, 0.330, 0.292, 0.020), (0.56, 0.336, 0.300, 0.012), (0.72, 0.330, 0.296, -0.004), (0.88, 0.312, 0.280, -0.014), (1.02, 0.316, 0.272, -0.014), (1.16, 0.312, 0.238, -0.002), (1.26, 0.250, 0.176, 0.008), (1.33, 0.150, 0.124, 0.012), (1.37, 0.108, 0.100, 0.014)]
@@ -73,7 +73,7 @@ def grett():
 # ------------------------------------------------------------------ Fitch
 def fitch():
     """Carver of figureheads: all elbows and nose, hair like wood shavings."""
-    m = Model("fitch", body_joints(sh=(0.215, 1.360), elbow=1.13, hand=0.850, wrist_x=0.262, hip=(0.095, 0.86), knee=0.47, neck=1.500, chest=1.06, hips=0.90,
+    m = person("fitch", body_joints(sh=(0.215, 1.360), elbow=1.13, hand=0.850, wrist_x=0.262, hip=(0.095, 0.86), knee=0.47, neck=1.500, chest=1.06, hips=0.90,
                                    extra={"tail": ("hips", (0, 0.95, 0.10)), "mallet": ("hand_r", (0.262, 0.850, 0))}))
     fold = lambda a, y: 0.010 * sm(0.98, 0.6, y) * np.cos(a * 8)
     rows = [(0.80, 0.196, 0.160, 0.008), (0.94, 0.182, 0.146, 0.004), (1.06, 0.180, 0.142, 0.002), (1.20, 0.204, 0.152, 0.0), (1.33, 0.212, 0.146, 0.006), (1.41, 0.168, 0.120, 0.010), (1.465, 0.098, 0.088, 0.014)]
@@ -136,7 +136,7 @@ def fitch():
 # ------------------------------------------------------------------ Zuzu
 def zuzu():
     """Firework maker: goggles, singed hair standing on end, rockets on her back."""
-    m = Model("zuzu", body_joints(sh=(0.200, 0.965), elbow=0.80, hand=0.600, wrist_x=0.245, hip=(0.090, 0.50), knee=0.28, neck=1.085, chest=0.70, hips=0.54,
+    m = person("zuzu", body_joints(sh=(0.200, 0.965), elbow=0.80, hand=0.600, wrist_x=0.245, hip=(0.090, 0.50), knee=0.28, neck=1.085, chest=0.70, hips=0.54,
                                   extra={"tail": ("hips", (0, 0.58, 0.10)), "pack": ("chest", (0, 0.86, 0.14))}))
     fold = lambda a, y: 0.012 * sm(0.62, 0.36, y) * np.cos(a * 7 + 1)
     rows = [(0.34, 0.252, 0.226, 0.020), (0.46, 0.226, 0.198, 0.012), (0.58, 0.196, 0.166, 0.004), (0.70, 0.192, 0.160, 0.0), (0.84, 0.206, 0.158, 0.0), (0.96, 0.190, 0.140, 0.006), (1.02, 0.136, 0.108, 0.010), (1.060, 0.088, 0.082, 0.012)]

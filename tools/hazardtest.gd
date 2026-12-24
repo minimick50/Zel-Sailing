@@ -18,7 +18,7 @@ func _ready():
 	add_child(main)
 	main.start_game()
 	await get_tree().create_timer(0.5).timeout
-	var c := Vector3(122, 0, 100)
+	var c := Vector3(142, 0, 190)
 	check("three holes", main.whirls.size() == 3)
 	var mid: float = main.wave_height(c.x, c.z)
 	check("bottom of the hole", absf(mid + 6.5) < 0.01, "%.2f" % mid)

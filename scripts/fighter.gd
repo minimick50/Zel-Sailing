@@ -32,13 +32,16 @@ var _gun_p := Vector3.ZERO
 
 static func make(parent: Node3D, person: String, weapon := "", over := {}, gear_over := {}) -> Node3D:
 	var f := new()
+	if person == "redsail" and over.has("who"):
+		person = over.who
 	f.who = person
 	parent.add_child(f)
 	var look: Dictionary = People.LOOKS[person]
 	var cols: Array = look["colors"].duplicate()
 	for k in over:
-		cols[k] = over[k]
-	var face: Dictionary = look.get("face", {}).duplicate()
+		if k is int:
+			cols[k] = over[k]
+	var face := People.features(person)
 	face["face_seed"] = randf()
 	f.rig = Rig.make(f, person, cols, face)
 	f.rig.set_process(false)
@@ -84,7 +87,7 @@ static func raider(seed_value: int) -> Dictionary:
 	beard.a = 1.0 if r.randf() < 0.6 else 0.0
 	var patch := Color(0.10, 0.08, 0.10, 1.0 if r.randf() < 0.45 else 0.0)
 	var cloth := Color(0.76, 0.17, 0.15) if r.randf() < 0.7 else Color(0.16, 0.14, 0.18)
-	return {0: skins[r.randi() % 5], 1: hair, 2: vests[r.randi() % 4], 5: pants[r.randi() % 4], 12: cloth, 13: patch, 14: beard}
+	return {0: skins[r.randi() % 5], 1: hair, 2: vests[r.randi() % 4], 5: pants[r.randi() % 4], 12: cloth, 13: patch, 14: beard, "who": ["redsail", "raider_b", "raider_c", "redsail", "raider_b"][r.randi() % 5]}
 
 
 func flash(c: Color) -> void:

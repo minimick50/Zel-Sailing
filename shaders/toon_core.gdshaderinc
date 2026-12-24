@@ -39,6 +39,14 @@ uniform bool tinted = false;
 varying flat vec3 tint;
 varying flat int surf;
 
+// People: what each slot is made of. 0 skin, 1 hair, 2 wool, 3 linen, 4 leather, 5 metal, 6 straw, 7 fur, 8 plain.
+uniform bool cast = false;
+uniform int stuff[16];
+varying vec3 rest;
+varying float sheen;
+varying float tight;
+varying float flesh;
+
 #include "res://shaders/occlude.gdshaderinc"
 #include "res://shaders/face.gdshaderinc"
 
@@ -144,6 +152,7 @@ void vertex() {
 #else
 void vertex() {
 	tint = COLOR.rgb;
+	rest = CUSTOM0.xyz;
 	// A trodden path is slot 1 on the land.
 	trod = smoothstep(0.04, 0.09, COLOR.r);
 	// Joined scenery also says on its points what it is made of.
@@ -438,8 +447,58 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist, inout float hot) {
 	return col;
 }
 
+vec3 worn_by(vec3 col, int what, float dist, out vec3 feel) {
+	// What it's made of, close to. Drawn where it was sewn, not where it's got to since.
+	float near = 1.0 - smoothstep(5.0, 13.0, dist);
+	// feel: how much it shines, how tightly, and whether there's blood in it.
+	feel = vec3(0.0, 24.0, 0.0);
+	float big = vnoise(rest * 7.0 + 3.0);
+	if (what == 0) {
+		feel = vec3(0.10, 10.0, 1.0);
+		return col * mix(vec3(1.0), mix(vec3(0.97, 0.93, 0.92), vec3(1.03, 1.02, 1.00), vnoise(rest * 26.0)), near);
+	}
+	if (what == 1) {
+		// Combed, more or less.
+		float lockn = vnoise(vec3(rest.x * 62.0, rest.y * 8.0, rest.z * 62.0));
+		float fine = vnoise(vec3(rest.x * 190.0, rest.y * 15.0, rest.z * 190.0));
+		feel.xy = vec2(0.42 * (0.35 + 0.65 * lockn), 20.0);
+		return col * (0.90 + 0.10 * big + near * (0.26 * (lockn - 0.5) + 0.20 * (fine - 0.5)));
+	}
+	if (what == 2 || what == 3) {
+		// Woven, one way and the other; and it's been washed.
+		float f = what == 2 ? 520.0 : 760.0;
+		vec3 q = rest * f;
+		float weave = sin(q.y + q.x * 0.5) * sin(q.x + q.z - q.y * 0.5);
+		float fade = near * (1.0 - smoothstep(1.2, 3.0, dist));
+		float slub = vnoise(vec3(rest.x * 11.0, rest.y * 46.0, rest.z * 11.0));
+		return col * (0.93 + 0.13 * big + near * 0.10 * (slub - 0.5) + fade * (what == 2 ? 0.050 : 0.030) * weave);
+	}
+	if (what == 4) {
+		float scuff = vnoise(rest * vec3(34.0, 21.0, 34.0));
+		float grainy = vnoise(rest * 120.0);
+		feel.xy = vec2(0.26 * smoothstep(0.30, 0.75, 1.0 - scuff), 26.0);
+		return col * (0.88 + 0.16 * big + near * (0.20 * (scuff - 0.5) + 0.12 * (grainy - 0.5)));
+	}
+	if (what == 5) {
+		feel.xy = vec2(1.0, 60.0);
+		return col * (0.84 + 0.22 * vnoise(rest * 20.0));
+	}
+	if (what == 6) {
+		float reed = sin(atan(rest.x, rest.z) * 90.0) * sin(rest.y * 700.0);
+		return col * (0.92 + 0.12 * big + near * 0.12 * reed);
+	}
+	if (what == 7) {
+		float tuft = vnoise(vec3(rest.x * 58.0, rest.y * 22.0, rest.z * 58.0));
+		return col * (0.80 + 0.40 * tuft * mix(0.6, 1.0, near));
+	}
+	return col;
+}
+
 #ifdef MEADOW
 void fragment() {
+	sheen = 0.0;
+	tight = 24.0;
+	flesh = 0.0;
 	// The ground's own paint at the root, sunnier towards the tip.
 	float n = vnoise(world_pos * 0.35) * 0.65 + vnoise(world_pos * vec3(2.2, 0.7, 2.2)) * 0.35;
 	vec3 col = grass_paint(albedo2.rgb * (1.0 - grain * 0.5 + grain * n), world_pos, 1.0, 1.0);
@@ -462,8 +521,9 @@ void fragment() {
 	float dist = length(world_pos - INV_VIEW_MATRIX[3].xyz);
 	vec3 base = tinted ? tint : albedo.rgb;
 	float shine = 0.0;
+	int which = clamp(int(COLOR.r * 15.9375), 0, 15);
 	if (use_pal) {
-		vec4 slot = pal[clamp(int(COLOR.r * 15.9375), 0, 15)];
+		vec4 slot = pal[which];
 		if (slot.a < 0.5) {
 			discard;
 		}
@@ -475,8 +535,22 @@ void fragment() {
 	if (surf == 5) {
 		col = cloth(albedo.rgb, UV);
 	}
+	sheen = 0.0;
+	tight = 24.0;
+	flesh = 0.0;
+	if (cast) {
+		vec3 feel;
+		col = worn_by(col, stuff[which], dist, feel);
+		sheen = feel.x;
+		tight = feel.y;
+		flesh = feel.z;
+	}
 	if (has_face && abs(UV.x) < 1.0) {
-		col = face_paint(col, UV, TIME, lit_up);
+		float wet = 0.0;
+		col = face_paint(col, UV, TIME, lit_up, wet);
+		sheen = mix(sheen, 0.55, wet);
+		tight = mix(tight, 70.0, wet);
+		flesh *= 1.0 - wet;
 	}
 	// Where new land runs in under an old beach it was baked in the dark. Down there it isn't.
 	float shade = surf == 7 ? max(COLOR.g, 0.85 * (1.0 - smoothstep(1.4, 2.3, world_pos.y))) : COLOR.g;
@@ -500,10 +574,17 @@ void light() {
 		float lit = smoothstep(-0.02, 0.08, ndl) * 0.7 + smoothstep(0.35, 0.55, ndl) * 0.3;
 		lit *= mix(0.0, 1.0, smoothstep(0.3, 0.6, ATTENUATION));
 		vec3 band = mix(shade_tint.rgb, vec3(1.08, 1.04, 0.98), lit);
+		// The edge of a shadow on skin is warm, because there's somebody in there.
+		band += flesh * vec3(0.30, 0.07, 0.03) * lit * (1.0 - lit) * 4.0 * 0.55;
 		DIFFUSE_LIGHT += band * LIGHT_COLOR / PI;
 		// Back rim of light on silhouettes so characters pop off the background.
 		float rim = smoothstep(0.6, 0.85, 1.0 - dot(NORMAL, VIEW)) * smoothstep(-0.2, 0.3, ndl) * rim_strength;
 		DIFFUSE_LIGHT += vec3(rim) * LIGHT_COLOR / PI;
+		if (sheen > 0.0) {
+			float glint = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), tight);
+			glint = smoothstep(0.18, 0.62, glint) * 0.75 + glint * 0.25;
+			DIFFUSE_LIGHT += (vec3(0.30) + ALBEDO) / max(ALBEDO + 0.18, vec3(0.18)) * glint * sheen * 0.55 * smoothstep(0.3, 0.6, ATTENUATION) * LIGHT_COLOR / PI;
+		}
 		if (surf == 8) {
 			// And through leaves, greener.
 			DIFFUSE_LIGHT += smoothstep(0.05, -0.65, ndl) * mix(0.35, 1.0, ATTENUATION) * 0.30 * vec3(0.92, 1.0, 0.52) * LIGHT_COLOR / PI;

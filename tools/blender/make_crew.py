@@ -18,7 +18,7 @@ def brows(m, cy, out=0.105, up=0.108, r=0.017, tilt=0.0, z=-0.270, slot=HAIR):
 # ------------------------------------------------------------------ Bex Thorn
 def bex():
     """Gunner. Powder-black hands, a red scarf she won't discuss, half her head shaved."""
-    m = Model("bex", body_joints(sh=(0.232, 1.200), elbow=1.005, hand=0.750, wrist_x=0.280, hip=(0.118, 0.71), knee=0.40, neck=1.370,
+    m = person("bex", body_joints(sh=(0.232, 1.200), elbow=1.005, hand=0.750, wrist_x=0.280, hip=(0.118, 0.71), knee=0.40, neck=1.370,
                                  extra={"tail": ("hips", (0, 0.88, 0.12)), "scarf": ("chest", (0.10, 1.31, 0.10))}))
     rows = [(0.78, 0.220, 0.176, 0.004), (0.88, 0.196, 0.156, 0.0), (1.00, 0.204, 0.158), (1.12, 0.226, 0.170, -0.004), (1.20, 0.226, 0.154, 0.002), (1.270, 0.168, 0.124, 0.010), (1.325, 0.100, 0.090, 0.012)]
     trunk = loft(rows, 0.02, 2.2)
@@ -76,7 +76,7 @@ def bex():
 # ------------------------------------------------------------------ Dunmore Pike
 def pike():
     """Lookout. Two metres of nerves in a striped jersey, with a telescope to match."""
-    m = Model("pike", body_joints(sh=(0.232, 1.420), elbow=1.175, hand=0.880, wrist_x=0.288, hip=(0.102, 0.90), knee=0.49, neck=1.580, chest=1.10, hips=0.94,
+    m = person("pike", body_joints(sh=(0.232, 1.420), elbow=1.175, hand=0.880, wrist_x=0.288, hip=(0.102, 0.90), knee=0.49, neck=1.580, chest=1.10, hips=0.94,
                                   extra={"tail": ("hips", (0, 1.00, 0.12)), "beard": ("head", (0, 1.80, -0.24)), "knot": ("head", (0.02, 2.13, 0.10))}))
     rows = [(0.84, 0.206, 0.168, 0.010), (0.96, 0.196, 0.156, 0.006), (1.10, 0.196, 0.152, 0.002), (1.26, 0.216, 0.158, 0.0), (1.40, 0.226, 0.150, 0.008), (1.48, 0.176, 0.124, 0.016), (1.545, 0.100, 0.090, 0.020)]
     trunk = loft(rows, 0.02, 2.2)
@@ -126,7 +126,7 @@ def pike():
 # ------------------------------------------------------------------ Mags Underhill
 def mags():
     """Bosun. Sixty-one, five foot nothing, a voice that carries to the horizon."""
-    m = Model("mags", body_joints(sh=(0.272, 0.985), elbow=0.800, hand=0.575, wrist_x=0.325, hip=(0.122, 0.50), knee=0.28, neck=1.120, chest=0.74, hips=0.56,
+    m = person("mags", body_joints(sh=(0.272, 0.985), elbow=0.800, hand=0.575, wrist_x=0.325, hip=(0.122, 0.50), knee=0.28, neck=1.120, chest=0.74, hips=0.56,
                                   extra={"tail": ("hips", (0, 0.62, 0.15)), "whistle": ("chest", (0.02, 0.88, -0.24))}))
     fold = lambda a, y: 0.014 * sm(0.62, 0.32, y) * np.cos(a * 8)
     rows = [(0.32, 0.322, 0.288, 0.030), (0.44, 0.306, 0.270, 0.018), (0.56, 0.286, 0.246, 0.002), (0.70, 0.288, 0.246, -0.012), (0.84, 0.292, 0.240, -0.010), (0.96, 0.266, 0.192, 0.0), (1.04, 0.194, 0.146, 0.010), (1.090, 0.110, 0.102, 0.014)]
@@ -186,7 +186,7 @@ def mags():
 # ------------------------------------------------------------------ Pudding
 def pudding():
     """Cook. The size of a door, gentle as one that's been left open for you."""
-    m = Model("pudding", body_joints(sh=(0.420, 1.390), elbow=1.115, hand=0.810, wrist_x=0.515, hip=(0.165, 0.70), knee=0.38, neck=1.545, chest=1.02, hips=0.78,
+    m = person("pudding", body_joints(sh=(0.420, 1.390), elbow=1.115, hand=0.810, wrist_x=0.515, hip=(0.165, 0.70), knee=0.38, neck=1.545, chest=1.02, hips=0.78,
                                      extra={"tail": ("hips", (0, 0.86, 0.26)), "ladle": ("hips", (0.36, 0.86, 0.02))}))
     rows = [(0.62, 0.385, 0.360, 0.0), (0.76, 0.412, 0.402, -0.020), (0.92, 0.428, 0.426, -0.034), (1.08, 0.424, 0.396, -0.026), (1.24, 0.420, 0.332, -0.008), (1.37, 0.388, 0.254, 0.008), (1.47, 0.268, 0.186, 0.016), (1.535, 0.150, 0.134, 0.018)]
     trunk = loft(rows, 0.03, 2.15)
@@ -230,7 +230,7 @@ def pudding():
 # ------------------------------------------------------------------ Ines Quayle
 def ines():
     """Surgeon and diver. Steady hands, copper collar, looks at the water a second too long."""
-    m = Model("ines", body_joints(sh=(0.226, 1.245), elbow=1.040, hand=0.778, wrist_x=0.272, hip=(0.112, 0.75), knee=0.42, neck=1.420, chest=0.97, hips=0.80,
+    m = person("ines", body_joints(sh=(0.226, 1.245), elbow=1.040, hand=0.778, wrist_x=0.272, hip=(0.112, 0.75), knee=0.42, neck=1.420, chest=0.97, hips=0.80,
                                   extra={"tail": ("hips", (0, 0.92, 0.12)), "braid": ("head", (0, 1.62, 0.27))}))
     fold = lambda a, y: 0.018 * sm(0.86, 0.45, y) * np.cos(a * 7 + 0.6)
     rows = [(0.46, 0.300, 0.272, 0.040), (0.62, 0.272, 0.240, 0.028), (0.78, 0.232, 0.194, 0.012), (0.92, 0.196, 0.154, 0.002), (1.05, 0.204, 0.158, 0.0), (1.17, 0.226, 0.164, 0.0), (1.245, 0.220, 0.148, 0.004), (1.315, 0.164, 0.122, 0.010), (1.365, 0.102, 0.092, 0.014)]
@@ -281,7 +281,7 @@ def ines():
 # ------------------------------------------------------------------ Admiral Crake
 def crake():
     """Isaura Crake: white coat, not a thread loose, a sword she keeps for paperwork."""
-    m = Model("crake", body_joints(sh=(0.258, 1.330), elbow=1.110, hand=0.828, wrist_x=0.300, hip=(0.118, 0.81), knee=0.45, neck=1.510, chest=1.04, hips=0.86,
+    m = person("crake", body_joints(sh=(0.258, 1.330), elbow=1.110, hand=0.828, wrist_x=0.300, hip=(0.118, 0.81), knee=0.45, neck=1.510, chest=1.04, hips=0.86,
                                    extra={"tail": ("hips", (0, 0.96, 0.12)), "knot": ("head", (0, 1.70, 0.28)), "cape": ("chest", (-0.20, 1.40, 0.08))}))
     fold = lambda a, y: 0.020 * sm(0.92, 0.40, y) * np.cos(a * 6 + 0.3)
     rows = [(0.34, 0.352, 0.330, 0.060), (0.54, 0.312, 0.284, 0.042), (0.76, 0.260, 0.222, 0.018), (0.94, 0.210, 0.166, 0.002), (1.08, 0.220, 0.170, 0.0), (1.22, 0.250, 0.180, 0.0), (1.325, 0.252, 0.164, 0.004), (1.400, 0.190, 0.136, 0.012), (1.460, 0.108, 0.098, 0.016)]

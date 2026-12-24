@@ -24,7 +24,8 @@ import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SRC, OUT = os.path.join(ROOT, "sculpts"), os.path.join(ROOT, "models")
-VERTEX, NORMAL, TANGENT, COLOR, UV, BONES, WEIGHTS, INDEX = 1, 2, 4, 8, 16, 1 << 10, 1 << 11, 1 << 12
+VERTEX, NORMAL, TANGENT, COLOR, UV, CUSTOM0, BONES, WEIGHTS, INDEX = 1, 2, 4, 8, 16, 1 << 6, 1 << 10, 1 << 11, 1 << 12
+HALVES = 3 << 13     # CUSTOM0 kept as four half floats
 COMPRESSED, VERSION = 1 << 29, 1 << 35
 STEP = 0.00015     # metres
 KEEP = 0.8         # and only if every colour keeps this much of its surface
@@ -187,6 +188,10 @@ def pack(path):
     if "TEXCOORD_0" in m:
         attr.append(np.round(m["TEXCOORD_0"] * 8192).astype(np.float32) / np.float32(8192))
         fmt |= UV
+    if "_REST" in m:
+        r = np.hstack((np.round(m["_REST"] * 512) / 512, np.zeros((len(P), 1)))).astype(np.float16)
+        attr.append(r)
+        fmt |= CUSTOM0 | HALVES
     skin = []
     if bones:
         w = m["WEIGHTS_0"].astype(np.float64)

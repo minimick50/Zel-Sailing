@@ -15,7 +15,7 @@ import numpy as np
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 SINK = 0.218
 # hill: hoops, how far apart, how sharply it bends (degrees), how many of them throw you upward
-HILLS = {"breezy": (4, 10, 24, 1), "stone": (5, 10, 28, 1), "gull": (6, 11, 32, 2), "hookspire": (6, 10, 36, 2),
+HILLS = {"breezy": (4, 10, 24, 1), "stone": (5, 10, 28, 1), "gull": (6, 11, 38, 2), "hookspire": (6, 10, 36, 2),
          "ember": (6, 10, 42, 3), "fort": (7, 10, 46, 4), "rimehold": (8, 12, 50, 3), "mainland": (11, 13, 54, 3)}
 LIFT = 3.6
 ROOFS = {"rimehold": 10.5, "ember": 99.0}      # nobody flies through the longhouse

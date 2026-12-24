@@ -14,7 +14,7 @@ from sdfkit import _n
 
 def loft_():
     """Eleven years in the air, and hasn't looked down once. Dressed for a much colder height."""
-    m = Model("loft", body_joints(sh=(0.300, 1.225), elbow=1.020, hand=0.765, wrist_x=0.345, hip=(0.140, 0.72), knee=0.40, neck=1.400, chest=0.95, hips=0.78,
+    m = person("loft", body_joints(sh=(0.300, 1.225), elbow=1.020, hand=0.765, wrist_x=0.345, hip=(0.140, 0.72), knee=0.40, neck=1.400, chest=0.95, hips=0.78,
                                   extra={"tail": ("hips", (0, 0.86, 0.16)), "scarf": ("chest", (0.12, 1.34, 0.14))}))
     # A flying coat with a stomach in it.
     rows = [(0.52, 0.318, 0.300, 0.020), (0.66, 0.312, 0.292, 0.006), (0.80, 0.312, 0.292, -0.014), (0.94, 0.316, 0.290, -0.026), (1.08, 0.304, 0.252, -0.016), (1.20, 0.286, 0.202, 0.0), (1.290, 0.226, 0.158, 0.010), (1.355, 0.130, 0.112, 0.014)]
