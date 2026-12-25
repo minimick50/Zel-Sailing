@@ -468,13 +468,16 @@ func _refresh_dialog() -> void:
 
 func _note_lines(note: String) -> PackedStringArray:
 	## What's said about a row, broken up to fit under the list.
-	var room := (dialog_list.size.x if dialog_list.size.x > 300.0 else 820.0) - 48.0
+	return broken_up(note, (dialog_list.size.x if dialog_list.size.x > 300.0 else 820.0) - 48.0, 19, Kit.PLAIN)
+
+
+static func broken_up(note: String, room: float, big: int, font: Font) -> PackedStringArray:
 	var out := PackedStringArray()
 	for part in note.split("\n", false):
 		var line := ""
 		for word in part.split(" ", false):
 			var longer := word if line == "" else line + " " + word
-			if line != "" and Kit.width(longer, 19, Kit.PLAIN) > room:
+			if line != "" and Kit.width(longer, big, font) > room:
 				out.append(line)
 				line = word
 			else:
@@ -793,7 +796,9 @@ func _process(delta: float) -> void:
 		compass.refresh(delta)
 	if playing and not get_tree().paused:
 		_watch(delta)
-	controls_label.visible = not shut and not bare and not dialog_open and controls_label.modulate.a > 0.0 and (_listing or _lesson_time > 0.0)
+	# Nor do you want telling how to walk when you're sat in something, or down the wrong end of a telescope.
+	var held: bool = main.works != null and main.works.game != null
+	controls_label.visible = not shut and not bare and not dialog_open and controls_label.modulate.a > 0.0 and (_listing or (_lesson_time > 0.0 and not held))
 	if controls_label.visible and _lesson_time > 0.0 and _lesson_time < 1.0:
 		controls_label.queue_redraw()
 	_refresh_plate()

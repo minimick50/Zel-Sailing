@@ -397,17 +397,20 @@ func paint(ci: Control) -> void:
 	if at_odd != "" and seen().has(at_odd):
 		for q in ODD:
 			if q[0] == at_odd:
-				words = [q[4]]
+				# Across the glass and no wider, and the lines much of a length.
+				var all := Kit.width(q[4], 20)
+				var rows := ceilf(all / (ci.size.y * 0.74))
+				words = Array(main.hud.broken_up(q[4], all / rows * (1.14 if rows > 1.0 else 1.01), 20, Kit.BODY))
 	elif on_isle != "":
 		words = [on_isle] + about(on_isle)
-	var y := ci.size.y - 142.0
+	var y := ci.size.y - 142.0 - (36.0 * (words.size() - 1) if on_isle == "" else 0.0)
 	for i in words.size():
 		if words[i] == "":
 			continue
-		var big := 26 if i == 0 and words.size() > 1 else 20
+		var big := 26 if i == 0 and at_odd == "" else 20
 		var w := Kit.width(words[i], big)
 		Kit.strip(ci, Rect2((ci.size.x - w) * 0.5 - 50, y - 24, w + 100, 34))
-		Kit.text(ci, Vector2(0, y), words[i], big, PARCH if i > 0 else Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, ci.size.x)
+		Kit.text(ci, Vector2(0, y), words[i], big, PARCH if i > 0 or at_odd != "" else Kit.GOLD, HORIZONTAL_ALIGNMENT_CENTER, ci.size.x)
 		y += 36.0
 
 
