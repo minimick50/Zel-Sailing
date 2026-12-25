@@ -13,6 +13,10 @@ var title := ""
 var k: Dictionary = {}         # what sort of thing it is, out of fauna.gd
 var home := Vector3.ZERO
 var isl: Dictionary = {}
+var goes := 0                  # how many times it's had to go round something
+var hand := 1.0                # which way it tries first
+var round_by := Vector3.ZERO
+var round_t := 0.0
 var state := "loaf"            # loaf, walk, flee, nosy, follow, sleep, away, up
 var timer := 0.0
 var t := 0.0
@@ -90,6 +94,8 @@ func _process(delta: float) -> void:
 			elif fauna.still > 2.6 and d < 24.0 and d > 2.0 and level and k.get("nosy", true) and randf() < delta * 0.8:
 				state = "nosy"
 				timer = 22.0
+				goes = 0
+				round_t = 0.0
 			elif timer <= 0.0:
 				_wander()
 		"walk":
@@ -99,7 +105,8 @@ func _process(delta: float) -> void:
 				timer = randf_range(3.0, 9.0)
 		"nosy":
 			# What's this, then?
-			goal = p.global_position
+			round_t -= delta
+			goal = p.global_position if round_t <= 0.0 else round_by
 			speed = k.walk * (2.4 if d > 6.0 else 0.9) if d > 1.35 else 0.0
 			if d < 3.0:
 				_turn(off, delta, 4.0)
@@ -174,6 +181,8 @@ func _go(delta: float) -> void:
 				return
 			goal = global_position + face.rotated(Vector3.UP, randf_range(0.8, 2.2) * (1.0 if randf() < 0.5 else -1.0)) * 6.0
 			face = flat(goal).normalized()
+		elif state == "nosy" and stuck > 0.08 and goes < 14:
+			_go_round()
 		elif stuck > 0.25:
 			state = "loaf"
 			timer = randf_range(0.6, 2.5)
@@ -181,6 +190,25 @@ func _go(delta: float) -> void:
 		return
 	stuck = maxf(stuck - delta, 0.0)
 	global_position = global_position.lerp(at, 1.0) if absf(at.y - global_position.y) < 0.12 else Vector3(at.x, lerpf(global_position.y, at.y, clampf(12.0 * delta, 0.0, 1.0)), at.z)
+
+
+func _go_round() -> void:
+	## Something's in the way. There's generally a way round it.
+	stuck = 0.0
+	goes += 1
+	var to := flat(main.player.global_position).normalized()
+	# It keeps to the side it started on, till that stops working.
+	for a in [0.8, 1.3, 1.8, -0.8, -1.3, -1.8, 2.5]:
+		var way := to.rotated(Vector3.UP, a * hand)
+		if fauna.footing(self, global_position + way * 1.1) != Vector3.INF and not fauna.blocked(global_position, way, 1.4 + float(k.stand)):
+			if a < 0.0:
+				hand = -hand
+			round_by = global_position + way * 2.4
+			round_t = 1.5 / maxf(k.walk, 0.5)
+			face = way
+			return
+	round_t = 0.0
+	stuck = 0.2
 
 
 func scare() -> void:

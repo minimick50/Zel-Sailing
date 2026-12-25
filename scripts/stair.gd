@@ -498,6 +498,7 @@ func _vents(delta: float) -> void:
 			add_child(m)
 			vents.append({"node": m, "t": 0.0})
 			props.append(m)
+	vents = vents.filter(func(v): return is_instance_valid(v.node))
 	for v in vents:
 		v.t += delta
 		v.node.material_override.albedo_color.a = 0.15 + 0.5 * clampf(v.t / 1.2, 0.0, 1.0)
@@ -510,7 +511,9 @@ func _vents(delta: float) -> void:
 				main.player.take_damage(1, Vector3(d.x, 0, d.z).normalized() if Vector2(d.x, d.z).length() > 0.1 else Vector3.BACK, true)
 			for f in foes:
 				if is_instance_valid(f) and not f.dead and Vector2(f.global_position.x - v.node.global_position.x, f.global_position.z - v.node.global_position.z).length() < 1.4:
-					f.hurt = 0.0
+					for k in ["hurt", "hurt_timer"]:
+						if k in f:
+							f.set(k, 0.0)
 					f.hit(Vector3.BACK, 2)
 			v.node.queue_free()
 	vents = vents.filter(func(v): return not v.has("gone"))

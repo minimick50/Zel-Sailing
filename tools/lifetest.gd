@@ -442,6 +442,7 @@ func t_skip():
 	main.fort_freed = true
 	main.flagship_beaten = true
 	main.lease.mine = {"Home Isle": "fought", "Breezy Isle": "fought", "Stone Isle": "fought", "Gull Rock": "fought"}
+	main.managers.met = ["stoutly"]     # or his card turns up in the middle of it
 	s.look_t = 0.0
 	await hold(2.6)
 	ok("an old hand isn't sat down and told it all", not s.on and s.waiting.is_empty() and main.might.lessons.has("scene_meanwhile3"), s.waiting)
