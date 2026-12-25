@@ -614,6 +614,12 @@ func landing(isl: Dictionary, note := "") -> void:
 func _too_close(eye: Vector3, at: Vector3) -> int:
 	## How much of the view has something in the first stretch of it.
 	var n := 0
+	# A line doesn't notice what it starts inside of.
+	var in_ := PhysicsPointQueryParameters3D.new()
+	in_.position = eye
+	in_.collision_mask = 1
+	if not main.get_world_3d().direct_space_state.intersect_point(in_, 1).is_empty():
+		n += 6
 	for x in [-0.25, 0.0, 0.25]:
 		var to := eye + (at - eye).rotated(Vector3.UP, x)
 		var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, to, 1))

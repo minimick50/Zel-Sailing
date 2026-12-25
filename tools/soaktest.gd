@@ -168,14 +168,21 @@ func settled() -> String:
 	if main.theatre.on: return "the show's still on"
 	if main.indoors.inside == "" and (main.haste != 1.0 or p.sat_down): return "still sat down"
 	if main.indoors.inside == "" and not main.in_cave and main.env.background_mode == Environment.BG_COLOR: return "the sky's not back"
-	var y0: Vector3 = p.global_position
 	if not p.in_boat:
-		main.cam_rig.yaw = g.randf() * TAU
-		Input.action_press("move_forward")
-		Input.action_press("jump")
-		await hold(0.8)
-		let_go()
-		if p.global_position.distance_to(y0) < 0.15 and main.state == "play" and p.health > 0: return "stuck fast at %s" % p.global_position.round()
+		# One way might be a wall. All six, and you're stuck.
+		var first: float = g.randf() * TAU
+		var went := 0.0
+		for k in 6:
+			var y0: Vector3 = p.global_position
+			main.cam_rig.yaw = first + k * TAU / 6.0
+			Input.action_press("move_forward")
+			Input.action_press("jump")
+			await hold(0.8)
+			let_go()
+			went = p.global_position.distance_to(y0)
+			if went > 0.15 or main.state != "play" or p.health <= 0: break
+			await hold(0.3)
+		if went < 0.15 and main.state == "play" and p.health > 0: return "stuck fast at %s" % p.global_position.snappedf(0.1)
 	return ""
 
 func _ready():

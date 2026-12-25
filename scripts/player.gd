@@ -1459,9 +1459,9 @@ func _animate_upper(delta: float, walk: float, s: float, _c: float) -> void:
 	_blend(["hand_l", "hand_r"], up_mix)
 	if mode == "aim":
 		gun_root.global_basis = _aim_basis()
-		var fan = guns[main.weapons.current].get_meta("fan", null)
-		if fan != null:
-			fan.rotation.z += delta * (4.0 + recoil_t * 160.0)
+		var gun: Node3D = guns[main.weapons.current]
+		if gun.has_meta("fan"):
+			gun.get_meta("fan").rotation.z += delta * (4.0 + recoil_t * 160.0)
 
 
 func _aim_basis() -> Basis:

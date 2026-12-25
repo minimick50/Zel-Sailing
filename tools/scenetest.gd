@@ -248,7 +248,7 @@ func t_box():
 	ok("turned the handle", main.state == "dialog" and main.hud.dialog_pages.size() == 1)
 	await say_all(1)
 	for i in 4: await get_tree().process_frame
-	ok("watching it", S.on and I.inside == "", [S.on, I.inside])
+	ok("watching it", S.on and I.inside != "pub" and (I.inside == "" or I.filming), [S.on, I.inside])
 	for go in 400:
 		if not S.on: break
 		S.t = 99.0

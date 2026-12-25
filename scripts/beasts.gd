@@ -182,7 +182,7 @@ static func hull_roof(parent: Node3D, at: Vector3, yaw: float, s: float) -> void
 			for z in [-1.0, 1.0]:
 				pts.append(Vector3(q[0] * e, lerpf(q[1], q[2], 0.42), q[3] * 0.64 * z) * s)
 				pts.append(Vector3(q[0] * e, q[2], q[3] * z) * s)
-				pts.append(Vector3(q[0] * e, 1.30, q[3] * z) * s)
+				pts.append(Vector3(q[0] * e, q[2] - 0.05, q[3] * z) * s)      # no lower than it looks, or you get wedged under it
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = pts
 	var cs := CollisionShape3D.new()
