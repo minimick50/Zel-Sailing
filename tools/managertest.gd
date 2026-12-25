@@ -424,6 +424,9 @@ func _pomp() -> void:
 
 func _letter() -> void:
 	## A business card, by gull, one at a time, and it doesn't turn up while you're busy.
+	if not p.in_boat: main._board_boat()
+	main.boat.global_position = Vector3(60, 0, 60)
+	p.health = p.max_health
 	w.unpack({})
 	await wait(2)
 	main.scenes.enabled = true

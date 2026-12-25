@@ -103,6 +103,7 @@ func _sail() -> void:
 
 func _fight() -> void:
 	c.asked = []
+	for k in c.boats.keys(): c._gone(k)
 	c.ask("Redsail Fort")
 	c.ask("Gull Rock")
 	put(Vector3(-20, 0, 220), 0.0)

@@ -41,6 +41,7 @@ var fair := 0.0                # wind behind you wherever you point
 var hush := 0.0                # none of them can shoot
 var iron := 0.0                # none of it gets to you
 var beam := {}
+var going := {}                # ship: where, how fast and which way it's turning
 var aim_t := 0.0
 var wait := 0.0
 var ashore := 0.0
@@ -268,22 +269,51 @@ func volley(f: Node3D, foe: Node3D) -> void:
 	## They can all shoot. Every few seconds one of them can aim.
 	var good := aim_t <= 0.0
 	if good:
-		aim_t = 9.0 / (1.0 + 0.10 * friends.size())
+		aim_t = 9.0 / (1.0 + 0.10 * friends.size()) if on() else 5.0
 	var c = main.CannonballScript.new()
 	c.main = main
 	main.add_child(c)
 	var from: Vector3 = f.deck_at()
 	c.global_position = from
 	var to: Vector3 = foe.global_position + Vector3.UP
-	if not on() and good and foe.get("heading") != null and float(foe.get("stuck") if foe.get("stuck") != null else 0.0) <= 0.0:
+	if not on() and good:
 		# Where she'll be, not where she is.
-		var secs := clampf(from.distance_to(to) / 26.0, 0.7, 2.2)
-		to += Vector3(-sin(foe.heading), 0, -cos(foe.heading)) * foe._pace() * secs * 0.9
+		var there := to
+		for i in 3:
+			to = there + ahead(foe, clampf(from.distance_to(to) / 26.0, 0.7, 2.2))
 	if not good:
 		to += Vector3(randf_range(3.5, 6.0) * (1.0 if randf() < 0.5 else -1.0), 0, randf_range(3.5, 6.0) * (1.0 if randf() < 0.5 else -1.0))
 	c.velocity = arc(from, to, clampf(from.distance_to(to) / 26.0, 0.7, 2.2))
 	main.play_sfx("boom")
 	FX.muzzle(main, from, (c.velocity.normalized() + Vector3.UP * 0.1).normalized(), Color(1.0, 0.70, 0.30), 1.1, 5)
+
+
+func watch(delta: float) -> void:
+	## Which way everybody's going, and which way they're turning.
+	for k in going.keys():
+		if not is_instance_valid(k):
+			going.erase(k)
+	for s in foes():
+		var at: Vector3 = s.global_position * Vector3(1, 0, 1)
+		var q: Dictionary = going.get(s, {})
+		if q.is_empty():
+			going[s] = {"at": at, "v": Vector3.ZERO, "turn": 0.0}
+			continue
+		var v: Vector3 = (at - q.at) / maxf(delta, 0.001)
+		if v.length() > 0.5 and q.v.length() > 0.5:
+			q.turn = lerpf(q.turn, clampf(q.v.signed_angle_to(v, Vector3.UP) / maxf(delta, 0.001), -1.6, 1.6), clampf(delta * 4.0, 0.0, 1.0))
+		q.v = v if v.length() < 30.0 else Vector3.ZERO
+		q.at = at
+
+
+func ahead(foe: Node3D, secs: float) -> Vector3:
+	var q: Dictionary = going.get(foe, {})
+	if q.is_empty():
+		return Vector3.ZERO
+	var out := Vector3.ZERO
+	for i in 6:
+		out += q.v.rotated(Vector3.UP, q.turn * secs * (i + 0.5) / 6.0) * secs / 6.0
+	return out
 
 
 static func arc(from: Vector3, to: Vector3, secs: float) -> Vector3:
@@ -351,6 +381,8 @@ func _wheel_about() -> void:
 func _tick(delta: float) -> void:
 	## Whatever anybody's signal has started.
 	aim_t -= delta
+	if not on():
+		watch(delta)
 	cheer = maxf(cheer - delta, 0.0)
 	iron = maxf(iron - delta, 0.0)
 	fair = maxf(fair - delta, 0.0)
