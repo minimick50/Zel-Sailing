@@ -11,6 +11,8 @@ import os
 import struct
 
 import meshoptimizer as mo
+import shutil
+
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
@@ -436,6 +438,74 @@ def snow_pine():
     h.save("snow_pine")
 
 
+def regrow(name, slot, big, gap, up, seed=5, core=0.10, tone=(0.80, 1.14)):
+    """A tree Blender's sculpted, by slot, whose leaves are one smooth lump: takes the lump off and puts leaves on.
+    big: how long a leaf is; gap: how far apart; up: whether they hug it, pointing up, or hang off it."""
+    import pack_models as pm
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sculpts")
+    bare = os.path.join(out, name + "_bare.glb")
+    if not os.path.exists(bare):
+        shutil.copy(os.path.join(out, name + ".glb"), bare)
+    m, _ = pm.read_glb(bare)
+    P, N, C, T = m["POSITION"].astype(float), m["NORMAL"].astype(float), m["COLOR_0"], m["I"]
+    C = C.astype(float) / (255.0 if C.dtype == np.uint8 else 65535.0 if C.dtype == np.uint16 else 1.0)
+    kind = np.clip((C[:, 0] * 15.9375).astype(int), 0, 15)
+    crown = T[kind[T[:, 0]] == slot]
+    rest = T[kind[T[:, 0]] != slot]
+    rnd = np.random.default_rng(seed)
+    h = Heap()
+    h.add(P, N, 0.5, rest)
+    # Dark in the middle, so you can't see through it.
+    levels = pm.lods(P, N, np.zeros((len(P), 1), np.uint8), crown)
+    dull = next((t for e, t in levels if len(t) < 900), crown)
+    h.add(P - N * core, N, 0.5, dull)
+    a, b, c = P[crown[:, 0]], P[crown[:, 1]], P[crown[:, 2]]
+    size = np.linalg.norm(np.cross(b - a, c - a), axis=1)
+    pick = rnd.choice(len(crown), 60000, p=size / size.sum())
+    u, v = rnd.random(60000), rnd.random(60000)
+    flip = u + v > 1
+    u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
+    spots = a[pick] + (b - a)[pick] * u[:, None] + (c - a)[pick] * v[:, None]
+    face = unit(N[crown[pick]].mean(1))
+    lo, hi = spots[:, 1].min(), spots[:, 1].max()
+    lit = []
+    for deep, lot in ((0.0, spread(spots, gap, 9999)), (0.55, spread(spots[::-1], gap * 1.5, 9999))):
+        for i in lot:
+            i = i if deep == 0.0 else len(spots) - 1 - i
+            n = face[i]
+            w = np.array([0, up, 0]) + rnd.normal(size=3) * 0.45
+            along = unit(w - n * (w @ n))
+            n0 = h.n
+            blade(h, spots[i] - n * core * deep, n, along, big * rnd.uniform(0.82, 1.20), big * rnd.uniform(0.40, 0.54), big * rnd.uniform(0.10, 0.40), 1.0 if deep == 0.0 else 0.80, rnd)
+            lit += [((spots[i][1] - lo) / (hi - lo), rnd.uniform(0.90, 1.10))] * (h.n - n0)
+    # Fewer and bigger, for across the green.
+    n1 = len(h.T)
+    for i in spread(spots, gap * 2.1, 9999):
+        n = face[i]
+        w = np.array([0, up, 0]) + rnd.normal(size=3) * 0.40
+        n0 = h.n
+        leaf(h, spots[i] + n * 0.01, n, unit(w - n * (w @ n)), big * rnd.uniform(1.75, 2.35), big * rnd.uniform(0.95, 1.30), big * rnd.uniform(0.20, 0.55), 0.95, rnd)
+        lit += [((spots[i][1] - lo) / (hi - lo), rnd.uniform(0.88, 1.10))] * (h.n - n0)
+    plain = h.T[n1:]
+    h.T[n1:] = [np.zeros((0, 3), np.uint32)] * len(plain)
+    n0 = len(P) * 2
+    b_ = np.concatenate(h.C)
+    rgb = np.zeros((h.n, 3))
+    rgb[:len(P)] = C[:, :3]
+    rgb[len(P):n0] = C[:, :3] * (1, 0.62, 0.74)
+    lit = np.array(lit)
+    rgb[n0:, 0] = (slot + 0.5) / 16.0
+    rgb[n0:, 1] = (0.62 + 0.38 * lit[:, 0]) * np.clip(b_[n0:], 0, 1)
+    rgb[n0:, 2] = 0.5 * (tone[0] + (tone[1] - tone[0]) * lit[:, 0]) * lit[:, 1]
+    h.rgb = np.clip(rgb, 0, 1)
+    # A long way off it's the lump it always was, with a few of them on.
+    zero = np.zeros((len(P), 1), np.uint8)
+    wood = [t for _, t in pm.lods(P, N, zero, rest)] or [rest]
+    ball = [t for _, t in levels] or [crown]
+    h.far = [(0.024, np.vstack([wood[0], dull + len(P)] + plain)), (0.075, np.vstack([wood[min(1, len(wood) - 1)], ball[min(1, len(ball) - 1)]] + plain[::3])), (0.26, np.vstack([wood[-1], ball[-1]]))]
+    h.save(name)
+
+
 # ---------------------------------------------------------------- what grows underneath
 
 def way(a):
@@ -754,3 +824,5 @@ if __name__ == "__main__":
     canopy("canopy_b", 8)
     pine_tier()
     snow_pine()
+    regrow("mangrove", 6, 0.215, 0.092, -0.55)
+    regrow("tr_cypress", 6, 0.46, 0.185, 1.2, core=0.14)
