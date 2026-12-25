@@ -192,6 +192,9 @@ func _job(id: String) -> void:
 				if hung == 6:
 					hung = -8
 					dodge = -dodge
+			if left < 30.0 and thing.vel.length() < 0.6 and hung >= 0:
+				# Stopped short. Past the mark, till the rope's tight again.
+				by = to + ((to - thing.global_position) * Vector3(1, 0, 1)).normalized() * 40.0
 			if hung < 0:
 				var d: Vector3 = ((to - thing.global_position) * Vector3(1, 0, 1)).normalized()
 				by = thing.global_position + d.rotated(Vector3.UP, 1.9 * dodge) * 30.0

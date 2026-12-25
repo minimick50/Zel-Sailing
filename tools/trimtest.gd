@@ -30,6 +30,8 @@ func _ready() -> void:
 	ok("a lookout for everything there is to say about one: %d" % ups.size(), ups.size() == tm.VIEWS.size())
 	for u in ups:
 		main.player.respawn(u.pos + Vector3.UP * 0.3)
+		# (Gull Rock's is next door to the Redsails' camp, and they don't wait for you to get down.)
+		main.player.invuln = 99.0
 		await wait(30)
 		var stood: bool = main.player.is_on_floor() and main.player.global_position.distance_to(u.pos) < 2.6
 		var glass: int = main.glass

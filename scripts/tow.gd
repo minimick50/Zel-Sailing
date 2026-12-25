@@ -122,11 +122,13 @@ func _keep_off(_delta: float) -> void:
 	q.transform.origin = Vector3(at.x, 0.4, at.z)
 	q.collision_mask = 1 | 2
 	q.exclude = [main.boat.get_rid(), main.player.get_rid()]
-	var hit := get_world_3d().direct_space_state.get_rest_info(q)
-	if not hit.is_empty():
-		var out: Vector3 = (at - hit.point) * Vector3(1, 0, 1)
-		if out.length() < 0.05:
-			out = -vel
+	# Only what it can bump: the bottom going by underneath doesn't count, and `afloat` has seen to the beach.
+	var out := Vector3.ZERO
+	var touched := get_world_3d().direct_space_state.collide_shape(q, 12)
+	for i in range(1, touched.size(), 2):
+		if touched[i].y > -0.45:
+			out += ((at - touched[i]) * Vector3(1, 0, 1)).normalized()
+	if out != Vector3.ZERO:
 		_knock(out, at + out.normalized() * 0.12)
 		return
 	var to: Vector3 = (at - main.boat.global_position) * Vector3(1, 0, 1)

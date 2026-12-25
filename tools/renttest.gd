@@ -145,6 +145,10 @@ func t_whole():
 	var hurts := 0
 	var was: int = p.health
 	var coin: int = main.glass
+	var stood := Vector3.INF
+	var stood_t := 0.0
+	var round := 0.0
+	var side := 1.0
 	while r.on and t < 200.0:
 		await get_tree().physics_frame
 		t += 1.0 / 60.0
@@ -154,7 +158,17 @@ func t_whole():
 		if int(t * 60.0) % 600 == 0: print("      %3.0f s  lot %d of %d, %d foes, %d goats, at %s going for %s" % [t, r.lot, r.lots(), r.foes.size(), r.left(), (p.global_position - m.POS).round(), r.spot()[1]])
 		var s: Array = r.spot()
 		var to: Vector3 = (s[0] - p.global_position) * Vector3(1, 0, 1)
-		main.cam_rig.yaw = atan2(-to.x, -to.z)
+		# Behind a tree, and not getting anywhere: anybody'd go round it. One way, and if that's no good, the other.
+		stood_t += 1.0 / 60.0
+		round = maxf(round - 1.0 / 60.0, 0.0)
+		if to.length() < 5.0 or p.global_position.distance_to(stood) > 1.5:
+			stood = p.global_position
+			stood_t = 0.0
+		elif stood_t > 1.0:
+			round = 1.1
+			side = -side
+			stood_t = -1.1
+		main.cam_rig.yaw = atan2(-to.x, -to.z) + (1.7 * side if round > 0.0 else 0.0)
 		if r.foes.is_empty():
 			Input.action_release("move_forward")
 			continue

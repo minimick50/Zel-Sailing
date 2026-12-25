@@ -227,6 +227,8 @@ func t_daw():
 	b.cool = 0.0
 	b.global_position = b.perch
 	fit()
+	# (Its nest's by the landing post, where it's on its best behaviour till you've hit something.)
+	main.war_t = 30.0
 	for i in 90:
 		p.velocity = Vector3.ZERO
 		await hold(0.1)
