@@ -4,7 +4,7 @@ const FXS = preload("res://scripts/fx.gd")
 var main
 var cam: Camera3D
 var t := 0.0
-var shots := [0.02, 0.06, 0.12, 0.25, 0.45, 0.8]
+var shots := [0.05, 0.12, 0.20, 0.28, 0.40, 0.8]
 var fired := false
 var k := 0
 var frame := 0
@@ -46,6 +46,7 @@ func _process(d):
 				main.spawn_burst(Vector3(1.5, 2.2, 3), Color(1.0, 0.75, 0.3), 36, 0.35)
 				main.spawn_burst(Vector3(1.5, 2.7, 3), Color(0.35, 0.33, 0.35), 24, 0.45)
 				main.spawn_burst(Vector3(5.5, 2.8, 4), Color(0.9, 0.3, 0.3), 10, 0.12)
+				FXS.splash(main, Vector3(5.2, 1.95, 7), 1.6, 20)
 		return
 	t += d
 	if k < shots.size() and t >= shots[k]:

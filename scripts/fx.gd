@@ -2,6 +2,8 @@ extends RefCounted
 ## Cartoon hit and blast effects: a star flash, chunky sparks, puffy smoke,
 ## fireballs and shock rings.
 
+const RING := preload("res://shaders/ring.gdshader")
+const PUFF := preload("res://shaders/puff.gdshader")
 const Toon = preload("res://scripts/toon.gd")
 
 const WATER := Color(0.9, 0.97, 1.0)
@@ -9,14 +11,14 @@ const WATER := Color(0.9, 0.97, 1.0)
 static var _star: ArrayMesh
 static var _crown: ArrayMesh
 static var _flame: ArrayMesh
-static var _foam_mat: StandardMaterial3D
 static var _water_mat: StandardMaterial3D
 static var _flame_mats := {}
 static var _ball: Mesh
+static var _bead: Mesh
+static var _ember: Mesh
 static var _ring: Mesh
 static var _spark_mat: StandardMaterial3D
 static var _flash_mats := {}
-static var _ring_mat: StandardMaterial3D
 
 
 static func burst(root: Node3D, pos: Vector3, color: Color, count: int, size: float) -> void:
@@ -55,7 +57,7 @@ static func splash(root: Node3D, pos: Vector3, s: float, count: int) -> void:
 		tw.tween_callback(mi.queue_free)
 	var ring := MeshInstance3D.new()
 	ring.mesh = _ring_mesh()
-	ring.material_override = _foam_material()
+	ring.material_override = _ring_material(Color(0.93, 0.98, 1.0, 0.80))
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ring.scale = Vector3(s * 0.3, 0.25, s * 0.3)
 	root.add_child(ring)
@@ -71,7 +73,7 @@ static func splash(root: Node3D, pos: Vector3, s: float, count: int) -> void:
 	p.amount = maxi(count, 6)
 	p.lifetime = 0.75
 	p.lifetime_randomness = 0.4
-	p.mesh = _ball_mesh()
+	p.mesh = _bead_mesh()
 	p.material_override = _spark_material()
 	p.direction = Vector3.UP
 	p.spread = 34.0
@@ -187,13 +189,6 @@ static func _water_material() -> StandardMaterial3D:
 	return _water_mat
 
 
-static func _foam_material() -> StandardMaterial3D:
-	if _foam_mat == null:
-		_foam_mat = _ring_material().duplicate()
-		_foam_mat.albedo_color = Color(0.93, 0.98, 1.0, 0.7)
-	return _foam_mat
-
-
 static func _flame_mesh() -> ArrayMesh:
 	if _flame == null:
 		# Three crossed tongues along -z, bright at the root.
@@ -250,7 +245,8 @@ static func sparks(root: Node3D, pos: Vector3, color: Color, count: int, size: f
 	p.amount = count
 	p.lifetime = 0.6
 	p.lifetime_randomness = 0.35
-	p.mesh = _ball_mesh()
+	p.mesh = _ember_mesh()
+	p.particle_flag_align_y = true
 	p.material_override = _spark_material()
 	p.direction = Vector3.UP
 	p.spread = 180.0
@@ -277,45 +273,70 @@ static func sparks(root: Node3D, pos: Vector3, color: Color, count: int, size: f
 	root.get_tree().create_timer(1.5).timeout.connect(p.queue_free)
 
 
+static func _puff(root: Node3D, pos: Vector3, heat: float, soot: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _ball_mesh()
+	var m := ShaderMaterial.new()
+	m.shader = PUFF
+	m.set_shader_parameter("heat", heat)
+	m.set_shader_parameter("soot", soot)
+	m.set_shader_parameter("seed", randf())
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.scale = Vector3.ONE * 0.01
+	mi.rotation = Vector3(randf(), randf(), randf()) * TAU
+	root.add_child(mi)
+	mi.global_position = pos
+	return mi
+
+
 static func smoke(root: Node3D, pos: Vector3, spread: float, n: int, color := Color(0.42, 0.41, 0.44)) -> void:
-	## Round cel-shaded puffs that swell, drift up and shrink away.
+	## Puffs that swell, drift up and come apart.
 	for i in n:
-		var tone := color.lightened(randf_range(0.05, 0.35))
-		var mi := Toon.add(root, _ball_mesh(), tone, Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 0.01)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var off := Vector3(randf_range(-1, 1), randf_range(-0.3, 0.8), randf_range(-1, 1)) * spread * 0.5
-		mi.global_position = pos + off
-		var r := spread * randf_range(0.28, 0.45)
+		var mi := _puff(root, pos + off, 0.0, color.lightened(randf_range(0.05, 0.35)))
+		var m: ShaderMaterial = mi.material_override
+		var r := spread * randf_range(0.26, 0.42)
 		var rise := pos + off + Vector3(randf_range(-0.4, 0.4), spread * randf_range(0.6, 1.1) + 1.0, randf_range(-0.4, 0.4))
-		var life := randf_range(0.7, 1.1)
+		var life := randf_range(0.8, 1.25)
 		var tw := mi.create_tween()
 		tw.tween_interval(i * 0.025)
 		tw.tween_property(mi, "scale", Vector3.ONE * r, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		tw.parallel().tween_property(mi, "global_position", rise, life + 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(mi, "scale", Vector3.ONE * r * 0.05, life * 0.75).set_delay(life * 0.25).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(mi, "scale", Vector3.ONE * r * 1.35, life).set_delay(0.16).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_method(func(k: float): m.set_shader_parameter("gone", k), 0.0, 1.0, life * 0.8).set_delay(0.16 + life * 0.2)
 		tw.tween_callback(mi.queue_free)
 
 
 static func fireball(root: Node3D, pos: Vector3, r: float) -> void:
-	## A cartoon blast: a cluster of glowing cel-shaded puffs that pop out and shrink away.
-	var tones := [Color(1.0, 0.92, 0.5), Color(1.0, 0.7, 0.25), Color(0.98, 0.45, 0.15)]
-	for i in 7:
-		var tone: Color = tones[mini(i / 2, 2)] if i > 0 else tones[0]
-		var mi := MeshInstance3D.new()
-		mi.mesh = _ball_mesh()
-		mi.material_override = Toon.mat(tone, Color(tone.r, tone.g * 0.8, tone.b * 0.5, 0.55))
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.scale = Vector3.ONE * 0.01
-		root.add_child(mi)
-		var off := Vector3.ZERO if i == 0 else Vector3(randf_range(-1, 1), randf_range(-0.2, 1.0), randf_range(-1, 1)).normalized() * r * 0.45
-		mi.global_position = pos + Vector3.UP * r * 0.2 + off
-		var size := r * (0.55 if i == 0 else randf_range(0.3, 0.45))
+	## A blast: it's white, then it's orange, and then it's a lot of black smoke with nobody under it.
+	for i in 9:
+		var off := Vector3.ZERO if i == 0 else Vector3(randf_range(-1, 1), randf_range(-0.2, 1.0), randf_range(-1, 1)).normalized() * r * randf_range(0.36, 0.52)
+		var mi := _puff(root, pos + Vector3.UP * r * 0.2 + off * 0.35, 1.35, Color(0.20, 0.19, 0.22).lightened(randf_range(0.0, 0.16)))
+		var m: ShaderMaterial = mi.material_override
+		var size := r * (0.52 if i == 0 else randf_range(0.27, 0.42))
+		var life := randf_range(0.95, 1.35)
 		var tw := mi.create_tween()
-		tw.tween_interval(i * 0.012)
-		tw.tween_property(mi, "scale", Vector3.ONE * size, 0.07).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-		tw.parallel().tween_property(mi, "global_position", mi.global_position + off * 0.6 + Vector3.UP * r * 0.25, 0.4).set_ease(Tween.EASE_OUT)
-		tw.tween_property(mi, "scale", Vector3.ONE * 0.01, randf_range(0.22, 0.34)).set_ease(Tween.EASE_IN)
+		tw.tween_interval(i * 0.010)
+		tw.tween_property(mi, "scale", Vector3.ONE * size, 0.08).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+		tw.parallel().tween_property(mi, "global_position", pos + Vector3.UP * r * 0.2 + off, 0.12).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_method(func(k: float): m.set_shader_parameter("heat", k), 1.35, 0.0, randf_range(0.42, 0.62)).set_delay(0.05).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(mi, "global_position", pos + off * 1.35 + Vector3.UP * r * randf_range(0.7, 1.15), life).set_delay(0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		tw.parallel().tween_property(mi, "scale", Vector3.ONE * size * 1.3, life).set_delay(0.09).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_method(func(k: float): m.set_shader_parameter("gone", k), 0.0, 1.0, life * 0.62).set_delay(0.12 + life * 0.38)
 		tw.tween_callback(mi.queue_free)
+	# And everything round about gets lit up by it.
+	if root.is_inside_tree() and root.get_tree().get_nodes_in_group("blast_lights").size() < 3:
+		var l := OmniLight3D.new()
+		l.add_to_group("blast_lights")
+		l.light_color = Color(1.0, 0.62, 0.26)
+		l.omni_range = clampf(r * 5.0, 4.0, 22.0)
+		l.light_energy = 3.2
+		root.add_child(l)
+		l.global_position = pos + Vector3.UP * r * 0.6
+		var lt := l.create_tween()
+		lt.tween_property(l, "light_energy", 0.0, 0.55).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		lt.tween_callback(l.queue_free)
 
 
 static func treasure(root: Node3D, pos: Vector3) -> void:
@@ -358,7 +379,7 @@ static func treasure(root: Node3D, pos: Vector3) -> void:
 static func shock_ring(root: Node3D, pos: Vector3, r: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _ring_mesh()
-	mi.material_override = _ring_material()
+	mi.material_override = _ring_material(Color(1.0, 0.94, 0.80, 0.85))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.scale = Vector3(0.3, 1.0, 0.3)
 	root.add_child(mi)
@@ -390,19 +411,43 @@ static func _star_mesh() -> ArrayMesh:
 	return _star
 
 
+static func _ember_mesh() -> Mesh:
+	## A streak, going the way it's going: fat at the front, and a tail.
+	if _ember == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var side := [[0.0, 1.0], [0.42, 0.72], [0.55, 0.30], [0.40, -0.45], [0.18, -1.35], [0.0, -2.2]]
+		for i in side.size():
+			for k in 7:
+				var u := TAU * k / 6.0
+				st.set_normal(Vector3(cos(u), 0.3, sin(u)).normalized())
+				st.add_vertex(Vector3(cos(u) * side[i][0], side[i][1], sin(u) * side[i][0]))
+		for i in side.size() - 1:
+			for k in 6:
+				var q := i * 7 + k
+				for v in [q, q + 7, q + 1, q + 1, q + 7, q + 8]:
+					st.add_index(v)
+		_ember = st.commit()
+	return _ember
+
+
+static func _bead_mesh() -> Mesh:
+	## For things by the dozen, the size of a thumbnail.
+	if _bead == null:
+		_bead = Toon.sphere(1.0, 10, 6)
+	return _bead
+
+
 static func _ball_mesh() -> Mesh:
 	if _ball == null:
-		_ball = Toon.sphere(1.0, 10, 6)
+		_ball = Toon.sphere(1.0, 22, 14)
 	return _ball
 
 
 static func _ring_mesh() -> Mesh:
 	if _ring == null:
-		var t := TorusMesh.new()
-		t.inner_radius = 0.86
-		t.outer_radius = 1.0
-		t.rings = 32
-		t.ring_segments = 4
+		var t := PlaneMesh.new()
+		t.size = Vector2(2, 2)
 		_ring = t
 	return _ring
 
@@ -432,10 +477,10 @@ static func _spark_material() -> StandardMaterial3D:
 	return _spark_mat
 
 
-static func _ring_material() -> StandardMaterial3D:
-	if _ring_mat == null:
-		_ring_mat = StandardMaterial3D.new()
-		_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_ring_mat.albedo_color = Color(1.0, 0.95, 0.85, 0.85)
-	return _ring_mat
+static func _ring_material(tint: Color) -> ShaderMaterial:
+	## A fresh one each time: no two of them are torn the same.
+	var m := ShaderMaterial.new()
+	m.shader = RING
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("seed", randf())
+	return m

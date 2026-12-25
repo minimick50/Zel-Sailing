@@ -88,6 +88,11 @@ func _band(i: int) -> void:
 
 func _quiet(p: Vector3) -> void:
 	_show(main.quiet.bed)
+	# It's got a sun of its own down there, and a sun shines on everything. So it's there, but it isn't lit.
+	var sun: DirectionalLight3D = main.quiet.glow
+	var e := sun.light_energy
+	sun.light_energy = 0.0
+	undo.append(func(): sun.light_energy = e)
 	_look(main.quiet.at(p), main.quiet.at(p + Vector3(0, -0.6, -6)))
 
 
