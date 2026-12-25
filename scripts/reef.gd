@@ -504,7 +504,7 @@ func _floor(root: Node3D, s: Dictionary) -> void:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
-	var sand := Toon.mat_surface(s.sand, 2)
+	var sand := Toon.mat_surface(s.sand, 9)
 	sand.set_shader_parameter("can_fade", false)
 	mi.material_override = sand
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

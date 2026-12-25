@@ -63,41 +63,6 @@ def chapel_bell():
 
 
 # ------------------------------------------------------------------ garden
-def _kelp(name, seed, n, high):
-    m = Model(name)
-    g = np.random.default_rng(seed)
-    st, bl, pods = [], [], []
-    for k in range(n):
-        a = k * 2.4 + g.random()
-        r = 0.10 + 0.22 * g.random()
-        h = high * (0.70 + 0.30 * g.random())
-        ph = g.random() * 6
-        pt = [(math.cos(a) * r + 0.16 * math.sin(t * 4.2 + ph), t * h, math.sin(a) * r + 0.13 * math.cos(t * 3.6 + ph)) for t in np.linspace(0, 1, 7)]
-        st.append(lock(pt, [0.030, 0.028, 0.026, 0.024, 0.020, 0.015, 0.006], n=22))
-        C = spline(np.array(pt), 60)
-        for i in range(5, 58, 5):
-            q = C[i]
-            b = i * 2.39 + ph
-            L = 0.46 * (1.0 - 0.45 * i / 60)
-            d = np.array((math.cos(b), 0.55, math.sin(b)))
-            bl.append(lock([tuple(q), tuple(q + d * L * 0.5 + (0, 0.04, 0)), tuple(q + d * L * (1, 0.9, 1) + (0, 0.02, 0))], [0.020, 0.072, 0.006], 0.20, (-math.sin(b), 0.2, math.cos(b)), 8))
-            if i % 2:
-                pods.append(ell(tuple(q + d * 0.05), (0.030, 0.042, 0.030)))
-    lo, hi = (-1.1, -0.05, -1.1), (1.1, high + 0.3, 1.1)
-    m.add(U(*st), WEED, vox=0.020, tris=700, lo=lo, hi=hi, tone=lambda p: 0.70 + 0.4 * p[:, 1] / high)
-    m.add(U(*bl), LEAF, vox=0.021, tris=2100, lo=lo, hi=hi, tone=lambda p: 0.66 + 0.55 * p[:, 1] / high)
-    m.add(U(*pods), STRAW, vox=0.016, tris=520, lo=lo, hi=hi)
-    m.bake(reach=0.3, ground=0.0).save()
-
-
-def kelp_a():
-    _kelp("kelp_a", 4, 3, 3.1)
-
-
-def kelp_b():
-    _kelp("kelp_b", 9, 2, 2.0)
-
-
 def coral_tube():
     """A cluster of organ-pipe sponges."""
     m = Model("coral_tube")
@@ -380,7 +345,7 @@ def steeple():
     m.bake(reach=0.4).save()
 
 
-CAST = (dive_bell, bell_post, chapel_bell, kelp_a, kelp_b, coral_tube, clam, clam_lid, quiet_house_a, quiet_house_b, quiet_lamp, kirk_gate, gate_leaf, gravestone, jelly, moray, sexton, steeple)
+CAST = (dive_bell, bell_post, chapel_bell, coral_tube, clam, clam_lid, quiet_house_a, quiet_house_b, quiet_lamp, kirk_gate, gate_leaf, gravestone, jelly, moray, sexton, steeple)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

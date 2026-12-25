@@ -334,6 +334,11 @@ vec3 ice_paint(vec3 col, vec3 p, vec3 nrm, vec3 into, float near) {
 	return col;
 }
 
+// How the sea leaves its floor: combed, the lines running into each other. How far across them this is.
+float combed(vec2 q) {
+	return (q.x * 0.86 + q.y * 0.50) * 1.9 + vnoise(vec3(q * 0.22, 3.0)) * 5.0 + vnoise(vec3(q * 0.9, 8.0)) * 1.3;
+}
+
 vec3 sand_paint(vec3 col, vec3 p, float up, float near) {
 	// Sand: wind ripples, speckles, and a darker wet band at the waterline.
 	float rip = sin(p.x * 2.6 + p.z * 1.1 + vnoise(p * 0.8) * 4.0) * 0.5 + 0.5;
@@ -484,7 +489,7 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist, inout float hot, inout flo
 	float up = clamp(nrm.y, 0.0, 1.0);
 	if (surf == 1) {
 		col = grass_paint(col, p, up, near);
-	} else if (surf == 2) {
+	} else if (surf == 2 || surf == 9) {
 		col = sand_paint(col, p, up, near);
 	} else if (surf == 3) {
 		col = stone_paint(col, p, up, near, carved == 1);
@@ -629,6 +634,28 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n0 - lean), 0.0)).xyz);
 		// And the bottom of a groove doesn't see much sky.
 		col *= mix(1.0, 0.80 + 0.20 * smoothstep(-0.05, 0.16, stands), shape * 0.8);
+	}
+	if (surf == 9) {
+		float seen = 1.0 - smoothstep(10.0, 34.0, dist);
+		if (seen > 0.0) {
+			// One side of each is steeper than the other, and it's smooth in places.
+			float along = combed(world_pos.xz);
+			float w = fract(along);
+			float up_ = smoothstep(0.0, 0.66, w) * (1.0 - smoothstep(0.66, 1.0, w));
+			float here = 0.25 + 0.75 * smoothstep(0.34, 0.58, vnoise(vec3(world_pos.xz * 0.13 + 20.0, 1.0)));
+			float h = up_ * up_ * here;
+			// Which way that runs over the ground, from how it runs over the screen.
+			vec2 ax = dFdx(world_pos.xz);
+			vec2 ay = dFdy(world_pos.xz);
+			float area = ax.x * ay.y - ax.y * ay.x;
+			vec2 over = vec2(dFdx(along), dFdy(along));
+			vec2 lean = vec2(over.x * ay.y - over.y * ax.y, over.y * ax.x - over.x * ay.x) / (abs(area) < 1e-9 ? 1e-9 : area);
+			lean *= min(1.0, 7.0 / max(length(lean), 1e-4));
+			lean *= (w < 0.66 ? 1.5 : -2.9) * sqrt(max(h, 0.0)) * 0.115 * seen;
+			NORMAL = normalize((VIEW_MATRIX * vec4(normalize(world_nrm - vec3(lean.x, 0.0, lean.y)), 0.0)).xyz);
+			// What's fine and dark gathers in the bottoms.
+			col *= mix(vec3(1.0), mix(vec3(0.80, 0.82, 0.86), vec3(1.07, 1.06, 1.03), h), seen);
+		}
 	}
 	if (surf == 5) {
 		col = cloth(albedo.rgb, UV);
