@@ -676,7 +676,7 @@ func toast(text: String, piece := "quest", secs := 5.0) -> void:
 
 
 func _pace(delta: float) -> void:
-	var busy: bool = dialog_open or not visible or main.state in ["title", "opening", "dialog"]
+	var busy: bool = dialog_open or not visible or main.state in ["title", "opening", "dialog"] or main.theatre.on      # no talking in the stalls
 	for q in _later:
 		q.wait += 0.0 if busy or main.lease.here() != "" and q.keep > 20.0 else delta
 	# Something with a cutlass can't wait its turn. Everything else can, but not till it's no use to anybody.
@@ -818,10 +818,10 @@ func _watch(delta: float) -> void:
 	if not dialog_open:
 		_lesson_time = maxf(_lesson_time - delta, 0.0)
 	_pace(delta)
-	if _card.is_empty() and not _cards.is_empty() and not dialog_open and banner_time < 0.6 and boss_name == "":
+	if _card.is_empty() and not _cards.is_empty() and not dialog_open and not main.theatre.on and banner_time < 0.6 and boss_name == "":
 		_card = _cards.pop_front()
 		main.play_sfx("chime")
-	if not _card.is_empty() and not dialog_open:
+	if not _card.is_empty() and not dialog_open and not main.theatre.on:
 		_card.t += delta * (1.9 if _card.has("brisk") else 1.0)
 		if _card.t > 5.0:
 			_card = {}
@@ -1095,6 +1095,8 @@ func _draw_hud() -> void:
 		_draw_boss()
 	elif not main.theatre.on:
 		_draw_objective()
+	if main.theatre.on:
+		return
 	_draw_toasts()
 	if dialog_open:
 		return

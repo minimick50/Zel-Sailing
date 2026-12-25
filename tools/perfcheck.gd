@@ -21,7 +21,7 @@ func _ready():
 		main.works.look_round()
 		main.managers.met = ["stoutly", "twins", "highmark", "approval"]
 	var only := OS.get_cmdline_user_args()
-	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["bell", Vector3(170, 0, 199), true], ["office", Vector3(108, 0, -112), true], ["lantern", Vector3(-216, 3, -78), false], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["mainland", Vector3(-201, 3, 306), false], ["attic", Vector3(-95, 98, -124), false], ["up", Vector3(-190, 60, 175), false], ["pub", Vector3.ZERO, false], ["hall", Vector3.ZERO, false], ["ownhome", Vector3.ZERO, false], ["quiet", Vector3.ZERO, false], ["tub", Vector3.ZERO, false], ["grass", Vector3.ZERO, false], ["riddance", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false], ["underforge", Vector3.ZERO, false]]:
+	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["bell", Vector3(170, 0, 199), true], ["office", Vector3(108, 0, -112), true], ["lantern", Vector3(-216, 3, -78), false], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["mainland", Vector3(-201, 3, 306), false], ["theatre", Vector3(-226, 1.6, 160), false], ["attic", Vector3(-95, 98, -124), false], ["up", Vector3(-190, 60, 175), false], ["pub", Vector3.ZERO, false], ["hall", Vector3.ZERO, false], ["ownhome", Vector3.ZERO, false], ["quiet", Vector3.ZERO, false], ["tub", Vector3.ZERO, false], ["grass", Vector3.ZERO, false], ["riddance", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false], ["underforge", Vector3.ZERO, false]]:
 		if not (only.is_empty() or q[0] in only): continue
 		if q[2]:
 			main._board_boat()
@@ -59,6 +59,9 @@ func _ready():
 					main.player.global_position = main.reef.origin() + main.reef.on(main.reef.site, 12.0, 14.0, 2.0)
 					main.cam_rig.yaw = deg_to_rad(40.0)
 					main.cam_rig.snap()
+				"theatre":
+					main.cave_cleared = true
+					main.theatre.start("mother")
 				"stair":
 					main.quiet.go_up()
 					main.stair.go_down(1)
