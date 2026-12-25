@@ -21,6 +21,7 @@ func _ready() -> void:
 	main.renown.medals = main.renown.MEDALS.slice(0, 40).map(func(m): return m[0])
 	main.renown.points = 5200
 	get_viewport().scaling_3d_scale = 0.25      # it's the paper that's wanted
+	if OS.get_environment("LARDER") != "": main.galley.larder = {"sardine": 4, "egg": 3, "claw": 2, "toadleg": 5, "hardtack": 2, "snapper": 1}; main.galley.bag = ["bun"]
 	await wait(0.4)
 	main.set_paused(true)
 	for q in (args.slice(1) if args.size() > 1 else PackedStringArray(["isles", "log", "gear", "errands", "trials", "renown", "medals", "settings", "controls"])):

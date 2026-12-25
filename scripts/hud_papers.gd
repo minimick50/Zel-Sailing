@@ -235,12 +235,28 @@ func _draw_errands() -> void:
 	Kit.text(self, Vector2(492, y), "Larder", 28, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
 	y += 30.0
 	var g = main.galley
-	for f in g.FOOD:
-		var n := int(g.larder.get(f, 0))
-		Kit.text(self, Vector2(492, y), str(g.FOOD[f][1]).capitalize(), 18, Kit.SEPIA if n > 0 else Color(Kit.SEPIA, 0.38))
-		Kit.text(self, Vector2(700, y), str(n), 18, Kit.SEPIA if n > 0 else Color(Kit.SEPIA, 0.38), HORIZONTAL_ALIGNMENT_RIGHT, 84)
-		y += 25.0
-	y += 16.0
+	var got: Array = g.FOOD.keys().filter(func(f): return int(g.larder.get(f, 0)) > 0)
+	for f in got:
+		Kit.text(self, Vector2(492, y), str(g.FOOD[f][1]).capitalize(), 18, Kit.SEPIA)
+		Kit.text(self, Vector2(700, y), str(int(g.larder[f])), 18, Kit.SEPIA, HORIZONTAL_ALIGNMENT_RIGHT, 84)
+		y += 23.0
+	if got.is_empty():
+		Kit.text(self, Vector2(492, y), "Nothing in it but the smell.", 17, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		Kit.text(self, Vector2(492, y + 22), "Fish go in it, and whatever foes drop.", 17, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		y += 46.0
+	# What'd come of it, if there was a pot. Fewer of them the fuller the page is.
+	var could: Array = g.MENU.filter(func(d): return g.enough(d))
+	var room := int((592.0 - 60.0 - 40.0 * maxi(g.bag.size(), 1) - y - 40.0) / 19.0)
+	if not could.is_empty() and room > 0:
+		y += 10.0
+		Kit.text(self, Vector2(492, y), "That'd make:", 17, Kit.SEPIA)
+		for d in could.slice(0, room):
+			y += 19.0
+			Kit.text(self, Vector2(504, y), "- " + d.name, 16, Kit.FADED, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+		if could.size() > room:
+			Kit.text(self, Vector2(700, y), "and %d more" % (could.size() - room), 15, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 84, Kit.PLAIN)
+		y += 24.0
+	y += 20.0
 	Kit.text(self, Vector2(492, y), "Packed", 28, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
 	y += 28.0
 	if g.bag.is_empty():
