@@ -19,7 +19,7 @@ const StreamShader = preload("res://shaders/stream.gdshader")
 const POS := Vector3(-205, 0, 292)
 const R := 18.0
 const WHO := "Ishbel Muckle"
-const RING := Vector2(-49.0, 35.0)       # the stones, on the moor
+const RING := Vector2(-50.0, 39.0)       # the stones, on the moor. Nothing else is to go in there (places.gd)
 const PEN := Vector2(-4.2, 9.4)
 const ROOF := Vector2(-8.6, -7.6)
 # id, what she calls it, where it's got to (and how high, if it isn't on the ground), its coat, what there is to say
@@ -414,7 +414,7 @@ func _wilds() -> void:
 			at = POS + _inside(Vector3(q[1].x, 0, q[1].y)) + Vector3.UP * 1.1
 		main.spawn_stray(q[0], at, at - Vector3.UP * 1.1, q[2], "sand" if q[0] == "maw" else "")
 	main.spawn_mossguard(on(Vector2(-34, 34), 1.2), on(Vector2(-34, 34)), 7.0)
-	main.spawn_mossguard(on(Vector2(-43, 46), 1.2), on(Vector2(-43, 46)), 6.0)
+	main.spawn_mossguard(on(Vector2(-37, 41), 1.2), on(Vector2(-37, 41)), 4.0)
 	main.spawn_shellback(on(Vector2(-5, -20), 0.9), on(Vector2(-5, -20)), 7.0)
 	main.spawn_shellback(on(Vector2(20, 24), 0.9), on(Vector2(20, 24)), 7.0)
 	main.recording_spawns = false

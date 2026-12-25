@@ -861,7 +861,10 @@ void fragment() {
 	ALBEDO = tinted ? col : col * mix(vec3(0.34, 0.31, 0.46), vec3(1.0), shade);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	EMISSION = emission_color.rgb * emission_color.a + flash.rgb * flash.a + ALBEDO * (lit_up + shine);
+	// A faint one tints it all over. A strong one, when it's been hit, goes round the edges, so you can still see what it is.
+	float edge = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 1.5);
+	float struck = flash.a * mix(1.0, 0.24 + 1.15 * edge, smoothstep(0.24, 0.62, flash.a));
+	EMISSION = emission_color.rgb * emission_color.a + flash.rgb * struck + ALBEDO * (lit_up + shine);
 	if (sea_light > 0.0) {
 		EMISSION += ALBEDO * vec3(0.86, 1.0, 0.94) * sea_net(world_pos, world_nrm.y) * sea_light;
 	}

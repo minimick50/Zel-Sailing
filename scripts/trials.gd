@@ -86,7 +86,7 @@ const LIST := [
 		"say": "The fish jump on to the ice, because they think it's the sky. You've got about as long as they have.",
 		"how": "Run through the fish. Don't stand about: it cracks, and it doesn't mend. If a bit goes under, another bit turns up. Falling in costs you six seconds and your dignity.",
 		"after": ["You're the one that got away. Mostly downwards.", "Enough for supper. Not a sit-down supper.", "A proper catch, and dry above the knee. Ragna's impressed. That was the face.", "They've started jumping into your arms. Ragna says her grandfather could do that. Ragna's grandfather was a seal."]},
-	{"id": "sheep", "isle": "The Mainland", "name": "Sheep, Reluctantly", "kind": "herd", "mid": [-41.0, 26.0], "stone": [-47.0, 31.0], "beast": "sheep", "n": 6, "low": true, "marks": [140.0, 95.0, 62.0], "unit": "Sheep", "pays": 110, "who": "Auntie Flo",
+	{"id": "sheep", "isle": "The Mainland", "name": "Sheep, Reluctantly", "kind": "herd", "mid": [-41.0, 26.0], "stone": [-46.4, 27.6], "beast": "sheep", "n": 6, "low": true, "marks": [140.0, 95.0, 62.0], "unit": "Sheep", "pays": 110, "who": "Auntie Flo",
 		"say": "Six sheep, going in there. They've been told. They said they'd think about it, and they're thinking about it over by the wall.",
 		"how": "Walk round behind them. They like to go about together, apart from Kevin.",
 		"lines": ["ONE", "TWO", "THREE", "FOUR", "FIVE"], "after": ["You've been out-thought by mutton.", "In, more or less in the order they felt like.", "In, and at a walk. Auntie Flo's put the good biscuits out.", "Six in a string, and Kevin led. KEVIN. Nobody's ever going to believe you."]},

@@ -1116,7 +1116,7 @@ func _middle() -> Array:
 	if banner.modulate.a > 0.05 and banner.text.strip_edges() != "":
 		var ts: Vector2 = BODY_FONT.get_multiline_string_size(banner.text, HORIZONTAL_ALIGNMENT_CENTER, banner.size.x, 24)
 		out.append(Rect2(banner.position + Vector2((banner.size.x - ts.x) * 0.5 - 60, -9), ts + Vector2(120, 18)))
-	if not _card.is_empty():
+	if not _card.is_empty() and not _card.has("brisk"):
 		var w := maxf(Kit.width(_card.title, 84, TITLE_FONT), Kit.width(_card.line, 25)) + 220.0
 		out.append(Rect2(draw_layer.size.x * 0.5 - w * 0.5, 148, w, 186 if _card.count != "" else 160))
 	return out
@@ -1154,7 +1154,7 @@ func _draw_objective() -> void:
 
 func _draw_boss() -> void:
 	var c := draw_layer
-	var bw := 560.0
+	var bw := 480.0          # ten segments of your own health come this close to it
 	var pos := Vector2((c.size.x - bw) * 0.5, 60)
 	Kit.panel(c, "frame", Rect2(pos - Vector2(9, 9), Vector2(bw + 18, 32)))
 	Kit.rect(c, Rect2(pos, Vector2(bw, 14)), Color(0.22, 0.09, 0.08))
@@ -1200,10 +1200,14 @@ func _draw_card() -> void:
 	var t: float = _card.t
 	var a := smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(4.2, 5.0, t))
 	var grow := smoothstep(0.1, 0.9, t)
-	var mid := Vector2(c.size.x * 0.5, 226.0)
-	var w := maxf(Kit.width(_card.title, 84, TITLE_FONT), Kit.width(_card.line, 25))
-	Kit.strip(c, Rect2(mid.x - w * 0.5 - 110, mid.y - 78, w + 220, 186 if _card.count != "" else 160), Color(1, 1, 1, a * 0.72))
-	Kit.text(c, Vector2(0, mid.y), _card.title, 84, Color(Kit.GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x, TITLE_FONT, 14)
+	# (A foe's goes underneath. It's no use having its name written across it.)
+	var foe: bool = _card.has("brisk")
+	var mid := Vector2(c.size.x * 0.5, c.size.y - 184.0 if foe else 226.0)
+	var big := 60 if foe else 84
+	var w := maxf(Kit.width(_card.title, big, TITLE_FONT), Kit.width(_card.line, 25))
+	var high := 58.0 if foe else 78.0
+	Kit.strip(c, Rect2(mid.x - w * 0.5 - 110, mid.y - high, w + 220, high + (108 if _card.count != "" else 82)), Color(1, 1, 1, a * 0.72))
+	Kit.text(c, Vector2(0, mid.y), _card.title, big, Color(Kit.GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, c.size.x, TITLE_FONT, 14)
 	var src: Rect2 = Kit.Atlas.R["rule"]
 	var rw := 380.0 * grow
 	c.draw_texture_rect_region(Kit.TEX, Rect2(mid.x - rw * 0.5, mid.y + 15, rw, 18), src, Color(1, 1, 1, a))

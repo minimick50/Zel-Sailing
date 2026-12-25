@@ -155,11 +155,11 @@ const PLANS := {
 	"The Mainland": [      # crofts, and the people in them
 		["way", [[6.4, 11.0], [9.0, 17.5], [13.8, 25.0]], 9.0],
 		["pl_croft", 14.4, 30.4, [13, 24], 0.95, {9: RED}], ["pl_croft", 19.6, 23.4, [14, 24], 0.92, {9: TEAL}], ["pl_haystack", 9.4, 28.0, 0, 0.9], ["pl_washing", 17.4, 19.6, 70], ["pl_cart", 13.6, 21.6, 120], ["row", "pl_wall", [[7.4, 25.0], [7.8, 31.0], [11.6, 34.0]]], ["row", "pl_wall", [[20.0, 32.0], [23.4, 27.0], [23.4, 21.0]]],
-		["pl_croft", -42.6, 27.4, [-37, 23], 1.0, {9: Color(0.80, 0.60, 0.26)}], ["pl_haystack", -45.4, 23.0, 0, 0.9], ["pl_haystack", -38.4, 31.0, 0, 0.85], ["pl_washing", -44.6, 32.0, 40], ["tree", "oak", -47.4, 28.6, 0.9], ["row", "pl_wall", [[-34.0, 28.0], [-37.0, 33.6], [-43.0, 35.0], [-48.0, 32.4]]],
+		["pl_croft", -42.6, 27.4, [-37, 23], 1.0, {9: Color(0.80, 0.60, 0.26)}], ["pl_haystack", -45.4, 23.0, 0, 0.9], ["pl_haystack", -38.4, 31.0, 0, 0.85], ["pl_washing", -37.6, 26.4, 40], ["tree", "oak", -58.6, 28.4, 0.9], ["row", "pl_wall", [[-34.0, 28.0], [-36.4, 33.0], [-37.6, 37.0]]],
 		["pl_haystack", 0.6, -21.0, 0], ["pl_haystack", 10.0, -26.0, 40, 0.85], ["pl_cart", 6.0, -16.4, 120], ["pl_table", 9.6, -6.0, 20], ["pl_shrine", -46.0, 1.6, 90], ["pl_gate", -16.0, 6.0, 40, 1.0], ["pl_gate", 11.4, -14.6, 20, 0.95],
 		["row", "pl_wall", [[-6.0, -23.0], [-6.4, -29.0], [0.0, -30.4]]], ["row", "pl_wall", [[9.6, -29.4], [13.4, -33.0], [18.0, -35.0]]], ["row", "pl_wall", [[-21.0, 19.6], [-26.6, 27.6], [-34.0, 31.0]]], ["row", "pl_wall", [[-44.0, 20.6], [-52.0, 26.6]]], ["row", "pl_fence", [[12.6, -9.0], [13.0, -15.0]]], ["row", "pl_ropefence", [[-58.0, -42.6], [-63.0, -38.6]]],
-		["pl_rocks_a", -36.0, -22.0, 90, 1.2], ["pl_rocks_a", -57.0, 45.0, 0, 1.1], ["pl_rocks_b", 36.0, 29.0, 60, 0.9], ["pl_needle", -48.0, -42.0, 40], ["pl_needle", -83.0, -24.0, 70, 1.0], ["pl_fallentree", -12.0, 31.0, 30], ["pl_fallentree", -30.0, 5.0, 100, 0.9],
-		["tree", "oak", 6.6, 21.6, 0.95], ["tree", "oak", -10.0, 19.0, 1.1], ["tree", "oak", -8.0, -14.0, 1.0], ["tree", "oak", -52.0, 30.0, 1.0], ["grove", "slim", 26.0, 27.0, 5.0, 6], ["grove", "slim", -52.0, 40.0, 6.0, 7], ["grove", "slim", 14.0, -30.0, 5.0, 6], ["grove", "slim", -15.0, 34.0, 5.0, 5], ["jetty", 18.0]],
+		["pl_rocks_a", -36.0, -22.0, 90, 1.2], ["pl_rocks_a", -64.6, 41.0, 0, 1.1], ["pl_rocks_b", 36.0, 29.0, 60, 0.9], ["pl_needle", -48.0, -42.0, 40], ["pl_needle", -83.0, -24.0, 70, 1.0], ["pl_fallentree", -12.0, 31.0, 30], ["pl_fallentree", -30.0, 5.0, 100, 0.9],
+		["tree", "oak", 6.6, 21.6, 0.95], ["tree", "oak", -10.0, 19.0, 1.1], ["tree", "oak", -8.0, -14.0, 1.0], ["tree", "oak", -35.4, 41.6, 1.0], ["grove", "slim", 26.0, 27.0, 5.0, 6], ["grove", "slim", -51.0, 53.0, 3.0, 4], ["grove", "slim", -65.0, 37.0, 3.0, 3], ["grove", "slim", 14.0, -30.0, 5.0, 6], ["grove", "slim", -15.0, 34.0, 5.0, 5], ["jetty", 18.0]],
 }
 # What you get if you knock.
 const KNOCKS := ["\"Not today.\"", "\"We've got one.\"", "\"It's open.\"\nIt isn't.", "\"Was that the wind?\"\n\"It's always the wind.\"",
@@ -306,6 +306,15 @@ func _isle(isl: Dictionary, list: Array) -> void:
 		p.paint.merge({0: Color(0.84, 0.82, 0.75), 1: Color(0.56, 0.55, 0.52)}, true)
 	elif isl.name == "Emberwick Isle":
 		p.paint.merge({0: Color(0.36, 0.33, 0.35), 1: Color(0.22, 0.20, 0.23), 2: Color(0.34, 0.27, 0.25), 3: Color(0.32, 0.25, 0.22), 4: Color(0.20, 0.16, 0.16), 6: Color(0.44, 0.26, 0.16)}, true)
+	# Where somebody big does his fighting. You want to be able to see him coming.
+	match isl.name:
+		"The Mainland":
+			p.busy.append([main.mainland.RING, 11.0])
+			p.mown.append([main.mainland.RING, 7.5])
+		"Rimehold":
+			p.busy.append([Vector2(main.rimehold.arena.x - p.here.x, main.rimehold.arena.z - p.here.z), 7.5])
+		"Lanternmire":
+			p.busy.append([Vector2.ZERO, 8.0])
 	var cramped: bool = isl.name == "Windspire Islet"
 	if cramped:
 		main.lease.furnish(self, p)
