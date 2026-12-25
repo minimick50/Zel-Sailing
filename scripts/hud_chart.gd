@@ -354,6 +354,7 @@ func _draw_errands() -> void:
 	main.lease.draw_on_chart(self, to_sheet, Kit.BODY)
 	main.works.draw_on_chart(self, to_sheet, Kit.BODY)
 	main.towage.draw_on_chart(self, to_sheet, Kit.BODY)
+	main.managers.draw_on_chart(self, to_sheet, Kit.BODY)
 	if is_instance_valid(main.phantom) and not main.phantom.dead:
 		_note("Phantom Ship", _mark("c_foe", main.phantom.global_position, "", 0.8, Color(0.55, 1.6, 1.1)) + Vector2(0, 24), Color(0.1, 0.35, 0.25))
 	if is_instance_valid(main.flagship) and not main.flagship_beaten:

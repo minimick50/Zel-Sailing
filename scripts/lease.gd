@@ -130,7 +130,7 @@ func strength(n: String) -> int:
 
 
 func threat() -> int:
-	return 1 + abroad() / 4
+	return 1 + abroad() / 4 + main.managers.open_now()
 
 
 # ---------------------------------------------------------------- bringing people round
@@ -951,7 +951,7 @@ func _landing_fee(n: String) -> void:
 func _morning() -> void:
 	if count() <= 0:
 		return
-	var coin := 6 * count()
+	var coin := int(6 * count() * (1.5 if main.managers.has("twins") else 1.0))
 	main.glass += coin
 	var also: Array = []
 	if ours("Wreckers' Reach") and main.planks < main.plank_cap():

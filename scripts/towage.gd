@@ -455,6 +455,7 @@ func _got_rent(b: Node3D, n: String) -> void:
 			main.hud.show_card("The Rent", "You've kept it. They were going to spend it on tables.", "+%d doubloons" % worth)
 		else:
 			main.lease.goodwill += 6
+			main.renown.count("rent_back")
 			main.play_sfx("win")
 			main.sounds.at("cheer", b.global_position, 5.0, 100.0)
 			main.hud.show_card("The Rent, Returned", "Everybody's had an envelope. Word gets about. The isles that aren't their own yet have all heard.", "Everyone's a little more with you")

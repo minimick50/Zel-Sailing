@@ -29,7 +29,15 @@ Download the zip for your system from the
 
 ## What's new
 
-**The big one: the story and the tools have been started again from nothing.** An old save keeps its
+**The isles have had some ideas.** Everything in this lot comes after you've started winning isles back.
+
+- **Something to build on every isle.** Win one, and somebody puts up a board with an idea on it. Sixteen isles, sixteen ideas, and every one of them does something: a museum of whatever the Redsails left behind, a bakehouse with a different loaf for a different day, a sling that skims you across the sea like a stone, a gull post, ten iron clerks and a ball, a reading room that knows what you've walked past, a swing you can get right over the top of, a wire to the next isle with half a barrel on it, a hot bath, tug of war (the last team's a cow), a night market, a very long telescope, a claw crane, a parliament of goats that passes one law a day, an ice slide on a tea tray, and a gun you can sit in. If the Redsails take the isle back, they shut it for inspection.
+- **Odd things that want moving.** Eight of them, floating off the isles, each with somebody stood by it. Ask, throw a rope on it, and sail: a grand piano that mustn't get wet, an iceberg that won't wait, a house with its owner still in it, a very large head, two hundred rockets and a man with a pipe, a whale who's stuck, a pub without a licence, and half an island.
+- **The rent.** Every so often a steam tug goes by with three barges on a string. A rope on the last one, and a good pull, and it's yours. Take it to any isle that's its own and keep it, or give it back, and then every isle that isn't free yet hears about it.
+- **Company.** Ask at any isle of yours and its boat will come along with you, two at a time. They keep up, they shoot at what you're shooting at, they'll do their one thing if you run their signal up, and they talk.
+- **Regional Managers.** Head Office has noticed. There are four, each on half an acre of decking in the middle of the sea, and none of them minds being hit with a sword. One's in a chair with wheels on. One's two people. One's on stilts. One's inside a rubber stamp. You've got a rope and a shoulder.
+
+**The one before: the story and the tools were started again from nothing.** An old save keeps its
 money, gear, boat, crew, houses, medals and everything you've finished. The isles start out the
 Redsails', and there's a letter about it.
 
@@ -112,7 +120,7 @@ From the updates before that:
 | Shield (hold) | F | RB |
 | Shove | Q | LB |
 | Point your crew at somebody, or have them wait | C or middle mouse | Right stick click |
-| Signal book (in the boat, in the last battle) | T | D-pad up |
+| Signal book (in the boat, in a fight, with company) | T | D-pad up |
 | Spyglass (once found, hold) | Z | D-pad down |
 | Rope: throw it, tie it, coil it up (in the boat: throw it, cast it off) | X | D-pad left |
 | On a rope: climb / let some out / let go | E (hold) / Shift / Space | Y / B / A |
@@ -146,6 +154,9 @@ From the updates before that:
 - **Buy it:** the clerk will sell you any lease but the fort's. Emptying the Counting House takes a quarter off.
 - **Get everybody on your side:** the lease lists what'd bring people round: favours, trials, cargo, hunts, castaways. When they're all with you, ring the bell.
 - **The Isles** page in the pause menu has the whole lot at a glance.
+- When you win an isle, look for the board with an idea on it. What it wants is doubloons and planks, and from about half way, storm iron. The Isles page says what each one would like.
+- **Towing:** a question mark on the chart is something that wants moving. A tow line's got some give in it, so whatever's behind you carries on after you've stopped. Slow down early, and take corners wide.
+- A **Regional Office** makes every squadron stronger while it's open. If a manager won't be hurt, stop hitting him and look at what he's standing on.
 - Won isles pay you a little every morning. The Redsails will try for them. Talk to whoever's at the table to put up a gun, and see whether the place would hold without you.
 - **Rope (X):** throw it at a thing, then at another thing. Hold E on a rope that's tied above you and you'll climb it. Brass rings are always worth a throw. Win Hookspire for a longer rope, and a second one.
 - From the boat, throw a rope at a cage, a gate or a gun on a tower, and sail away.

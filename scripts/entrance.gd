@@ -18,6 +18,10 @@ const FOES := {
 	"The Foreman": ["foreman", 7.4, 2.4, "It has not been told."],
 	"Air Commodore Loft": ["loft", 4.6, 1.5, "He isn't looking down. Please don't mention down."],
 	"Mothilda": ["mothilda", 8.4, 0.6, "She'd like it known that she's cold."],
+	"Mr Stoutly": ["manager_stoutly", 6.2, 1.7, "He's let the brake off."],
+	"Debit & Credit": ["manager_twin", 5.4, 1.5, "It always balances."],
+	"Mr Highmark": ["manager_highmark", 9.4, 4.2, "He'd rather you spoke up."],
+	"Mr Approval": ["manager_stamper", 9.0, 3.4, "Kindly stand on the cross."],
 	"The Squall King": ["boss", 8.6, 2.0, "All that weather. All of it his."],
 	"Admiral Crake": ["crake", 4.4, 1.6, "The whole afternoon's been set aside for you."],
 }

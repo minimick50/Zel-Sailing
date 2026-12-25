@@ -324,6 +324,10 @@ func _ground(at: Vector3) -> float:
 	return hit.position.y if not hit.is_empty() else at.y
 
 
+func coin(q: Dictionary) -> int:
+	return int(q.coin * (0.75 if main.managers.has("approval") else 1.0))
+
+
 func _cost(q: Dictionary) -> String:
 	return "%d planks%s" % [q.plank, "" if int(q.iron) == 0 else ", %d iron" % q.iron]
 
@@ -335,8 +339,8 @@ func _read(id: String) -> void:
 		short.append("%d planks" % main.planks)
 	if main.might.iron < q.iron:
 		short.append("%d storm iron" % main.might.iron)
-	var can: bool = short.is_empty() and main.glass >= q.coin
-	main.open_dialog("", q.ask, [{"text": "Build it", "price": q.coin, "extra": _cost(q), "note": q.name + ". " + q.say + ("" if short.is_empty() else "  You've %s." % " and ".join(short)), "can": can}, "Not today"], func(c: int):
+	var can: bool = short.is_empty() and main.glass >= coin(q)
+	main.open_dialog("", q.ask, [{"text": "Build it", "price": coin(q), "extra": _cost(q), "note": q.name + ". " + q.say + ("" if short.is_empty() else "  You've %s." % " and ".join(short)), "can": can}, "Not today"], func(c: int):
 		if c == 0:
 			raise_(id))
 
@@ -345,10 +349,10 @@ func raise_(id: String) -> bool:
 	var q := info(id)
 	if up.has(id):
 		return false
-	if main.glass < q.coin or main.planks < q.plank or main.might.iron < q.iron:
-		main.hud.show_message("That wants %d doubloons, %s." % [q.coin, _cost(q)], 3.0)
+	if main.glass < coin(q) or main.planks < q.plank or main.might.iron < q.iron:
+		main.hud.show_message("That wants %d doubloons, %s." % [coin(q), _cost(q)], 3.0)
 		return false
-	main.glass -= q.coin
+	main.glass -= coin(q)
 	main.planks -= q.plank
 	main.might.iron -= q.iron
 	up[id] = main.day_count
@@ -436,7 +440,7 @@ func found() -> float:
 
 
 func shove() -> float:
-	return 1.5 if law() == "shove" else 1.0
+	return (1.5 if law() == "shove" else 1.0) * (1.25 if main.managers.has("stoutly") else 1.0)
 
 
 func bang() -> float:

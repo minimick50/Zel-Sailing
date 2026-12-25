@@ -34,7 +34,7 @@ const WORTH := {
 	"won": [40, "isle won back"], "chests": [8, "treasure chest"], "isles": [10, "new isle"], "washing": [5, "piece of washing"], "bottles": [5, "letter"],
 	"salvage": [8, "sunken treasure"], "fish": [6, "new fish"], "game": [15, "big fish"], "castaways": [15, "castaway"], "cargo": [12, "cargo run"],
 	"caches": [12, "buried cache"], "sloops": [8, "ship sunk"], "wanted": [25, "wanted captain"], "boarded": [20, "ship boarded"], "flags": [20, "squadron seen off"],
-	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "favours": [15, "favour"], "pages": [10, "torn page"], "built": [12, "thing built"], "cups": [20, "course won"], "foes": [2, ""], "medals": [15, ""],
+	"crew": [15, "new hand"], "bosses": [50, "great foe"], "stairs": [6, "new floor"], "hunts": [15, "hunt"], "grudges": [15, "grudge settled"], "forged": [12, "piece of smithing"], "recipes": [10, "new recipe"], "favours": [15, "favour"], "pages": [10, "torn page"], "built": [12, "thing built"], "cups": [20, "course won"], "tows": [20, "thing moved"], "managers": [40, "manager seen off"], "foes": [2, ""], "medals": [15, ""],
 }
 # id, name, how. The test for each is in _earned().
 const MEDALS := [
@@ -48,6 +48,10 @@ const MEDALS := [
 	["ways", "By Any Means", "Win isles back all four ways."],
 	["planner", "Town Planning", "Build something on eight isles."],
 	["mayor", "One of Everything", "Build all sixteen."],
+	["office", "Middle Management", "See off all four Regional Managers."],
+	["mover", "Mind the Paintwork", "Move all eight things that wanted moving."],
+	["rent", "Return to Tenant", "Give the rent back three times."],
+	["gang", "Bring a Friend", "Win a fight at sea with company."],
 	["starve", "Let Them Eat Nothing", "Sink ten Redsail suppers."],
 	["moan", "Strongly Worded", "Make ten complaints."],
 	["king", "Fine Weather", "Beat the Squall King."],
@@ -193,7 +197,7 @@ func _tally() -> Dictionary:
 		bosses += 1 if b else 0
 	return {"won": m.lease.count() + m.lease.lost_ever, "chests": m.opened_chests.size(), "isles": m.visited.size(), "washing": m.washing.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
-		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": int(counts.get("seen_off", 0)), "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "cups": m.regatta.wins() if m.regatta != null else 0, "built": (m.homestead.built.size() if m.homestead != null else 0) + (m.works.count() if m.works != null else 0), "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": int(counts.get("seen_off", 0)), "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "cups": m.regatta.wins() if m.regatta != null else 0, "built": (m.homestead.built.size() if m.homestead != null else 0) + (m.works.count() if m.works != null else 0), "tows": m.towage.done.size() if m.towage != null else 0, "managers": m.managers.done.size() if m.managers != null else 0, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
 
 
 func _forged() -> int:
@@ -212,6 +216,10 @@ func _earned(id: String) -> bool:
 		"reflect": return c.call("reflect") >= 5
 		"isle": return m.lease.abroad() >= 1
 		"ways": return ["fought", "starved", "bought", "locals"].all(func(w): return m.lease.mine.values().has(w)) or c.call("ways") >= 1
+		"office": return m.managers != null and m.managers.done.size() >= m.managers.LIST.size()
+		"mover": return m.towage != null and m.towage.done.size() >= m.towage.LIST.size()
+		"rent": return c.call("rent_back") >= 3
+		"gang": return c.call("together") >= 1
 		"planner": return m.works != null and m.works.count() >= 8
 		"mayor": return m.works != null and m.works.count() >= m.works.LIST.size()
 		"starve": return c.call("suppers") >= 10

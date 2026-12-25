@@ -91,6 +91,7 @@ const BattleScript = preload("res://scripts/battle.gd")
 const WorksScript = preload("res://scripts/works.gd")
 const TowageScript = preload("res://scripts/towage.gd")
 const CompanyScript = preload("res://scripts/company.gd")
+const ManagersScript = preload("res://scripts/managers.gd")
 const FerryScript = preload("res://scripts/ferry.gd")
 const ShantyScript = preload("res://scripts/shanty.gd")
 const ConsortScript = preload("res://scripts/consort.gd")
@@ -492,6 +493,7 @@ var deep_hold := false
 var has_deckhand := false
 var crew: Node3D
 var lease: Node3D
+var managers: Node3D            # Head Office has sent somebody
 var company: Node3D             # whose boats are out with you
 var towage: Node3D              # odd things that want moving
 var works: Node3D               # what the isles have built themselves since
@@ -715,6 +717,9 @@ func _ready() -> void:
 	works = WorksScript.new()
 	works.main = self
 	add_child(works)
+	managers = ManagersScript.new()
+	managers.main = self
+	add_child(managers)
 	company = CompanyScript.new()
 	company.main = self
 	add_child(company)
@@ -3138,6 +3143,8 @@ func on_sloop_sunk(pos: Vector3, called := "Sloop") -> void:
 		spawn_pickup("glass", 5, pos + Vector3(randf_range(-3, 3), 0.5, randf_range(-3, 3)), false, true)
 	spawn_pickup("plank", 2, pos + Vector3(randf_range(-3, 3), 0.5, randf_range(-3, 3)), false, true)
 	sloops_sunk += 1
+	if company.out_now():
+		renown.count("together")
 	crew.say.call_deferred("sunk", true)
 	hud.show_message("%s sunk! Its loot bobs to the surface." % called, 2.5)
 	save_game()
@@ -4845,6 +4852,9 @@ func _update_interaction() -> void:
 		var odd: bool = ship == null and not tibbs and not knell and dive <= 0 and towage.near_by()
 		if odd:
 			prompt = towage.prompt()
+		var bureau: Node3D = managers.near_by() if ship == null and not odd else null
+		if bureau != null:
+			prompt = "E  Go aboard"
 		var maw = null
 		if is_instance_valid(flagship) and flagship.can_board():
 			var fd: Vector3 = flagship.global_position - boat.global_position
@@ -4863,6 +4873,8 @@ func _update_interaction() -> void:
 			maw.board()
 		elif Input.is_action_just_pressed("interact") and ship != null:
 			ship.hail()
+		elif Input.is_action_just_pressed("interact") and bureau != null:
+			bureau.board()
 		elif Input.is_action_just_pressed("interact") and odd:
 			towage.hail()
 		elif Input.is_action_just_pressed("interact") and tibbs:
@@ -6388,7 +6400,7 @@ func completion() -> float:
 		[(1 if treasure_chart else 0) + (1 if moon_charm else 0) + (1 if nyx_heart else 0), 3],
 		[crew.hired.size(), CrewScript.ORDER.size()], [boardings, 1],
 		[1 if quiet_beaten else 0, 1], [quiet_pearls.size(), 3], [1 if has_fins else 0, 1], [stair.best, 10],
-		[pages.size(), DaybookScript.PAGES.size()], [1 if has_boots else 0, 1], [homestead.built.size(), HomesteadScript.PLANS.size()], [works.count(), WorksScript.LIST.size()], [regatta.wins(), RegattaScript.COURSES.size()], [1 if lodger.saved else 0, 1], [1 if has_pane else 0, 1], [favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
+		[pages.size(), DaybookScript.PAGES.size()], [1 if has_boots else 0, 1], [homestead.built.size(), HomesteadScript.PLANS.size()], [works.count(), WorksScript.LIST.size()], [towage.done.size(), TowageScript.LIST.size()], [managers.done.size(), ManagersScript.LIST.size()], [regatta.wins(), RegattaScript.COURSES.size()], [1 if lodger.saved else 0, 1], [1 if has_pane else 0, 1], [favours.done.size(), FavoursScript.LIST.size()], [galley.cooked.size(), GalleyScript.MENU.size()], [mini(hunts.total, HuntsScript.LIST.size()), HuntsScript.LIST.size()], [might.beaten(), might.GREAT.size()],
 		[might.TRACKS.map(func(k): return might.grade(k)).reduce(func(a, b): return a + b, 0), might.TRACKS.size() * might.MAX_GRADE],
 	]
 	var got := 0.0
@@ -6476,6 +6488,9 @@ func progress_rows() -> Array:
 		["Foes", "Rent Days seen off", "%d  (most goats kept: %d)" % [mainland.rent.level, mainland.rent.best], mainland.rent.level > 0],
 		["Foes", "The Stair", "floor %d" % stair.best, stair.best > 0],
 		["Collections", "Built on the Plot", "%d / %d" % [homestead.built.size(), HomesteadScript.PLANS.size()], homestead.owned],
+		["Voyage", "Things built on the isles", "%d / %d" % [works.count(), WorksScript.LIST.size()], works.count() > 0],
+		["Voyage", "Odd things moved", "%d / %d%s" % [towage.done.size(), TowageScript.LIST.size(), "" if towage.returned == 0 else "  (and the rent, %d times)" % towage.returned], not towage.done.is_empty() or towage.returned > 0],
+		["Foes", "Regional Managers seen off", "%d / %d" % [managers.done.size(), ManagersScript.LIST.size()], not managers.met.is_empty()],
 		["Collections", "Daybook pages", "%d / %d" % [pages.size(), DaybookScript.PAGES.size()], not pages.is_empty()],
 		["Voyage", "The Seaward Trials", "%d / %d  (%d gold)" % [trials.won(), TrialsScript.LIST.size(), trials.golds()], trials.met],
 		["Collections", "Golds for falling off things", "%d / %d" % [falls.golds(), FallsScript.HILLS.size()], not falls.best.is_empty()],
@@ -6566,7 +6581,7 @@ func save_game() -> void:
 		fleet_saved = {"crew": crew.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
 		"fleet": fleet_saved, "papers": renown.pack(), "trials": trials.pack(), "trimmings": trimmings.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "indoors": indoors.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
-		"glass": glass, "lease": lease.pack(), "works": works.pack(), "towage": towage.pack(), "company": company.pack(), "landed": landed, "chests": opened_chests,
+		"glass": glass, "lease": lease.pack(), "works": works.pack(), "towage": towage.pack(), "company": company.pack(), "managers": managers.pack(), "landed": landed, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
 		"salvaged": salvaged, "playtime": playtime, "moon_day": moon_day, "credits_shown": credits_shown,
@@ -6611,6 +6626,8 @@ func _load_game() -> void:
 	lease.unpack(rent if typeof(rent) == TYPE_DICTIONARY else {})
 	var raised: Variant = data.get("works", {})
 	works.unpack(raised if typeof(raised) == TYPE_DICTIONARY else {})
+	var sent: Variant = data.get("managers", {})
+	managers.unpack(sent if typeof(sent) == TYPE_DICTIONARY else {})
 	var along: Variant = data.get("company", {})
 	company.unpack(along if typeof(along) == TYPE_DICTIONARY else {})
 	var moved: Variant = data.get("towage", {})

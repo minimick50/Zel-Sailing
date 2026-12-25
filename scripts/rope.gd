@@ -84,7 +84,7 @@ func most() -> int:
 
 
 func reach() -> float:
-	return (32.0 if main.lease.ours("Hookspire") else 22.0) + (6.0 if main.has_silk else 0.0)
+	return (32.0 if main.lease.ours("Hookspire") else 22.0) + (6.0 if main.has_silk else 0.0) + (6.0 if main.managers.has("highmark") else 0.0)
 
 
 func busy() -> bool:
