@@ -1,6 +1,6 @@
 # Polish log
 
-**State:** FINISHED - the "isles update" (tag t1) is built, tested and published. No polish session has run yet.
+**State:** RUNNING - session 1: the first few minutes of a new game, and coming back with an old save.
 
 One line, kept true: `RUNNING - session N: what's being done right now`, or `FINISHED - session N: what was published`.
 
