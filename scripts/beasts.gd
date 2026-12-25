@@ -80,6 +80,22 @@ const LOOKS := {
 	"laird": {0: Color(0.45, 0.42, 0.42), 1: Color(0.80, 0.74, 0.66), 2: Color(0.88, 0.83, 0.72), 3: Color(0.62, 0.52, 0.38), 4: Color(0.36, 0.52, 0.26), 5: Color(1.0, 0.78, 0.28, 1.4), 7: Color(0.66, 0.18, 0.20), 8: Color(0.95, 0.74, 0.34), 10: Color(0.13, 0.10, 0.10)},
 	"rimewolf": {0: Color(0.72, 0.78, 0.85), 1: Color(0.93, 0.95, 0.96), 2: Color(0.50, 0.57, 0.68), 4: Color(0.55, 0.85, 1.0, 1.25), 5: Color(0.40, 0.92, 1.0, 2.0)},
 }
+# What each slot of them is covered in: 5 metal, 8 warts, 9 fur, 11 feathers, 12 shell, 13 scales, 14 wet and smooth (toon_core).
+const HIDES := {
+	"toad": {0: 8, 1: 14, 2: 8}, "frog": {0: 8, 1: 14, 2: 8}, "newt": {0: 8, 1: 14, 4: 14}, "gulper": {0: 8, 1: 14, 2: 8, 4: 14}, "burrowmaw": {0: 8, 1: 14, 2: 8},
+	"spinejack": {0: 8, 1: 14, 2: 8}, "moray": {9: 14, 13: 14, 14: 14}, "puffer": {0: 8, 1: 14, 3: 14},
+	"cat": {0: 9, 1: 9}, "cow": {0: 9, 1: 14, 2: 9}, "deer": {0: 9, 1: 9, 2: 9}, "fox": {0: 9, 1: 9, 2: 9}, "goat": {0: 9, 1: 9, 2: 9}, "rabbit": {0: 9, 1: 9}, "otter": {0: 9, 1: 9, 2: 9},
+	"laird": {0: 9, 1: 9, 2: 9}, "rimewolf": {0: 9, 1: 9, 2: 9}, "undermanager": {0: 9, 1: 14, 2: 14}, "mothilda": {0: 9, 1: 9, 2: 9}, "sheep": {1: 9, 2: 9},
+	"hen": {0: 11, 1: 11, 2: 11}, "duck": {0: 11, 1: 11, 2: 11, 4: 11}, "heron": {0: 11, 1: 11, 2: 11}, "penguin": {0: 11, 1: 11}, "puffin": {0: 11, 1: 11},
+	"divebird": {0: 11, 1: 11, 2: 11}, "thunderhawk": {0: 11, 1: 11, 2: 11},
+	"crab": {0: 12, 1: 12, 2: 12}, "crab_king": {0: 12, 1: 12, 2: 12}, "hermit": {0: 12, 1: 12, 2: 12}, "shellback": {0: 12, 1: 12, 2: 12, 3: 12}, "sexton": {7: 12, 13: 12, 14: 12},
+	"seahorse": {0: 12, 1: 12}, "turtle": {0: 13, 1: 14, 2: 12, 3: 12},
+	"snapfin": {0: 13, 1: 13, 2: 13}, "gildfin": {0: 13, 1: 13}, "marlin": {0: 13, 1: 13, 2: 13}, "moonfish": {0: 13, 1: 13},
+	"tidecoil_head": {0: 13, 1: 14}, "tidecoil_neck": {0: 13, 1: 14}, "tidecoil_hump": {0: 13, 1: 14},
+	"whale": {0: 14, 1: 14}, "dolphin": {0: 14, 1: 14, 2: 14}, "seal": {0: 14, 1: 14}, "ray": {0: 14, 1: 14, 2: 14}, "octopus": {0: 14, 1: 14, 2: 14}, "kr_arm": {0: 14, 1: 14, 2: 14},
+	"kr_head": {0: 14, 1: 14, 2: 14}, "pig": {0: 14, 1: 14}, "foreman": {0: 5, 1: 5, 2: 5, 8: 5, 11: 5},
+}
+const UPRIGHT := ["hen", "duck", "heron", "penguin", "puffin", "seahorse"]
 # Rimehold's scenery (tools/blender/make_frost.py): 0 ice, 1 deep ice, 2 snow,
 # 3 wood, 4 dark wood, 5 glow, 6 needles, 7 shingle, 8 gold, 9 paint, 10 dark, 11 iron, 12 stone.
 const FROST := {
@@ -121,11 +137,30 @@ static func make(parent: Node3D, beast: String, over := {}) -> Node3D:
 	## A jointed creature; the owner poses its joints and calls pose().
 	var r := Rig.make(parent, beast, colors(beast, over))
 	r.set_process(false)
+	hide(r.mat, beast)
 	return r
 
 
+static func hide(m: ShaderMaterial, beast: String) -> void:
+	## What it's got on: warts, fur, feathers, shell, scales, or just wet.
+	if not HIDES.has(beast):
+		return
+	var what: Array = []
+	for i in 16:
+		what.append(HIDES[beast].get(i, 99))
+	var all := Toon.model(beast).get_aabb()
+	var box := all.size
+	m.set_shader_parameter("hide_mid", all.get_center() / maxf(box.x, maxf(box.y, box.z)))
+	m.set_shader_parameter("cast", true)
+	m.set_shader_parameter("stuff", what)
+	m.set_shader_parameter("hide_long", maxf(box.x, maxf(box.y, box.z)))
+	m.set_shader_parameter("hide_upright", beast in UPRIGHT)
+
+
 static func piece(parent: Node3D, beast: String, over := {}, pos := Vector3.ZERO) -> MeshInstance3D:
-	return Toon.sculpt(parent, beast, colors(beast, over), pos)
+	var mi := Toon.sculpt(parent, beast, colors(beast, over), pos)
+	hide(mi.material_override, beast)
+	return mi
 
 
 static func frost(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0, over := {}) -> MeshInstance3D:

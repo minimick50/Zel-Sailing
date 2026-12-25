@@ -8,7 +8,7 @@ const Beasts = preload("res://scripts/beasts.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const Bolt = preload("res://scripts/bolt.gd")
 const StormSkyScript = preload("res://scripts/stormsky.gd")
-const PAINT_SHADER = preload("res://shaders/ground_paint.gdshader")
+const FLOOR_SHADER = preload("res://shaders/storm_floor.gdshader")
 const PUDDLE_SHADER = preload("res://shaders/puddle.gdshader")
 
 const LOOK := {"sand": Color(0.25, 0.25, 0.30), "earth": Color(0.20, 0.19, 0.24), "grass": Color(0.37, 0.34, 0.42), "rock": Color(0.21, 0.21, 0.26), "snow": false}
@@ -20,6 +20,8 @@ var stormy := true
 var sky: Node3D
 var rods: Array[Vector3] = []
 var pool_mat: ShaderMaterial
+var floor_mat: ShaderMaterial
+var live := 0.0                # lightning in the floor
 var raging := false
 var arc_timer := 0.0
 
@@ -64,13 +66,12 @@ func _put(model_name: String, pos: Vector3, yaw: float, s: float) -> MeshInstanc
 
 func _ground() -> void:
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(24.8, 24.8)
-	var m := ShaderMaterial.new()
-	m.shader = PAINT_SHADER
-	m.set_shader_parameter("kind", 1)
+	pm.size = Vector2(28.0, 28.0)
+	floor_mat = ShaderMaterial.new()
+	floor_mat.shader = FLOOR_SHADER
 	var mi := MeshInstance3D.new()
 	mi.mesh = pm
-	mi.material_override = m
+	mi.material_override = floor_mat
 	mi.position.y = 1.90
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 160.0
@@ -104,6 +105,9 @@ func _process(delta: float) -> void:
 	if is_instance_valid(sky):
 		f = sky.flash
 	pool_mat.set_shader_parameter("flash", f * 0.55)
+	live = move_toward(live, 1.0 if raging and not main.boss_defeated else 0.0, delta * 0.6)
+	floor_mat.set_shader_parameter("flash", f)
+	floor_mat.set_shader_parameter("live", live)
 	pool_mat.set_shader_parameter("sheen", Color(0.42, 0.48, 0.58) * lerpf(1.0, 0.4, main.night))
 	if not raging:
 		return

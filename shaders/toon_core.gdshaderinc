@@ -46,6 +46,10 @@ varying flat int surf;
 // People: what each slot is made of. 0 skin, 1 hair, 2 wool, 3 linen, 4 leather, 5 metal, 6 straw, 7 fur, 8 plain.
 uniform bool cast = false;
 uniform int stuff[16];
+// Creatures: how long it is, nose to tail, so that a big one's spots are bigger; and whether it stands up straight.
+uniform float hide_long = 1.0;
+uniform bool hide_upright = false;
+uniform vec3 hide_mid = vec3(0.0);   // the middle of it, by the same measure
 varying vec3 rest;
 varying float sheen;
 varying float tight;
@@ -534,6 +538,100 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist, inout float hot, inout flo
 	return col;
 }
 
+// Lumps, of all sizes, no two in a line.
+float domes(vec3 p) {
+	vec3 i = floor(p - 0.5);
+	float best = 0.0;
+	for (int k = 0; k < 8; k++) {
+		vec3 c = i + vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
+		float h = hash3(c);
+		vec3 at = c + 0.5 + (vec3(h, fract(h * 17.31), fract(h * 71.77)) - 0.5) * 0.62;
+		float d = length(p - at) / mix(0.20, 0.50, fract(h * 37.7));
+		best = max(best, 1.0 - d * d);
+	}
+	return max(best, 0.0);
+}
+
+// One laid over the next, like slates: how high up it this is, and x is how near its edge.
+vec2 slated(vec2 q) {
+	vec2 best = vec2(0.0);
+	for (int k = 1; k >= 0; k--) {
+		float row = floor(q.y) + float(k);
+		vec2 at = vec2(fract(q.x + 0.5 * mod(row, 2.0)) - 0.5, q.y - row);
+		float d = length(at * vec2(1.05, 0.82));
+		if (d < 0.66) {
+			best = vec2(smoothstep(0.66, 0.50, d), 0.5 - at.y * 0.5);
+		}
+	}
+	return best;
+}
+
+vec2 round_it(vec3 p) {
+	// Which one of them this is: round the body, and along it.
+	return hide_upright ? vec2(atan(p.x - hide_mid.x, p.z - hide_mid.z) * 3.2, -p.y * 15.0) : vec2(atan(p.x - hide_mid.x, p.y - hide_mid.y) * 4.0, p.z * 17.0);
+}
+
+float stands_up(int what, vec3 p) {
+	// How far a creature's hide stands out here. 8 warts, 9 fur, 11 feathers, 12 shell, 13 scales, 14 wet and smooth.
+	if (what == 8) {
+		return 0.0125 * domes(p * 10.0) + 0.0045 * domes(p * 24.0 + 7.0) + 0.0016 * vnoise(p * 70.0);
+	}
+	if (what == 9) {
+		return 0.0065 * vnoise(vec3(p.x * 62.0, p.y * 20.0, p.z * 24.0)) + 0.0045 * vnoise(vec3(p.x * 130.0, p.y * 34.0, p.z * 46.0) + 5.0);
+	}
+	if (what == 11 || what == 13) {
+		vec2 q = slated(round_it(p) * (what == 13 ? 1.45 : 1.0));
+		return (what == 13 ? 0.0055 : 0.0085) * (q.y * 0.8 + q.x * 0.4);
+	}
+	if (what == 12) {
+		return 0.0065 * vnoise(p * 9.0) + 0.0042 * domes(p * 21.0) - 0.0030 * domes(p * 34.0 + 3.0);
+	}
+	return 0.0060 * vnoise(p * 7.0) + 0.0012 * vnoise(p * 30.0);
+}
+
+vec3 hide_of(vec3 col, int what, vec3 p, float dist, out vec3 feel) {
+	float near = 1.0 - smoothstep(9.0, 26.0, dist);
+	float big = vnoise(p * 4.6 + 3.0);
+	feel = vec3(0.0, 24.0, 0.0);
+	if (what == 8) {
+		// Blotches with a dark edge to them, a pale tip to every wart, and wet.
+		float blot = big * 0.72 + vnoise(p * 11.0 + 9.0) * 0.28;
+		col *= mix(vec3(1.0), vec3(0.66, 0.68, 0.74), smoothstep(0.50, 0.56, blot));
+		col *= mix(1.0, 0.80, smoothstep(0.045, 0.0, abs(blot - 0.50)));
+		col *= 1.0 + near * (0.30 * smoothstep(0.35, 0.9, domes(p * 10.0)) - 0.05);
+		feel = vec3(0.60, 34.0, 0.35);
+		return col;
+	}
+	if (what == 9) {
+		float lie = vnoise(vec3(p.x * 62.0, p.y * 20.0, p.z * 24.0));
+		float fine = vnoise(vec3(p.x * 130.0, p.y * 34.0, p.z * 46.0) + 5.0);
+		feel = vec3(0.10 * lie, 14.0, 0.0);
+		return col * (0.90 + 0.16 * big + near * (0.24 * (lie - 0.5) + 0.18 * (fine - 0.5)));
+	}
+	if (what == 11 || what == 13) {
+		vec2 cell = round_it(p) * (what == 13 ? 1.45 : 1.0);
+		vec2 q = slated(cell);
+		float one = hash3(vec3(floor(cell), 4.0));
+		if (what == 13) {
+			feel = vec3(0.85 * (0.4 + 0.6 * q.x), 40.0, 0.0);
+			return col * (0.92 + 0.12 * big) * mix(vec3(1.0), vec3(0.70 + 0.42 * q.y + 0.10 * one) * mix(0.78, 1.0, q.x), near);
+		}
+		feel = vec3(0.16, 18.0, 0.0);
+		return col * (0.93 + 0.12 * big) * mix(1.0, (0.86 + 0.18 * q.y + 0.08 * one) * mix(0.80, 1.0, q.x), near);
+	}
+	if (what == 12) {
+		// Freckled, chalky in the hollows, polished on top.
+		float freck = smoothstep(0.62, 0.70, vnoise(p * 30.0 + 11.0) * 0.6 + big * 0.4);
+		col = mix(col, col * vec3(1.32, 1.24, 1.12) + 0.03, freck * 0.55 * near);
+		col *= 0.86 + 0.24 * vnoise(p * 9.0);
+		feel = vec3(0.70, 46.0, 0.0);
+		return col;
+	}
+	col *= mix(vec3(0.86, 0.88, 0.92), vec3(1.05), smoothstep(0.36, 0.60, big * 0.7 + vnoise(p * 13.0) * 0.3));
+	feel = vec3(0.75, 40.0, 0.2);
+	return col;
+}
+
 vec3 worn_by(vec3 col, int what, float dist, out vec3 feel) {
 	// What it's made of, close to. Drawn where it was sewn, not where it's got to since.
 	float near = 1.0 - smoothstep(5.0, 13.0, dist);
@@ -681,7 +779,29 @@ void fragment() {
 	}
 	if (cast) {
 		vec3 feel;
-		col = worn_by(col, stuff[which], dist, feel);
+		int what = stuff[which];
+		if (what >= 8) {
+			vec3 p = rest / hide_long;
+			col = hide_of(col, what, p, dist, feel);
+			float shown = 1.0 - smoothstep(8.0, 24.0, dist);
+			if (shown > 0.0) {
+				// Lean the light by how the hide goes up and down across the screen.
+				vec3 sx = dFdx(VERTEX);
+				vec3 sy = dFdy(VERTEX);
+				float h = stands_up(what, p);
+				vec2 over = vec2(stands_up(what, p + dFdx(rest) / hide_long), stands_up(what, p + dFdy(rest) / hide_long)) - h;
+				// (However much bigger than it was made it is.)
+				over *= length(sx) / max(length(dFdx(rest)), 1e-6) * hide_long * shown;
+				vec3 r1 = cross(sy, NORMAL);
+				vec3 r2 = cross(NORMAL, sx);
+				float det = dot(sx, r1);
+				vec3 lean = sign(det) * (over.x * r1 + over.y * r2) / max(abs(det), 1e-9);
+				lean *= min(1.0, 1.1 / max(length(lean), 1e-4));
+				NORMAL = normalize(NORMAL - lean);
+			}
+		} else {
+			col = worn_by(col, what, dist, feel);
+		}
 		sheen = feel.x;
 		tight = feel.y;
 		flesh = feel.z;

@@ -66,10 +66,7 @@ func _ready() -> void:
 	cloak.initial_velocity_max = 0.25
 	cloak.scale_amount_min = 0.6
 	cloak.scale_amount_max = 1.2
-	var cq := QuadMesh.new()
-	cq.size = Vector2(0.9, 0.9)
-	cq.material = Toon.soft(Color(0.18, 0.19, 0.26, 0.55))
-	cloak.mesh = cq
+	cloak.mesh = Toon.smoke(Color(0.22, 0.23, 0.32, 0.72), 1.25)
 	visual.add_child(cloak)
 	var sparks := CPUParticles3D.new()
 	sparks.amount = 8
