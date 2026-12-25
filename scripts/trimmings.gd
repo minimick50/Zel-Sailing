@@ -85,28 +85,15 @@ func _vane(b: Dictionary, at: Vector3) -> void:
 	add_child(n)
 	n.global_position = b.at + Basis(Vector3.UP, b.yaw) * at * b.s
 	var c: Color = COCKS[k % COCKS.size()]
-	Toon.add(n, Toon.cyl(0.022, 0.03, 0.95, 6), c, Vector3(0, 0.35, 0))
-	Toon.add(n, Toon.sphere(0.05, 10, 6), Color(0.92, 0.72, 0.32), Vector3(0, 0.84, 0))
-	for q in [Vector3(0.36, 0.03, 0.03), Vector3(0.03, 0.03, 0.36)]:
-		Toon.add(n, Toon.box(q), c, Vector3(0, 0.48, 0))
+	var pal: Array = [Color(c.r, c.g, c.b, 1.3), Color(0.92, 0.72, 0.32, 1.7), c.darkened(0.45)]
+	while pal.size() < 16:
+		pal.append(c)
+	var paint := Toon.mat_pal(pal)
+	Toon.add(n, Toon.model("vane_foot"), c, Vector3.ZERO).material_override = paint
 	var arm := Node3D.new()
 	arm.position.y = 0.92
 	n.add_child(arm)
-	Toon.add(arm, Toon.box(Vector3(0.025, 0.03, 0.95)), c)
-	Toon.add(arm, Toon.cyl(0.0, 0.085, 0.20, 4), c, Vector3(0, 0, -0.55), Vector3(-90, 0, 0), Vector3(1, 1, 0.3))
-	Toon.add(arm, Toon.box(Vector3(0.02, 0.20, 0.22)), c, Vector3(0, 0.03, 0.44))
-	match k % 3:
-		0:      # a cockerel, or it was going to be
-			Toon.add(arm, Toon.sphere(0.15, 12, 8), c, Vector3(0, 0.20, 0.02), Vector3.ZERO, Vector3(0.22, 1.0, 1.25))
-			Toon.add(arm, Toon.sphere(0.08, 10, 6), c, Vector3(0, 0.38, -0.16), Vector3.ZERO, Vector3(0.3, 1.1, 0.9))
-			Toon.add(arm, Toon.sphere(0.13, 10, 6), c, Vector3(0, 0.33, 0.22), Vector3(-35, 0, 0), Vector3(0.18, 1.3, 0.6))
-		1:      # a fish
-			Toon.add(arm, Toon.sphere(0.14, 12, 8), c, Vector3(0, 0.17, 0), Vector3.ZERO, Vector3(0.22, 0.8, 2.0))
-			Toon.add(arm, Toon.cyl(0.0, 0.14, 0.18, 3), c, Vector3(0, 0.17, 0.30), Vector3(-90, 0, 0), Vector3(0.25, 1, 1))
-		2:      # a boat
-			Toon.add(arm, Toon.box(Vector3(0.03, 0.09, 0.42)), c, Vector3(0, 0.10, 0))
-			Toon.add(arm, Toon.box(Vector3(0.02, 0.34, 0.02)), c, Vector3(0, 0.30, 0))
-			Toon.add(arm, Toon.cyl(0.0, 0.17, 0.30, 3), c, Vector3(0, 0.30, 0.09), Vector3.ZERO, Vector3(0.12, 1, 1))
+	Toon.add(arm, Toon.model(["vane_cock", "vane_fish", "vane_boat", "vane_goat"][k % 4]), c, Vector3.ZERO).material_override = paint
 	vanes.append({"n": n, "arm": arm, "k": float(k % 100)})
 
 
@@ -140,9 +127,7 @@ func _buoy(q: Dictionary) -> void:
 	var n := Node3D.new()
 	add_child(n)
 	n.global_position = Vector3(isl.pos.x + q.sea[0], 0, isl.pos.z + q.sea[1])
-	Toon.add(n, Toon.cyl(0.52, 0.62, 0.62, 18), Color(0.80, 0.26, 0.20), Vector3(0, 0.12, 0))
-	Toon.add(n, Toon.cyl(0.535, 0.545, 0.20, 18), Color(0.95, 0.92, 0.84), Vector3(0, 0.22, 0))
-	Toon.add(n, Toon.cyl(0.10, 0.44, 0.60, 14), Color(0.80, 0.26, 0.20), Vector3(0, 0.72, 0))
+	preload("res://scripts/buoy.gd").small(n, Color(0.76, 0.21, 0.16))
 	var pole := Toon.add(n, Toon.cyl(0.03, 0.04, 2.3, 7), Color(0.40, 0.30, 0.22), Vector3(0, 1.9, 0))
 	Toon.add(n, Toon.torus(0.13, 0.19, 18, 6), Color(0.92, 0.72, 0.32), Vector3(0, 3.12, 0), Vector3(90, 0, 0))
 	var f := Toon.flag(pole, Vector2(1.05, 0.52), Color.WHITE, Vector3(0, 0.80, 0), 0.0)

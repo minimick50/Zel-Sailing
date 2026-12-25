@@ -82,6 +82,7 @@ func _physics_process(delta: float) -> void:
 				move = back.normalized() * (clampf(back.length() * 1.6, 2.0, 7.4) if mate else 2.5)
 				face = move.normalized()
 				act = "idle"
+	move = _round(move, delta)
 	velocity.x = move_toward(velocity.x, move.x, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, move.z, 30.0 * delta)
 	move_and_slide()
@@ -89,6 +90,36 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 7.4
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(12.0 * delta, 0.0, 1.0))
 	body.animate(delta, act, Vector2(velocity.x, velocity.z).length())
+
+
+var bump := 0.0        # how long it's been walking into something
+var round_t := 0.0     # and how long it's got left of going round it
+var side := 1.0
+var tries := 0
+
+
+func _round(move: Vector3, delta: float) -> Vector3:
+	## There's a table in the way. One way round it, then the other, and further each time.
+	if move.length() < 1.0:
+		bump = 0.0
+		tries = 0
+		return move
+	if round_t > 0.0:
+		round_t -= delta
+		return move.rotated(Vector3.UP, side * (1.35 if is_on_wall() else 0.75))
+	var going := Vector2(velocity.x, velocity.z).length()
+	if is_on_wall() and going < move.length() * 0.55:
+		bump += delta
+	else:
+		bump = maxf(bump - delta * 0.5, 0.0)
+		if bump <= 0.0:
+			tries = 0
+	if bump > 0.3:
+		bump = 0.15
+		side = -side if tries > 0 else (1.0 if get_instance_id() % 2 == 0 else -1.0)
+		tries += 1
+		round_t = 0.45 + 0.35 * mini(tries, 5)
+	return move
 
 
 func _nearest() -> Node3D:

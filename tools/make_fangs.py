@@ -2,7 +2,7 @@
 round them. One still has its old skin on. And what's left of a mast when
 the rest of it's gone over the side. In metres, with the sea at nought. Writes into sculpts/.
 
-    python3 tools/make_fangs.py && python3 tools/pack_models.py coil_fang_a coil_fang_b coil_fang_c coil_stub mast_stump warn_buoy warn_bell
+    python3 tools/make_fangs.py && python3 tools/pack_models.py coil_fang_a coil_fang_b coil_fang_c coil_stub mast_stump warn_buoy warn_bell mark_buoy
 """
 import os
 import sys
@@ -334,6 +334,62 @@ def warn_bell():
     h.done("warn_bell", (0.006, 0.03))
 
 
+
+def mark_buoy():
+    """What says there's a harbour here, or that this is where it goes. Same paints as the other one, and 9's rope.
+    There's a stick up the middle for a flag or a lamp, and it stops at two metres and a bit."""
+    h = Sculpt()
+    for h.level in range(3):
+        lod = h.level
+        g = np.random.default_rng(12)
+        k = [32, 16, 9][lod]
+        dent = (lambda a, y: 1 + 0.014 * np.cos(a * 5 + y * 4) - 0.05 * np.exp(-(((a - 2.2 + np.pi) % TAU - np.pi) / 0.35) ** 2 - ((y - 0.30) / 0.16) ** 2)) if lod < 2 else None
+        turned(h, [(0.22, -0.72), (0.46, -0.58), (0.60, -0.20), (0.62, 0.02)], k, 0, [0.35, 0.4, 0.48, 0.6], 0.9, wob=dent)
+        turned(h, [(0.62, 0.02), (0.63, 0.14), (0.62, 0.26)], k, 2, [0.66, 0.94, 0.98], [0.9, 1.0, 1.0], wob=dent)
+        turned(h, [(0.62, 0.26), (0.61, 0.40), (0.52, 0.52), (0.30, 0.78), (0.13, 1.00), (0.10, 1.04)], k, 1, [0.92, 1.0, 1.0, 1.0, 0.98, 0.9], wob=dent)
+        turned(h, [(0.12, 1.02), (0.155, 1.04), (0.155, 1.10), (0.06, 1.13)], [14, 9, 6][lod], 0, [0.6, 0.95, 1.0, 0.9])
+        tube(h, [(0, 1.05, 0), (0.004, 1.7, 0.004), (0, 2.20, 0)], [0.046, 0.042, 0.036], [8, 5, 4][lod], 4, 0.95)
+        if lod == 2:
+            continue
+        for y, r_ in ((0.26, 0.615), (0.02, 0.612)):
+            turned(h, [(r_ - 0.01, y - 0.030), (r_ + 0.024, y - 0.022), (r_ + 0.024, y + 0.022), (r_ - 0.01, y + 0.030)], k, 0, [0.6, 0.9, 1.0, 0.9])
+        # Something to get hold of with a hook, and a rope round it for anybody who's fallen in.
+        for q in range(2):
+            a0 = 0.6 + q * np.pi
+            c = np.array((np.sin(a0) * 0.42, 0.64, np.cos(a0) * 0.42))
+            o = np.array((np.sin(a0), 0.85, np.cos(a0)))
+            sd = np.array((np.cos(a0), 0, -np.sin(a0)))
+            t = np.linspace(0, np.pi, 9 if lod == 0 else 5)
+            tube(h, c + np.outer(np.cos(t) * 0.11, sd) + np.outer(np.sin(t) * 0.13, unit(o)), 0.020, 6 if lod == 0 else 4, 0, 1.0, 1.1)
+        n = 6
+        for i in range(n):
+            t = np.linspace(0, 1, 9 if lod == 0 else 4)
+            a = (i + t) / n * TAU
+            y = 0.40 - 0.13 * np.sin(t * np.pi)
+            rr = 0.645 + 0.012 * np.sin(t * np.pi)
+            tube(h, np.stack((np.sin(a) * rr, y, np.cos(a) * rr), 1), 0.020 if lod == 0 else 0.026, 6 if lod == 0 else 4, 9, 0.95)
+            a0 = i / n * TAU
+            bolt = np.array((np.sin(a0), 0, np.cos(a0)))
+            tube(h, [bolt * 0.60 + (0, 0.40, 0), bolt * 0.685 + (0, 0.40, 0)], 0.026, 6 if lod == 0 else 4, 0)
+        for _ in range(16 if lod == 0 else 8):
+            a, L = g.uniform(0, TAU), g.uniform(0.22, 0.6)
+            m = 5 if lod == 0 else 3
+            t = np.linspace(0, 1, m)
+            o, sd = np.array((np.sin(a), 0, np.cos(a))), np.array((np.cos(a), 0, -np.sin(a)))
+            line = o * np.interp(0.04 - L * t, [-0.58, -0.20, 0.02], [0.46, 0.60, 0.62])[:, None] + (0, 1, 0) * (0.04 - L * t)[:, None] + o * (0.02 + 0.07 * np.sin(t * 2.4))[:, None]
+            w = g.uniform(0.028, 0.060) * np.interp(t, [0, 0.2, 1], [0.4, 1, 0.3])
+            h.lay(np.vstack((line - sd * w[:, None], line + sd * w[:, None])), grid((2, m)), 3, np.tile(np.interp(t, [0, 1], [1.0, 0.55]), 2), g.uniform(0.8, 1.15), np.tile(o + (0, 0.3, 0), (2 * m, 1)))
+        for _ in range(40 if lod == 0 else 10):
+            a, y = g.normal(4.4, 0.6), g.uniform(-0.22, 0.12)
+            o, sd = np.array((np.sin(a), 0, np.cos(a))), np.array((np.cos(a), 0, -np.sin(a)))
+            c = o * np.interp(y, [-0.20, 0.02, 0.14], [0.60, 0.62, 0.63]) + (0, y, 0)
+            q, m = g.uniform(0.014, 0.032) * (1 if lod == 0 else 1.8), 6 if lod == 0 else 4
+            b = np.arange(m) / m * TAU
+            ring = lambda rr, up: c + o * up + (sd[None] * np.cos(b)[:, None] + np.outer(np.sin(b), (0, 1, 0))) * rr
+            h.lay(np.vstack((ring(q, -0.01), ring(q * 0.5, q))), grid((2, m), shut=True), 12, np.repeat([0.7, 1.0], m), 1.0)
+    h.done("mark_buoy", (0.010, 0.05))
+
+
 CAST = {
     "a": lambda: fang("coil_fang_a", 5, 10.4, 2.55, (2.1, 0.6), 3.5, 2.35),
     "b": lambda: fang("coil_fang_b", 12, 8.6, 2.90, (-1.4, 1.5), 3.3, 2.0, sides=6, skin=True),
@@ -342,6 +398,7 @@ CAST = {
     "mast": mast_stump,
     "buoy": warn_buoy,
     "bell": warn_bell,
+    "mark": mark_buoy,
 }
 if __name__ == "__main__":
     for k in sys.argv[1:] or CAST:

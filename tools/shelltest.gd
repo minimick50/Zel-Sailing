@@ -16,6 +16,7 @@ func tap(a):
 	Input.action_release(a)
 func _process(d):
 	t += d
+	main.war_t = 9.0          # it's by the table, where nothing's supposed to bite you
 	var p = main.player
 	match step:
 		0:

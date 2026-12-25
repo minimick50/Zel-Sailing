@@ -87,7 +87,7 @@ func t_horn():
 	# Stood where he can see, a good way off.
 	var off := Vector3(0, 1.0, 14.0)
 	for k in 16:
-		off = Vector3(cos(k * TAU / 16.0) * 13.0, 0.6, sin(k * TAU / 16.0) * 13.0)
+		off = Vector3(cos(k * TAU / 16.0) * (up.eyes - 1.6), 0.6, sin(k * TAU / 16.0) * (up.eyes - 1.6))
 		p.global_position = up.global_position + off
 		await get_tree().physics_frame
 		if up._sees(): break

@@ -32,7 +32,7 @@ def bit(h, mid, size, slot, pale=1.0, rot=(0, 0, 0), bev=0.012):
 class Sheet:
     """A bit of paper with a nail in it. What's on it is put on in shares of how wide and how high it is."""
 
-    def __init__(self, h, mid, w, high, lean, seed, slot=PAPER, curl=1.0):
+    def __init__(self, h, mid, w, high, lean, seed, slot=PAPER, curl=1.0, both=False):
         self.h, self.w, self.high, self.seed, self.slot = h, w, high, seed, slot
         self.mid, self.R, self.curl = np.asarray(mid, float), turn(0, 0, lean), curl
         lod = h.level
@@ -41,8 +41,8 @@ class Sheet:
         P = self.at(u.ravel(), v.ravel())
         pale = 1.0 + 0.03 * np.sin(u.ravel() * 9 + seed) - 0.06 * (v.ravel() < 0.08)
         h.lay(P, grid((m, n)), slot, 0.98, pale)
-        if lod == 0:
-            h.lay(P, grid((m, n), turn=True), slot, 0.55, 0.86)
+        if lod == 0 or both:
+            h.lay(P, grid((m, n), turn=True), slot, 0.90 if both else 0.55, 0.95 if both else 0.86)
         if lod < 2:
             q = self.at(np.array([0.5]), np.array([0.94]), 0.010)[0]
             a = np.arange(6) / 6 * TAU

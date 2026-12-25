@@ -399,10 +399,10 @@ func _vane(n: Node3D) -> void:
 	Toon.add(n, Toon.cyl(0.42, 0.52, 0.5, 9), Color(0.60, 0.58, 0.55), Vector3(0, 0.2, 0)).material_override = Toon.mat_surface(Color(0.60, 0.58, 0.55), 3)
 	Toon.add(n, Toon.cyl(0.07, 0.11, 4.2, 8), Color(0.40, 0.29, 0.20), Vector3(0, 2.4, 0))
 	var brass := Color(0.94, 0.72, 0.32)
-	for q in [["N", Vector3(0, 0, -0.62)], ["S", Vector3(0, 0, 0.62)], ["E", Vector3(0.62, 0, 0)], ["W", Vector3(-0.62, 0, 0)]]:
-		var arm := Toon.add(n, Toon.cyl(0.018, 0.018, 0.6, 5), Color(0.26, 0.26, 0.30), Vector3(0, 4.05, 0) + q[1] * 0.5)
-		arm.basis = Basis(Quaternion(Vector3.UP, (q[1] as Vector3).normalized()))
-		Toon.add(n, Toon.sphere(0.07, 8, 5), brass, Vector3(0, 4.05, 0) + q[1])
+	var pal: Array = [Color(0.26, 0.26, 0.30, 1.4), Color(brass, 1.8)]
+	while pal.size() < 16:
+		pal.append(pal[0])
+	Toon.add(n, Toon.model("vane_foot"), brass, Vector3(0, 3.25, 0), Vector3.ZERO, Vector3.ONE * 1.9).material_override = Toon.mat_pal(pal)
 	arrow = Node3D.new()
 	arrow.position.y = 4.65
 	n.add_child(arrow)

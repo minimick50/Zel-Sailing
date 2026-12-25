@@ -23,7 +23,7 @@ static func paints(coat: Color) -> ShaderMaterial:
 	var pal: Array = []
 	for i in 16:
 		pal.append({0: Color(0.30, 0.31, 0.35, 1.35), 1: coat, 2: Color(0.90, 0.87, 0.79), 3: Color(0.24, 0.36, 0.20), 4: Color(0.60, 0.46, 0.31),
-			5: Color(1.0, 0.86, 0.46, 1.0), 6: Color(0.86, 0.64, 0.26, 1.8), 12: Color(0.82, 0.80, 0.73)}.get(i, coat))
+			5: Color(1.0, 0.86, 0.46, 1.0), 6: Color(0.86, 0.64, 0.26, 1.8), 9: Color(0.76, 0.66, 0.46), 12: Color(0.82, 0.80, 0.73)}.get(i, coat))
 	return Toon.mat_pal(pal)
 
 
@@ -35,6 +35,11 @@ static func sculpt(to: Node3D, coat: Color) -> Node3D:
 	var b := Toon.add(to, Toon.model("warn_bell"), coat, Vector3(0, 2.84, 0))
 	b.material_override = pal
 	return b
+
+
+static func small(to: Node3D, coat: Color) -> void:
+	## The sort that says there's a harbour, or that this is where it goes. It's got a stick, for a flag or a lamp.
+	Toon.add(to, Toon.model("mark_buoy"), coat, Vector3.ZERO).material_override = paints(coat)
 
 
 func _ready() -> void:

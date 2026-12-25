@@ -21,6 +21,7 @@ func aim(pos):
 func _process(d):
 	t += d
 	var m = main
+	m.war_t = 9.0          # it's by the table, where nothing's supposed to bite you
 	var p = m.player
 	match step:
 		0:

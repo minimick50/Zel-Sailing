@@ -14,7 +14,7 @@ const GuardScript = preload("res://scripts/guard.gd")
 # id (and isle), where, which way it faces, danger, what it's called, who runs it, his trick, how many blades, guns and monkeys
 const LIST := [
 	{"id": "stone", "at": Vector2(-10.5, 10.5), "yaw": 240.0, "danger": 2, "name": "The Quarry", "who": "Lance Corporal Peck", "trait": "swift", "crew": [2, 0, 0], "say": "He's asked for a transfer. Four times."},
-	{"id": "gull", "at": Vector2(34.5, 2.0), "yaw": 75.0, "danger": 3, "name": "Egg Watch", "who": "Corporal Yolk", "trait": "volatile", "crew": [2, 0, 1], "say": "He's been guarding the eggs. The gulls have been guarding him."},
+	{"id": "gull", "at": Vector2(33.0, 2.2), "yaw": 270.0, "danger": 3, "name": "Egg Watch", "who": "Corporal Yolk", "trait": "volatile", "crew": [2, 0, 1], "say": "He's been guarding the eggs. The gulls have been guarding him."},
 	{"id": "hookspire", "at": Vector2(9.0, -15.5), "yaw": 180.0, "danger": 3, "name": "The Drop", "who": "Bosun Tangle", "trait": "iron", "crew": [2, 1, 0], "say": "Afraid of heights. Nobody asked."},
 	{"id": "ember", "at": Vector2(-17.5, 13.5), "yaw": 315.0, "danger": 4, "name": "Warm Beds", "who": "Sergeant Scorch", "trait": "burning", "crew": [3, 1, 0], "say": "Sleeps in his boots. Sleeps in everybody's boots."},
 	{"id": "fort", "at": Vector2(22.5, -15.5), "yaw": 45.0, "danger": 4, "name": "The Overflow", "who": "Quartermaster's Mate Blott", "trait": "warded", "crew": [2, 2, 1], "say": "The fort was full. He's not over it."},
