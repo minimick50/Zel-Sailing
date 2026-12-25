@@ -173,7 +173,28 @@ func play(list: Array, done := Callable()) -> void:
 	main.add_child(cam)
 	cam.global_transform = was.global_transform
 	cam.make_current()
+	_make_way()
 	_cut()
+
+
+func _make_way() -> void:
+	## Anything soft that's between you and them. The rays can't see a bush.
+	if main.indoors.inside != "":
+		return
+	var where: Array = []
+	for who in cast:
+		if is_instance_valid(cast[who].n):
+			where.append([cast[who].n.global_position + Vector3.UP * 0.4, 0.9])
+	for s in shots:
+		if s.has("look"):
+			where.append([s.look, 1.1])
+		if not s.has("from") or not s.has("look"):
+			continue
+		for eye in [s.from, s.get("to", s.from)]:
+			var far := minf((eye as Vector3).distance_to(s.look), 12.0)
+			for k in int(far / 0.7) + 1:
+				where.append([(eye as Vector3).move_toward(s.look, k * 0.7), 1.0 if k == 0 else 0.75])
+	main.undergrowth.stand_aside(where)
 
 
 func _cut() -> void:
@@ -312,6 +333,7 @@ func _end() -> void:
 		if is_instance_valid(q[0]):
 			q[0].visible = q[1]
 	hidden.clear()
+	main.undergrowth.come_back()
 	if is_instance_valid(set_):
 		set_.queue_free()
 	set_ = null

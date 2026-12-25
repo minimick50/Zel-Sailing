@@ -59,6 +59,10 @@ func _film(id: String) -> void:
 		main.homestead.owned = true
 		main.homestead.built = ["cottage"]
 		main.homestead._dress()
+	elif id in ["isle1", "isle4", "isle_all"]:
+		for n in ["Home Isle", "Breezy Isle", "Stone Isle", "Gull Rock"].slice(0, 1 if id == "isle1" else 4):
+			main.lease.mine[n] = "fought"
+		S.won_last = ["Home Isle", "fought"]
 	elif id == "crake":
 		main.crew.hired = ["bex"]
 	elif id == "sail":

@@ -40,7 +40,8 @@ const WILD := {
 }
 
 var main: Node
-var isles: Array = []          # {pos, r, items, cut}
+var isles: Array = []
+var aside: Array = []          # stood out of shot          # {pos, r, items, cut}
 var paints := {}
 var shown := true
 var tick := 0.0
@@ -283,6 +284,38 @@ func cut(at: Vector3, facing: Vector3, reach: float, arc: float) -> bool:
 			elif r < 0.12:
 				main.spawn_pickup("glass", 1, it[1].origin + Vector3.UP * 0.5, true)
 	return any
+
+
+func stand_aside(where: Array) -> void:
+	## There's somebody trying to film. where: [a place, how much room it wants] and so on. come_back() when they've done.
+	for isl in isles:
+		var near: Array = where.filter(func(q): return Vector2(q[0].x - isl.pos.x, q[0].z - isl.pos.z).length() < isl.r)
+		if near.is_empty():
+			continue
+		var box := AABB(near[0][0], Vector3.ZERO)
+		for q in near:
+			box = box.expand(q[0])
+		box = box.grow(3.0)
+		for it in isl.items:
+			var o: Vector3 = it[1].origin
+			if it[2] != 0 or it[0] == "ivy" or not box.has_point(o):
+				continue
+			for q in near:
+				var d: Vector3 = q[0] - o
+				if d.y < 1.7 and d.y > -1.5 and d.x * d.x + d.z * d.z < pow(q[1] + KINDS[it[0]].wide * 0.5, 2.0):
+					it[2] = 2
+					aside.append(it)
+					for k in range(3, it.size()):
+						it[k][0].set_instance_transform(it[k][1], Transform3D(Basis.from_scale(Vector3.ONE * 0.001), it[k][2].origin - Vector3.UP * 3.0))
+					break
+
+
+func come_back() -> void:
+	for it in aside:
+		it[2] = 0
+		for k in range(3, it.size()):
+			it[k][0].set_instance_transform(it[k][1], it[k][2])
+	aside.clear()
 
 
 func _heed() -> void:

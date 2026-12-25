@@ -411,7 +411,7 @@ func _at_hookspire() -> Array:
 
 
 func _at_emberwick_isle() -> Array:
-	var c := on("Emberwick Isle", 6.0, 11.5)
+	var c := on("Emberwick Isle", 1.0, 16.0)
 	s.beast("newt", "newt", c, -0.7, "lie", {}, 2.0)
 	return [{"t": 4.8, "arc": {"mid": c, "r": 2.7, "r2": 2.0, "a": 0.2, "a2": 1.0, "y": 0.9, "y2": 0.7}, "look": c + Vector3.UP * 0.18, "fov": 40.0, "say": "(It's asleep. It's asleep on a beach at the temperature of soup.)", "sfx": [[0.8, "steam"], [3.0, "steam"]]}]
 
@@ -720,7 +720,7 @@ func bell() -> void:
 	s.actor("Old Mrs Brine", "wren", s.ground(Vector3(7.2, 4, -1.2)), PI, "idle", MA)
 	var up := {"Captain Brine": {"act": "lookout", "yaw": PI * 0.5 + 0.4}, "Pell": {"yaw": PI * 0.5 + 0.2, "mood": "shock"}, "Old Mrs Brine": {"yaw": PI * 0.5 + 0.3}}
 	s.play([{"t": 5.4, "from": K + Vector3(26, 5, 22), "to": K + Vector3(21, 3.6, 18), "look": K + Vector3(0, 2.5, 0), "tod": 0.30, "rain": 0.0, "fov": 50.0, "say": "A long way down, something that's been waiting a hundred years clears its throat.", "sfx": [[2.4, "toll"], [3.7, "toll"], [5.0, "toll"]]},
-		wide("On Home Isle everybody stopped, and nobody could have told you what for.", Vector3(5.2, 3.0, 4.6), Vector3(9.4, 2.8, -2.0), {"dip": true, "cue": "after", "acts": up, "sfx": [[0.5, "toll"], [2.0, "toll"]]}),
+		wide("On Home Isle everybody stopped, and nobody could have told you what for.", Vector3(4.7, 3.2, 1.3), Vector3(9.3, 2.75, -1.8), {"to": Vector3(5.0, 3.1, 0.9), "dip": true, "cue": "after", "acts": up, "sfx": [[0.5, "toll"], [2.0, "toll"]]}),
 		near("Old Mrs Brine", "That's the Quiet. My gran used to hum that.", 0.35, 2.3, {"yaw": PI * 0.5 + 0.3, "at": s.cast["Old Mrs Brine"].n.position, "acts": {"Old Mrs Brine": {"mood": "sad"}}}),
 		near("Old Mrs Brine", "She was always flat.", 0.35, 2.0, {"yaw": PI * 0.5 + 0.3, "at": s.cast["Old Mrs Brine"].n.position, "acts": {"Old Mrs Brine": {"mood": "happy"}}, "t": 3.2}), home_again()])
 
@@ -942,8 +942,8 @@ func cat() -> void:
 	var list := [wide("", T * Vector3(-1.2, 2.5, -3.6), T * Vector3(0.0, 1.5, 0.8), {"to": T * Vector3(-1.3, 2.4, -3.3), "cue": "after", "t": 4.4, "sfx": [[2.0, "thump"], [3.2, "miaow"]], "each": func(u: float, _d: float):
 			var k := smoothstep(1.2, 2.0, u)
 			c.n.position = leap.lerp(CUSHION, k) + Vector3.UP * 0.9 * sin(k * PI)}),
-		{"t": 4.8, "from": at + T.basis * Vector3(-0.30, 0.50, -1.55), "to": at + T.basis * Vector3(-0.12, 0.45, -1.45), "look": at + Vector3.UP * 0.30, "fov": 40.0, "say": "(She's been in the navy nineteen years. She's looking for something with better cushions.)", "each": func(_u: float, _d: float): c.n.position = CUSHION},
-		{"t": 4.4, "from": at + T.basis * Vector3(0.45, 0.40, -1.5), "look": at + Vector3.UP * 0.32, "fov": 34.0, "say": "(You haven't GOT any cushions. She's decided to overlook it.)", "sfx": [[1.4, "purr"]], "each": func(_u: float, _d: float): c.n.position = CUSHION}]
+		{"t": 4.8, "from": at + T.basis * Vector3(-0.34, 0.62, -1.95), "to": at + T.basis * Vector3(-0.16, 0.56, -1.82), "look": at + Vector3.UP * 0.44, "fov": 43.0, "say": "(She's been in the navy nineteen years. She's looking for something with better cushions.)", "each": func(_u: float, _d: float): c.n.position = CUSHION},
+		{"t": 4.4, "from": at + T.basis * Vector3(0.45, 0.55, -1.75), "look": at + Vector3.UP * 0.50, "fov": 37.0, "say": "(You haven't GOT any cushions. She's decided to overlook it.)", "sfx": [[1.4, "purr"]], "each": func(_u: float, _d: float): c.n.position = CUSHION}]
 	s.aboard(["cat"], list)
 	s.play(list, func():
 			if main.might.lessons.has("ships_cat"):
