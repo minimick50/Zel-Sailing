@@ -33,11 +33,8 @@ func set_up() -> void:
 	streaks.emission_box_extents = Vector3(8.0, 1.5, 8.0)
 	streaks.gravity = Vector3.ZERO
 	streaks.spread = 3.0
-	var b := BoxMesh.new()
-	b.size = Vector3(0.03, 0.03, 1.5)
-	b.material = Toon.unshaded(Color(0.92, 0.98, 1.0, 0.55), true)
-	streaks.mesh = b
-	streaks.particle_flag_align_y = false
+	streaks.mesh = Toon.streak(Color(0.92, 0.98, 1.0, 0.80), 2.6, 0.055)
+	streaks.particle_flag_align_y = true
 	streaks.emitting = false
 	streaks.position.y = 1.6
 	add_child(streaks)
@@ -79,7 +76,6 @@ func play(delta: float) -> void:
 				streaks.initial_velocity_min = 22.0
 				streaks.initial_velocity_max = 30.0
 				streaks.basis = Basis.IDENTITY
-				(streaks.mesh as BoxMesh).size = Vector3(0.03 + 1.6 * absf(way.x), 0.03, 0.03 + 1.6 * absf(way.z))
 				streaks.emitting = true
 		"blow":
 			amat.albedo_color.a = maxf(amat.albedo_color.a - delta * 2.0, 0.0)

@@ -32,10 +32,7 @@ func _ready() -> void:
 	var p := CPUParticles3D.new()
 	p.amount = 40
 	p.lifetime = 1.4
-	var m := BoxMesh.new()
-	m.size = Vector3(0.05, 1.2, 0.05)
-	m.material = Toon.unshaded(Color(1, 1, 1, 0.6), true)
-	p.mesh = m
+	p.mesh = Toon.streak(Color(1, 1, 1, 0.75), 1.7, 0.07)
 	p.particle_flag_align_y = true
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	p.emission_ring_axis = Vector3.UP

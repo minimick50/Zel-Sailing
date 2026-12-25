@@ -438,9 +438,10 @@ def snow_pine():
     h.save("snow_pine")
 
 
-def regrow(name, slot, big, gap, up, seed=5, core=0.10, tone=(0.80, 1.14)):
+def regrow(name, slot, big, gap, up, seed=5, core=0.10, tone=(0.80, 1.14), wide=1.0):
     """A tree Blender's sculpted, by slot, whose leaves are one smooth lump: takes the lump off and puts leaves on.
-    big: how long a leaf is; gap: how far apart; up: whether they hug it, pointing up, or hang off it."""
+    big: how long a leaf is; wide: how broad it is for that; gap: how far apart; up: whether they hug it, pointing up, or
+    hang off it."""
     import pack_models as pm
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sculpts")
     bare = os.path.join(out, name + "_bare.glb")
@@ -476,7 +477,7 @@ def regrow(name, slot, big, gap, up, seed=5, core=0.10, tone=(0.80, 1.14)):
             w = np.array([0, up, 0]) + rnd.normal(size=3) * 0.45
             along = unit(w - n * (w @ n))
             n0 = h.n
-            blade(h, spots[i] - n * core * deep, n, along, big * rnd.uniform(0.82, 1.20), big * rnd.uniform(0.40, 0.54), big * rnd.uniform(0.10, 0.40), 1.0 if deep == 0.0 else 0.80, rnd)
+            blade(h, spots[i] - n * core * deep, n, along, big * rnd.uniform(0.82, 1.20), big * rnd.uniform(0.40, 0.54) * wide, big * rnd.uniform(0.10, 0.40), 1.0 if deep == 0.0 else 0.80, rnd)
             lit += [((spots[i][1] - lo) / (hi - lo), rnd.uniform(0.90, 1.10))] * (h.n - n0)
     # Fewer and bigger, for across the green.
     n1 = len(h.T)
@@ -826,3 +827,4 @@ if __name__ == "__main__":
     snow_pine()
     regrow("mangrove", 6, 0.215, 0.092, -0.55)
     regrow("tr_cypress", 6, 0.46, 0.185, 1.2, core=0.14)
+    regrow("wind_pine", 6, 0.142, 0.050, 0.9, core=0.05, wide=0.58)

@@ -17,8 +17,8 @@ func _ready() -> void:
 	main.tod = float(OS.get_environment("TOD")) if OS.get_environment("TOD") != "" else 0.42
 	main.weather_timer = 9999.0
 	if OS.get_environment("RAIN") != "":
-		main.weather = "rain" if "weather" in main else null
 		main.rain = 1.0
+		main.rain_target = 1.0
 	for a in OS.get_cmdline_user_args():
 		var n := a.replace("_", " ")
 		var isl: Dictionary = main.lease._isle(n)

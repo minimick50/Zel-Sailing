@@ -84,7 +84,8 @@ func _physics_process(delta: float) -> void:
 			move += fwd * 2.5
 		visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-fwd.x, -fwd.z), clampf(8.0 * delta, 0.0, 1.0))
 		spit_timer -= delta
-		if spit_timer <= 0.0 and hurt_timer <= 0.0 and stun <= 0.0:
+		if spit_timer <= 0.0 and hurt_timer <= 0.0 and stun <= 0.0 and main.might.my_turn(self):
+			main.might.next(self)
 			spit_timer = randf_range(2.2, 3.2)
 			_spit(to_p)
 	var from_home := global_position - home

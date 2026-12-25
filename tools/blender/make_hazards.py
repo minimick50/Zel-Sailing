@@ -8,6 +8,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from make_people import *
 from make_beasts import flat, tone, chunk, moss_on, barnacle, crust
 from sdfkit import _n, _poly2
+from make_nature import weather
 
 
 def ang(p):
@@ -29,11 +30,16 @@ def _pillar(layers, seed):
     """Weathered beds of limestone, each worn back a little more or less than the last."""
     beds = []
     for k, (x, y, z, rx, h, rz, yaw) in enumerate(layers):
-        beds.append(chunk((x, y, z), (rx, h, rz), seed + k, 0.085, 0.022, (3 * math.sin(k * 2.1), yaw, 3 * math.cos(k * 1.7))))
-    f = U(*beds, k=0.022)
-    f = f.plus(lambda p: 0.014 * np.sin(p[:, 1] * 34 + 2.2 * np.sin(p[:, 0] * 3.1 + p[:, 2] * 2.3)) + 0.016 * wob(p, 6.0, seed) + 0.006 * wob(p, 17.0, seed + 1))
+        beds.append(chunk((x, y, z), (rx, h, rz), seed + k, 0.045, 0.0, (3 * math.sin(k * 2.1), yaw, 3 * math.cos(k * 1.7))))
+    f, _, _ = weather(U(*beds, k=0.030).fn, seed, 9, 4, 30, 1.0, 0.014, (0.05, 0.16), about=0.34)
     # The sea has eaten a notch all round the foot.
     return f.plus(lambda p: 0.085 * np.exp(-((p[:, 1] - 0.09) / 0.085) ** 2) - 0.03 * np.exp(-((p[:, 1] + 0.10) / 0.09) ** 2))
+
+
+def turf(f, t, thick=0.05, drip=0.17, seed=1.0):
+    """Grass where it could lie: on top of it, and over the edge a bit, but not down the side of whatever's next door."""
+    up = lambda p: (0.38 - (f(p + (0, 0.04, 0)) - f(p - (0, 0.04, 0))) / 0.08) * 0.09
+    return both(moss_on(f, t, thick, drip, seed), F(up), k=0.03)
 
 
 def _cracks(paths, wide=0.046):
@@ -75,8 +81,8 @@ def _stack(name, f, paths, lo, hi, tops, crowns, sites, spots):
     m = Model(name)
     dry = tone(0.80, 1.10, 0.1, 2.3)
     bed = lambda p: dry(p) * (1.0 + 0.07 * np.sin(np.floor(p[:, 1] * 6.5 + 0.35 * np.sin(p[:, 0] * 3)) * 2.4))
-    m.add(both(body, above(0.20)), ROCK, None, 0.030, 3800, lo=lo, hi=hi, tone=bed)
-    m.add(both(body, below(0.205)), WET, None, 0.036, 700, lo=lo, hi=hi, tone=tone(0.55, 1.0, -0.5, 0.2))
+    m.add(both(body, above(0.20)), ROCK, None, 0.022, 7600, lo=lo, hi=hi, tone=bed)
+    m.add(both(body, below(0.205)), WET, None, 0.028, 1300, lo=lo, hi=hi, tone=tone(0.55, 1.0, -0.5, 0.2))
     m.add(both(both(C.grow(0.012), F(lambda p: f(p) + 0.036)), F(lambda p: -0.115 - f(p))), GLOW, None, 0.026, 1000, lo=lo, hi=hi)
     _dress(m, body, f, lo, hi, tops, crowns, spots)
     m.bake(reach=0.55, ground=-0.45).save()
@@ -98,12 +104,12 @@ def _stack(name, f, paths, lo, hi, tops, crowns, sites, spots):
         b = Model("%s_%d" % (name, i), origin=(0, 0, 0) if i == 0 else tuple(P[i]))
         inner = lambda p, c=c: bed(p) * (1.0 + 0.32 * sm(0.03, 0.0, np.abs(c(p))) * sm(0.0, -0.05, f(p)))
         if i == 0:
-            b.add(both(part, above(0.20)), ROCK, None, 0.032, 900, lo=lo, hi=hi, tone=inner)
+            b.add(both(part, above(0.20)), ROCK, None, 0.026, 1600, lo=lo, hi=hi, tone=inner)
             b.add(both(part, below(0.205)), WET, None, 0.036, 900, lo=lo, hi=hi, tone=tone(0.55, 1.0, -0.5, 0.2))
         else:
-            b.add(part, ROCK, None, 0.030, 800, lo=lo, hi=hi, tone=inner)
+            b.add(part, ROCK, None, 0.026, 1500, lo=lo, hi=hi, tone=inner)
             for t in tops:
-                cap_ = both(moss_on(f, t, 0.045, 0.13, 1.0), c)
+                cap_ = both(turf(f, t, 0.045, 0.13, 1.0), c)
                 try:
                     b.add(cap_, GRASS, None, 0.032, 380, lo=lo, hi=hi)
                 except ValueError:
@@ -114,13 +120,13 @@ def _stack(name, f, paths, lo, hi, tops, crowns, sites, spots):
 def _dress(m, body, f, lo, hi, tops, crowns, spots):
     for t, at, r in crowns:
         near = F(lambda p, at=at, r=r: np.hypot(p[:, 0] - at[0], p[:, 2] - at[1]) - r)
-        m.add(both(moss_on(f, t, 0.050, 0.17, 1.0 + t), near), GRASS, None, 0.029, 760, lo=lo, hi=hi, tone=tone(0.80, 1.14, t - 0.2, t + 0.1))
+        m.add(both(turf(f, t, 0.050, 0.17, 1.0 + t), near), GRASS, None, 0.024, 1500, lo=lo, hi=hi, tone=tone(0.80, 1.14, t - 0.2, t + 0.1))
         # What the gulls leave.
         run = lambda p, t=t: (t - 0.10 - 0.42 * np.abs(np.sin(ang(p) * 4 + t)) ** 2 * (0.5 + 0.5 * np.sin(ang(p) * 11))) - p[:, 1]
         streak = F(lambda p, t=t: np.maximum(np.maximum(run(p), p[:, 1] - t + 0.05), 0.16 - 0.30 * np.abs(np.sin(ang(p) * 9 + 1.3 * t))) * 0.5)
         m.add(both(both(f.grow(0.010) - f.grow(-0.02), streak), near), WHITE_, None, 0.029, 420, lo=lo, hi=hi)
     weed = lambda p: p[:, 1] - 0.225 - 0.060 * np.sin(ang(p) * 5 + 1) - 0.050 * np.abs(np.sin(ang(p) * 11))
-    m.add(both(both(f.grow(0.022).plus(lambda p: -0.012 * np.sin(ang(p) * 23 + 2 * np.sin(p[:, 1] * 9))), F(weed), k=0.02), above(-0.16)), WEED, None, 0.032, 1100, lo=lo, hi=hi, tone=tone(0.55, 1.20, -0.05, 0.34))
+    m.add(both(both(f.grow(0.022).plus(lambda p: -0.012 * np.sin(ang(p) * 23 + 2 * np.sin(p[:, 1] * 9))), F(weed), k=0.02), above(-0.16)), WEED, None, 0.024, 3200, lo=lo, hi=hi, tone=tone(0.55, 1.20, -0.05, 0.34))
     m.add(crust(f, spots, 0.042), SHELL_, None, 0.0150, 620)
 
 

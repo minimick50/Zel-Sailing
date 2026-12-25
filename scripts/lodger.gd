@@ -94,6 +94,7 @@ func _ask(p: Vector3, r: float, says: String, does: Callable, valid := Callable(
 func _surf() -> void:
 	foam = ShaderMaterial.new()
 	foam.shader = RING_SHADER
+	foam.set_shader_parameter("noise_tex", preload("res://shaders/sea_noise.png"))
 	foam.set_shader_parameter("inner", 0.66)
 	foam.set_shader_parameter("shore_seed", 7.0)
 	foam.set_shader_parameter("shore_jit", 0.04)

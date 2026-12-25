@@ -194,6 +194,11 @@ func my_turn(foe: Node3D) -> bool:
 	return true
 
 
+func next(foe: Node3D) -> void:
+	## Had his turn, and nobody the worse for it.
+	in_line.erase(foe)
+
+
 func had_a_go(foe: Node3D) -> void:
 	## Landed one, or got clouted. Somebody else's turn, when you've got your breath.
 	in_line.erase(foe)

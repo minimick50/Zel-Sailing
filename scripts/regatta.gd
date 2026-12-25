@@ -321,10 +321,8 @@ func _gust(at: Vector3, way: Vector3) -> Node3D:
 	air.gravity = Vector3.ZERO
 	air.initial_velocity_min = 9.0
 	air.initial_velocity_max = 14.0
-	var streak := BoxMesh.new()
-	streak.size = Vector3(0.05, 0.05, 1.7)
-	streak.material = Toon.unshaded(Color(0.90, 1.0, 0.97, 0.75), true)
-	air.mesh = streak
+	air.mesh = Toon.streak(Color(0.90, 1.0, 0.97, 0.90), 2.2, 0.075)
+	air.particle_flag_align_y = true
 	g.add_child(air)
 	return g
 

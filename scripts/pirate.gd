@@ -142,6 +142,12 @@ func _physics_process(delta: float) -> void:
 		"approach":
 			if not aware:
 				mode = "idle"
+			elif dist < 5.0 and not main.might.my_turn(self):
+				# Going round you with his sword out, waiting for somebody else to finish.
+				var way := to_p.normalized()
+				var side := way.cross(Vector3.UP) * (1.0 if get_instance_id() % 2 else -1.0)
+				move = side * 1.5 + way * clampf(dist - 3.9, -1.0, 1.0) * 2.4
+				face = _turn(face, way, clampf(8.0 * delta, 0.0, 1.0))
 			elif dist > 2.1:
 				move = to_p.normalized() * 3.4
 				face = _turn(face, to_p.normalized(), clampf(8.0 * delta, 0.0, 1.0))
@@ -154,6 +160,7 @@ func _physics_process(delta: float) -> void:
 			face = _turn(face, to_p.normalized() if dist > 0.1 else face, clampf(5.0 * delta, 0.0, 1.0))
 			if timer <= 0.0:
 				_slash(to_p, dist)
+				main.might.next(self)
 		"slash":
 			if timer <= 0.0:
 				mode = "approach"
@@ -193,7 +200,10 @@ func _slash(to_p: Vector3, dist: float) -> void:
 	timer = 0.4
 	main.play_sfx("swing")
 	if dist < 2.7 and face.dot(to_p.normalized()) > 0.4 and absf(player.global_position.y - global_position.y) < 1.5:
+		var had: int = player.health
 		var blocked: bool = player.take_damage(1, to_p.normalized())
+		if blocked or player.health < had:
+			main.might.had_a_go(self)
 		if blocked:
 			mode = "staggered"
 			timer = 1.6

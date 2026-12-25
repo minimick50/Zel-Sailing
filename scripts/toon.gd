@@ -235,6 +235,32 @@ static var _soft_tex: GradientTexture2D
 static var _puffs := {}
 
 
+static func streak(color: Color, long: float, wide: float) -> ArrayMesh:
+	## A bit of wind you can see: drawn out to nothing at both ends, with a lazy bend in it. It lies along y, so the
+	## particles it's for want particle_flag_align_y.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 9
+	for i in n:
+		var k := float(i) / (n - 1)
+		var fat := wide * 0.5 * pow(sin(PI * clampf(k * 0.98 + 0.01, 0.0, 1.0)), 0.8)
+		var mid := Vector3(sin(k * PI * 1.6) * long * 0.018, (k - 0.5) * long, 0)
+		for j in 4:
+			var u := TAU * j / 3.0
+			st.set_color(Color(1, 1, 1, sin(PI * k)))
+			st.add_vertex(mid + Vector3(cos(u), 0, sin(u)) * fat)
+	for i in n - 1:
+		for j in 3:
+			var q := i * 4 + j
+			for v in [q, q + 4, q + 1, q + 1, q + 4, q + 5]:
+				st.add_index(v)
+	var m := unshaded(color, true)
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_BACK
+	st.set_material(m)
+	return st.commit()
+
+
 static func smoke(color: Color, size := 1.0) -> QuadMesh:
 	## A puff of it, for particles to be. How see-through color is, is how thick it is where it's thickest.
 	var key := "%s %.2f" % [color.to_html(), size]

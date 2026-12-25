@@ -2888,7 +2888,11 @@ func _update_weather(delta: float) -> void:
 			spout_timer = rng.randf_range(25.0, 45.0)
 			_spawn_waterspout()
 	_update_rain()
-	wind_fx.visible = false
+	# You can see which way it's blowing, out there: a line of it now and then, going by.
+	wind_fx.visible = player.in_boat and state == "play" and not in_cave
+	if wind_fx.visible:
+		wind_fx.global_position = boat.global_position - wind_dir * 7.0 + Vector3.UP * 4.6
+		wind_fx.direction = wind_dir
 	if sea_ambience:
 		sea_ambience.volume_db = -80.0 if indoors.inside != "" else -30.0 if in_cave else lerpf(-10.0, -1.0, rain) + sounds.sea_shift
 	rainbow_time = maxf(rainbow_time - delta, 0.0)
@@ -3175,22 +3179,19 @@ func on_waterspout_burst(pos: Vector3) -> void:
 
 func _build_wind_fx() -> void:
 	wind_fx = CPUParticles3D.new()
-	wind_fx.amount = 36
-	wind_fx.lifetime = 1.2
+	wind_fx.amount = 13
+	wind_fx.lifetime = 1.5
 	wind_fx.local_coords = false
-	var m := BoxMesh.new()
-	m.size = Vector3(0.04, 2.6, 0.04)
-	var mat := Toon.unshaded(Color(1, 1, 1, 0.55), true)
-	m.material = mat
-	wind_fx.mesh = m
+	wind_fx.mesh = Toon.streak(Color(1, 1, 1, 0.62), 5.2, 0.055)
 	wind_fx.particle_flag_align_y = true
 	wind_fx.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	wind_fx.emission_box_extents = Vector3(22, 5, 22)
+	wind_fx.emission_box_extents = Vector3(20, 2.6, 20)
 	wind_fx.direction = wind_dir
 	wind_fx.spread = 3.0
 	wind_fx.gravity = Vector3.ZERO
-	wind_fx.initial_velocity_min = 16.0
-	wind_fx.initial_velocity_max = 22.0
+	wind_fx.initial_velocity_min = 11.0
+	wind_fx.initial_velocity_max = 16.0
+	wind_fx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var c := Curve.new()
 	c.add_point(Vector2(0, 0))
 	c.add_point(Vector2(0.3, 1))

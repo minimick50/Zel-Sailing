@@ -1,5 +1,5 @@
 extends Node
-## Dev-only: six toads and somebody standing still. On a soft isle they take turns; on a hard one nobody waits.
+## Dev-only: six toads, or six pirates, and somebody standing still. On a soft isle they take turns; on a hard one nobody waits.
 var main: Node
 var p: CharacterBody3D
 var bad := 0
@@ -12,7 +12,7 @@ func ok(what: String, yes: bool, note := "") -> void:
 	else: bad += 1
 
 
-func stood(at: Vector3, secs: float) -> Dictionary:
+func stood(at: Vector3, secs: float, sort := "toad") -> Dictionary:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.global_position.distance_to(at) < 120.0: e.queue_free()
 	await get_tree().physics_frame
@@ -23,7 +23,8 @@ func stood(at: Vector3, secs: float) -> Dictionary:
 	var toads: Array = []
 	for i in 6:
 		var a := TAU * i / 6.0
-		toads.append(main.spawn_enemy(at + Vector3(cos(a), 0.3, sin(a)) * 5.0, at, 9.0, Color(0.5, 0.6, 0.3)))
+		var from := at + Vector3(cos(a), 0.3, sin(a)) * 5.0
+		toads.append(main.spawn_enemy(from, at, 9.0, Color(0.5, 0.6, 0.3)) if sort == "toad" else main.spawn_pirate(from, at, 9.0))
 	var worst := 0
 	var last := 40
 	var blows := 0
@@ -57,10 +58,17 @@ func _ready() -> void:
 	ok("and they do have a go", soft.blows >= 2, "%d in 14 s" % soft.blows)
 	ok("but you'd have time to turn round", soft.blows <= 6, "%d in 14 s" % soft.blows)
 	ok("and not always the same two", soft.goers >= 3, str(soft.goers))
+	var crew := await stood(at, 14.0, "pirate")
+	ok("pirates take turns as well", crew.worst <= 2 and crew.worst > 0, str(crew))
+	ok("and they do have a go", crew.blows >= 2, "%d in 14 s" % crew.blows)
+	ok("but you'd live", crew.blows <= 7, "%d in 14 s" % crew.blows)
+	ok("and more than two of them get one", crew.goers >= 3, str(crew.goers))
 	main.might.raised = 1
 	main.might.in_line.clear()
 	var hard := await stood(at, 14.0)
 	ok("with a storm signal up, nobody queues", hard.worst == 0 and hard.blows >= 5, "%d against %d" % [hard.blows, soft.blows])
+	var rough := await stood(at, 14.0, "pirate")
+	ok("nor do the pirates", rough.worst == 0 and rough.blows > crew.blows, "%d against %d" % [rough.blows, crew.blows])
 	main.might.raised = 0
 	p.max_health = 6
 	p.health = 2

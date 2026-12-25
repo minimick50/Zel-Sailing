@@ -85,6 +85,7 @@ func _rock(model_name: String, pos: Vector3) -> MeshInstance3D:
 func _surf() -> void:
 	foam = ShaderMaterial.new()
 	foam.shader = RING_SHADER
+	foam.set_shader_parameter("noise_tex", preload("res://shaders/sea_noise.png"))
 	foam.set_shader_parameter("inner", 0.50)
 	foam.set_shader_parameter("shore_seed", float(stack_id.hash() % 100))
 	foam.set_shader_parameter("shore_jit", 0.05)
