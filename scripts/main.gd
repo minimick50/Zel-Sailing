@@ -90,6 +90,7 @@ const LeaseScript = preload("res://scripts/lease.gd")
 const BattleScript = preload("res://scripts/battle.gd")
 const WorksScript = preload("res://scripts/works.gd")
 const TowageScript = preload("res://scripts/towage.gd")
+const CompanyScript = preload("res://scripts/company.gd")
 const FerryScript = preload("res://scripts/ferry.gd")
 const ShantyScript = preload("res://scripts/shanty.gd")
 const ConsortScript = preload("res://scripts/consort.gd")
@@ -491,6 +492,7 @@ var deep_hold := false
 var has_deckhand := false
 var crew: Node3D
 var lease: Node3D
+var company: Node3D             # whose boats are out with you
 var towage: Node3D              # odd things that want moving
 var works: Node3D               # what the isles have built themselves since
 var battle: Node3D
@@ -713,6 +715,9 @@ func _ready() -> void:
 	works = WorksScript.new()
 	works.main = self
 	add_child(works)
+	company = CompanyScript.new()
+	company.main = self
+	add_child(company)
 	towage = TowageScript.new()
 	towage.main = self
 	add_child(towage)
@@ -4810,6 +4815,8 @@ func _update_interaction() -> void:
 				_fire_broadside()
 		if rope.prompt() != "":
 			prompt += "      " + rope.prompt()
+		if company.can_signal():
+			prompt += "      T  Signal"
 		if _shore_ahead():
 			prompt = "R  Drop anchor"
 		var spot = null
@@ -6559,7 +6566,7 @@ func save_game() -> void:
 		fleet_saved = {"crew": crew.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
 		"fleet": fleet_saved, "papers": renown.pack(), "trials": trials.pack(), "trimmings": trimmings.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "indoors": indoors.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
-		"glass": glass, "lease": lease.pack(), "works": works.pack(), "towage": towage.pack(), "landed": landed, "chests": opened_chests,
+		"glass": glass, "lease": lease.pack(), "works": works.pack(), "towage": towage.pack(), "company": company.pack(), "landed": landed, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
 		"salvaged": salvaged, "playtime": playtime, "moon_day": moon_day, "credits_shown": credits_shown,
@@ -6604,6 +6611,8 @@ func _load_game() -> void:
 	lease.unpack(rent if typeof(rent) == TYPE_DICTIONARY else {})
 	var raised: Variant = data.get("works", {})
 	works.unpack(raised if typeof(raised) == TYPE_DICTIONARY else {})
+	var along: Variant = data.get("company", {})
+	company.unpack(along if typeof(along) == TYPE_DICTIONARY else {})
 	var moved: Variant = data.get("towage", {})
 	towage.unpack(moved if typeof(moved) == TYPE_DICTIONARY else {})
 	old_voyage = not data.has("lease")

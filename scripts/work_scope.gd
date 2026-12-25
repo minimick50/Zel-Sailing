@@ -106,7 +106,7 @@ func _odd_scope(n: Node3D) -> void:
 
 
 func _odd_head(n: Node3D) -> void:
-	piece("fallen_head", Vector3(0, -2.4, 0), PI * 0.9, 3.2, {}, n)
+	piece("tw_head", Vector3(0, -2.2, 0), 0.3, 2.6, {}, n)
 
 
 func _odd_bath(n: Node3D) -> void:

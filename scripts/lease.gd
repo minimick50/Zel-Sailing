@@ -658,6 +658,12 @@ func _table(n: String) -> void:
 		acts.append(func(): _put_up_gun(n))
 	opts.append("Could we see them off?")
 	acts.append(func(): _how_fixed(n))
+	if main.company.with(n):
+		opts.append("%s can go home" % info(n).ship[0])
+		acts.append(func(): main.company.send_home(n))
+	else:
+		opts.append("Would %s come along?" % info(n).ship[0])
+		acts.append(func(): main.company.ask(n))
 	if count() >= ENOUGH and not beaten:
 		opts.append("Call the fleet out")
 		acts.append(func(): main.battle.muster(who))

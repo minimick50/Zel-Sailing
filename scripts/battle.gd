@@ -79,6 +79,8 @@ func muster(who: String) -> void:
 
 func begin() -> void:
 	main.rope.cancel()
+	for n in main.company.boats.keys():
+		main.company._gone(n)
 	main.shore.board()
 	main.harpoon.let_go()
 	main.hud.flash(Color(0, 0, 0, 1), 1.4)
@@ -231,6 +233,9 @@ func foes() -> Array:
 			return meridian.masts.filter(func(m): return not m.dead)
 		if meridian.phase == "guns":
 			return meridian.guns.filter(func(g): return not g.dead)
+	if not on() and main.company.out_now():
+		# An ordinary day. Anybody who's started on you.
+		return get_tree().get_nodes_in_group("sloops").filter(func(s): return not s.dead and s.engaged and s.global_position.distance_to(main.boat.global_position) < 90.0)
 	return []
 
 
@@ -246,7 +251,7 @@ func nearest(at: Vector3, within := 999.0) -> Node3D:
 
 func mark_for(ship: Node3D) -> Node3D:
 	## Who she's shooting at: you, or whoever of yours is nearest.
-	if not on() or randf() < 0.5:
+	if friends.is_empty() or randf() < 0.5:
 		return main.boat
 	var best: Node3D = main.boat
 	var near: float = ship.global_position.distance_to(main.boat.global_position)
@@ -293,33 +298,16 @@ func cheered() -> float:
 func _process(delta: float) -> void:
 	t += delta
 	if phase == "" or phase == "won":
+		if main.company.out_now() and main.state == "play":
+			_wheel_about()
+			_tick(delta)
 		return
 	if main.scenes.on:
 		return
-	for i in birds.size():
-		if is_instance_valid(birds[i][0]) and is_instance_valid(birds[i][1]):
-			wheel(birds[i][0], birds[i][1].global_position + Vector3.UP * 3.4, t * 1.6, i, 3.4)
+	_wheel_about()
 	if main.state != "play":
 		return
-	aim_t -= delta
-	cheer = maxf(cheer - delta, 0.0)
-	iron = maxf(iron - delta, 0.0)
-	fair = maxf(fair - delta, 0.0)
-	if hush > 0.0:
-		hush -= delta
-		if hush <= 0.0:
-			_shoo()
-	if fair > 0.0:
-		main.wind_angle = lerp_angle(main.wind_angle, main.boat.heading + PI, clampf(delta * 3.0, 0.0, 1.0))
-		main.wind_target = main.wind_angle
-	if not beam.is_empty():
-		_shine(delta)
-	for s in tags.keys():
-		if not is_instance_valid(s) or s.dead or s.stuck <= 0.0:
-			for n in tags[s]:
-				if is_instance_valid(n):
-					n.queue_free()
-			tags.erase(s)
+	_tick(delta)
 	if main.player.health <= 0 or main.died_timer >= 0.0:
 		break_off("They've gone back to where they were, and so have you.")
 		return
@@ -348,6 +336,35 @@ func _process(delta: float) -> void:
 				_book()
 	if phase in ["line", "between"] and main.player.in_boat and Input.is_action_just_pressed("warp"):
 		_book()
+
+
+func _wheel_about() -> void:
+	for i in birds.size():
+		if is_instance_valid(birds[i][0]) and is_instance_valid(birds[i][1]):
+			wheel(birds[i][0], birds[i][1].global_position + Vector3.UP * 3.4, t * 1.6, i, 3.4)
+
+
+func _tick(delta: float) -> void:
+	## Whatever anybody's signal has started.
+	aim_t -= delta
+	cheer = maxf(cheer - delta, 0.0)
+	iron = maxf(iron - delta, 0.0)
+	fair = maxf(fair - delta, 0.0)
+	if hush > 0.0:
+		hush -= delta
+		if hush <= 0.0:
+			_shoo()
+	if fair > 0.0:
+		main.wind_angle = lerp_angle(main.wind_angle, main.boat.heading + PI, clampf(delta * 3.0, 0.0, 1.0))
+		main.wind_target = main.wind_angle
+	if not beam.is_empty():
+		_shine(delta)
+	for s in tags.keys():
+		if not is_instance_valid(s) or s.dead or s.stuck <= 0.0:
+			for n in tags[s]:
+				if is_instance_valid(n):
+					n.queue_free()
+			tags.erase(s)
 
 
 func _boarding() -> bool:

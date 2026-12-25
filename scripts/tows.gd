@@ -308,9 +308,9 @@ class Head extends "res://scripts/tow.gd":
 		wide = 2.9
 		ring = Vector3(0, 0.75, -3.1)
 		piece("wk_raft", Vector3(0, -0.12, 0), 0.0, 1.35)
-		var h := piece("fallen_head", Vector3(0, 0.42, 0.2), PI, 1.0)
+		var h := piece("tw_head", Vector3(0, 0.36, 0.3), 0.0, 1.0)
 		var box := h.mesh.get_aabb()
-		h.scale = Vector3.ONE * (3.9 / maxf(box.size.x, maxf(box.size.y, box.size.z)))
+		h.scale = Vector3.ONE * (4.4 / box.size.y)
 		who("quill", "lookout", Vector3(1.5, 0.45, -1.9), 0.3)
 
 	func bumped(hard: float) -> void:
