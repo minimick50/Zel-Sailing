@@ -177,6 +177,11 @@ func t_whole():
 	await talk_out()
 	if p.riding: p.get_down()
 
+func look_at_(foe: Node3D):
+	var way: Vector3 = foe.global_position - p.global_position
+	main.cam_rig.yaw = atan2(-way.x, -way.z)
+	main.cam_rig.global_rotation.y = main.cam_rig.yaw
+
 func t_horn():
 	m.horn = true
 	p.global_position = m.on(Vector2(6, 2), 1.0)
@@ -184,17 +189,17 @@ func t_horn():
 	var foe = main.spawn_enemy(p.global_position + Vector3(6, 0.5, 0), p.global_position + Vector3(6, 0, 0), 5.0, Color(0.6, 0.35, 0.9))
 	foe.health = 60
 	await hold(0.3)
-	main.last_struck = foe
-	main.struck_t = 5.0
+	look_at_(foe)
 	m.whistle()
 	ok("he goes when you point", m.horn_t > 30.0 and not p.riding)
 	await hold(1.4)
 	ok("straight through it", not is_instance_valid(foe) or foe.health < 60, str(foe.health) if is_instance_valid(foe) else "gone")
 	await hold(1.2)
+	if is_instance_valid(foe): look_at_(foe)
 	m.whistle()
 	ok("and then he needs a minute", not p.riding)
-	if is_instance_valid(foe): foe.queue_free()
-	main.last_struck = null
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.global_position.distance_to(p.global_position) < 45.0: e.queue_free()
 	await hold(0.2)
 	m.whistle_t = 0.0
 	m.whistle()

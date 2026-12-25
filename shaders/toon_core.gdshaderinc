@@ -34,8 +34,8 @@ uniform bool use_pal = false;
 uniform vec4 pal[16] : source_color;
 // Stones laid as one piece keep their own soft shade and brightness in UV2.
 uniform bool laid = false;
-// Things from the cold end: slots 0 and 1 are ice you can see a little way into, and 2 is snow.
-uniform bool frosty = false;
+// Things from the cold end. 1: slots 0 and 1 are ice you can see a little way into, and 2 is snow. 2: it's stone, and 15 is the snow on it.
+uniform int frosty = 0;
 // Joined pieces carry their own paint on their points instead of in albedo.
 uniform bool tinted = false;
 varying flat vec3 tint;
@@ -585,9 +585,9 @@ void fragment() {
 	sheen = 0.0;
 	tight = 24.0;
 	flesh = 0.0;
-	if (frosty && which < 3) {
+	if ((frosty == 1 && which < 3) || (frosty == 2 && which == 15)) {
 		float close = 1.0 - smoothstep(14.0, 40.0, dist);
-		if (which == 2) {
+		if (which > 1) {
 			// Snow that's been lying: a comb of wind, a hollow or two, and the odd glint.
 			float lie = vnoise(world_pos * vec3(0.45, 0.9, 0.45) + 9.0) * 0.6 + vnoise(world_pos * vec3(1.7, 2.6, 1.7)) * 0.4;
 			col *= mix(vec3(0.70, 0.78, 0.89), vec3(0.885, 0.89, 0.90), smoothstep(0.30, 0.62, lie));

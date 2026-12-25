@@ -115,7 +115,7 @@ def ws_den():
     m.add(whole, ST, None, 0.052, 11500, crease=28, tone=lambda p: each(p) * shade_[bed(p)[1]], **A)
     m.add(both(both(ell((0, 0.62, -0.75), (1.10, 1.18, 1.72)), F(lambda p: -p[:, 2] - 1.15)), above(-0.2)), DRK, None, 0.09, 500, tone=flat(0.6), **A)
     # Snow lying on whatever's flat enough, deeper on top.
-    cushion(m, whole, PALE, 31, 0.060, 5200, 0.105, 0.62, 1.7, tone=lambda p: 0.93 + 0.09 * sm(1.5, 3.4, p[:, 1]), **A)
+    cushion(m, both(cut(pile, hole.grow(0.05), 0.06), above(-0.3)), PALE, 31, 0.060, 5200, 0.105, 0.55, 1.7, tone=lambda p: 0.93 + 0.09 * sm(1.5, 3.4, p[:, 1]), **A)
     # Icicles along the lip.
     m.add(U(*[cap((x, 1.86 - 0.10 * abs(x), -1.86 + 0.12 * abs(x)), (x, 1.86 - 0.10 * abs(x) - h, -1.86 + 0.12 * abs(x)), 0.055, 0.008) for x, h in ((-0.95, 0.34), (-0.62, 0.52), (-0.28, 0.30), (0.12, 0.44), (0.48, 0.62), (0.86, 0.36))]), GLASS, None, 0.024, 700, **A)
     m.bake(reach=1.0, ground=0.0).save()

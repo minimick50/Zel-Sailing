@@ -145,8 +145,8 @@ static func _scenery(parent: Node3D, place: String, base: Dictionary, model_name
 	var key := place + str(over)
 	if not _mats.has(key):
 		_mats[key] = Toon.mat_pal(_pal(base, over))
-		if place == "frost" and not over.has(0):
-			_mats[key].set_shader_parameter("frosty", true)
+		if place == "frost":
+			_mats[key].set_shader_parameter("frosty", 2 if over.has(0) else 1)
 	var mi := MeshInstance3D.new()
 	mi.mesh = Toon.model(model_name)
 	mi.material_override = _mats[key]
