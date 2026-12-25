@@ -61,7 +61,9 @@ func build() -> void:
 		return
 	var busy: Array = []
 	for q in main.interactables:
-		busy.append(Vector2(q.pos.x, q.pos.z))
+		# A bit of room round everything, and a proper way up to a door.
+		var door: bool = ["E  Into", "E  Down", "E  Go in", "E  Knock"].any(func(w): return str(q.prompt).begins_with(w))
+		busy.append(Vector3(q.pos.x, q.pos.z, 11.0 if door else 2.6))
 	for isl in main.islands:
 		if isl.has("body") and isl.has("land") and not isl.land.is_empty():
 			_isle(isl, busy)
@@ -104,7 +106,7 @@ func _isle(isl: Dictionary, busy: Array) -> void:
 	var land: Dictionary = isl.land
 	var space := get_world_3d().direct_space_state
 	var here: Vector3 = isl.pos
-	var near: Array = busy.filter(func(q): return q.distance_to(Vector2(here.x, here.z)) < isl.r + 70.0)
+	var near: Array = busy.filter(func(q): return Vector2(q.x - here.x, q.y - here.z).length() < isl.r + 70.0)
 	var items: Array = []
 	var taken := {}
 	var put := func(kind: String, at: Vector2, low := 1.75, room := 0.7) -> bool:
@@ -119,7 +121,7 @@ func _isle(isl: Dictionary, busy: Array) -> void:
 		if taken.has(slot):
 			return false
 		for q in near:
-			if q.distance_squared_to(w) < 2.6:
+			if Vector2(q.x - w.x, q.y - w.y).length_squared() < q.z:
 				return false
 		if kind != "reed" and Land.off_path(land, at) < 1.5:
 			return false      # feet go there

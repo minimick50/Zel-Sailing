@@ -1,7 +1,7 @@
-"""The three boards in the village (work going, trouble going, and who's wanted for it), and the front door of the Fort.
-In metres, standing on nought. Writes into sculpts/.
+"""The three boards in the village (work going, trouble going, and who's wanted for it), the front door of the Fort,
+and the ways down to the Records Office and the Impound. In metres, standing on nought. Writes into sculpts/.
 
-    python3 tools/make_boards.py && python3 tools/pack_models.py board_trade board_bounty board_wanted fort_frame fort_door
+    python3 tools/make_boards.py && python3 tools/pack_models.py board_trade board_bounty board_wanted fort_frame fort_door hatch_vault hatch_hold hatch_lid
 """
 import os
 import sys
@@ -430,7 +430,217 @@ def fort_door():
     h.done("fort_door", (0.016, 0.12))
 
 
-CAST = {"trade": board_trade, "bounty": board_bounty, "wanted": board_wanted, "frame": fort_frame, "door": fort_door}
+
+STONE, DARK, CARVED, MOSS, LEAF, BLACK, GOLD = range(7)
+
+
+def block(h, mid, size, slot, g, rough=1.0, bev=0.035):
+    """Cut by somebody who was good at it, a long time ago."""
+    j = lambda k: g.uniform(-k, k) * rough
+    bit(h, np.asarray(mid, float) + (j(0.012), j(0.008), j(0.012)), np.asarray(size, float) * (1 + j(0.012)), slot, 1.0 + j(0.11), (j(0.012), j(0.018), j(0.012)), bev)
+
+
+def pad(h, c, r, high, seed, slot=MOSS, squash=1.0):
+    """Moss, where it's sat."""
+    k = [14, 8, 5][h.level]
+    a = np.arange(k) / k * TAU
+    ed = 1 + 0.22 * lump(a, seed, 4)
+    c = np.asarray(c, float)
+    ring = lambda q, y: np.stack((np.sin(a) * r * q * ed, np.full(k, y), np.cos(a) * r * q * ed * squash), 1) + c
+    P = np.vstack((ring(1.0, -0.01), ring(0.86, high * 0.62), ring(0.50, high), [c + (0, high * 1.08, 0)]))
+    h.lay(P, np.vstack((grid((3, k), shut=True), [(2 * k + i, 2 * k + (i + 1) % k, 3 * k) for i in range(k)])), slot, np.append(np.repeat([0.55, 0.85, 1.0], k), 1.0), np.append(np.repeat([0.85, 1.0, 1.10], k), 1.12))
+
+
+def ivy(h, line, seed, thick=1.0):
+    """Up the side and along the top."""
+    if h.level == 2:
+        return
+    g = np.random.default_rng(seed)
+    line = np.asarray(line, float)
+    tube(h, line, 0.016, 5, DARK, 0.8, 0.8, n=len(line) * 4)
+    from make_reef import bendy
+    n = int(len(line) * (15 if h.level == 0 else 6) * thick)
+    for c in bendy(line, n):
+        c = c + g.normal(0, 0.055, 3)
+        r = g.uniform(0.050, 0.095) * (1 if h.level == 0 else 1.5)
+        R = turn(g.uniform(-0.9, 0.5), g.uniform(-0.8, 0.8), g.uniform(-3, 3))
+        q = np.array([(0, -1, 0), (0.75, -0.55, 0.05), (0.95, 0.25, 0.10), (0.35, 0.30, 0.02), (0, 1.15, 0.12), (-0.35, 0.30, 0.02), (-0.95, 0.25, 0.10), (-0.75, -0.55, 0.05), (0, 0, -0.10)]) * r
+        P = q @ R.T + c + (0, 0, 0.03)
+        T = [(i, (i + 1) % 8, 8) for i in range(8)]
+        w = g.uniform(0.78, 1.2)
+        N = np.tile(R @ (0, 0.2, 1.0), (9, 1))
+        h.lay(P, T, LEAF, [0.9, 0.95, 1, 0.9, 1, 0.9, 1, 0.95, 0.7], w, N)
+        h.lay(P, [t[::-1] for t in T], LEAF, 0.7, w * 0.9, -N)
+
+
+def hatch_vault():
+    """0 stone, 1 older stone, 2 the carved bits, 3 moss, 4 ivy, 5 the dark, 6 gilt. The door side's z going up."""
+    h = Sculpt()
+    for h.level in range(3):
+        lod = h.level
+        g = np.random.default_rng(17)
+        # The kerb, two courses of it, and open at the front where you walk in.
+        for c, (out, high, y) in enumerate(((2.10, 0.24, 0.06), (1.92, 0.24, 0.29))):
+            for side in range(4):
+                n = 4 if c == 0 else 3
+                for i in range(n):
+                    along = -out + 0.24 + (i + 0.5) * (2 * out - 0.48) / n
+                    size = np.array(((2 * out - 0.48) / n - 0.02, high, 0.48))
+                    if side in (1, 3):
+                        size = size[[2, 1, 0]]
+                    at = [(along, y, -out + 0.24), (out - 0.24, y, along), (along, y, out - 0.24), (-out + 0.24, y, along)][side]
+                    if side == 2 and abs(along) < 1.0:
+                        # The step, worn down in the middle.
+                        if c == 1:
+                            continue
+                    block(h, at, size, STONE if g.random() < 0.8 else DARK, g)
+            for sx in (-1, 1):
+                for sz in (-1, 1):
+                    block(h, (sx * (out - 0.24), y, sz * (out - 0.24)), (0.47, high + 0.012, 0.47), DARK if c else STONE, g)
+        # Down, and down, and then you can't see.
+        for i in range(6):
+            z = 1.44 - i * 0.50
+            y = 0.150 - i * 0.021
+            dark = [0.70, 0.42, 0.22, 0.10, 0.04, 0.02][i]
+            P = np.array([(-1.46, y, z), (1.46, y, z), (1.46, y, z - 0.50), (-1.46, y, z - 0.50), (-1.46, y - 0.021, z - 0.50), (1.46, y - 0.021, z - 0.50)])
+            h.lay(P, [(0, 1, 2), (0, 2, 3), (3, 2, 5), (3, 5, 4)], DARK if i < 4 else BLACK, [dark, dark, dark * 0.85, dark * 0.85, 0.02, 0.02], 1.0, np.tile((0, 1, 0), (6, 1)))
+        for sx in (-1, 1):
+            P = np.array([(sx * 1.46, 0.40, 1.44), (sx * 1.46, 0.40, -1.46), (sx * 1.46, 0.02, -1.46), (sx * 1.46, 0.02, 1.44)])
+            T = [(0, 1, 2), (0, 2, 3)]
+            h.lay(P, T if sx < 0 else [t[::-1] for t in T], DARK, [0.55, 0.06, 0.02, 0.4], 0.9, np.tile((-sx, 0, 0), (4, 1)))
+        h.lay(np.array([(-1.46, 0.40, -1.46), (1.46, 0.40, -1.46), (1.46, 0.02, -1.46), (-1.46, 0.02, -1.46)]), [(0, 2, 1), (0, 3, 2)], DARK, [0.10, 0.10, 0.02, 0.02], 0.9, np.tile((0, 0, 1), (4, 1)))
+        # The porch: two piers, drum on drum, and what's across the top.
+        for sx in (-1, 1):
+            x, z = 1.90 * sx, 1.92
+            block(h, (x, 0.50, z), (0.72, 0.26, 0.72), CARVED, g)
+            k = [24, 14, 8][lod]
+            a = lambda q: q
+            for i, (y0, y1) in enumerate(((0.63, 1.14), (1.15, 1.62), (1.63, 2.10))):
+                fl = (lambda q, y: 1 - 0.055 * np.abs(np.cos(q * 6)) ** 6) if lod == 0 else None
+                wob = g.uniform(-0.012, 0.012, 2)
+                turned(h, [(0.255, y0), (0.272, y0 + 0.02), (0.262, y1 - 0.02), (0.245, y1)], k if lod else 48, STONE, [0.5, 0.95, 1.0, 0.6], g.uniform(0.92, 1.06), at=(x + wob[0], 0, z + wob[1]), wob=fl)
+            turned(h, [(0.25, 2.09), (0.29, 2.13), (0.29, 2.17), (0.25, 2.20), (0.34, 2.28), (0.37, 2.31)], k, CARVED, [0.6, 0.9, 1.0, 0.7, 0.9, 1.0], at=(x, 0, z))
+            block(h, (x, 2.37, z), (0.80, 0.13, 0.80), CARVED, g)
+        # It's cracked, and it's been like that for longer than they've been complaining about it.
+        for x0, x1, tilt in ((-2.36, 0.52, 0.010), (0.55, 2.36, -0.030)):
+            bit(h, ((x0 + x1) / 2, 2.66 + (0.018 if tilt < 0 else 0), 1.92), (x1 - x0, 0.44, 0.66), CARVED, 1.0 if tilt > 0 else 0.95, (0, 0, tilt), 0.03)
+        for x0, x1 in ((-2.48, -0.9), (-0.88, 0.72), (0.74, 2.48)):
+            block(h, ((x0 + x1) / 2, 2.95, 1.92), (x1 - x0, 0.15, 0.84), STONE, g, 0.8)
+        # A gable, with a ledger on it, open at the page you'd rather it wasn't.
+        for i in range([5, 4, 2][lod]):
+            n = [5, 4, 2][lod]
+            half = 1.72 * (1 - i / n)
+            y = 3.02 + (i + 0.5) * 0.72 / n
+            for q in range(max(int(half * 2 / 0.9), 1)):
+                m = max(int(half * 2 / 0.9), 1)
+                block(h, (-half + (q + 0.5) * 2 * half / m, y, 1.92), (2 * half / m - 0.012, 0.72 / n - 0.008, 0.56), STONE if (i + q) % 3 else DARK, g, 0.7, 0.02)
+        if lod < 2:
+            for sx in (-1, 1):
+                bit(h, (0.235 * sx, 3.30, 2.225), (0.45, 0.34, 0.07), GOLD, 1.0, (0.10, 0.22 * sx, 0), 0.010)
+                bit(h, (0.225 * sx, 3.31, 2.262), (0.39, 0.29, 0.03), CARVED, 1.18, (0.10, 0.22 * sx, 0), 0.006)
+                for q in range(4 if lod == 0 else 2):
+                    bit(h, (0.225 * sx, 3.40 - q * 0.058, 2.285 - q * 0.004), (0.28 - 0.05 * (q == 3), 0.016, 0.012), DARK, 0.45, (0.10, 0.22 * sx, 0), 0.0)
+            block(h, (0, 3.80, 1.92), (0.36, 0.26, 0.50), CARVED, g)
+            for c, r, y, q in (((-1.7, 0.41, -1.72), 0.42, 0.05, 3), ((0.9, 0.41, -1.72), 0.30, 0.04, 4), ((-1.72, 0.41, 0.3), 0.32, 0.045, 5), ((1.74, 0.41, -0.6), 0.36, 0.05, 6), ((-1.6, 3.03, 1.95), 0.40, 0.06, 7), ((1.3, 3.03, 1.86), 0.52, 0.05, 8), ((-0.1, 3.92, 1.92), 0.16, 0.05, 9), ((1.9, 0.62, 2.15), 0.18, 0.04, 10), ((-2.0, 0.19, 2.1), 0.26, 0.04, 11)):
+                pad(h, c, r, y, q, squash=0.7)
+            ivy(h, [(-1.72, 0.1, 2.28), (-1.98, 0.8, 2.24), (-1.70, 1.5, 2.25), (-1.98, 2.2, 2.30), (-1.92, 2.7, 2.32), (-1.75, 3.04, 2.38), (-1.05, 3.10, 2.36), (-0.62, 3.36, 2.26)], 5, 1.6)
+            ivy(h, [(2.28, 0.1, 1.80), (2.22, 1.0, 1.75), (2.26, 1.9, 1.85), (2.42, 2.6, 1.95), (2.2, 3.05, 2.3), (1.7, 2.86, 2.36)], 6, 1.2)
+    h.done("hatch_vault", (0.022, 0.13))
+
+
+def hatch_hold():
+    """In the village boards' paint. A ship's hatch, and something to get other people's things down it with."""
+    h = Sculpt()
+    for h.level in range(3):
+        lod = h.level
+        g = np.random.default_rng(23)
+        for i, (w, y) in enumerate(((3.62, 0.09), (3.44, 0.27))):
+            for side in range(4):
+                size = np.array((w - (0.32 if side % 2 else 0.0), 0.175, 0.32))
+                if side % 2:
+                    size = size[[2, 1, 0]]
+                at = [(0, y, -w / 2 + 0.16), (w / 2 - 0.16, y, 0), (0, y, w / 2 - 0.16), (-w / 2 + 0.16, y, 0)][side]
+                bit(h, at, size, POST if i == 0 else PLANK, g.uniform(0.92, 1.06), (0, g.uniform(-0.004, 0.004), 0), 0.016)
+        if lod < 2:
+            for sx in (-1, 1):
+                for sz in (-1, 1):
+                    for along in (0, 1):
+                        size, at = ((0.40, 0.27, 0.022), (sx * 1.54, 0.20, sz * 1.742)) if along else ((0.022, 0.27, 0.40), (sx * 1.742, 0.20, sz * 1.54))
+                        bit(h, at, size, IRON, 1.0, (0, 0, 0), 0.006)
+                        for q in (-0.12, 0.12):
+                            stud(h, (at[0] + (q if along else sx * 0.011), 0.20, at[2] + (sz * 0.011 if along else q)), (0, 0, sz) if along else (sx, 0, 0), 0.026)
+        # The dark, with a ladder in it.
+        h.lay(np.array([(-1.41, 0.24, -1.41), (1.41, 0.24, -1.41), (1.41, 0.24, 1.41), (-1.41, 0.24, 1.41)]), [(0, 2, 1), (0, 3, 2)], INK, 0.02, 0.05, np.tile((0, 1, 0), (4, 1)))
+        for side in range(4):
+            c, s_ = [(0, 1), (1, 0), (0, -1), (-1, 0)][side]
+            A = np.array((c, 0, s_)) * 1.41
+            B = np.array((s_, 0, -c)) * 1.41
+            P = np.array([A - B + (0, 0.34, 0), A + B + (0, 0.34, 0), A + B + (0, 0.23, 0), A - B + (0, 0.23, 0)])
+            f = np.cross(P[1] - P[0], P[2] - P[0]) @ -A
+            T = [(0, 1, 2), (0, 2, 3)]
+            h.lay(P, T if f > 0 else [t[::-1] for t in T], POST, [0.45, 0.45, 0.02, 0.02], 0.8, np.tile(-A / 1.41, (4, 1)))
+        for sx in (-1, 1):
+            log(h, (0.26 * sx, 0.02, 1.02), (0.24 * sx, 1.28, 1.52), 0.045, 60 + sx, PLANK)
+        for q in range(4):
+            t = 0.10 + q * 0.27
+            log(h, (-0.31, 0.02 + 1.26 * t, 1.02 + 0.50 * t), (0.31, 0.02 + 1.26 * t, 1.02 + 0.50 * t), 0.030, 70 + q, PLANK)
+        # Sheer-legs: two one side, two the other, a bar, and a hook on a rope.
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                log(h, (1.92 * sx, -0.15, 0.95 * sz), (1.42 * sx, 3.05, -0.10 * sz), 0.085, 80 + sx * 2 + sz)
+            if lod < 2:
+                for q in range(5 if lod == 0 else 2):
+                    a = np.linspace(0, TAU, 13 if lod == 0 else 7)
+                    y = 2.68 + q * (0.055 if lod == 0 else 0.13)
+                    x = np.interp(y, [-0.15, 3.05], [1.92, 1.42]) * sx
+                    tube(h, np.stack((x + 0.13 * np.cos(a), y + 0.02 * np.sin(a * 2), 0.17 * np.sin(a)), 1), 0.024 if lod == 0 else 0.045, 5, ROPE, 0.95)
+        log(h, (-1.85, 2.98, 0), (1.85, 3.02, 0), 0.095, 90)
+        if lod < 2:
+            for q in (-0.10, 0.10):
+                tube(h, [(q, 2.94, 0), (q * 0.8, 2.52, 0)], 0.018, 5, ROPE)
+            for z in (-0.07, 0.07):
+                bit(h, (0, 2.38, z), (0.20, 0.34, 0.045), POST, 1.05, (0, 0, 0), 0.02)
+            k = 14 if lod == 0 else 8
+            a = np.arange(k) / k * TAU
+            tube(h, [(0, 2.38, -0.05), (0, 2.38, 0.05)], 0.105, k, IRON, 0.9)
+            tube(h, [(0.10, 2.38, 0), (0.10, 1.75, 0), (0.05, 1.42, 0)], 0.016, 5, ROPE)
+            b = np.linspace(-0.6, 3.9, 14 if lod == 0 else 7)
+            tube(h, np.vstack(([(0.05, 1.44, 0), (0.05, 1.34, 0)], np.stack((0.0 + np.cos(b) * 0.10, 1.20 + np.sin(b) * 0.10, b * 0), 1)[::-1][::-1])), 0.022, 6, IRON, 1.0, 1.1)
+            # The end of the rope goes off and gets tied to something.
+            tube(h, [(-0.10, 2.38, 0), (-0.7, 1.9, 0.12), (-1.55, 1.1, 0.44), (-1.74, 0.75, 0.62)], 0.016, 5, ROPE, n=12)
+            for q in range(4 if lod == 0 else 2):
+                a = np.linspace(0, TAU, 13 if lod == 0 else 7)
+                tube(h, np.stack((-1.78 + 0.13 * np.cos(a), np.full(len(a), 0.62 + q * 0.05), 0.68 + 0.13 * np.sin(a)), 1), 0.022, 5, ROPE)
+            # What it's for, and what they think of it.
+            bit(h, (1.60, 1.62, 0.52), (0.05, 0.36, 0.62), PLANK, 1.04, (0, -0.18, 0), 0.012)
+    h.done("hatch_hold", (0.016, 0.10))
+
+
+def hatch_lid():
+    """Lying flat, hinged along the back edge. z is how far out from the hinge."""
+    h = Sculpt()
+    for h.level in range(3):
+        g = np.random.default_rng(29)
+        n = 6
+        for i in range(n):
+            w = 2.62 / n
+            bit(h, (-1.31 + (i + 0.5) * w, 0.06 + g.uniform(-0.004, 0.004), 1.32), (w - 0.012, 0.10, 2.64 + g.uniform(-0.03, 0.03)), PLANK, g.uniform(0.86, 1.12), (0, g.uniform(-0.003, 0.003), 0), 0.012)
+        for z in (0.36, 1.32, 2.28):
+            bit(h, (0, -0.03, z), (2.46, 0.10, 0.22), POST, 0.95, (0, 0, 0), 0.014)
+        for x in (-0.82, 0.82):
+            bit(h, (x, 0.122, 1.10), (0.16, 0.03, 2.16), IRON, 1.0, (0, 0, 0), 0.008)
+            tube(h, [(x - 0.12, 0.10, -0.02), (x + 0.12, 0.10, -0.02)], 0.05, [10, 7, 5][h.level], IRON)
+            if h.level < 2:
+                for z in (0.18, 0.72, 1.26, 1.80, 2.10):
+                    stud(h, (x, 0.136, z), (0, 1, 0), 0.036)
+        k = [24, 12, 8][h.level]
+        b = np.linspace(0, TAU, k + 1)
+        tube(h, np.stack((np.cos(b) * 0.19, 0.15 + 0.012 * np.cos(b * 2), 2.30 + np.sin(b) * 0.19), 1), 0.032, [8, 5, 4][h.level], BRASS)
+        bit(h, (0, 0.13, 2.13), (0.16, 0.06, 0.09), IRON, 1.0, (0, 0, 0), 0.010)
+    h.done("hatch_lid", (0.012, 0.09))
+
+
+CAST = {"vault": hatch_vault, "hold": hatch_hold, "lid": hatch_lid, "trade": board_trade, "bounty": board_bounty, "wanted": board_wanted, "frame": fort_frame, "door": fort_door}
 if __name__ == "__main__":
     for k in sys.argv[1:] or CAST:
         CAST[k]()

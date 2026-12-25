@@ -10,6 +10,8 @@ const CELL := 0.5
 const BLADES := 5
 const LOOKS := 900             # looks down each tick, while it's finding its feet
 const BARE := ["rimehold", "calving", "skerry", "ember", "storm"]     # no grass; there's still a beach
+# Where there's a way down, nothing's growing in it. x, z, how far out.
+const HOLES := {"ruin": [[-12.0, -5.0, 1.5]], "hookspire": [[3.0, 5.0, 1.3]]}
 const SWEPT := {"ring": 11.4, "mire": 6.2}  # and this much of the middle's been fought on
 # What washes up, where it isn't the usual: which of [cream shell, pink shell, star, pebble, stick], and what colour
 const ODD := {
@@ -207,7 +209,7 @@ static func _map(land: Dictionary, pos: Vector3, into: Dictionary) -> void:
 		for o in w * d:
 			if Vector2(g[0] + o % w, g[1] + o / w).length() < SWEPT[land.key]:
 				px[o * 4 + 1] = 0.0
-	for q in land.get("pools", []):
+	for q in land.get("pools", []) + HOLES.get(land.key, []):
 		for k in d:
 			for i in w:
 				if Vector2(g[0] + i - q[0], g[1] + k - q[1]).length() < float(q[2]) + 0.6:

@@ -49,7 +49,6 @@ const HOOK_C := Vector3(225, 0, 45)
 const HOOK_PILLARS := [[Vector3(20, 0, -14), 7.0, 2.6], [Vector3(33, 0, -30), 12.0, 2.4], [Vector3(22, 0, -46), 17.0, 2.4], [Vector3(4, 0, -53), 23.0, 3.6]]
 const FORT_C := Vector3(165, 0, -150)
 const TOWER_SPOTS := [Vector3(-30, 0, 6), Vector3(-16, 0, 26), Vector3(8, 0, 29)]
-const V_TRIM_COLOR := Color(0.95, 0.6, 0.45)
 const VAULT_HATCH := Vector3(13.0, 1.85, 135.0)
 const DungeonScript = preload("res://scripts/dungeon.gd")
 const WhirlpoolScript = preload("res://scripts/whirlpool.gd")
@@ -2345,7 +2344,7 @@ func _build_islands() -> void:
 	_barrels(west, [Vector3(-3, 1.85, -7.5), Vector3(-2, 1.85, -8.2), Vector3(-7, 1.85, 2)])
 	_palm(west, Vector3(-9, 0.7, 7))
 	_terrain_shape(west, Toon.sphere(3.2, 16, 8), Vector3(1.5, 1.4, 12.0))
-	for rk in [["rock_a", Vector3(1.3, 1.9, 13.0), Vector3(5.0, 5.6, 3.9), 40.0], ["rock_c", Vector3(-1.9, 1.5, 11.6), Vector3(2.0, 2.1, 2.1), 100.0], ["rock_b", Vector3(4.7, 1.4, 11.7), Vector3(2.0, 2.3, 2.0), 10.0], ["rock_d", Vector3(3.9, 1.5, 9.4), Vector3(0.95, 1.1, 0.9), 70.0]]:
+	for rk in [["rock_a", Vector3(1.5, 1.9, 13.6), Vector3(5.0, 5.6, 3.9), 40.0], ["rock_c", Vector3(-1.9, 1.5, 11.6), Vector3(2.0, 2.1, 2.1), 100.0], ["rock_b", Vector3(4.7, 1.4, 11.7), Vector3(2.0, 2.3, 2.0), 10.0], ["rock_d", Vector3(3.9, 1.5, 9.4), Vector3(0.95, 1.1, 0.9), 70.0]]:
 		Toon.add(west, Toon.model(rk[0]), ROCK.darkened(0.04), rk[1], Vector3(0, rk[3], 0), rk[2]).material_override = Toon.mat(ROCK.darkened(0.04))
 	Toon.add(west, Toon.box(Vector3(2.7, 2.5, 0.9)), ROCK.darkened(0.12), Vector3(1.5, 2.9, 9.95))
 	Toon.part(west, "cave_arch", Color(0.6, 0.58, 0.55), Vector3(1.5, 1.8, 9.4), 3)
@@ -3269,16 +3268,17 @@ func spawn_crab(pos: Vector3, home_pos: Vector3, home_r: float) -> Node3D:
 
 func _build_vault_hatch(south: StaticBody3D) -> void:
 	var local := VAULT_HATCH - Vector3(25, 0, 140)
-	# Stone frame around a dark stairwell.
-	var stone := Color(0.62, 0.6, 0.58)
-	Toon.add(south, Toon.box(Vector3(4.2, 0.4, 4.2)), stone, local + Vector3(0, 0.15, 0))
-	var hole := Toon.add(south, Toon.box(Vector3(3.0, 0.05, 3.0)), Color(0.05, 0.05, 0.08), local + Vector3(0, 0.38, 0))
-	hole.material_override = Toon.unshaded(Color(0.04, 0.04, 0.07))
-	for k in 3:
-		Toon.add(south, Toon.box(Vector3(2.6, 0.06, 0.5)), stone.darkened(0.3 + k * 0.15), local + Vector3(0, 0.42, -0.9 + k * 0.6))
+	# 0 stone, 1 older stone, 2 the carved bits, 3 moss, 4 ivy, 5 the dark, 6 gilt.
+	var pal: Array = [Color(0.64, 0.62, 0.58), Color(0.47, 0.46, 0.45), Color(0.76, 0.62, 0.50), Color(0.42, 0.55, 0.25), Color(0.27, 0.45, 0.22), Color(0.03, 0.03, 0.05), Color(0.86, 0.67, 0.30, 1.6)]
+	while pal.size() < 16:
+		pal.append(pal[0])
+	var porch := Toon.add(south, Toon.model("hatch_vault"), pal[0], local)
+	porch.material_override = Toon.mat_pal(pal)
+	porch.material_override.set_shader_parameter("surface", 3)
+	porch.material_override.set_shader_parameter("grain", 0.08)
+	_painted(south, "Records Office", 0.30, Color(0.40, 0.29, 0.24)).position = local + Vector3(-0.05, 2.655, 2.262)
 	for side in [-1.0, 1.0]:
-		Toon.add(south, Toon.box(Vector3(0.5, 2.2, 0.5)), stone, local + Vector3(1.9 * side, 1.1, 1.9))
-	Toon.add(south, Toon.box(Vector3(4.4, 0.5, 0.7)), V_TRIM_COLOR, local + Vector3(0, 2.4, 1.9))
+		_collider(south, local + Vector3(1.9 * side, 1.2, 1.92), _cyl_shape(0.36, 2.4))
 	_sign(south, local + Vector3(3.2, 0, 2.6), "\"Records Office\"\nShut for stocktaking. It's been shut for stocktaking since it opened.\nSomebody's sealed it with a boulder. Somebody's got no idea about bombs.")
 	if not vault_open:
 		var cr := CrackRockScript.new()
@@ -3290,6 +3290,7 @@ func _build_vault_hatch(south: StaticBody3D) -> void:
 			hud.show_message("That's stocktaking finished. There's stairs.", 3.0)
 			save_game()
 		add_child.call_deferred(cr)
+	_weed(VAULT_HATCH, 2.3)
 	add_interactable(VAULT_HATCH + Vector3(0, 0, 0.2), 2.4, "E  Down to the Records Office", enter_vault, func(): return vault_open)
 
 
@@ -3577,22 +3578,32 @@ func _lighthouse_balcony(home: StaticBody3D, lh: Vector3) -> void:
 	_chest(lh + side * 2.15 + Vector3(0, deck_y + 0.13, 0), "lighthouse", "glass", 80)
 
 
+func _weed(at: Vector3, r: float) -> void:
+	## Nothing grows in a hole.
+	for t in get_children():
+		if t is TuftScript and Vector2(t.position.x - at.x, t.position.z - at.z).length() < r:
+			t.queue_free()
+
+
 func _build_hold_hatch(isl: StaticBody3D) -> void:
 	var local := Vector3(3, 1.85, 5)
 	var wood := Color(0.5, 0.33, 0.18)
-	Toon.add(isl, Toon.box(Vector3(3.6, 0.3, 3.6)), wood.darkened(0.1), local + Vector3(0, 0.1, 0))
-	var hole := Toon.add(isl, Toon.box(Vector3(2.6, 0.05, 2.6)), Color(0.05, 0.05, 0.08), local + Vector3(0, 0.28, 0))
-	hole.material_override = Toon.unshaded(Color(0.04, 0.04, 0.07))
+	var paint := board_paint(wood)
+	Toon.add(isl, Toon.model("hatch_hold"), wood, local).material_override = paint
+	_painted(isl, "Impound", 0.24, Color(0.93, 0.87, 0.73)).position = local + Vector3(0, 0.265, 1.724)
+	var tag := _painted(isl, "Pay\nupstairs", 0.15, Color(0.93, 0.87, 0.73))
+	tag.position = local + Vector3(1.628, 1.62, 0.515)
+	tag.rotation.y = PI * 0.5 - 0.18
+	for q in [Vector2(1.9, 0.9), Vector2(1.9, -0.9), Vector2(-1.9, 0.9), Vector2(-1.9, -0.9)]:
+		_collider(isl, local + Vector3(q.x, 0.9, q.y), _cyl_shape(0.12, 1.8))
 	var lid := Node3D.new()
-	lid.position = local + Vector3(0, 0.3, -1.3)
+	lid.position = local + Vector3(0, 0.36, -1.62)
 	isl.add_child(lid)
-	for k in 4:
-		Toon.add(lid, Toon.box(Vector3(0.62, 0.12, 2.6)), wood.lightened(0.1), Vector3(-0.96 + k * 0.64, 0.06, 1.3))
-	var ring := Toon.add(lid, Toon.torus(0.15, 0.24), Color(0.95, 0.75, 0.3), Vector3(0, 0.15, 2.3), Vector3(0, 0, 0))
-	ring.material_override = Toon.mat(Color(0.95, 0.75, 0.3))
+	Toon.add(lid, Toon.model("hatch_lid"), wood, Vector3.ZERO).material_override = paint
 	lid.rotation_degrees.x = -110.0
 	hold_lid = lid
 	var hatch := HOOK_C + local
+	_weed(hatch, 2.1)
 	add_interactable(hatch + Vector3(0, 0, 0.3), 2.4, "E  Down into the Impound", enter_hold)
 
 
