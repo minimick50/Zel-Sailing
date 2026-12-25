@@ -1,6 +1,6 @@
 # Polish log
 
-**State:** FINISHED - session 3: p5 published, built from `1cb9435`.
+**State:** RUNNING - session 4: the rest of the first hour in order, the last few bosses mid-fight, blurry sea effects (last published: p5, built from `1cb9435`).
 
 One line, kept true: `RUNNING - session N: what's being done right now`, or `FINISHED - session N: what was published`.
 
