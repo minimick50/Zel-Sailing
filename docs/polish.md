@@ -47,14 +47,15 @@ One line, kept true: `RUNNING - session N: what's being done right now`, or `FIN
 
 ## Where to look next
 
-- The whole of the first hour, played as somebody who's never seen it: what it asks of you, in what order, and whether it's clear.
-- Things only ever tested and never looked at: company boats sailing beside you, the view through the long telescope, the night market, the claw crane where it is now.
-- The isles that have had the least since they were made. Take a picture of every one from the same height and start with the plainest.
-- The first minute of a new game: a welcome, three notes, a control list and a prompt are all on the screen at once.
-- Coming back with an old save drops four notes and a letter on you together.
-- The menus and papers now that there's so much more to list.
-- Big scripts with parts nothing uses any more.
+- The rest of the first hour, after Breezy: what it asks of you, in what order, and whether it's clear. `tools/firsthour` plays the first two minutes and lists every word.
+- Other foes on the soft isles: toads take turns now (`might.my_turn`), birds, crabs and pirates still don't.
+- The isles' amusements (`tools/worksview`) and anything else that's only ever been tested, never looked at. The telescope passed every test while you couldn't see a thing through it.
+- What still looks folded close up: `tools/closeup` with no names lists the thinnest models for their size. Next in line: `tr_cypress`, the big mushrooms at Lanternmire, the ledges on the bare cliffs.
+- What the triangles go on: `tools/whatcosts -- home sea mainland`. About 90 bigger models have only one far-off version, or none.
+- Storm Isle's floor, and the Larder page (a list of thirteen noughts till you've cooked).
+- Big scripts with parts nothing uses any more: none found this time (session 1), look again now and then.
 
 ## Log
 
 - **t1, before the first session.** Works on every isle, tows, the rent, company, Regional Managers. Whole test list run. Fixed on the way: a great foe could fall off its isle for ever; warm floors on the Stair stopped working if a vent went off under a toad; animals gave up at the first bush; the moth's fight flickered while you were out cold. Downloads: Windows 96.2 MB, Linux 90.4, Mac 90.0 and 93.9, up about 3 MB each for the new models.
+- **Session 1 (25 Dec).** The opening doesn't talk over itself: two notes at once, none during a conversation; the first horn gives you a chance; nothing bites on the first crossing; toads on the soft isles come two or three at a time, and winning an isle heals you. Things next to you were being drawn with the detail meant for the horizon (the engine goes by one corner of anything wide): `scripts/nearby.gd`. Rocks, boulders, trees, bushes, ivy, palms, pine bark, snowy pines, icebergs, ice pillars, basalt, the wolves' den and the floating isles sculpted again; ice you can see into. Lanternmire has grass and reeds. The telescope shows you the eight odd things now (six had been hidden behind trees and isles). The night market's got lanterns, customers and soup. E no longer pats a fox as well as getting you out of an amusement. Regional Managers turn up one at a time. Rank sixteen renamed. Speed level with t1. Lesson: new models were better close to and plainer from a distance (pines without snow, grey bergs, olive trees); only `looks.sh` showed it. Always look at both.

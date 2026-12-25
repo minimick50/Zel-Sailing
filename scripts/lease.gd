@@ -769,6 +769,8 @@ func win(n: String, how: String) -> void:
 		supper = {}
 	if watching == n:
 		watching = ""
+	# Somebody puts a kettle on.
+	main.player.health = main.player.max_health
 	var pays := 30 + 25 * danger(n)
 	if sites.has(n):
 		var s: Dictionary = sites[n]

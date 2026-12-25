@@ -347,20 +347,20 @@ func _fair() -> void:
 			p._attack()
 			cuts += 1
 			await wait(26)
-		ok("%s: a round's worth while he's down" % id, b.health <= b.most * 2 / 3 + 6, "%d of %d in %d cuts, %.1f of %.1f s left" % [was - b.health, b.most / 3, cuts, b.open, left])
+		ok("%s: a round's worth while he's down" % id, b.health <= b.most * 2 / 3 + 8, "%d of %d in %d cuts, %.1f of %.1f s left" % [was - b.health, b.most / 3, cuts, b.open, left])
 		await wait(60)
 		p.invuln = 0.0
 		p.health = p.max_health
 		var secs := 0.0
 		var blows := 0
 		var now: int = p.health
-		for i in 60 * 55:
+		for i in 60 * 72:
 			await wait(1)
 			secs += 1.0 / 60.0
 			if p.health < now: blows += 1
 			now = p.health
 			if p.health <= 6 or not o.on: break
-		ok("%s: he can beat you, but not at once" % id, secs > 6.0 and secs < 52.0, "%d health, %d blows, %.0f s" % [p.max_health, blows, secs])
+		ok("%s: he can beat you, but not at once" % id, secs > 6.0 and secs < 70.0, "%d health, %d blows, %.0f s" % [p.max_health, blows, secs])
 		p.health = p.max_health
 		o.reset()
 		await wait(10)

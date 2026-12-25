@@ -69,6 +69,8 @@ var iron := 0
 var paid: Array = []           # great foes whose iron you've had
 var highest := 0               # the most signals ever flown
 var raised := 0                # storm signals flying: each puts the danger up by one everywhere
+var in_line := {}              # who's having a go at you: [since when, and till when if they don't get on with it]
+var breather := 0.0
 var lessons: Array = []        # things only worth saying once
 var arms: Array = ["Cutlass"]  # what you can swing
 var arm := "Cutlass"
@@ -169,6 +171,34 @@ func earn(n: int, why := "") -> void:
 
 
 # ---------------------------------------------------------------- how bad it is out there
+
+func my_turn(foe: Node3D) -> bool:
+	## On the soft isles they don't all come at you at once. Two of them do, or three, and the rest wait to see how it goes.
+	var most := base_danger(foe.global_position) + 1
+	if most > 3 or raised > 0:
+		return true
+	var now: float = main.playtime
+	if now < breather:
+		return false
+	for q in in_line.keys():
+		if not is_instance_valid(q) or q.dead or in_line[q][1] < now:
+			in_line.erase(q)
+	if not in_line.has(foe):
+		if in_line.size() >= most:
+			return false
+		in_line[foe] = [now, 0.0]
+	elif now - in_line[foe][0] > 4.5:
+		in_line.erase(foe)      # stuck behind something. Next.
+		return false
+	in_line[foe][1] = now + 1.8
+	return true
+
+
+func had_a_go(foe: Node3D) -> void:
+	## Landed one, or got clouted. Somebody else's turn, when you've got your breath.
+	in_line.erase(foe)
+	breather = main.playtime + maxf(2.2 - 0.6 * base_danger(foe.global_position), 0.0)
+
 
 func danger_at(pos: Vector3) -> int:
 	return base_danger(pos) + raised

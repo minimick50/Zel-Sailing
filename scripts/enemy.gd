@@ -22,6 +22,7 @@ var rig: Node3D
 var hop := 0.0
 var face_dir := Vector3(0, 0, -1)
 var winded := false
+var wait_t := 0.0              # had a go; letting somebody else
 
 
 func _ready() -> void:
@@ -86,6 +87,12 @@ func _physics_process(delta: float) -> void:
 			if player_here and to_p.length() < 16.0:
 				dir = to_p.normalized()
 				hop_timer = randf_range(0.3, 0.6)
+				wait_t = maxf(wait_t - 0.75, 0.0)
+				if wait_t > 0.0 or not main.might.my_turn(self):
+					# Hopping about at the edge of it, looking keen.
+					var side := dir.cross(Vector3.UP) * (1.0 if get_instance_id() % 2 else -1.0)
+					dir = (dir * clampf((to_p.length() - 4.6) * 0.6, -1.0, 1.0) + side * 0.8).normalized()
+					hop_timer = randf_range(0.5, 1.0)
 			elif from_home.length() > home_radius * 0.7:
 				dir = -from_home.normalized()
 				hop_timer = randf_range(0.8, 1.6)
@@ -119,9 +126,14 @@ func _physics_process(delta: float) -> void:
 
 	var dist := (player.global_position - global_position)
 	if player_here and Vector2(dist.x, dist.z).length() < 0.7 * size + 0.4 and dist.y > -0.5 and dist.y < 1.4 * size:
-		if player.take_damage(damage, to_p):
+		var had: int = player.health
+		var blocked: bool = player.take_damage(damage, to_p)
+		if blocked:
 			velocity = -Vector3(to_p.x, 0, to_p.z).normalized() * 9.0 / sqrt(size) + Vector3.UP * 4.0
 			hurt_timer = 0.3
+		if blocked or player.health < had:
+			wait_t = 2.2
+			main.might.had_a_go(self)
 
 	if global_position.y < -4.0:
 		die(false)
