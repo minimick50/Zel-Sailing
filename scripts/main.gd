@@ -3604,34 +3604,47 @@ func exit_hold() -> void:
 	hold.watch.leave(HOOK_C + Vector3(3, 2.4, 8))
 
 
+func _painted(on: Node3D, words: String, tall: float, col: Color) -> Label3D:
+	## Writing that's on something, and not hung in front of it.
+	var l := Label3D.new()
+	l.text = words
+	l.font = preload("res://fonts/AlegreyaSansSC-ExtraBold.ttf")
+	l.font_size = 72
+	l.outline_size = 0
+	l.pixel_size = tall / 72.0
+	l.modulate = col
+	l.double_sided = false
+	l.visibility_range_end = 60.0
+	on.add_child(l)
+	return l
+
+
+func _board(body: Node3D, model: String, c: Vector3, roof: Color, words: String, at: Vector3) -> void:
+	var mi := Toon.add(body, Toon.model(model), roof, c)
+	mi.material_override = board_paint(roof)
+	if words != "":
+		_painted(body, words, 0.19, Color(0.93, 0.87, 0.73)).position = c + at
+
+
+static func board_paint(roof: Color) -> ShaderMaterial:
+	# 0 posts, 1 planks, 2 the roof, 3 paper, 4 ink, 5 red, 6 iron, 7 older paper, 8 brass, 9 rope.
+	var pal: Array = [Color(0.40, 0.28, 0.18), Color(0.56, 0.41, 0.27), roof, Color(0.95, 0.91, 0.80), Color(0.20, 0.15, 0.14), Color(0.72, 0.17, 0.14), Color(0.30, 0.31, 0.35, 1.4), Color(0.86, 0.76, 0.56),
+		Color(0.88, 0.67, 0.28, 1.8), Color(0.62, 0.50, 0.33)]
+	while pal.size() < 16:
+		pal.append(roof)
+	return Toon.mat_pal(pal)
+
+
 func _build_bounty_board(home: StaticBody3D, c: Vector3) -> void:
-	for side in [-1.0, 1.0]:
-		Toon.add(home, Toon.box(Vector3(0.16, 2.2, 0.16)), WOOD, c + Vector3(0.95 * side, 1.1, 0))
-	Toon.add(home, Toon.box(Vector3(2.3, 1.3, 0.12)), Color(0.6, 0.42, 0.24), c + Vector3(0, 1.55, 0))
-	Toon.add(home, Toon.box(Vector3(2.5, 0.14, 0.3)), Color(0.85, 0.2, 0.18), c + Vector3(0, 2.28, 0))
-	var notes := [Vector3(-0.6, 1.65, 0.08), Vector3(0.05, 1.45, 0.08), Vector3(0.65, 1.7, 0.08)]
-	for i in notes.size():
-		var n: Vector3 = notes[i]
-		Toon.add(home, Toon.box(Vector3(0.5, 0.62, 0.02)), Color(0.96, 0.92, 0.8), c + n, Vector3(0, 0, (i - 1) * 6.0))
-		Toon.add(home, Toon.box(Vector3(0.22, 0.2, 0.02)), Color(0.85, 0.2, 0.18), c + n + Vector3(0, 0.08, 0.012), Vector3(0, 0, (i - 1) * 6.0))
-		Toon.add(home, Toon.box(Vector3(0.3, 0.03, 0.02)), Color(0.3, 0.22, 0.15), c + n + Vector3(0, -0.16, 0.012))
+	_board(home, "board_bounty", c, Color(0.74, 0.19, 0.16), "Trouble going", Vector3(-0.35, 1.03, 0.085))
 	_collider(home, c + Vector3(0, 1.1, 0), _box_shape(Vector3(2.3, 2.2, 0.3)))
 	add_interactable(home.to_global(c + Vector3(0, 0, 0.8)), 2.6, "E  Read bounty board", _read_bounty)
 
 
 func _trade_board(body: StaticBody3D, c: Vector3, origin: String, valid := Callable()) -> void:
-	for side in [-1.0, 1.0]:
-		Toon.add(body, Toon.box(Vector3(0.16, 2.0, 0.16)), WOOD, c + Vector3(0.85 * side, 1.0, 0))
-	Toon.add(body, Toon.box(Vector3(2.0, 1.1, 0.12)), Color(0.4, 0.32, 0.24), c + Vector3(0, 1.45, 0))
-	Toon.add(body, Toon.box(Vector3(2.2, 0.14, 0.3)), Color(0.2, 0.33, 0.5), c + Vector3(0, 2.05, 0))
-	var notes := [Vector3(-0.55, 1.55, 0.08), Vector3(0.0, 1.35, 0.08), Vector3(0.55, 1.6, 0.08)]
-	for i in notes.size():
-		var n: Vector3 = notes[i]
-		Toon.add(body, Toon.box(Vector3(0.45, 0.55, 0.02)), Color(0.93, 0.89, 0.78), c + n, Vector3(0, 0, (i - 1) * -5.0))
-		Toon.add(body, Toon.box(Vector3(0.3, 0.04, 0.02)), Color(0.2, 0.33, 0.5), c + n + Vector3(0, 0.14, 0.012))
-		Toon.add(body, Toon.box(Vector3(0.24, 0.03, 0.02)), Color(0.3, 0.22, 0.15), c + n + Vector3(0, -0.05, 0.012))
-	Toon.add(body, Toon.box(Vector3(0.5, 0.5, 0.5)), Color(0.55, 0.4, 0.25), c + Vector3(1.4, 0.25, 0.3), Vector3(0, 20, 0))
-	Toon.add(body, Toon.box(Vector3(0.45, 0.45, 0.45)), Color(0.5, 0.36, 0.22), c + Vector3(1.35, 0.72, 0.25), Vector3(0, 50, 0))
+	_board(body, "board_trade", c, Color(0.22, 0.38, 0.56), "Work going", Vector3(0, 1.0, 0.085))
+	for q in [[Vector3(1.42, 0.25, 0.3), 20.0, 0.43], [Vector3(1.38, 0.72, 0.25), 50.0, 0.38]]:
+		Toon.add(body, Toon.model("crate_frame"), Color(0.55, 0.40, 0.25), c + q[0], Vector3(0, q[1], 0), Vector3.ONE * q[2])
 	_collider(body, c + Vector3(0, 1.0, 0), _box_shape(Vector3(2.0, 2.0, 0.3)))
 	add_interactable(body.to_global(c + Vector3(0, 0, 0.8)), 2.6, "E  Read trade board", func(): _read_trade_board(origin), valid)
 
@@ -3689,14 +3702,12 @@ func on_cargo_delivered(amount: int, on_time: bool, cond: int, goods: String, to
 
 
 func _wanted_board(body: StaticBody3D, c: Vector3) -> void:
-	Toon.add(body, Toon.box(Vector3(0.16, 2.3, 0.16)), WOOD, c + Vector3(0, 1.15, 0))
-	Toon.add(body, Toon.box(Vector3(1.3, 1.5, 0.1)), Color(0.35, 0.27, 0.2), c + Vector3(0, 1.6, 0.1))
-	for k in 3:
-		var pp := c + Vector3(-0.35 + (k % 2) * 0.7, 1.95 - (k / 2) * 0.72, 0.17)
-		Toon.add(body, Toon.box(Vector3(0.52, 0.62, 0.02)), Color(0.88, 0.8, 0.62), pp, Vector3(0, 0, (k - 1) * 4.0))
-		Toon.add(body, Toon.box(Vector3(0.36, 0.08, 0.02)), Color(0.15, 0.1, 0.08), pp + Vector3(0, 0.2, 0.012))
-		Toon.add(body, Toon.sphere(0.1, 8, 4), Color(0.25, 0.18, 0.12), pp + Vector3(0, 0.0, 0.015), Vector3.ZERO, Vector3(1, 1, 0.3))
-		Toon.add(body, Toon.box(Vector3(0.3, 0.04, 0.02)), Color(0.6, 0.12, 0.1), pp + Vector3(0, -0.2, 0.012))
+	_board(body, "board_wanted", c, Color(0.33, 0.27, 0.28), "", Vector3.ZERO)
+	for q in [[Vector3(-0.34, 2.245, 0.150), -0.06], [Vector3(0.34, 2.265, 0.150), 0.04], [Vector3(-0.33, 1.525, 0.150), 0.05]]:
+		var l := _painted(body, "Wanted", 0.105, Color(0.20, 0.13, 0.11))
+		l.position = c + q[0]
+		l.rotation.z = q[1]
+		l.visibility_range_end = 22.0
 	_collider(body, c + Vector3(0, 1.15, 0), _box_shape(Vector3(1.3, 2.3, 0.3)))
 	add_interactable(body.to_global(c + Vector3(0, 0, 0.9)), 2.2, "E  Read wanted posters", _read_wanted)
 
@@ -4217,11 +4228,13 @@ func _build_fort() -> void:
 		Toon.part(pal, "pal_rails", wood.darkened(0.22), Vector3.ZERO, 4)
 		Toon.part(pal, "pal_rope", Color(0.5, 0.38, 0.24), Vector3.ZERO, -1, false)
 	var gp := Vector3(cos(gate_a) * wall_r, 1.85, sin(gate_a) * wall_r)
-	for side in [-1.0, 1.0]:
-		var tp: Vector3 = gp + Vector3(-sin(gate_a), 0, cos(gate_a)) * 2.4 * side
-		Toon.add(isl, Toon.cyl(0.45, 0.5, 5.0, 8), wood.darkened(0.1), tp + Vector3(0, 2.5, 0))
-		Toon.add(isl, Toon.box(Vector3(1.2, 0.3, 1.2)), Color(0.85, 0.15, 0.15), tp + Vector3(0, 5.1, 0))
-	Toon.add(isl, Toon.box(Vector3(0.5, 0.5, 5.4)), wood.darkened(0.1), gp + Vector3(0, 4.6, 0), Vector3(0, -rad_to_deg(gate_a), 0))
+	var frame := Toon.add(isl, Toon.model("fort_frame"), wood, gp, Vector3(0, -rad_to_deg(gate_a), 0))
+	frame.material_override = board_paint(wood)
+	frame.name = "fort_frame"
+	for q in [["Redsail Isles & Holdings", 4.80, 0.235, Color(0.93, 0.87, 0.73)], ["Head Office.  No Hawkers.", 4.46, 0.215, Color(0.86, 0.74, 0.52)]]:
+		var l := _painted(frame, q[0], q[2], q[3])
+		l.position = Vector3(0.402, q[1], 0.02)
+		l.rotation.y = PI * 0.5
 	if fort_towers.size() < TOWER_SPOTS.size():
 		fort_gate = HaulScript.new()
 		fort_gate.main = self
@@ -4235,11 +4248,7 @@ func _build_fort() -> void:
 			play_sfx("win")
 			hud.show_message("That's the front door. It's on its way to sea.", 3.0)
 		add_child(fort_gate)
-		Toon.add(fort_gate, Toon.torus(0.26, 0.38), Color(0.30, 0.30, 0.34), Vector3(0.42, 2.0, 0), Vector3(0, 0, 90))
-		for k in 6:
-			Toon.add(fort_gate, Toon.box(Vector3(0.2, 4.0, 0.55)), wood.lightened(0.05), Vector3(0, 2.0, -1.8 + k * 0.72))
-		for y in [1.0, 3.0]:
-			Toon.add(fort_gate, Toon.box(Vector3(0.3, 0.3, 4.4)), Color(0.3, 0.3, 0.34), Vector3(0, y, 0))
+		Toon.add(fort_gate, Toon.model("fort_door"), wood, Vector3.ZERO).material_override = board_paint(wood)
 	_sign(isl, gp + Vector3(1.9, 0, 1.4), "\"Redsail Fort\"\nREDSAIL ISLES & HOLDINGS. HEAD OFFICE. No hawkers.\n(The gate opens when the towers say so. It's got a big ring on the front, for some reason.)")
 	# Inside: flag, tent and treasure.
 	Toon.add(isl, Toon.cyl(0.12, 0.15, 9.0, 8), Color(0.35, 0.22, 0.12), Vector3(0, 6.35, 0))
