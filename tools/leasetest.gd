@@ -100,11 +100,14 @@ func _fight() -> void:
 	ok("one of them goes for the horn", s.horn != null and s.horn.errand != Vector3.INF)
 	for i in 800:
 		await wait(1)
+		main.player.health = main.player.max_health      # knocked out, and they'd all go back to their posts
 		if i % 50 == 0 and is_instance_valid(s.horn): print("      runner ", (s.horn.global_position - s.at).snapped(Vector3.ONE * 0.1), " to ", ((s.horn.errand - s.at) as Vector3).snapped(Vector3.ONE * 0.1), " ", s.horn.mode, " wall ", s.horn.is_on_wall(), " dead ", s.horn.dead, " hp ", s.horn.health)
 		if s.horn_done:
 			break
 	ok("and gets there", s.horn_done)
-	await wait(360)
+	for i in 360:
+		await wait(1)
+		main.player.health = main.player.max_health
 	ok("so there's more of them", s.men.size() >= 4, s.men.size())
 	ok("you can't have the flag yet", not ask(s.pole).has("E  Take their flag down"))
 	for k in 60:

@@ -379,6 +379,8 @@ vec3 leaf_paint(vec3 col, vec3 p, float up, float near) {
 	// Leaves in clumps: sun on some, the next lot in their shade, and a yellower one here and there.
 	float big = vnoise(p * vec3(0.9, 1.2, 0.9) + 5.0);
 	col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 1.20);
+	// A wood a long way off is one dark thing on a light one, and you want to be able to tell.
+	col *= mix(vec3(0.66, 0.90, 0.72), vec3(1.0), 0.35 + 0.65 * near);
 	col = mix(col * vec3(0.80, 0.90, 0.94), col * vec3(1.07, 1.11, 0.92), smoothstep(0.30, 0.68, big));
 	if (near <= 0.0) {
 		return col;

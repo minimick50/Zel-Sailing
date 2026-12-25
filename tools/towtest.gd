@@ -115,6 +115,13 @@ func _job(id: String) -> void:
 	w.is_done_one = false
 	w.here = w._make(j, false)
 	await wait(10)
+	# As anybody would before setting off again.
+	print("      setting off: in the boat %s, health %d, holes %d, water %.2f, ropes %d" % [main.player.in_boat, main.player.health, main.boat.holes.size(), main.boat.water, main.rope.lines.size()])
+	main.planks = 20
+	for i in main.boat.holes.size(): main.boat.patch_hole()
+	main.boat.water = 0.0
+	main.player.health = main.player.max_health
+	if not main.player.in_boat: main._board_boat()
 	var at: Vector3 = w.here.global_position
 	ok("%s: afloat, off %s" % [id, q.from], Land.afloat(at, 4.0).distance_to(at) < 0.6, str((at - w._isle(q.from).pos).snapped(Vector3.ONE)))
 	put(at + (at - w._isle(q.from).pos).normalized() * 9.0)
@@ -127,7 +134,7 @@ func _job(id: String) -> void:
 	ok("%s: you've said yes" % id, w.active == id and w.here.can_rope(), w.active)
 	if w.active != id: return
 	tie(w.here)
-	ok("%s: rope's on" % id, w.roped(w.here))
+	ok("%s: rope's on" % id, w.roped(w.here), "in the boat %s, lines %d, holding one %s, holes %d" % [main.player.in_boat, main.rope.lines.size(), main.rope.held != null, main.boat.holes.size()])
 	var thing: Node3D = w.here
 	var secs := 0
 	var to: Vector3 = w.target

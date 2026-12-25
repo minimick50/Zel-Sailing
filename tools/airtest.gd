@@ -378,6 +378,7 @@ func t_duel():
 			if main.state == "dialog": await talk_out()
 			await get_tree().physics_frame
 			t += get_physics_process_delta_time()
+			if not is_instance_valid(l): break
 			var d: Vector3 = l.global_position - p.global_position
 			d.y = 0.0
 			var dist := d.length()
