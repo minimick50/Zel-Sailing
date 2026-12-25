@@ -306,8 +306,8 @@ func blocked(from: Vector3, way: Vector3, reach: float) -> bool:
 	return not hit.is_empty() and hit.normal.y < 0.66
 
 
-func way_to(a: Node3D, to: Vector3, near_enough := 2.1) -> Array:
-	## Round whatever's in the way, a stride at a time, or as near as it can get.
+func way_to(a: Node3D, to: Vector3, near_enough := 2.1, shun: Array = []) -> Array:
+	## Round whatever's in the way, a stride at a time, or as near as it can get. shun: where it's tried already, and couldn't.
 	## Nothing at all, if that's no nearer than it is.
 	const STRIDE := 1.0
 	var from := a.global_position
@@ -340,6 +340,12 @@ func way_to(a: Node3D, to: Vector3, near_enough := 2.1) -> Array:
 			var way := Vector3(d.x, 0, d.y).normalized()
 			var at := footing(a, Vector3(from.x + next.x * STRIDE, 0, from.z + next.y * STRIDE), here_.y)
 			if at == Vector3.INF or blocked(here_, way, Vector2(d).length() * STRIDE + room):
+				continue
+			if shun.any(func(q): return Vector2(q.x - at.x, q.z - at.z).length() < 0.7):
+				continue
+			# It's got to get there, as well as be there.
+			var half := footing(a, Vector3((here_.x + at.x) * 0.5, 0, (here_.z + at.z) * 0.5), here_.y, 0.1)
+			if half == Vector3.INF or absf(half.y - here_.y) > 0.9:
 				continue
 			been[next] = [at, cell, far]
 			open.append([far + 1.5 * (at - to).length(), next])

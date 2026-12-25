@@ -114,12 +114,18 @@ func t_manners():
 	d.state = "loaf"
 	d.timer = 60.0
 	d.global_position = d.home
-	p.global_position = d.home + Vector3(4.2, 0.6, 0)
+	# Somewhere in the open near by, and on top of it.
+	for k in 12:
+		var q: Vector3 = d.home + Vector3(cos(k * TAU / 12.0), 0, sin(k * TAU / 12.0)) * 4.2
+		var hit: Dictionary = main.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(q + Vector3.UP * 8.0, q + Vector3.DOWN * 3.0, 1))
+		if not hit.is_empty() and hit.normal.y > 0.9 and absf(hit.position.y - d.home.y) < 0.5:
+			p.global_position = hit.position + Vector3.UP * 0.1
+			break
 	for i in 450:         # it bolts first, and it might have a cove to walk back round
 		await hold(0.1)
 		p.velocity.x = 0.0
 		if d.global_position.distance_to(p.global_position) < 2.2: break
-	ok("stand still and it comes to see", d.global_position.distance_to(p.global_position) < 2.4, "%s %.1f still %.1f" % [d.state, d.global_position.distance_to(p.global_position), f.still])
+	ok("stand still and it comes to see", d.global_position.distance_to(p.global_position) < 2.4, "%s %.1f still %.1f, it at %s, you at %s, going to %s by %s, go %d" % [d.state, d.global_position.distance_to(p.global_position), f.still, d.global_position.snappedf(0.1), p.global_position.snappedf(0.1), d.goal.snappedf(0.1), d.route.size(), d.goes])
 	await get_tree().process_frame
 	ok("near enough to pat", f.near != null)
 	var who: Node3D = f.near

@@ -15,6 +15,7 @@ var home := Vector3.ZERO
 var isl: Dictionary = {}
 var goes := 0                  # how many times it's had to go round something
 var route: Array = []          # the way round, a stride at a time
+var shun: Array = []            # and where it turned out it couldn't
 var seen_at := Vector3.ZERO     # where you were when it worked that out
 var look_again := 0.0               # not worth another look till then
 var state := "loaf"            # loaf, walk, flee, nosy, follow, sleep, away, up
@@ -80,7 +81,7 @@ func _process(delta: float) -> void:
 	var rude: bool = p.attack_timer > 0.0 and d < 4.0 or p.roll_timer > 0.0 and d < 2.2
 	if state != "flee" and state != "follow" and level and not p.in_boat and p.health > 0 and (d < shy or rude):
 		fauna.alarm(self)
-	if state != "nosy" and not route.is_empty():
+	if state not in ["nosy", "walk"] and not route.is_empty():
 		route = []
 	match state:
 		"sleep":
@@ -96,8 +97,12 @@ func _process(delta: float) -> void:
 			elif not _curious(d, level, delta) and timer <= 0.0:
 				_wander()
 		"walk":
-			speed = k.walk
-			if not _curious(d, level, delta) and (flat(goal).length() < 0.4 or timer <= 0.0):
+			while not route.is_empty() and flat(route[0]).length() < 0.45:
+				route.pop_front()
+			if not route.is_empty():
+				goal = route[0]
+			speed = k.walk * (2.0 if lost() else 1.0)
+			if not _curious(d, level, delta) and (route.is_empty() and flat(goal).length() < 0.4 or timer <= 0.0):
 				state = "loaf"
 				timer = randf_range(3.0, 9.0)
 		"nosy":
@@ -152,6 +157,7 @@ func _curious(d: float, level: bool, delta: float) -> bool:
 	timer = 22.0
 	goes = 0
 	route = []
+	shun = []
 	return true
 
 
@@ -163,9 +169,17 @@ func _turn(to: Vector3, delta: float, rate: float) -> void:
 	face = face.rotated(Vector3.UP, 0.15) if face.dot(to) < -0.97 else face.slerp(to, clampf(rate * delta, 0.0, 1.0)).normalized()
 
 
+func lost() -> bool:
+	## It bolted, and home's over there somewhere.
+	return flat(home).length() > float(k.room) + 3.0
+
+
 func _wander() -> void:
 	state = "walk"
-	timer = 7.0
+	timer = 30.0 if lost() else 7.0
+	goes = 0
+	route = []
+	shun = []
 	var a := randf() * TAU
 	goal = home + Vector3(cos(a), 0, sin(a)) * sqrt(randf()) * float(k.room)
 
@@ -198,6 +212,14 @@ func _go(delta: float) -> void:
 			face = flat(goal).normalized()
 		elif state == "nosy" and stuck > 0.08 and goes < 14:
 			_go_round()
+		elif state == "walk" and stuck > 0.25 and goes < 8 and lost():
+			stuck = 0.0
+			goes += 1
+			if not route.is_empty():
+				shun.append(route[0])
+			route = fauna.way_to(self, home, 2.1, shun)
+			if route.is_empty():
+				timer = 0.0
 		elif stuck > 0.25:
 			state = "loaf"
 			timer = randf_range(0.6, 2.5)
@@ -213,8 +235,10 @@ func _go_round() -> void:
 	if flat(main.player.global_position).length() < 2.0:
 		return          # near enough
 	goes += 1
+	if not route.is_empty():
+		shun.append(route[0])          # not that way, then
 	seen_at = main.player.global_position
-	route = fauna.way_to(self, seen_at)
+	route = fauna.way_to(self, seen_at, 2.1, shun)
 	if route.is_empty():
 		state = "loaf"
 		timer = randf_range(4.0, 8.0)

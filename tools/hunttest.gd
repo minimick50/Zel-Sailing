@@ -161,14 +161,16 @@ func quirks(h, m):
 	var tough := 0
 	main.player.global_position = Vector3(-205, 3, 54)     # close enough that they're awake
 	safe()
+	var sixty: Array = []
 	for i in 60:
 		var w: Node3D = main.spawn_enemy(Vector3(-205, 4, 48), Vector3(-205, 2, 48), 5.0, Color.WHITE, 1.0)
 		w.set_meta("danger", 4)
+		sixty.append(w)
 	await get_tree().process_frame
 	h._season()
-	for w in get_tree().get_nodes_in_group("enemies"):
-		if w.has_meta("wild"): tough += 1
-	ok("one in seven or so of the rougher foes has something wrong with it", tough >= 3 and tough <= 32, "%d of 60 or so" % tough)
+	for w in sixty:
+		if is_instance_valid(w) and w.has_meta("wild"): tough += 1
+	ok("one in seven or so of the rougher foes has something wrong with it", tough >= 1 and tough <= 22, "%d of 60" % tough)
 	await hold(1.0)     # the game looks round now and then for who should be awake
 	for w in get_tree().get_nodes_in_group("enemies"):
 		if w.has_meta("wild"):
