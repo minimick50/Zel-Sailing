@@ -38,6 +38,8 @@ uniform bool laid = false;
 uniform int frosty = 0;
 // Joined pieces carry their own paint on their points instead of in albedo.
 uniform bool tinted = false;
+uniform int bark_slot = -1;     // which of its colours is tree
+uniform int birch_slot = -1;    // and which is birch
 varying flat vec3 tint;
 // A rock that's been sculpted with its own cracks says so in COLOR.a.
 varying flat int carved;
@@ -343,6 +345,20 @@ float combed(vec2 q) {
 	return (q.x * 0.86 + q.y * 0.50) * 1.9 + vnoise(vec3(q * 0.22, 3.0)) * 5.0 + vnoise(vec3(q * 0.9, 8.0)) * 1.3;
 }
 
+float bark(vec3 p) {
+	// How far a tree's bark stands out, in metres: long plates of it, with cracks between that split and join going up.
+	float a = abs(vnoise(vec3(p.x * 6.5, p.y * 1.15, p.z * 6.5)) * 2.0 - 1.0);
+	float b = abs(vnoise(vec3(p.x * 14.0 + 9.0, p.y * 2.7, p.z * 14.0)) * 2.0 - 1.0);
+	return 0.052 * smoothstep(0.0, 0.42, a) + 0.018 * smoothstep(0.0, 0.5, b);
+}
+
+vec3 bark_paint(vec3 col, vec3 p, float near) {
+	float deep = 1.0 - smoothstep(0.012, 0.050, bark(p));
+	col *= 0.90 + 0.22 * vnoise(p * vec3(2.4, 0.8, 2.4) + 4.0);
+	col = mix(col, col * vec3(0.92, 1.10, 0.80), 0.55 * smoothstep(0.55, 0.75, vnoise(p * 1.3 + 17.0)));
+	return col * (1.0 - (0.10 + 0.38 * near) * deep);
+}
+
 vec3 sand_paint(vec3 col, vec3 p, float up, float near) {
 	// Sand: wind ripples, speckles, and a darker wet band at the waterline.
 	float rip = sin(p.x * 2.6 + p.z * 1.1 + vnoise(p * 0.8) * 4.0) * 0.5 + 0.5;
@@ -517,6 +533,8 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist, inout float hot, inout flo
 		col = leaf_paint(col * 1.10, p, up, near);
 	} else if (surf == 7) {
 		col = land_paint(base, p, up, near, 1.0 - gr * 0.5 + gr * n, bare);
+	} else if (surf == 10) {
+		col = bark_paint(col, p, near);
 	} else if (surf == 4) {
 		// Wood: long grain streaks.
 		vec3 an = abs(nrm);
@@ -732,6 +750,31 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n0 - lean), 0.0)).xyz);
 		// And the bottom of a groove doesn't see much sky.
 		col *= mix(1.0, 0.80 + 0.20 * smoothstep(-0.05, 0.16, stands), shape * 0.8);
+	}
+	if (use_pal && which == birch_slot) {
+		// White paper, with dashes across it, and black where it's split.
+		float seen = 1.0 - smoothstep(14.0, 40.0, dist);
+		float dash = smoothstep(0.66, 0.71, vnoise(vec3(world_pos.x * 3.2, world_pos.y * 10.5, world_pos.z * 3.2)));
+		float fine = smoothstep(0.68, 0.74, vnoise(vec3(world_pos.x * 6.5 + 7.0, world_pos.y * 27.0, world_pos.z * 6.5)));
+		float scar = smoothstep(0.735, 0.775, vnoise(world_pos * vec3(1.5, 2.1, 1.5) + 31.0));
+		col *= 0.93 + 0.10 * vnoise(world_pos * vec3(1.2, 3.4, 1.2) + 3.0);
+		col = mix(col, vec3(0.30, 0.27, 0.27), max(max(dash * 0.80, fine * 0.45) * (0.35 + 0.65 * seen), scar * 0.88));
+	}
+	if (surf == 10 || (use_pal && which == bark_slot)) {
+		float seen = 1.0 - smoothstep(12.0, 32.0, dist);
+		if (surf != 10) {
+			col = bark_paint(col, world_pos, 1.0 - smoothstep(8.0, 40.0, dist));
+		}
+		if (seen > 0.0) {
+			vec3 n0 = normalize(world_nrm);
+			vec3 t1 = normalize(cross(abs(n0.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), n0));
+			vec3 t2 = cross(n0, t1);
+			float e = max(dist * 0.0022, 0.012);
+			float h = bark(world_pos);
+			vec3 lean = (t1 * (bark(world_pos + t1 * e) - h) + t2 * (bark(world_pos + t2 * e) - h)) / e;
+			lean *= min(1.0, 0.95 / max(length(lean), 1e-4)) * seen;
+			NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n0 - lean), 0.0)).xyz);
+		}
 	}
 	if (surf == 9) {
 		float seen = 1.0 - smoothstep(10.0, 34.0, dist);

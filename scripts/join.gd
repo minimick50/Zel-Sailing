@@ -48,7 +48,7 @@ static func run(root: Node3D, keep: Array = [], cell := 16.0, small := SMALL, ow
 		var xf: Transform3D = home * n.global_transform
 		var range_: float = n.visibility_range_end
 		var reach := 0 if range_ == 0.0 else (1 if range_ > 260.0 else (2 if range_ > 130.0 else 3))
-		if plain and not bends and surface != 6 and _triangles(n.mesh) < small and xf.basis.determinant() > 0.0:
+		if plain and not bends and surface != 6 and surface <= 8 and _triangles(n.mesh) < small and xf.basis.determinant() > 0.0:
 			var at := (xf.origin / cell).round()
 			var key := [n.cast_shadow, reach, at.x, at.z]
 			if not melt.has(key):

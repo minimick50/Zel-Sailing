@@ -95,6 +95,8 @@ const HIDES := {
 	"whale": {0: 14, 1: 14}, "dolphin": {0: 14, 1: 14, 2: 14}, "seal": {0: 14, 1: 14}, "ray": {0: 14, 1: 14, 2: 14}, "octopus": {0: 14, 1: 14, 2: 14}, "kr_arm": {0: 14, 1: 14, 2: 14},
 	"kr_head": {0: 14, 1: 14, 2: 14}, "pig": {0: 14, 1: 14}, "foreman": {0: 5, 1: 5, 2: 5, 8: 5, 11: 5},
 }
+# Trees, and which of their colours is the wood of them.
+const BARKED := {"tr_oak": 4, "tr_cypress": 4, "wind_pine": 4, "char_tree": 4, "pl_fallentree": 4, "mangrove": 0, "tr_slim": 15}
 const UPRIGHT := ["hen", "duck", "heron", "penguin", "puffin", "seahorse"]
 # Rimehold's scenery (tools/blender/make_frost.py): 0 ice, 1 deep ice, 2 snow,
 # 3 wood, 4 dark wood, 5 glow, 6 needles, 7 shingle, 8 gold, 9 paint, 10 dark, 11 iron, 12 stone.
@@ -177,11 +179,14 @@ static func drift(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw :
 
 static func _scenery(parent: Node3D, place: String, base: Dictionary, model_name: String, pos: Vector3, yaw: float, scl: float, over: Dictionary) -> MeshInstance3D:
 	## Pieces painted alike share one material.
-	var key := place + str(over)
+	var bark: int = BARKED.get(model_name, -1)
+	var key := place + str(over) + ("" if bark < 0 else " bark %d" % bark)
 	if not _mats.has(key):
 		_mats[key] = Toon.mat_pal(_pal(base, over))
 		if place == "frost":
 			_mats[key].set_shader_parameter("frosty", 2 if over.has(0) else 1)
+		if bark >= 0:
+			_mats[key].set_shader_parameter("birch_slot" if model_name == "tr_slim" else "bark_slot", bark)
 	var mi := MeshInstance3D.new()
 	mi.mesh = Toon.model(model_name)
 	mi.material_override = _mats[key]

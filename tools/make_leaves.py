@@ -213,7 +213,7 @@ def canopy(name, seed, C=None, R=None, big=0.27, few=0.255, below_=-0.62, core=0
     h.save(name)
 
 
-def bough(h, rnd, base, tip, wide, shade, sprigs=6, sag=0.075):
+def bough(h, rnd, base, tip, wide, shade, sprigs=6, sag=0.075, comb=False):
     """A branch of a pine: a spine with a bit of a bow to it, and sprays of needles off both sides, drooping."""
     d = unit(tip - base)
     side = unit(np.cross(d, UP))
@@ -230,6 +230,9 @@ def bough(h, rnd, base, tip, wide, shade, sprigs=6, sag=0.075):
             end = at + way_ * L
             n = unit(top + side * q * 0.45 + rnd.normal(size=3) * 0.12)
             b = shade * rnd.uniform(0.86, 1.06)
+            if comb:
+                needles(h, rnd, at, way_, L * 1.06, n, unit(np.cross(way_, n)), max(w, 0.075) * 1.12, b)
+                continue
             pts = [at - d * w, at + top * 0.022 + way_ * L * 0.30, at + d * w, at + way_ * L * 0.60 + d * w * 0.52, end, at + way_ * L * 0.60 - d * w * 0.62]
             tri = [(0, 1, 5), (1, 4, 5), (0, 2, 1), (1, 2, 3), (1, 3, 4)]
             f = np.cross(np.subtract(pts[2], pts[0]), np.subtract(pts[4], pts[0]))
@@ -240,12 +243,51 @@ def bough(h, rnd, base, tip, wide, shade, sprigs=6, sag=0.075):
             h.add([pts[0], pts[2], end], [unit(-top + side * q * 0.3)] * 3, b * 0.56, [(0, 1, 2) if (np.cross(np.subtract(pts[2], pts[0]), np.subtract(end, pts[0])) @ top) < 0 else (0, 2, 1)])
     # The last spray, straight on.
     b = shade * 1.05
+    if comb:
+        needles(h, rnd, spine(0.66), unit(tip - spine(0.66)), far * 0.40, top, side, wide * 0.24, b, 7)
+        return
     a, w = spine(0.80), wide * 0.20
     pts = [a - side * w, a + top * 0.02, a + side * w, tip]
     tri = [(0, 1, 3), (1, 2, 3)]
     if np.cross(np.subtract(pts[1], pts[0]), np.subtract(pts[3], pts[0])) @ top < 0:
         tri = [(x, z, y) for x, y, z in tri]
     h.add(pts, [top] * 4, np.minimum([b * 0.9, b * 0.9, b * 0.9, b * 1.1], 1.0), tri)
+
+
+def needles(h, rnd, at, way_, L, n, across, wide, shade, m=6):
+    """One spray, close to: a twig with a comb of needles down each side, lying nearly flat, and the end one straight on."""
+    twig = lambda t: at + way_ * L * t - UP * 0.10 * L * t * t
+    top, nn, lit = [], [], []
+    for i in range(m + 1):
+        t = i / m
+        top.append(twig(t * 0.94))
+        nn.append(n)
+        lit.append(shade * (0.66 + 0.22 * t))
+    for q in (1, -1):
+        for i in range(m):
+            t = (i + 0.5) / m
+            long_ = wide * (1.0 - 0.62 * t ** 1.5) * rnd.uniform(0.88, 1.12)
+            top.append(twig(t * 0.94) + across * q * long_ + way_ * L * rnd.uniform(0.13, 0.20) - n * wide * rnd.uniform(0.05, 0.30))
+            nn.append(unit(n + across * q * 0.45))
+            lit.append(shade * rnd.uniform(0.98, 1.20))
+    top.append(twig(1.0) + way_ * L * 0.10)
+    nn.append(unit(n + way_ * 0.4))
+    lit.append(shade * 1.18)
+    T = []
+    for q in range(2):
+        for i in range(m):
+            f = (i, i + 1, m + 1 + q * m + i)
+            c = np.cross(top[f[1]] - top[f[0]], top[f[2]] - top[f[0]])
+            T.append(f if c @ n > 0 else (f[0], f[2], f[1]))
+    e = len(top) - 1
+    for q in (1, -1):
+        top.append(twig(0.80) + across * q * wide * 0.13)
+        nn.append(n)
+        lit.append(shade * 0.92)
+    c = np.cross(top[e + 1] - top[e + 2], top[e] - top[e + 2])
+    T.append((e + 2, e + 1, e) if c @ n > 0 else (e + 1, e + 2, e))
+    h.add(top, nn, np.minimum(lit, 1.0), T)
+    h.add(np.array(top) - n * 0.004, [-q for q in nn], np.minimum(lit, 1.0) * 0.62, [(a, c, b) for a, b, c in T])
 
 
 def pine_tier():
@@ -290,13 +332,27 @@ def pine_tier():
     plain, n0 = [t for t in h.T[2:]], len(h.T)
     h.far.insert(0, (0.022, np.vstack(h.T)))
     h.T[2:] = [np.zeros((0, 3), np.uint32)] * len(plain)
-    rnd = np.random.default_rng(6)
-    for count, r0, y0, r1, y1, wide, shade, turn in ((17, 0.40, 0.02, 1.02, -0.50, 0.34, 0.80, 0.0), (13, 0.18, 0.26, 0.76, -0.14, 0.33, 0.88, 0.2), (9, 0.02, 0.50, 0.46, 0.16, 0.27, 0.96, 0.1)):
-        for i in range(count):
-            t = (i + turn + rnd.uniform(-0.2, 0.2)) / count * 2 * np.pi
-            d = np.array([np.cos(t), 0, np.sin(t)])
-            low = y1 - rnd.uniform(-0.04, 0.09)
-            bough(h, rnd, d * r0 + UP * y0, d * r1 * rnd.uniform(0.92, 1.10) + UP * low, wide, shade * rnd.uniform(0.92, 1.06))
+    def hang(comb):
+        rnd = np.random.default_rng(6)
+        for count, r0, y0, r1, y1, wide, shade, turn in ((17, 0.40, 0.02, 1.02, -0.50, 0.34, 0.80, 0.0), (13, 0.18, 0.26, 0.76, -0.14, 0.33, 0.88, 0.2), (9, 0.02, 0.50, 0.46, 0.16, 0.27, 0.96, 0.1)):
+            for i in range(count):
+                t = (i + turn + rnd.uniform(-0.2, 0.2)) / count * 2 * np.pi
+                d = np.array([np.cos(t), 0, np.sin(t)])
+                low = y1 - rnd.uniform(-0.04, 0.09)
+                bough(h, rnd, d * r0 + UP * y0, d * r1 * rnd.uniform(0.92, 1.10) + UP * low, wide, shade * rnd.uniform(0.92, 1.06), comb=comb)
+    # Sprays all of a piece for across the clearing, and every needle for when you're stood under it.
+    n1 = len(h.T)
+    hang(False)
+    h.far.insert(0, (0.0032, np.vstack([h.T[0]] + h.T[n1:])))
+    h.T[n1:] = [np.zeros((0, 3), np.uint32)] * (len(h.T) - n1)
+    hang(True)
+    # And something to look up at.
+    for i in range(34):
+        t, r = i * 2.399, 0.10 + 0.60 * ((i + 0.5) / 34) ** 0.6
+        d = np.array([np.cos(t), 0, np.sin(t)])
+        s = np.array([-np.sin(t), 0, np.cos(t)])
+        way_ = unit(d + s * rnd.uniform(-0.5, 0.5) - UP * rnd.uniform(0.10, 0.34))
+        needles(h, rnd, d * r + UP * (-0.335 + rnd.uniform(-0.02, 0.01)), way_, rnd.uniform(0.28, 0.40), unit(-UP + way_ * (way_ @ UP)), unit(np.cross(way_, UP)), 0.125, rnd.uniform(0.50, 0.66))
     h.save("pine_tier")
 
 

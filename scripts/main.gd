@@ -1931,7 +1931,7 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 	var bark := TRUNK.darkened(0.15) if pine else Color(0.52, 0.43, 0.35)
 	if not pine:
 		var trunk := Toon.add(root, Toon.model("trunk_a" if rng.randf() < 0.5 else "trunk_b"), bark, Vector3.ZERO, Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * h / 5.5)
-		trunk.material_override = Toon.mat_surface(bark, 4)
+		trunk.material_override = Toon.mat_surface(bark, 10)
 		segs = 0
 		var top_l := Node3D.new()
 		top_l.position.y = h
@@ -1945,7 +1945,7 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 		s.rotation.z = rng.randf_range(-0.06, 0.06) if not pine else 0.0
 		node.add_child(s)
 		s.set_meta("fixed", true)
-		Toon.add(s, Toon.model("bark"), bark, Vector3(0, -seg_len * 0.04, 0), Vector3(0, i * 77.0, 0), Vector3(0.245 - i * 0.034, seg_len * 1.10, 0.245 - i * 0.034))
+		Toon.add(s, Toon.model("bark"), bark, Vector3(0, -seg_len * 0.04, 0), Vector3(0, i * 77.0, 0), Vector3(0.245 - i * 0.034, seg_len * 1.10, 0.245 - i * 0.034)).material_override = Toon.mat_surface(bark, 10)
 		node = s
 	var top := Node3D.new()
 	top.position.y = seg_len if pine else 0.0
