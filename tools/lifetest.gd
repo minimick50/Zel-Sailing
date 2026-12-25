@@ -115,7 +115,7 @@ func t_manners():
 	d.timer = 60.0
 	d.global_position = d.home
 	p.global_position = d.home + Vector3(4.2, 0.6, 0)
-	for i in 260:
+	for i in 450:         # it bolts first, and it might have a cove to walk back round
 		await hold(0.1)
 		p.velocity.x = 0.0
 		if d.global_position.distance_to(p.global_position) < 2.2: break

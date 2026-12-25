@@ -279,28 +279,75 @@ func _stand(isl: Dictionary, k: Dictionary, at: Vector2) -> Vector3:
 	return hit.position
 
 
-func footing(a: Node3D, to: Vector3) -> Vector3:
-	## The next place to put its feet, or nowhere.
+func footing(a: Node3D, to: Vector3, stood := INF, steepest := 0.66) -> Vector3:
+	## The next place to put its feet, or nowhere. stood: how high up it is now, if that's not where it is.
+	var y0: float = a.global_position.y if stood == INF else stood
 	if a.k.get("where", "") == "water":
 		var land: Dictionary = a.isl.get("land", {})
 		if not land.is_empty() and Land.y_at(land, to.x - a.isl.pos.x, to.z - a.isl.pos.z) > -0.25 or to.distance_to(a.home) > 16.0:
 			return Vector3.INF
 		return Vector3(to.x, main.wave_height(to.x, to.z), to.z)
 	var up := 0.9 + float(a.k.stand) * 0.5
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(to.x, a.global_position.y + up, to.z), Vector3(to.x, a.global_position.y - 1.7, to.z), 1))
-	if hit.is_empty() or hit.normal.y < 0.66:
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(to.x, y0 + up, to.z), Vector3(to.x, y0 - 1.7, to.z), 1))
+	if hit.is_empty() or hit.normal.y < steepest:
 		return Vector3.INF
 	var low := _limits(a.k).x
 	if a.state == "flee" and a.k.get("bolt", "") == "sea":
 		low = -1.2
-	if hit.position.y < low and a.global_position.y >= low:
+	if hit.position.y < low and y0 >= low:
 		return Vector3.INF
 	return hit.position
 
 
 func blocked(from: Vector3, way: Vector3, reach: float) -> bool:
+	## Is there something in the way? A bank it could walk up isn't something in the way.
 	var at := from + Vector3.UP * 0.45
-	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + way * reach, 1)).is_empty()
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + way * reach, 1))
+	return not hit.is_empty() and hit.normal.y < 0.66
+
+
+func way_to(a: Node3D, to: Vector3, near_enough := 2.1) -> Array:
+	## Round whatever's in the way, a stride at a time, or as near as it can get.
+	## Nothing at all, if that's no nearer than it is.
+	const STRIDE := 1.0
+	var from := a.global_position
+	var room := 0.35 + float(a.k.stand) * 0.5
+	var been := {Vector2i.ZERO: [from, null, 0.0]}      # where that is, where from, how far
+	var left := (from - to).length()
+	var open := [[left, Vector2i.ZERO]]
+	var best := Vector2i.ZERO
+	var least := left - 1.0
+	var tries := 0
+	while not open.is_empty() and tries < 300:
+		tries += 1
+		var low := 0
+		for i in open.size():
+			if open[i][0] < open[low][0]: low = i
+		var cell: Vector2i = open[low][1]
+		open.remove_at(low)
+		var here_: Vector3 = been[cell][0]
+		left = (here_ - to).length()
+		if left < least:
+			least = left
+			best = cell
+			if left < near_enough:
+				break
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			var next: Vector2i = cell + d
+			var far: float = been[cell][2] + Vector2(d).length() * STRIDE
+			if been.has(next) and been[next][2] <= far + 0.01:
+				continue
+			var way := Vector3(d.x, 0, d.y).normalized()
+			var at := footing(a, Vector3(from.x + next.x * STRIDE, 0, from.z + next.y * STRIDE), here_.y)
+			if at == Vector3.INF or blocked(here_, way, Vector2(d).length() * STRIDE + room):
+				continue
+			been[next] = [at, cell, far]
+			open.append([far + 1.5 * (at - to).length(), next])
+	var out: Array = []
+	while best != Vector2i.ZERO:
+		out.push_front(been[best][0])
+		best = been[best][1]
+	return out
 
 
 func off_patch(a: Node3D) -> bool:

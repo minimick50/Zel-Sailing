@@ -147,7 +147,7 @@ static func hide(m: ShaderMaterial, beast: String) -> void:
 	## What it's got on: warts, fur, feathers, shell, scales, or just wet.
 	if not HIDES.has(beast):
 		return
-	var what: Array = []
+	var what := PackedInt32Array()      # (99 is as it was painted: eyes, beaks, horns)
 	for i in 16:
 		what.append(HIDES[beast].get(i, 99))
 	var all := Toon.model(beast).get_aabb()

@@ -823,7 +823,7 @@ void fragment() {
 	if (cast) {
 		vec3 feel;
 		int what = stuff[which];
-		if (what >= 8) {
+		if (what >= 8 && what <= 14) {
 			vec3 p = rest / hide_long;
 			col = hide_of(col, what, p, dist, feel);
 			float shown = 1.0 - smoothstep(8.0, 24.0, dist);

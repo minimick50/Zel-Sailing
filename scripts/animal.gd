@@ -14,9 +14,9 @@ var k: Dictionary = {}         # what sort of thing it is, out of fauna.gd
 var home := Vector3.ZERO
 var isl: Dictionary = {}
 var goes := 0                  # how many times it's had to go round something
-var hand := 1.0                # which way it tries first
-var round_by := Vector3.ZERO
-var round_t := 0.0
+var route: Array = []          # the way round, a stride at a time
+var seen_at := Vector3.ZERO     # where you were when it worked that out
+var look_again := 0.0               # not worth another look till then
 var state := "loaf"            # loaf, walk, flee, nosy, follow, sleep, away, up
 var timer := 0.0
 var t := 0.0
@@ -80,6 +80,8 @@ func _process(delta: float) -> void:
 	var rude: bool = p.attack_timer > 0.0 and d < 4.0 or p.roll_timer > 0.0 and d < 2.2
 	if state != "flee" and state != "follow" and level and not p.in_boat and p.health > 0 and (d < shy or rude):
 		fauna.alarm(self)
+	if state != "nosy" and not route.is_empty():
+		route = []
 	match state:
 		"sleep":
 			speed = 0.0
@@ -91,24 +93,22 @@ func _process(delta: float) -> void:
 			lie = move_toward(lie, 0.0, delta * 1.4)
 			if night and timer <= 0.0:
 				state = "sleep"
-			elif fauna.still > 2.6 and d < 24.0 and d > 2.0 and level and k.get("nosy", true) and randf() < delta * 0.8:
-				state = "nosy"
-				timer = 22.0
-				goes = 0
-				round_t = 0.0
-			elif timer <= 0.0:
+			elif not _curious(d, level, delta) and timer <= 0.0:
 				_wander()
 		"walk":
 			speed = k.walk
-			if flat(goal).length() < 0.4 or timer <= 0.0:
+			if not _curious(d, level, delta) and (flat(goal).length() < 0.4 or timer <= 0.0):
 				state = "loaf"
 				timer = randf_range(3.0, 9.0)
 		"nosy":
 			# What's this, then?
-			round_t -= delta
-			goal = p.global_position if round_t <= 0.0 else round_by
+			while not route.is_empty() and flat(route[0]).length() < 0.45:
+				route.pop_front()
+			if not route.is_empty() and seen_at.distance_to(p.global_position) > 2.0:
+				route = []          # you've moved
+			goal = p.global_position if route.is_empty() else route[0]
 			speed = k.walk * (2.4 if d > 6.0 else 0.9) if d > 1.35 else 0.0
-			if d < 3.0:
+			if d < 3.0 and route.is_empty():
 				_turn(off, delta, 4.0)
 			if fauna.still <= 0.0 and d > shy or timer <= 0.0:
 				state = "loaf"
@@ -144,6 +144,17 @@ func _process(delta: float) -> void:
 		_pose(delta * every, d, off)
 
 
+func _curious(d: float, level: bool, delta: float) -> bool:
+	## Somebody's stood over there not doing anything. Sooner or later it'll want to know why.
+	if fauna.still < 2.6 or d > 24.0 or d < 2.0 or not level or t < look_again or not k.get("nosy", true) or randf() > delta * 0.8:
+		return false
+	state = "nosy"
+	timer = 22.0
+	goes = 0
+	route = []
+	return true
+
+
 func _turn(to: Vector3, delta: float, rate: float) -> void:
 	to.y = 0.0
 	if to.length() < 0.05:
@@ -166,12 +177,16 @@ func _go(delta: float) -> void:
 	else:
 		_turn(to, delta, 11.0)
 	var step := face * speed * delta
-	var at: Vector3 = fauna.footing(self, global_position + step)
+	# (On its way round, the far side of a steep bit's been looked at, and it can hop.)
+	var at: Vector3 = fauna.footing(self, global_position + step, INF, 0.66 if route.is_empty() else 0.1)
 	bump_t -= delta
 	if at != Vector3.INF and bump_t <= 0.0:
 		bump_t = 0.22
-		if fauna.blocked(global_position, face, 0.5 + float(k.stand)):
+		if fauna.blocked(global_position, face, 0.5 + float(k.stand) if route.is_empty() else 0.3 + float(k.stand) * 0.5):
 			at = Vector3.INF
+	if at == Vector3.INF and state != "flee" and face.dot(to.normalized()) < 0.94:
+		speed = 0.0          # it's not facing the way it's going yet, that's all
+		return
 	if at == Vector3.INF:
 		stuck += delta
 		speed = 0.0
@@ -193,22 +208,17 @@ func _go(delta: float) -> void:
 
 
 func _go_round() -> void:
-	## Something's in the way. There's generally a way round it.
+	## Something's in the way. If there's a way round it, that's the way; if this is as near as it gets, it can see you from here.
 	stuck = 0.0
+	if flat(main.player.global_position).length() < 2.0:
+		return          # near enough
 	goes += 1
-	var to := flat(main.player.global_position).normalized()
-	# It keeps to the side it started on, till that stops working.
-	for a in [0.8, 1.3, 1.8, -0.8, -1.3, -1.8, 2.5]:
-		var way := to.rotated(Vector3.UP, a * hand)
-		if fauna.footing(self, global_position + way * 1.1) != Vector3.INF and not fauna.blocked(global_position, way, 1.4 + float(k.stand)):
-			if a < 0.0:
-				hand = -hand
-			round_by = global_position + way * 2.4
-			round_t = 1.5 / maxf(k.walk, 0.5)
-			face = way
-			return
-	round_t = 0.0
-	stuck = 0.2
+	seen_at = main.player.global_position
+	route = fauna.way_to(self, seen_at)
+	if route.is_empty():
+		state = "loaf"
+		timer = randf_range(4.0, 8.0)
+		look_again = t + 15.0
 
 
 func scare() -> void:
