@@ -124,24 +124,6 @@ def feather(m, base, yaw, length, width, y0=0.0, droop=0.08, tip=0.72, rows=11, 
     m.add(cap(tuple(q0), tuple(q1), 0.0062, 0.0022), SHAFT, vox=0.006, tris=40)
 
 
-def glide_wing():
-    """The right wing of the feather cape: +x runs out along the arm, +z trails behind."""
-    m = Model("glide_wing")
-    for k in range(7):
-        t = k / 6
-        feather(m, (0.52 + 0.56 * t, -0.01 - 0.004 * k, 0.02), 8 + 58 * t ** 1.15, 0.72 + 0.30 * math.sin(t * 2.5), 0.082, 0.0, 0.10 + 0.05 * t, 0.74)
-    for k in range(6):
-        feather(m, (0.06 + 0.088 * k, 0.004, 0.02), -4 + 2.2 * k, 0.56 + 0.028 * k, 0.078, 0.0, 0.10, 0.80)
-    for k in range(10):
-        t = k / 9
-        feather(m, (0.06 + 1.0 * t, 0.026, 0.0), -3 + 42 * t ** 1.4, 0.34 + 0.08 * math.sin(t * 3.0), 0.070, 0.0, 0.05, 2.0, 8)
-    for k in range(11):
-        t = k / 10
-        feather(m, (0.04 + 1.04 * t, 0.046, -0.02), -2 + 34 * t ** 1.4, 0.19 + 0.03 * math.sin(t * 3.0), 0.060, 0.0, 0.03, 0.55, 7)
-    m.add(lock([(0.0, 0.030, 0.0), (0.4, 0.045, -0.02), (0.8, 0.045, -0.015), (1.10, 0.030, 0.02)], [0.030, 0.034, 0.030, 0.018], n=16), LEATHER, vox=0.009, tris=360)
-    m.bake(rays=32, reach=0.12, strength=0.7).save()
-
-
 def lock_works(m, x, y, z, s=1.0):
     """Flint hammer, steel and pan on the side plate."""
     m.add(ext((x + 0.002, y, z), curve([(-0.055 * s, 0.004), (-0.03 * s, 0.020 * s), (0.02 * s, 0.016 * s), (0.062 * s, 0.0), (0.02 * s, -0.016 * s), (-0.03 * s, -0.016 * s), (-0.055 * s, 0.004)], 20)[:-1], 0.006, 0.003, "x"), BRASS, vox=0.0045, tris=240)
@@ -562,7 +544,7 @@ def tone_(lo, hi, y0, y1):
     return lambda p: lo + (hi - lo) * sm(y0, y1, p[:, 1])
 
 
-GEAR = (horned_helm, wolf_hood, bowler, bicorne, hat_diver, rapier, cutlass, scabbard, glide_wing, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, pan, broom, oar, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
+GEAR = (horned_helm, wolf_hood, bowler, bicorne, hat_diver, rapier, cutlass, scabbard, flintlock, blunderbuss, crossbow, gale_blaster, buckler, musket, pan, broom, oar, straw_hat, sailor_cap, tricorn, ember_circlet, gale_crown)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -14,7 +14,6 @@ var out := 0.0                 # how far out of the nest they've come
 var sting := 0.0
 var lost := 0.0
 var hum: AudioStreamPlayer3D
-var nest_left := 4
 var hang := 0.0
 var bees: Node3D               # what a sword hits, when it's the wasps it's hitting
 

@@ -81,6 +81,7 @@ var sites := {}                # id: {at, yaw, isl, stakes}
 var works := {}                # id: the thing itself
 var asks: Array = []           # their lines in main.interactables
 var game: Node3D = null        # whichever one you're on, while you're on it
+var rest := 0.0                # a moment after one of them, so the same press doesn't do something else as well
 var carry := false             # it's got hold of you
 var cam: Camera3D
 var told := false
@@ -494,6 +495,7 @@ func begin(w: Node3D, pose := "") -> void:
 
 
 func finish(at := Vector3.INF, yaw := INF) -> void:
+	rest = 0.3
 	## And now it hasn't.
 	if game == null:
 		return
@@ -593,6 +595,7 @@ func draw_on_chart(l: Control, to_map: Callable, font: Font) -> void:
 
 
 func _process(delta: float) -> void:
+	rest = maxf(rest - delta, 0.0)
 	if not ready_to_build or main.state == "title":
 		return
 	if day != main.day_count:

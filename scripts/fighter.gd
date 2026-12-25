@@ -17,6 +17,7 @@ var rig: Node3D
 var j := {}
 var who := ""
 var act := "idle"
+var watched := false          # through a telescope, from a very long way off
 var act_t := 0.0
 var t := 0.0
 var stride := 0.0
@@ -101,7 +102,7 @@ func muzzle_position() -> Vector3:
 func _process(delta: float) -> void:
 	if auto:
 		var cam := get_viewport().get_camera_3d()
-		if is_visible_in_tree() and cam and cam.global_position.distance_squared_to(global_position) < 8000.0:
+		if is_visible_in_tree() and cam and (watched or cam.global_position.distance_squared_to(global_position) < 8000.0):
 			animate(delta, act, 0.0)
 
 

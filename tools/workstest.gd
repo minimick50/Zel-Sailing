@@ -206,6 +206,13 @@ func _uses() -> void:
 	for i in 30:
 		fine = fine and mk.fortune().length() > 20
 	ok("and there's always a fortune", fine, mk.fortune())
+	p.health = 2
+	var coin: int = main.glass
+	mk.ladle(0)
+	ok("the soup does you good", p.health == p.max_health and main.galley.eaten != "" and main.glass == coin - mk.SOUP, main.galley.eaten)
+	main.galley._done()
+	for i in mk.HEARD.size() + 1: mk._listen()
+	ok("and people will talk", mk.heard == mk.HEARD.size() + 1 and mk.folk.size() == 6)
 	main.tod = 0.4
 
 
@@ -363,11 +370,11 @@ func _scope() -> void:
 	await wait(30)
 	ok("eight things out there", s.odd.size() == 8)
 	for q in s.ODD:
-		var to: Vector3 = s.odd[q[0]].global_position + Vector3.UP * 1.5 - s.to_global(s.EYE)
+		var to: Vector3 = s._middle(q[0]) - s.to_global(s.EYE)
 		main.cam_rig.yaw = atan2(-to.x, -to.z)
 		main.cam_rig.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 		await wait(70)
-		ok("you can see the " + q[0], s.seen().has(q[0]))
+		ok("you can see the " + q[0], s.seen().has(q[0]) and s.in_view(s.odd[q[0]].global_position, q[3]) > 0 and q[3] / (2.0 * to.length() * tan(deg_to_rad(w.cam.fov * 0.5))) > 0.3, "way %d, fills %.2f of it" % [s.in_view(s.odd[q[0]].global_position, q[3]), q[3] / (2.0 * to.length() * tan(deg_to_rad(w.cam.fov * 0.5)))])
 	var isl: Dictionary = main.lease._isle("Ruin Isle")
 	var to: Vector3 = isl.pos + Vector3.UP * 3.0 - s.to_global(s.EYE)
 	main.cam_rig.yaw = atan2(-to.x, -to.z)
@@ -376,7 +383,19 @@ func _scope() -> void:
 	ok("and how Ruin Isle's getting on", s.on_isle == "Ruin Isle", str(s.about("Ruin Isle")))
 	await press("interact")
 	await wait(5)
-	ok("and then you can stop", not w.on() and s.odd.is_empty() and main.cam_rig.zoom == 0.0)
+	ok("and then you can stop", not w.on() and s.odd.is_empty() and main.cam_rig.zoom == 0.0 and main.clear_air == 1.0)
+	# Something to pat, right by the eyepiece.
+	var pats := [0]
+	await wait(30)
+	s.look()
+	await wait(40)
+	main.add_interactable(p.global_position, 6.0, "E  Pat the test", func(): pats[0] += 1)
+	await wait(4)
+	ok("nothing else offers itself while you look", main.hud.prompt_label.text == "" or not main.hud.prompt_label.text.contains("Pat"), main.hud.prompt_label.text)
+	await press("interact")
+	await wait(3)
+	ok("and getting up isn't patting", pats[0] == 0 and not w.on(), str(pats[0]))
+	main.interactables.pop_back()
 
 
 func _claw() -> void:

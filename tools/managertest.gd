@@ -58,6 +58,7 @@ func _ready() -> void:
 func _open() -> void:
 	for i in 700:
 		await wait(1)
+		w.gap = 0.0
 		if w.met.size() == 4: break
 	ok("four offices, with thirteen isles", w.met.size() == 4 and w.open_now() == 4, str(w.met))
 	var at: Array = w.LIST.map(func(q): return w.spot(q))
@@ -443,7 +444,10 @@ func _letter() -> void:
 	await shut_up()
 	main.scenes.enabled = false
 	ok("and back to the sailing", main.state == "play", main.state)
+	await wait(200)
+	ok("but not on the heels of the first", w.met.size() == 1 and w.gap > 100.0, str(w.met))
 	for i in 300:
 		await wait(1)
+		w.gap = 0.0
 		if w.met.size() == 4: break
 	ok("the rest of them follow", w.met.size() == 4, str(w.met))

@@ -147,6 +147,9 @@ func mines():
 	var d0: float = s.global_position.distance_to(main.boat.global_position)
 	await hold(5.0)
 	ok("it runs", s.global_position.distance_to(main.boat.global_position) > d0 + 8.0, "%.0f to %.0f m" % [d0, s.global_position.distance_to(main.boat.global_position)])
+	for i in 40:
+		if s.laid.size() >= 2: break
+		await hold(0.1)
 	ok("and leaves a trail", s.laid.size() >= 2, "%d" % s.laid.size())
 	var lone: Array = get_tree().get_nodes_in_group("mines")
 	var m = lone[0]

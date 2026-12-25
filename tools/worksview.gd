@@ -109,13 +109,13 @@ func _do_scope() -> void:
 	var w: Node3D = main.works.works.scope
 	w.look()
 	for q in w.ODD:
+		if OS.get_environment("ODD") != "" and not q[0] in OS.get_environment("ODD").split(","): continue
 		var to: Vector3 = w.odd[q[0]].global_position + Vector3.UP * 1.5 - w.to_global(w.EYE)
 		main.cam_rig.yaw = atan2(-to.x, -to.z)
 		main.cam_rig.pitch = atan2(to.y, Vector2(to.x, to.z).length())
-		w.fov = 7.5
 		if not w.seen().has(q[0]):
 			main.works.note("scope")["seen"] = w.seen() + [q[0]]
-		await _after(3, "scope_" + q[0])
+		await _after(40, "scope_" + q[0])
 
 
 func _do_claw() -> void:
@@ -207,3 +207,24 @@ func _poses() -> void:
 		look(p.global_position + Vector3(3.4, 1.4, -0.8), p.global_position + Vector3(0, 0.9, 0), 50.0)
 		await snap("pose_" + q)
 	main.works.carry = false
+
+
+func _company() -> void:
+	## Two of your isles' boats along with you, from where you'd be stood.
+	main._board_boat()
+	main.boat.global_position = Vector3(60, 0, 60)
+	main.boat.heading = 0.6
+	main.boat.anchored = false
+	main.boat.sail_level = 2
+	main.boat.speed = 9.0
+	for n in ["Gull Rock", "Windspire Islet"]: main.company.ask(n)
+	cam.current = false
+	main.cam_rig.find_children("*", "Camera3D", true, false)[0].current = true
+	await wait(80)
+	main.hud._card = {}
+	await snap("co_a")
+	var b: Node3D = main.boat
+	for x in main.company.boats:
+		var q: Node3D = main.company.boats[x] if main.company.boats is Dictionary else x
+		look(q.global_position + (b.global_position - q.global_position).normalized() * 7.0 + Vector3(0, 3.4, 0), q.global_position + Vector3(0, 2.2, 0), 60.0)
+		await snap("co_%d" % q.get_instance_id())

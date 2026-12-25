@@ -691,10 +691,6 @@ func bars(parent: Node3D, yaw := 0.0) -> void:
 	piece_on(parent, "dg_portcullis", yaw)
 
 
-func door_leaf(parent: Node3D) -> void:
-	piece_on(parent, {"cave": "dg_door_c", "vault": "dg_door_v", "hold": "dg_door_h", "forge": "dg_door_v"}[style], PI)
-
-
 func way_out(p: Vector3) -> void:
 	## The marked spot that takes you back up: a ring on the floor under a shaft of daylight.
 	for z in zones:

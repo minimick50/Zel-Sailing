@@ -35,7 +35,6 @@ var lean := 0.0
 var lean_to := 1.0
 var rolled := 0.0
 var denied: Array = []         # [mark, seconds]
-var jolt := 0.0
 
 
 func build() -> void:

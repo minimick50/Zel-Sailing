@@ -43,6 +43,7 @@ var spots := {}
 var sea: Array = []            # the isles, and the offices
 var known := 0
 var tick := 0.0
+var gap := 0.0                 # before another of them can introduce themselves
 
 
 static func info(id: String) -> Dictionary:
@@ -147,14 +148,16 @@ func _process(delta: float) -> void:
 	if tick > 0.0:
 		return
 	tick = 1.0
+	gap = maxf(gap - 1.0, 0.0)
 	for q in LIST:
 		var want: bool = due(q) or done.has(q.id)
 		if not want:
 			continue
 		if not met.has(q.id) and not done.has(q.id):
-			if main.state != "play" or main.hud.boss_name != "" or main.sea_fight() or main.works.on() or main.lease.letter_due >= 0:
+			if gap > 0.0 or main.state != "play" or main.hud.boss_name != "" or main.sea_fight() or main.works.on() or main.lease.letter_due >= 0:
 				continue
 			met.append(q.id)
+			gap = 150.0       # one card at a time; an old voyage can have earned all four before they'd been thought of
 			main.play_sfx("horn")
 			spot(q)
 			if main.scenes.enabled and (main.player.in_boat or main.player.is_on_floor()):
@@ -214,6 +217,7 @@ func pack() -> Dictionary:
 
 
 func unpack(d: Dictionary) -> void:
+	gap = 0.0
 	for k in ["done", "met"]:
 		set(k, Array(d.get(k, [])).map(func(v): return str(v)).filter(func(id): return not info(id).is_empty()))
 	for id in offices.keys():

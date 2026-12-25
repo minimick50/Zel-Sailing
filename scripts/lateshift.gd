@@ -10,7 +10,6 @@ const DONE := ["THAT'S ME DONE.", "SAME AGAIN TOMORROW.", "LAST ONE OUT."]
 var body: Node3D
 var heaped := false            # been down once already
 var up := 0.0                  # how far out of the sand he's come
-var swipe := false
 var drip := 0.0
 
 

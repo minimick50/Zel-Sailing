@@ -1,7 +1,6 @@
 extends RefCounted
 ## The eight odd things, and what's odd about each.
 
-const Tow = preload("res://scripts/tow.gd")
 
 
 class Piano extends "res://scripts/tow.gd":

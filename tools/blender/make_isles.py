@@ -106,14 +106,14 @@ def _pillar(h, r, g, lean=(0.0, 0.0), hidden=None):
             face.append(n / np.linalg.norm(n))
     face = np.array(face)
     rows = [(-0.10, 1.0, 0.0, 0, 0)]            # height, how wide, which way the normal tips, x and z off
-    y = g.uniform(0.20, 0.55)
+    y = g.uniform(0.12, 0.36)
     ox = oz = 0.0
     wide = 1.0
     while y < h - 0.16:
         rows += [(y - 0.016, wide, 0.0, ox, oz), (y, wide * 0.945, -0.5, ox, oz)]
         wide, ox, oz = g.uniform(0.965, 1.015), g.uniform(-0.005, 0.005), g.uniform(-0.005, 0.005)
         rows += [(y + 0.003, wide * 0.950, 0.6, ox, oz), (y + 0.018, wide, 0.0, ox, oz)]
-        y += g.uniform(0.24, 0.62)
+        y += g.uniform(0.15, 0.44)
     rows += [(h - 0.030, wide, 0.0, ox, oz), (h - 0.008, wide * 0.975, 0.8, ox, oz), (h, wide * 0.925, 2.5, ox, oz)]
     P, N, T = [], [], []
     for q, w, tip, x, z in rows:

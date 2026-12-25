@@ -339,6 +339,7 @@ var cave_cleared := false
 var washing: Array = []
 var washing_known := false
 var wren_paid := 0
+var clear_air := 1.0           # how much of the haze there is; less, through a good lens
 var stacks_broken: Array = []
 var has_bombs := false
 var bombs := 0
@@ -1397,7 +1398,7 @@ func _mix_palette() -> void:
 	# Land a long way off goes blue, not white: a good deal deeper than the sky behind it.
 	haze_now = haze.lerp(pal.mid, 0.8).darkened(0.18)
 	env.fog_light_color = haze_now
-	env.fog_density = 0.0045 + 0.0022 * overcast
+	env.fog_density = (0.0045 + 0.0022 * overcast) * clear_air
 	env.adjustment_saturation = lerpf(1.06, 1.04, night)
 	env.ambient_light_color = pal.amb
 	sky_mat.set_shader_parameter("top", pal.top)
@@ -4911,7 +4912,8 @@ func _update_interaction() -> void:
 			_try_cannon()
 		elif Input.is_action_just_pressed("anchor"):
 			boat.toggle_anchor()
-	elif theatre.on:
+	elif theatre.on or works.on() or works.rest > 0.0:
+		# E gets you out of one of those. It doesn't get you out and pat a fox.
 		prompt = ""
 	elif player.cart != null:
 		prompt = player.cart.prompt()
@@ -5465,10 +5467,6 @@ func hear(text: String) -> void:
 		hud.mark_fresh(n)
 	if not marked.is_empty():
 		hud.toast("Marked on your chart: %s" % ", ".join(marked))
-
-
-func phantom_engaged() -> bool:
-	return phantom != null and is_instance_valid(phantom) and "engaged" in phantom and phantom.engaged
 
 
 func _talk_wren() -> void:
