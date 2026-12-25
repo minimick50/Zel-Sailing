@@ -58,13 +58,7 @@ func _ready() -> void:
 	smoke.gravity = Vector3(0.3, 0.4, 0)
 	smoke.scale_amount_min = 0.6
 	smoke.scale_amount_max = 1.3
-	var sm := SphereMesh.new()
-	sm.radius = 0.5
-	sm.height = 1.0
-	sm.radial_segments = 8
-	sm.rings = 4
-	sm.material = Toon.unshaded(Color(0.35, 0.33, 0.33, 0.55), true)
-	smoke.mesh = sm
+	smoke.mesh = Toon.smoke(Color(0.40, 0.38, 0.38, 0.80), 1.6)
 	var grad := Curve.new()
 	grad.add_point(Vector2(0, 0.4))
 	grad.add_point(Vector2(1, 1.6))

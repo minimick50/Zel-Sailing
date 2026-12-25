@@ -240,13 +240,7 @@ func _build_dust() -> void:
 	dust.lifetime = 0.55
 	dust.lifetime_randomness = 0.3
 	dust.local_coords = false
-	var m := SphereMesh.new()
-	m.radius = 0.13
-	m.height = 0.26
-	m.radial_segments = 14
-	m.rings = 7
-	m.material = Toon.mat(Color(0.90, 0.88, 0.78))
-	dust.mesh = m
+	dust.mesh = Toon.smoke(Color(0.96, 0.94, 0.86, 0.80), 0.50)
 	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	dust.emission_sphere_radius = 0.16
 	dust.direction = Vector3(0, 1, 0)
@@ -1202,7 +1196,7 @@ func _animate(delta: float, hspeed: float) -> void:
 		slung[id].visible = id == arm and not in_hand
 	gun_root.visible = aiming
 	# Blink while invulnerable after getting hit.
-	visual.visible = (invuln <= 0.0 or fmod(invuln, 0.16) > 0.08) and not (cam_rig and cam_rig.zoom > 0.2)
+	visual.visible = (invuln <= 0.0 or fmod(invuln, 0.16) > 0.08) and not (cam_rig and (cam_rig.zoom > 0.2 or cam_rig.squeezed))
 	rig.mat.set_shader_parameter("flash", Color(1.0, 0.35, 0.25, clampf(hurt_t * 2.0, 0.0, 0.7)))
 	if sooty > 0.0:
 		_wear_the_soot(delta)

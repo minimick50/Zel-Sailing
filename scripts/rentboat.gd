@@ -38,8 +38,7 @@ func _ready() -> void:
 	smoke.initial_velocity_max = 1.6
 	smoke.scale_amount_min = 0.7
 	smoke.scale_amount_max = 1.5
-	smoke.mesh = Toon.sphere(0.36, 8, 5)
-	smoke.material_override = Toon.unshaded(Color(0.20, 0.19, 0.21, 0.55), true)
+	smoke.mesh = Toon.smoke(Color(0.26, 0.25, 0.27, 0.82), 1.25)
 	smoke.local_coords = false
 	visual.add_child(smoke)
 

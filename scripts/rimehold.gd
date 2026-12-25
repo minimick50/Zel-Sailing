@@ -96,10 +96,7 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 	smoke.initial_velocity_max = 1.0
 	smoke.scale_amount_min = 0.6
 	smoke.scale_amount_max = 1.5
-	var sq := QuadMesh.new()
-	sq.size = Vector2(0.9, 0.9)
-	sq.material = Toon.soft(Color(0.82, 0.84, 0.88, 0.35))
-	smoke.mesh = sq
+	smoke.mesh = Toon.smoke(Color(0.90, 0.92, 0.96, 0.62), 1.4)
 	smoke.position = hall + Vector3(0, 4.9, 0)
 	isl.add_child(smoke)
 	# The grave mound and the gate of ice.

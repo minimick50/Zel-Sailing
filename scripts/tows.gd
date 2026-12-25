@@ -428,8 +428,7 @@ class Rockets extends "res://scripts/tow.gd":
 		puff.lifetime = 2.2
 		puff.gravity = Vector3(0, 0.5, 0)
 		puff.initial_velocity_max = 0.4
-		puff.mesh = Toon.sphere(0.12, 7, 4)
-		puff.material_override = Toon.unshaded(Color(0.86, 0.86, 0.88, 0.5), true)
+		puff.mesh = Toon.smoke(Color(0.92, 0.92, 0.94, 0.66), 0.42)
 		man.add_child(puff)
 		var spark := Toon.add(man, Toon.sphere(0.06, 6, 4), Color(1.0, 0.5, 0.2), Vector3(0.1, 1.62, -0.24))
 		spark.material_override = Toon.unshaded(Color(1.0, 0.55, 0.2))

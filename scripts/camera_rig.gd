@@ -20,6 +20,7 @@ var aiming := false
 var aim := 0.0
 var indoors := false
 var roll := 0.0                # the horizon, when it isn't level
+var squeezed := false          # your back's to the wall, and all there'd be to see is the back of your head
 
 var spring: SpringArm3D
 var cam: Camera3D
@@ -92,6 +93,7 @@ func _process(delta: float) -> void:
 	spring.rotation = Vector3(pitch, 0, 0)
 	cam.rotation.z = roll
 	spring.spring_length = lerpf(spring.spring_length, lerpf(lerpf(distance, 2.9, aim), 0.6, zoom), clampf((12.0 if zooming or aiming else 4.0) * delta, 0.0, 1.0))
+	squeezed = cam.current and not orbit_mode and spring.get_hit_length() < (1.15 if squeezed else 0.95)
 	shake = maxf(shake - delta * 1.5, 0.0)
 	cam.h_offset = randf_range(-1, 1) * shake * 0.4 + 0.85 * aim
 	cam.v_offset = randf_range(-1, 1) * shake * 0.4

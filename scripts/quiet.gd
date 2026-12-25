@@ -44,6 +44,7 @@ var gate_wall: StaticBody3D
 var sexton: Node3D
 var kept := {}
 var glow: DirectionalLight3D
+var boulders := [[], [], [], []]
 var ui: CanvasLayer
 var dial: Control
 var tune: AudioStreamPlayer
@@ -243,25 +244,25 @@ func _build_bed() -> void:
 	for z in range(14, -64, -5):
 		for s in [-1.0, 1.0]:
 			var x: float = s * (15.5 if z > -18 else 17.5)
-			_rock(g, Vector3(x + g.randf_range(-1, 1), g.randf_range(-0.6, 0.4), z), g.randf_range(2.6, 4.2))
+			_rock(g, Vector3(x + g.randf_range(-1, 1), g.randf_range(-0.6, 0.4), z), g.randf_range(2.6, 4.2), Vector3(s, 0, 0))
 			if g.randf() < 0.7:
-				_rock(g, Vector3(x + s * 3.0, g.randf_range(2.0, 4.0), z + 2.0), g.randf_range(3.0, 4.6))
+				_rock(g, Vector3(x + s * 3.0, g.randf_range(2.0, 4.0), z + 2.0), g.randf_range(3.0, 4.6), Vector3(s, 0.3, 0))
 	for s in [-1.0, 1.0]:
 		_solid(walls, Vector3(2, 26, 80), Vector3(s * 15.6, 13, -24))
 	_solid(walls, Vector3(34, 26, 2), Vector3(0, 13, 13.5))
 	for i in 7:
-		_rock(g, Vector3(-13.5 + i * 4.5, 0.0, 14.5), g.randf_range(2.6, 4.0))
+		_rock(g, Vector3(-13.5 + i * 4.5, 0.0, 14.5), g.randf_range(2.6, 4.0), Vector3(0, 0, 1))
 	# The lychgate wall.
 	for s in [-1.0, 1.0]:
 		for i in 4:
-			_rock(g, Vector3(s * (4.4 + i * 3.6), g.randf_range(-0.6, 0.2), -61.5), g.randf_range(2.3, 3.2))
+			_rock(g, Vector3(s * (4.9 + i * 3.4), g.randf_range(-0.6, 0.2), -61.5), g.randf_range(2.3, 3.2) * (0.62 if i == 0 else 0.8), Vector3.ZERO)
 		_solid(walls, Vector3(14.0, 26, 2.4), Vector3(s * 8.9, 13, -61.5))
 	for i in 26:
 		var a := i * TAU / 26.0
 		var p := YARD + Vector3(sin(a), 0, cos(a)) * (YARD_R + 3.4)
 		if absf(p.x) < 4.5 and p.z > YARD.z:
 			continue
-		_rock(g, p + Vector3(0, g.randf_range(-0.8, 0.2), 0), g.randf_range(2.6, 3.8))
+		_rock(g, p + Vector3(0, g.randf_range(-0.8, 0.2), 0), g.randf_range(2.6, 3.8), Vector3(sin(a), 0, cos(a)))
 		_solid(walls, Vector3(6.0, 26, 2), YARD + Vector3(sin(a), 0, cos(a)) * (YARD_R + 1.6) + Vector3(0, 13, 0), a)
 	# Weed, coral and clams.
 	_grove(g)
@@ -270,6 +271,7 @@ func _build_bed() -> void:
 		_piece(bed, "dg_coral_a", q + Vector3(g.randf_range(0.8, 1.4), 0, g.randf_range(-0.9, 0.9)), g.randf() * TAU, g.randf_range(0.9, 1.5))
 	for v in VENTS:
 		_vent(v)
+	_set_rocks()
 	for i in 3:
 		var c := ClamScript.new()
 		c.main = main
@@ -318,10 +320,31 @@ func _build_bed() -> void:
 	main.add_interactable(at(Vector3(0, 0.8, 5.4)), 2.6, "E  Ride the bell up", go_up, func(): return inside)
 
 
-func _rock(g: RandomNumberGenerator, p: Vector3, s: float) -> void:
-	var m := _piece(bed, ["dg_rock_a", "dg_rock_b", "dg_rock_c"][g.randi() % 3], p, g.randf() * TAU, s)
-	m.rotation.x = g.randf_range(-0.3, 0.3)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+func _rock(g: RandomNumberGenerator, p: Vector3, s: float, out: Vector3) -> void:
+	## A boulder as big as a house, with its near face about where p is. out: which way's away from everybody.
+	var big := s * 1.25
+	var at_ := p + out * big * 0.78 + Vector3.UP * big * 0.45
+	var tip := Vector3(g.randf_range(-0.20, 0.20), 1.0, g.randf_range(-0.20, 0.20)).normalized()
+	var way := Basis(Quaternion(Vector3.UP, tip)) * Basis(Vector3.UP, g.randf() * TAU)
+	boulders[g.randi() % 4].append([Transform3D(way * Basis.from_scale(Vector3(big, big * g.randf_range(1.5, 2.4), big)), at_), g.randf_range(-0.05, 0.09)])
+
+
+func _set_rocks() -> void:
+	for k in 4:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = Toon.model("rock_" + "abcd"[k])
+		mm.instance_count = boulders[k].size()
+		for i in boulders[k].size():
+			mm.set_instance_transform(i, boulders[k][i][0])
+			mm.set_instance_color(i, Color((PAINT[1] as Color).lightened(maxf(boulders[k][i][1], 0.0)).darkened(maxf(-boulders[k][i][1], 0.0)), 1.0))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = Toon.mat_surface(Color.WHITE, 3)
+		mi.material_override.set_shader_parameter("tinted", true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bed.add_child(mi)
 
 
 func _grove(g: RandomNumberGenerator) -> void:
@@ -364,7 +387,8 @@ func _grove(g: RandomNumberGenerator) -> void:
 
 func _vent(v: Vector3) -> void:
 	for k in 5:
-		_piece(bed, "dg_rock_b", v + Vector3(sin(k * 1.26), 0, cos(k * 1.26)) * 0.62 + Vector3(0, -0.12, 0), k * 1.9, 0.34 + 0.05 * (k % 3))
+		var small := 0.38 + 0.07 * (k % 3)
+		boulders[k % 4].append([Transform3D(Basis(Vector3.UP, k * 1.9) * Basis.from_scale(Vector3(small, small * 1.3, small)), v + Vector3(sin(k * 1.26), 0.06, cos(k * 1.26)) * 0.62), 0.02 * k])
 	var p := CPUParticles3D.new()
 	p.amount = 34
 	p.lifetime = 3.6

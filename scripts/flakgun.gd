@@ -52,10 +52,7 @@ func _ready() -> void:
 	puff.initial_velocity_max = 1.6
 	puff.scale_amount_min = 0.6
 	puff.scale_amount_max = 1.5
-	var q := QuadMesh.new()
-	q.size = Vector2(0.9, 0.9)
-	q.material = Toon.soft(Color(0.20, 0.18, 0.22, 0.5))
-	puff.mesh = q
+	puff.mesh = Toon.smoke(Color(0.26, 0.24, 0.28, 0.80), 1.3)
 	add_child(puff)
 
 

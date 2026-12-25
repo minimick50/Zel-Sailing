@@ -232,6 +232,21 @@ static func part(parent: Node3D, model_name: String, color: Color, pos := Vector
 
 
 static var _soft_tex: GradientTexture2D
+static var _puffs := {}
+
+
+static func smoke(color: Color, size := 1.0) -> QuadMesh:
+	## A puff of it, for particles to be. How see-through color is, is how thick it is where it's thickest.
+	var key := "%s %.2f" % [color.to_html(), size]
+	if not _puffs.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/smoke.gdshader")
+		m.set_shader_parameter("tint", color)
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * size
+		q.material = m
+		_puffs[key] = q
+	return _puffs[key]
 
 
 static func soft(color: Color) -> StandardMaterial3D:

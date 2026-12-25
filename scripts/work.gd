@@ -228,8 +228,7 @@ func smoke(at: Vector3, col := Color(0.90, 0.90, 0.88, 0.40), n := 9, s := 1.0) 
 	p.initial_velocity_max = 0.8 * s
 	p.scale_amount_min = 0.5 * s
 	p.scale_amount_max = 1.1 * s
-	p.mesh = Toon.sphere(0.34, 8, 5)
-	p.material_override = Toon.unshaded(col, true)
+	p.mesh = Toon.smoke(Color(col, minf(col.a * 1.7, 0.85)), 1.2)
 	var g := Curve.new()
 	g.add_point(Vector2(0, 0.25))
 	g.add_point(Vector2(0.4, 1.0))

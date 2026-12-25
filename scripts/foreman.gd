@@ -88,10 +88,7 @@ func _ready() -> void:
 	steam.initial_velocity_max = 2.6
 	steam.scale_amount_min = 0.6
 	steam.scale_amount_max = 1.8
-	var q := QuadMesh.new()
-	q.size = Vector2(0.8, 0.8)
-	q.material = Toon.soft(Color(0.88, 0.90, 0.94, 0.42))
-	steam.mesh = q
+	steam.mesh = Toon.smoke(Color(0.94, 0.96, 1.0, 0.70), 1.25)
 	visual.add_child(steam)
 	guard = GuardScript.put(main, self, TITLE, 22.0, 6.0)
 

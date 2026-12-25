@@ -44,10 +44,7 @@ func _ready() -> void:
 	smoke.gravity = Vector3(0, 1.5, 0)
 	smoke.initial_velocity_min = 1.0
 	smoke.initial_velocity_max = 1.8
-	var sq := QuadMesh.new()
-	sq.size = Vector2(1.6, 1.6)
-	sq.material = Toon.soft(Color(0.18, 0.17, 0.17, 0.6))
-	smoke.mesh = sq
+	smoke.mesh = Toon.smoke(Color(0.24, 0.23, 0.23, 0.86), 2.3)
 	smoke.emitting = false
 	smoke.position.y = 2.0
 	add_child(smoke)

@@ -2221,10 +2221,7 @@ func _build_islands() -> void:
 	smoke.initial_velocity_max = 1.0
 	smoke.scale_amount_min = 0.8
 	smoke.scale_amount_max = 1.6
-	var sq := QuadMesh.new()
-	sq.size = Vector2(0.8, 0.8)
-	sq.material = Toon.soft(Color(0.8, 0.8, 0.8, 0.35))
-	smoke.mesh = sq
+	smoke.mesh = Toon.smoke(Color(0.90, 0.90, 0.90, 0.64), 1.25)
 	hut_frame.add_child(smoke)
 	Toon.add(hut_frame, Toon.model("arch_door"), cot_paint, Vector3(0.0, 0.52, 2.14), Vector3.ZERO, Vector3(1.05, 1.12, 1.0))
 	Toon.add(hut_frame, Toon.model("arch_straps"), Color(0.2, 0.2, 0.22), Vector3(0.0, 0.52, 2.14), Vector3.ZERO, Vector3(1.05, 1.12, 1.0))
@@ -3949,11 +3946,7 @@ func _build_emberwick() -> void:
 	smoke.initial_velocity_max = 2.0
 	smoke.scale_amount_min = 1.2
 	smoke.scale_amount_max = 2.4
-	var sq := QuadMesh.new()
-	sq.size = Vector2(1.0, 1.0)
-	smoke.mesh = sq
-	var sm := Toon.soft(Color(0.35, 0.33, 0.35, 0.45))
-	smoke.material_override = sm
+	smoke.mesh = Toon.smoke(Color(0.40, 0.38, 0.40, 0.76), 1.5)
 	isl.add_child(smoke)
 	for a in 6:
 		var ang := a * TAU / 6.0 + 0.5

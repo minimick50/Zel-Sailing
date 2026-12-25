@@ -109,10 +109,7 @@ func _smoke(p: Vector3) -> void:
 	s.initial_velocity_max = 1.2
 	s.scale_amount_min = 0.7
 	s.scale_amount_max = 1.9
-	var q := QuadMesh.new()
-	q.size = Vector2(1.0, 1.0)
-	q.material = Toon.soft(Color(0.42, 0.40, 0.42, 0.36))
-	s.mesh = q
+	s.mesh = Toon.smoke(Color(0.50, 0.48, 0.50, 0.68), 1.5)
 	s.position = p
 	body.add_child(s)
 

@@ -127,10 +127,7 @@ static func muzzle(root: Node3D, pos: Vector3, dir: Vector3, color: Color, s: fl
 	p.amount = smoke_n
 	p.lifetime = 0.9
 	p.lifetime_randomness = 0.3
-	var q := QuadMesh.new()
-	q.size = Vector2(0.5, 0.5) * s
-	q.material = Toon.soft(Color(0.86, 0.85, 0.83, 0.5))
-	p.mesh = q
+	p.mesh = Toon.smoke(Color(0.92, 0.91, 0.89, 0.80), snappedf(0.8 * s, 0.05))
 	p.direction = dir
 	p.spread = 16.0
 	p.initial_velocity_min = 1.5 * s

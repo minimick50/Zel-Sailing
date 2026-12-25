@@ -152,10 +152,7 @@ func _cripple() -> void:
 	smoke.gravity = Vector3(0.4, 1.2, 0)
 	smoke.initial_velocity_min = 1.0
 	smoke.initial_velocity_max = 2.0
-	var q := QuadMesh.new()
-	q.size = Vector2(1.8, 1.8)
-	q.material = Toon.soft(Color(0.20, 0.19, 0.19, 0.55))
-	smoke.mesh = q
+	smoke.mesh = Toon.smoke(Color(0.26, 0.25, 0.25, 0.84), 2.5)
 	smoke.position = Vector3(0, DECK + 1.0, 3.0)
 	visual.add_child(smoke)
 	var tw := create_tween()

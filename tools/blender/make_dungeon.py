@@ -176,19 +176,91 @@ def dg_deck_b(): _deck("dg_deck_b", 2)
 
 
 # ------------------------------------------------------------------ living rock
+def lumps(p, seed=0):
+    """Smooth lumps, one to the metre, from 0 to 1."""
+    i = np.floor(p).astype(np.int64)
+    f = p - i
+    f = f * f * (3 - 2 * f)
+    out = 0.0
+    for d in np.ndindex(2, 2, 2):
+        q = i + np.array(d)
+        h = (q[:, 0] * 374761393 + q[:, 1] * 668265263 + q[:, 2] * 2147483647 + seed * 974711) & 0xFFFFFFFF
+        h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+        out = out + np.prod(np.where(d, f, 1 - f), 1) * (((h ^ (h >> 16)) & 0xFFFF) / 65535.0)
+    return out
+
+
+def keen(a, b, k=0.018):
+    """The outer of two, with the corner between them just taken off."""
+    h = np.clip(0.5 + 0.5 * (a - b) / k, 0, 1)
+    return b + (a - b) * h + k * h * (1 - h)
+
+
+def crag(wide, high, seed, face, proud=0.26, lie=0.20):
+    """Living rock: beds of it, broken across into blocks, each standing out or back a bit and facing its own way, and a
+    dark gap between. wide, high: from and to. face(u, v): how far out it all comes there. Blocks, and the lot of them, in
+    (across, up, out)."""
+    g = np.random.default_rng(seed)
+    v, beds = high[0], [high[0]]
+    while v < high[1] - 0.35:
+        v += g.choice((0.42, 0.75, 1.15, 1.70)) * g.uniform(0.85, 1.15)
+        beds.append(v)
+    slope, bow = g.uniform(-lie, lie), g.uniform(0, 6)
+    at = lambda u, k: beds[k] + slope * u + 0.13 * math.sin(u * 1.1 + bow + k * 1.3)
+    blocks = []
+    for k in range(len(beds) - 1):
+        u = wide[0] - g.uniform(0.0, 0.7)
+        while u < wide[1] - 0.25:
+            w = g.choice((0.5, 0.9, 1.4, 2.2)) * g.uniform(0.85, 1.15)
+            lean0, lean1 = g.uniform(-0.24, 0.24, 2) * min(beds[k + 1] - beds[k], 1.0)
+            q = np.array([(u + lean0, at(u, k)), (u + w + lean1, at(u + w, k)), (u + w - lean1, at(u + w, k + 1)), (u - lean0, at(u, k + 1))])
+            q = q + g.uniform(-0.06, 0.06, (4, 2))
+            u += w
+            mid = q.mean(0)
+            off = face(*mid) + g.uniform(-1, 1) * proud
+            tilt = g.uniform(-0.30, 0.30, 2)
+            gap = g.uniform(-0.020, 0.014)
+            sides = []
+            for a, b in zip(q, np.roll(q, -1, 0)):
+                n = np.array((b[1] - a[1], a[0] - b[0]))
+                n = n / np.linalg.norm(n)
+                sides.append((n, float(n @ a) - gap))
+            bites = []
+            for _ in range(g.integers(2, 6)):
+                # Off a corner, or right along an edge.
+                c = q[g.integers(4)] if g.random() < 0.6 else (q[g.integers(4)] + q[g.integers(4)]) / 2
+                away = unit2(c - mid + g.normal(size=2) * 0.15)
+                n = _n(np.array((*(away * g.uniform(0.5, 1.2)), g.uniform(0.35, 1.2))))
+                bites.append((n, float(n @ np.array((c[0], c[1], off))) - g.uniform(0.06, 0.30)))
+
+            def block(p, sides=sides, off=off, tilt=tilt, mid=mid, bites=bites, k=len(blocks)):
+                d = p[:, 2] - off - (p[:, 0] - mid[0]) * tilt[0] - (p[:, 1] - mid[1]) * tilt[1]
+                for n, h in sides:
+                    d = keen(d, p[:, 0] * n[0] + p[:, 1] * n[1] - h, 0.030)
+                for n, h in bites:
+                    d = keen(d, p @ n - h, 0.016)
+                return d
+            blocks.append(F(block))
+
+    def whole(p):
+        d = p[:, 2] - np.array([face(a, b) for a, b in zip(p[:, 0], p[:, 1])]) + 0.24
+        for b in blocks:
+            d = np.minimum(d, b.fn(p))
+        return d - 0.12 * (lumps(p * 1.1, seed) - 0.5) - 0.040 * (lumps(p * 4.1, seed + 1) - 0.5) - 0.014 * (lumps(p * 11.0, seed + 2) - 0.5)
+    return blocks, F(whole)
+
+
+def unit2(v):
+    return v / max(np.linalg.norm(v), 1e-9)
+
+
 def _rock(name, seed):
     """Rough cave wall, 4.6 wide and 5.6 tall, leaning out over the room as it climbs."""
     m = Model(name)
-    g = np.random.default_rng(seed)
-    st = []
-    for iy in range(5):
-        for ix in range(4):
-            x = -1.75 + 1.15 * ix + 0.55 * (iy % 2) - 0.25 + 0.3 * (g.random() - 0.5)
-            y = 0.35 + 1.15 * iy + 0.3 * (g.random() - 0.5)
-            out = 0.10 - 0.16 * iy - 0.30 * g.random() + 0.35
-            st.append(chunk((x, y, out), (0.62 + 0.25 * g.random(), 0.52 + 0.28 * g.random(), 0.42), seed * 50 + iy * 5 + ix, 0.07, 0.05, tuple((g.random(3) - 0.5) * (26, 30, 34))))
-    f = rough(U(*st, k=0.05), 0.030, 3.2, seed)
-    m.add(f, DSTONE, None, 0.062, 1300, lo=(-2.7, -0.4, -1.2), hi=(2.8, 6.2, 0.5), tone=clumps(st, 0.13, seed, 1.0, lambda p: 0.10 * sm(0.5, -0.6, p[:, 2])), crease=30)
+    st, f = crag((-2.35, 2.35), (-0.25, 5.75), seed, lambda u, v: 0.02 + 0.135 * v)
+    turned = lambda p: np.stack((p[:, 0], p[:, 1], -p[:, 2]), 1)
+    st = [F(lambda p, b=b: b.fn(turned(p))) for b in st]
+    m.add(both(F(lambda p: f(turned(p))), box((0, 2.75, 0), (2.42, 3.05, 1.5), 0.02)), DSTONE, None, 0.034, 6400, lo=(-2.6, -0.4, -1.3), hi=(2.6, 5.95, 0.42), tone=clumps(st, 0.10, seed, 1.0, lambda p: 0.10 * sm(0.5, -0.6, p[:, 2])), crease=32)
     drop(m, 2, 1, 0.3).bake(reach=0.6, strength=1.0).save()
 
 
@@ -204,12 +276,13 @@ def _spike(x, z, l, r, y=0.0, seed=0):
 
 def _ceil(name, seed, spikes):
     m = Model(name)
-    g = np.random.default_rng(seed)
-    st = [chunk((-2.1 + 1.05 * i + 0.3 * (g.random() - 0.5), 0.12 - 0.34 * g.random(), -2.1 + 1.05 * k + 0.3 * (g.random() - 0.5)), (0.66 + 0.2 * g.random(), 0.36, 0.62 + 0.2 * g.random()), seed * 70 + i * 5 + k, 0.07, 0.05, tuple((g.random(3) - 0.5) * (24, 60, 24))) for i in range(5) for k in range(5)]
-    f = rough(U(*st, k=0.05), 0.030, 3.0, seed)
+    st, f = crag((-2.62, 2.62), (-2.62, 2.62), seed + 40, lambda u, v: 0.16, 0.19)
+    turned = lambda p: np.stack((p[:, 0], p[:, 2], -p[:, 1]), 1)
+    st = [F(lambda p, b=b: b.fn(turned(p))) for b in st]
+    f = both(F(lambda p, f=f: f(turned(p))), box((0, 0, 0), (2.66, 0.9, 2.66), 0.02))
     if spikes:
-        f = U(f, *[_spike(x, z, l, r, -0.35, x * 3) for x, z, l, r in spikes], k=0.10)
-    m.add(f, DSTONE, None, 0.064, 1200, lo=(-2.9, -2.4, -2.9), hi=(2.9, 0.4, 2.9), tone=clumps(st, 0.12, seed, 0.96), crease=30)
+        f = U(f, *[_spike(x, z, l, r, -0.25, x * 3) for x, z, l, r in spikes], k=0.10)
+    m.add(f, DSTONE, None, 0.038, 4600, lo=(-2.9, -2.4, -2.9), hi=(2.9, 0.4, 2.9), tone=clumps(st, 0.14, seed, 0.96), crease=32)
     drop(m, 1, 1, 0.3).bake(reach=0.6, strength=1.0).save()
 
 

@@ -342,10 +342,7 @@ func _wheelhouse(body: StaticBody3D) -> void:
 	stove.initial_velocity_max = 2.8
 	stove.scale_amount_min = 0.7
 	stove.scale_amount_max = 2.0
-	var q := QuadMesh.new()
-	q.size = Vector2(1.3, 1.3)
-	q.material = Toon.soft(Color(0.30, 0.28, 0.32, 0.36))
-	stove.mesh = q
+	stove.mesh = Toon.smoke(Color(0.34, 0.32, 0.36, 0.72), 1.9)
 	add_child(stove)
 
 

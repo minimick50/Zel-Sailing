@@ -903,10 +903,7 @@ func _smoke(p: Plot, at: Vector3) -> void:
 	f.initial_velocity_max = 0.9
 	f.scale_amount_min = 0.6
 	f.scale_amount_max = 1.4
-	var q := QuadMesh.new()
-	q.size = Vector2(0.8, 0.8)
-	q.material = Toon.soft(Color(0.82, 0.82, 0.82, 0.28))
-	f.mesh = q
+	f.mesh = Toon.smoke(Color(0.90, 0.90, 0.90, 0.60), 1.25)
 	f.position = at
 	f.visibility_range_end = 140.0
 	p.root.add_child(f)
