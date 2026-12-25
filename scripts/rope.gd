@@ -420,7 +420,8 @@ func prompt() -> String:
 		return "E  Take hold of the rope"
 	if untie_near() != null:
 		return "E  Untie the rope"
-	return "X  Throw a rope" if mark.visible else ""
+	# Nobody's mentioned rope till Brine has.
+	return "X  Throw a rope" if mark.visible and (main.brine_heard >= 0 or main.lease.count() > 0) else ""
 
 
 func interact() -> bool:

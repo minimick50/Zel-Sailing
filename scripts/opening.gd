@@ -150,7 +150,7 @@ func _end() -> void:
 	main.player.controls_enabled = true
 	main.player.input_lock = 0.25
 	main.player.clear_buffers()
-	main.hud.show_message("Welcome to Seaward Trials!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0)
+	main.hud.show_message("Welcome to Seaward Trials!\nThat's Captain Brine, behind the barrel. He'd like a word.", 6.0)
 
 
 func _draw_board() -> void:

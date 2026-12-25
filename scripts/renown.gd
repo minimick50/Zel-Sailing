@@ -343,8 +343,7 @@ func review() -> void:
 	var r := rank()
 	if r > was:
 		main.play_sfx("win")
-		main.hud.show_card(RANKS[r], "New rank. You've a knot to tie.", "K")
-		main.hud.toast("New rank: %s. Press K to tie a knot." % RANKS[r], "quest", 7.0)
+		main.hud.show_card(RANKS[r], "New rank. Press K, and tie yourself a knot.")
 
 
 # ------------------------------------------------------------------ what the knots do

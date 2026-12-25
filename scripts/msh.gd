@@ -66,8 +66,13 @@ static func _read(model: String) -> Dictionary:
 		s["bone_aabbs"] = h.bone_boxes.map(func(b): return AABB(Vector3(b[0], b[1], b[2]), Vector3(b[3], b[4], b[5])))
 	var m := ArrayMesh.new()
 	m.set("_surfaces", [s])
+	if not lods.is_empty():
+		m.set_meta("lods", true)
 	if model.begins_with("land_") or model == "kn_knoll":
 		_solid[model] = s
+	if model.begins_with("rock_"):
+		# Only light and shade on its points, so any colour of it can go in one batch.
+		m.set_meta("grey", true)
 	var out := {"mesh": m, "bones": h.get("bones", [])}
 	_open[model] = out
 	return out

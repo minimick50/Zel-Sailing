@@ -29,6 +29,9 @@ var frozen_crew := false
 var truce := false              # stood by a flag, being paid by the hour
 var errand := Vector3.INF      # somewhere he's got to get to first
 var errand_done := Callable()
+var errand_wait := 0.0         # before he sets off
+var errand_hold := 0.0         # and once he's there
+var errand_puff := 0.0
 var round_t := 0.0
 var round_way := 0.0
 var dropped: Node3D = null     # his sword, if it isn't in his hand
@@ -110,6 +113,14 @@ func _physics_process(delta: float) -> void:
 			var way := (errand - global_position) * Vector3(1, 0, 1)
 			if errand == Vector3.INF:
 				mode = "approach"
+			elif errand_wait > 0.0:
+				errand_wait -= delta
+				face = _turn(face, way.normalized(), clampf(5.0 * delta, 0.0, 1.0))
+			elif way.length() < 1.3 and errand_hold > 0.0:
+				# A deep breath. Hit him and he has to start it again.
+				if errand_hold >= errand_puff:
+					main.hitmarks.shout("DEEP BREATH", global_position + Vector3.UP * 2.6)
+				errand_hold = errand_hold - delta if hurt <= 0.0 else errand_puff
 			elif way.length() < 1.3:
 				errand = Vector3.INF
 				mode = "approach"

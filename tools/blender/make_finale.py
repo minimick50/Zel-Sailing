@@ -11,6 +11,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from make_people import *
 from make_beasts import flat, tone, chunk, moss_on
 from make_isles import grain, rough
+from make_nature import weather
 from sdfkit import _n, write_glb
 
 STONE, DSTONE, MOSS, WOOD, DWOOD, GLOW, LEAF, RED, BRASS_, PAINT, INK, IRON, SHELL, STRAW = range(14)
@@ -622,7 +623,7 @@ def _isle(name, seed, spires, lean=(0.0, 0.0), deep=1.25, crystals=5):
     f = both(both(f, below(-0.035)), F(lambda p: (np.hypot(p[:, 0], p[:, 2]) - 1.015) * 0.9), k=0.02)
     lo, hi = (-1.35, -2.25, -1.35), (1.35, 0.08, 1.35)
     m.add(f, STONE, None, 0.0290, 6400, lo=lo, hi=hi, tone=lambda p: 0.74 + 0.30 * sm(-1.6, -0.1, p[:, 1]) + 0.10 * np.sin(np.floor(bed(p)) * 1.9 + ph[5]), crease=30)
-    m.add(both(moss_on(f, -0.125, 0.030, 0.20, seed), F(lambda p: 0.80 - np.hypot(p[:, 0], p[:, 2]))), MOSS, None, 0.0290, 1500, lo=lo, hi=hi)
+    m.add(both(moss_on(f, -0.125, 0.030, 0.20, seed), F(lambda p: 0.80 - np.hypot(p[:, 0], p[:, 2]))), MOSS, None, 0.0220, 4400, lo=lo, hi=hi)
     # Seams of old light, and the crystals they feed.
     seams = []
     for k in range(4):
@@ -667,9 +668,12 @@ def sky_rock():
     m = Model("sky_rock")
     f = U(crag((0, 0.0, 0), (0.05, -0.85, 0.02), 0.46, 0.03, 7, 0.4), crag((-0.16, -0.02, 0.10), (-0.20, -0.55, 0.12), 0.30, 0.02, 6, 1.0), chunk((0.20, -0.13, -0.14), (0.24, 0.13, 0.20), 4, 0.03, 0.02, (8, 20, -6)), k=0.04)
     f = f.plus(lambda p: -0.024 * np.abs(np.sin(p[:, 1] * 15 + p[:, 0] * 3)) - 0.008 * np.sin(p[:, 0] * 25) * np.sin(p[:, 2] * 27))
+    f, bed, r = weather(lambda p, f=f: f(p), 5, 4, 3, 10, 0.55, 0.014)
     f = both(f, below(-0.01))
-    m.add(f, STONE, None, 0.0200, 1100, tone=tone(0.76, 1.06, -0.8, 0), crease=30)
-    m.add(moss_on(f, -0.085, 0.045, 0.15, 2.0), LEAF, None, 0.0200, 900)
+    beds = r.uniform(0.88, 1.08, 5)
+    m.add(f, STONE, None, 0.0135, 5400, tone=lambda p: tone(0.76, 1.06, -0.8, 0)(p) * beds[bed(p)[1]], crease=30)
+    turf = lambda p: -0.010 * np.abs(np.sin(p[:, 0] * 31 + p[:, 2] * 9) * np.sin(p[:, 2] * 34 + p[:, 1] * 12)) - 0.006 * np.sin(p[:, 0] * 57) * np.sin(p[:, 2] * 61)
+    m.add(moss_on(f, -0.085, 0.045, 0.15, 2.0).plus(turf), LEAF, None, 0.0130, 4200, tone=lambda p: 0.90 + 0.16 * np.sin(p[:, 0] * 19 + 1) * np.sin(p[:, 2] * 23))
     m.add(U(*cracks(f, (0.4, -0.2, 0.1), (0, -1, 0.4), 0.55, 5, 0.012, 0.05)), GLOW, None, 0.0125, 420)
     m.bake(reach=0.4).save()
 

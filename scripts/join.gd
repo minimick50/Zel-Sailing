@@ -8,6 +8,8 @@ extends RefCounted
 
 const Toon = preload("res://scripts/toon.gd")
 const SMALL := 260        # triangles; bigger pieces keep their simpler far-off versions
+const BIG := 1200         # and these are batched a patch at a time, so the far side of an isle is drawn simply
+const PATCH := 38.0
 
 static var _paints := {}
 static var _raw := {}
@@ -56,8 +58,9 @@ static func run(root: Node3D, keep: Array = [], cell := 16.0, small := SMALL, ow
 		else:
 			# Same shape, any colour, if the paint is plain; otherwise the very same paint. Leaves have
 			# light and shade on their points, and only want a colour to go with it.
-			var many: bool = plain and surface != 6 and not (surface != 8 and n.mesh is ArrayMesh and n.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
-			var key := [n.mesh.get_instance_id(), [surface, bends, m.get_shader_parameter("sway_floor")] if many else _look(m), n.cast_shadow, reach]
+			var many: bool = plain and surface != 6 and not (surface != 8 and not n.mesh.has_meta("grey") and n.mesh is ArrayMesh and n.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_COLOR)
+			var patch := Vector2i((Vector2(xf.origin.x, xf.origin.z) / PATCH).round()) if _triangles(n.mesh) >= BIG else Vector2i.ZERO
+			var key := [n.mesh.get_instance_id(), [surface, bends, m.get_shader_parameter("sway_floor")] if many else _look(m), n.cast_shadow, reach, patch]
 			if not batch.has(key):
 				batch[key] = []
 			var c: Color = m.get_shader_parameter("albedo") if many else Color.WHITE
@@ -68,7 +71,7 @@ static func run(root: Node3D, keep: Array = [], cell := 16.0, small := SMALL, ow
 		if melt[key].size() > 1:
 			_melt(root, melt[key], paints)
 	for key in batch:
-		if batch[key].size() > 2:
+		if batch[key].size() > (1 if key[-1] is Vector2i and _triangles(batch[key][0][0].mesh) >= BIG else 2):
 			_batch(root, batch[key], paints)
 	return paints.values()
 

@@ -101,7 +101,7 @@ def cached(t, n):
     return out.reshape(-1, 3)
 
 
-def lods(P, N, group, T):
+def lods(P, N, group, T, care=CARE):
     """[(error in metres, triangles)] at falling detail. Points that share a place are
     simplified as one, then each corner takes whichever of them faces the right way."""
     first, kind = weld(P.astype(np.float32), group)
@@ -123,7 +123,7 @@ def lods(P, N, group, T):
     whole = area(base)
     least = whole * np.where(whole < whole.sum() * 0.02, 0.3, KEEP)     # a button may shrink; a net may not
     out, had = [], len(T)
-    for part in (0.5, 0.2, 0.07):
+    for part in (0.5, 0.2, 0.07) if len(T) < 4000 else (0.45, 0.17, 0.06, 0.02):
         goal = max(int(len(T) * part), 12) * 3
         dst, err = np.zeros(base.size, np.uint32), np.zeros(1, np.float32)
         n = mo.simplify(dst, base.ravel(), np.ascontiguousarray(W), target_index_count=goal, target_error=0.12, result_error=err)
@@ -140,7 +140,7 @@ def lods(P, N, group, T):
             v = order[np.minimum(start[flat] + k, len(order) - 1)]
             s = np.where(ok, (N[v] * face).sum(1), -9.0)
             best, score = np.where(s > score, v, best), np.maximum(s, score)
-        out.append((max(float(err[0]) * scale * CARE, 1e-5), tidy(best.reshape(-1, 3).astype(np.uint32))))
+        out.append((max(float(err[0]) * scale * care, 1e-5), tidy(best.reshape(-1, 3).astype(np.uint32))))
         if len(t) <= 24:
             break
     return out
@@ -218,8 +218,12 @@ def pack(path):
     n = len(pick)
     it = np.uint16 if n < 65536 else np.uint32
     group = attr[0][:, :1] if "COLOR_0" in m else np.zeros((n, 1), np.uint8)
+    # A rock's only got light and shade on its points, not paint, so it's all one colour as far as this goes.
+    grey = "COLOR_0" in m and (attr[0][:, 3] == 230).all()
+    if grey:
+        group = np.zeros((n, 1), np.uint8)
     # Sculpts wind their triangles the other way round from Godot.
-    levels = [(e, cached(t, n)[:, [0, 2, 1]].astype(it)) for e, t in ([(e, rank[t]) for e, t in far] or lods(P, N, group, T))]
+    levels = [(e, cached(t, n)[:, [0, 2, 1]].astype(it)) for e, t in ([(e, rank[t]) for e, t in far] or lods(P, N, group, T, 1.7 if grey else CARE))]
     T = T[:, [0, 2, 1]]
     row = lambda cols: b"" if not cols else np.hstack([np.ascontiguousarray(c).view(np.uint8).reshape(n, -1) for c in cols]).tobytes()
     parts = {"vertex_data": V.tobytes() + Q.tobytes(), "attribute_data": row(attr), "skin_data": row(skin), "index_data": T.astype(it).tobytes()}

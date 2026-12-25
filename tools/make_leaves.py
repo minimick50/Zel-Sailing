@@ -17,6 +17,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "sculpts")
 
 
+UP = np.array([0.0, 1.0, 0.0])
+
+
 def unit(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
@@ -38,7 +41,7 @@ class Heap:
     def save(self, name):
         P, N, b, T = np.vstack(self.P), np.vstack(self.N), np.concatenate(self.C), np.vstack(self.T)
         c = np.clip(np.round(b * 255), 0, 255).astype(np.uint8)
-        C = np.stack((c, c, c, np.full(len(c), 255, np.uint8)), 1)
+        C = np.stack((c, c, c, np.full(len(c), getattr(self, "alpha", 255), np.uint8)), 1)
         if hasattr(self, "rgb"):
             C[:, :3] = np.clip(np.round(self.rgb * 255), 0, 255).astype(np.uint8)
         parts, views, accs = bytearray(), [], []
@@ -78,6 +81,60 @@ def leaf(h, p, n, along, long_, wide, lift, bright, rnd, tilt=0.30):
     h.add(pts, [nn] * 4, bright * 0.80, [(0, 2, 1), (0, 3, 2)])
 
 
+def blade(h, p, n, along, L, W, lift, bright, rnd, tilt=0.26):
+    """A proper leaf: folded down the middle, wider near the stalk, and paler underneath than you'd think."""
+    s = unit(np.cross(n, along))
+    m = unit(n + tilt * rnd.normal(size=3) * 0.6)
+    at = lambda t, up: p + along * L * t + n * (lift * (0.35 + 0.65 * (t + 0.3)) + up * W)
+    r0, r1, r2 = at(-0.30, 0.0), at(0.12, 0.10), at(0.74, -0.04)
+    pts, nrm, br = [r0, r1, r2], [m, m, m], [bright * 0.80, bright * 0.96, min(bright * 1.08, 1.0)]
+    for q in (1, -1):
+        pts += [at(-0.10, -0.03) + s * q * W * 0.44, at(0.34, -0.05) + s * q * W * 0.40]
+        k = unit(m + s * q * 0.34)
+        nrm += [k, k]
+        br += [bright * 0.90, bright * 1.0]
+    h.add(pts, nrm, np.minimum(br, 1.0), [(0, 3, 1), (3, 4, 1), (4, 2, 1), (0, 1, 5), (5, 1, 6), (6, 1, 2)])
+    e = [r0, at(0.14, -0.04) + s * W * 0.44, r2, at(0.14, -0.04) - s * W * 0.44]
+    h.add(e, [m] * 4, bright * 0.76, [(0, 2, 1), (0, 3, 2)])
+
+
+def spread(spots, gap, most):
+    """Those of them that aren't on top of one another."""
+    cell, kept = {}, []
+    for i, p in enumerate(spots):
+        k = tuple(np.floor(p / gap).astype(int))
+        near = [j for a in (-1, 0, 1) for b in (-1, 0, 1) for c in (-1, 0, 1) for j in cell.get((k[0] + a, k[1] + b, k[2] + c), ())]
+        if all(np.linalg.norm(p - spots[j]) > gap for j in near):
+            cell.setdefault(k, []).append(i)
+            kept.append(i)
+        if len(kept) >= most:
+            break
+    return kept
+
+
+def coat(h, rnd, out_to, slope, ways, big, few, squash=1.0):
+    """Leaves for close to, and then a plainer lot for further off. Gives back the plainer lot's triangles."""
+    spots = out_to(ways)
+    near = spots[spread(spots, big * 0.40, 9999)]
+    n0 = len(h.T)
+    for deep, lot in ((1.0, near), (0.90, near[1::3])):
+        for p, n in zip(lot, slope(lot)):
+            w = np.array([0, -0.75, 0]) + rnd.normal(size=3) * 0.60
+            along = unit(w - n * (w @ n))
+            up = np.clip((p[1] + 0.4) / 1.4, 0, 1)
+            blade(h, p * deep, n, along, big * rnd.uniform(0.84, 1.20), big * rnd.uniform(0.42, 0.56), big * rnd.uniform(0.10, 0.42), (rnd.uniform(0.72, 0.94) + 0.08 * up) * (1.0 if deep == 1.0 else 0.82), rnd)
+    close = np.vstack(h.T[n0:])
+    n1 = len(h.T)
+    pts = spots[spread(spots, few, 9999)]
+    for p, n in zip(pts, slope(pts)):
+        w = np.array([0, -0.75, 0]) + rnd.normal(size=3) * 0.55
+        up = np.clip((p[1] + 0.4) / 1.4, 0, 1)
+        leaf(h, p, n, unit(w - n * (w @ n)), few * rnd.uniform(1.55, 2.15), few * rnd.uniform(0.90, 1.22), few * rnd.uniform(0.36, 0.66), rnd.uniform(0.74, 0.92) + 0.08 * up, rnd)
+    plain = h.T[n1:]
+    h.T[n1:] = [np.zeros((0, 3), np.uint32)] * len(plain)
+    return close, plain
+
+
 def balls(seed):
     rnd = np.random.default_rng(seed)
     out = [((0, 0.12, 0), 0.80)]
@@ -91,10 +148,11 @@ def balls(seed):
     return np.array([b[0] for b in out]), np.array([b[1] for b in out])
 
 
-def canopy(name, seed, leaves=74):
+def canopy(name, seed, C=None, R=None, big=0.27, few=0.255, below_=-0.62, core=0.95):
     """A ball pushed out to the furthest of a lot of smaller ones, all run together a bit."""
     rnd = np.random.default_rng(seed + 40)
-    C, R = balls(seed)
+    if C is None:
+        C, R = balls(seed)
 
     def field(p):
         d = np.linalg.norm(p[:, None] - C[None], axis=2) - R[None]
@@ -131,7 +189,7 @@ def canopy(name, seed, leaves=74):
             x, y, z = half(a, b), half(b, c), half(c, a)
             Q += [(a, x, z), (b, y, x), (c, z, y), (x, y, z)]
         V, T = np.array(W), np.array(Q)
-    P = out_to(V) * 0.95
+    P = out_to(V) * core * 0.97
     N = slope(P)
     f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     if (f * P[T[:, 0]]).sum() < 0:
@@ -145,26 +203,47 @@ def canopy(name, seed, leaves=74):
     p = out_to(v) * 0.98
     ball = np.asarray(t if T[0][0] == Q[0][0] else t[:, ::-1], np.uint32) + h.n
     h.add(p, slope(p), 0.74 + 0.16 * np.clip((p[:, 1] + 0.5) / 1.3, 0, 1), np.zeros((0, 3), np.uint32))
-    # Leaves, no two on top of one another.
-    ways = unit(rnd.normal(size=(1600, 3)))
-    ways = ways[ways[:, 1] > -0.62]
-    spots = out_to(ways)
-    kept = []
-    for i, p in enumerate(spots):
-        if all(np.linalg.norm(p - spots[k]) > 0.265 for k in kept):
-            kept.append(i)
-        if len(kept) >= leaves:
-            break
-    pts = spots[kept]
-    nrm = slope(pts)
-    for p, n in zip(pts, nrm):
-        w = np.array([0, -0.75, 0]) + rnd.normal(size=3) * 0.55
-        along = unit(w - n * (w @ n))
-        up = np.clip((p[1] + 0.4) / 1.4, 0, 1)
-        leaf(h, p, n, along, rnd.uniform(0.40, 0.58), rnd.uniform(0.24, 0.33), rnd.uniform(0.10, 0.19), rnd.uniform(0.74, 0.92) + 0.08 * up, rnd)
-    coat = [t[:2] for t in h.T[2:]]
-    h.far = [(0.06, np.vstack([ball] + coat[::2])), (0.22, np.vstack([ball] + coat[::6]))]
+    ways = unit(rnd.normal(size=(9000, 3)))
+    ways = ways[ways[:, 1] > below_]
+    _, plain = coat(h, rnd, out_to, slope, ways, big, few)
+    # Up close it's leaves; then fewer and bigger; then hardly any, on a ball the right brightness.
+    h.far = [(0.022, np.vstack([h.T[0]] + plain)), (0.06, np.vstack([ball] + plain[::2])), (0.22, np.vstack([ball] + plain[::6]))]
     h.save(name)
+
+
+def bough(h, rnd, base, tip, wide, shade, sprigs=6, sag=0.075):
+    """A branch of a pine: a spine with a bit of a bow to it, and sprays of needles off both sides, drooping."""
+    d = unit(tip - base)
+    side = unit(np.cross(d, UP))
+    top = unit(np.cross(side, d))
+    far = np.linalg.norm(tip - base)
+    spine = lambda t: base + (tip - base) * t + UP * sag * 4 * t * (1 - t)
+    for k in range(sprigs):
+        t = 0.10 + 0.80 * k / (sprigs - 1)
+        L = wide * (1.0 - 0.52 * t) * rnd.uniform(0.86, 1.14)
+        at = spine(t)
+        w = far / sprigs * 0.62
+        for q in (1, -1):
+            way_ = unit(side * q + d * (0.55 + 0.5 * t) - UP * rnd.uniform(0.18, 0.42))
+            end = at + way_ * L
+            n = unit(top + side * q * 0.45 + rnd.normal(size=3) * 0.12)
+            b = shade * rnd.uniform(0.86, 1.06)
+            pts = [at - d * w, at + top * 0.022 + way_ * L * 0.30, at + d * w, at + way_ * L * 0.60 + d * w * 0.52, end, at + way_ * L * 0.60 - d * w * 0.62]
+            tri = [(0, 1, 5), (1, 4, 5), (0, 2, 1), (1, 2, 3), (1, 3, 4)]
+            f = np.cross(np.subtract(pts[2], pts[0]), np.subtract(pts[4], pts[0]))
+            if f @ n < 0:
+                tri = [(a, c, e) for a, e, c in tri]
+            h.add(pts, [n, top, n, n, unit(n + way_ * 0.4), n], np.minimum([b * 0.70, b * 0.84, b * 0.74, b * 0.98, b * 1.12, b * 0.98], 1.0), tri)
+            under = [(0, 2, 4)] if tri[0][1] == 5 else [(0, 4, 2)]
+            h.add([pts[0], pts[2], end], [unit(-top + side * q * 0.3)] * 3, b * 0.56, [(0, 1, 2) if (np.cross(np.subtract(pts[2], pts[0]), np.subtract(end, pts[0])) @ top) < 0 else (0, 2, 1)])
+    # The last spray, straight on.
+    b = shade * 1.05
+    a, w = spine(0.80), wide * 0.20
+    pts = [a - side * w, a + top * 0.02, a + side * w, tip]
+    tri = [(0, 1, 3), (1, 2, 3)]
+    if np.cross(np.subtract(pts[1], pts[0]), np.subtract(pts[3], pts[0])) @ top < 0:
+        tri = [(x, z, y) for x, y, z in tri]
+    h.add(pts, [top] * 4, np.minimum([b * 0.9, b * 0.9, b * 0.9, b * 1.1], 1.0), tri)
 
 
 def pine_tier():
@@ -205,13 +284,147 @@ def pine_tier():
             h.add([L, R, tip], [unit(-up + d * 0.4)] * 3, b * 0.60, [(0, 1, 2) if tri[0][1] == 2 else (0, 2, 1)])
     rows = [t for t in h.T[2:] if len(t) == 4]
     h.far = [(0.06, np.vstack([cone] + rows[:17] + rows[29:])), (0.22, np.vstack([cone] + rows[:17:2]))]
+    # That's what it looks like from over there. From here it's got needles on.
+    plain, n0 = [t for t in h.T[2:]], len(h.T)
+    h.far.insert(0, (0.022, np.vstack(h.T)))
+    h.T[2:] = [np.zeros((0, 3), np.uint32)] * len(plain)
+    rnd = np.random.default_rng(6)
+    for count, r0, y0, r1, y1, wide, shade, turn in ((17, 0.40, 0.02, 1.02, -0.50, 0.34, 0.80, 0.0), (13, 0.18, 0.26, 0.76, -0.14, 0.33, 0.88, 0.2), (9, 0.02, 0.50, 0.46, 0.16, 0.27, 0.96, 0.1)):
+        for i in range(count):
+            t = (i + turn + rnd.uniform(-0.2, 0.2)) / count * 2 * np.pi
+            d = np.array([np.cos(t), 0, np.sin(t)])
+            low = y1 - rnd.uniform(-0.04, 0.09)
+            bough(h, rnd, d * r0 + UP * y0, d * r1 * rnd.uniform(0.92, 1.10) + UP * low, wide, shade * rnd.uniform(0.92, 1.06))
     h.save("pine_tier")
 
 
+def snow_pine():
+    """Two metres of pine with most of the winter on it. Painted by slot, like everything at Rimehold."""
+    SNOW, TIMBER, NEEDLE = 2, 4, 6
+    rnd = np.random.default_rng(3)
+    h, slots = Heap(), []
+
+    def of(slot, make):
+        n = h.n
+        make()
+        slots.append((slot, h.n - n))
+
+    def trunk():
+        k, ys = 10, np.linspace(-0.12, 2.0, 8)
+        a = np.arange(k) / k * 2 * np.pi
+        P, N = [], []
+        for y in ys:
+            q = (0.085 - 0.036 * (y + 0.12) / 2.12) * (1 + 0.16 * np.sin(a * 3 + y * 4) * (y < 1)) + 0.05 * np.exp(-(y + 0.12) * 9)
+            P.append(np.stack((np.cos(a) * q, np.full(k, y), np.sin(a) * q), 1))
+            N.append(np.stack((np.cos(a), 0 * a, np.sin(a)), 1))
+        h.add(np.vstack(P), np.vstack(N), np.tile(0.40 + 0.10 * (np.arange(k) % 2), len(ys)), [f for i in range(len(ys) - 1) for j in range(k) for f in ((i * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k), (i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k))])
+
+    def pad(base, tip, r, thick):
+        """What's settled on one branch: rounded over, thicker in the middle, and about to go."""
+        d = unit(tip - base)
+        s = unit(np.cross(d, UP))
+        up = unit(np.cross(s, d))
+        nu, nv = 9, 7
+        far = np.linalg.norm(tip - base)
+        lump = rnd.uniform(0.75, 1.25, (nu, 3))
+        P = np.zeros((nu, nv, 3))
+        for i in range(nu):
+            u = i / (nu - 1)
+            c = base + (tip - base) * (0.04 + 0.90 * u) + UP * 0.030 * 4 * u * (1 - u)
+            w = r * 0.165 * (0.30 + 0.70 * np.sin(np.pi * min(u * 0.86 + 0.10, 1.0)) ** 0.7) * np.interp(1, [0, 2], lump[i, :2])
+            t = thick * np.sin(np.pi * np.clip(u * 0.94 + 0.05, 0, 1)) ** 0.55 * lump[i, 2]
+            for j in range(nv):
+                v = 2 * j / (nv - 1) - 1
+                P[i, j] = c + s * w * np.sin(v * 1.5) + up * (t * np.cos(v * 1.5) ** 0.8 if abs(v) < 0.99 else -0.012) - UP * 0.10 * w * v * v
+        P = P.reshape(-1, 3)
+        T = np.array([f for i in range(nu - 1) for j in range(nv - 1) for f in ((i * nv + j, i * nv + j + 1, (i + 1) * nv + j + 1), (i * nv + j, (i + 1) * nv + j + 1, (i + 1) * nv + j))])
+        fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+        if (fn @ UP).sum() < 0:
+            T, fn = T[:, ::-1], -fn
+        N = np.zeros_like(P)
+        for q in range(3):
+            np.add.at(N, T[:, q], fn)
+        edge = np.abs(np.tile(np.linspace(-1, 1, nv), nu))
+        h.add(P, N, 0.50 - 0.08 * edge ** 3, T)
+
+    rows = []
+    for k in range(7):
+        y, r = 0.40 + 0.250 * k, 0.665 - 0.088 * k
+        n = 11 - k
+        for i in range(n):
+            t = (i + 0.37 * k + rnd.uniform(-0.16, 0.16)) / n * 2 * np.pi
+            d = np.array([np.sin(t), 0, np.cos(t)])
+            reach = r * rnd.uniform(0.90, 1.08)
+            rows.append((d * r * 0.10 + UP * (y + 0.17), d * reach + UP * (y - 0.10 - rnd.uniform(0, 0.05)), r, k))
+    of(TIMBER, trunk)
+    near = [h.T[0]]
+
+    def boughs():
+        for a, b, r, k in rows:
+            bough(h, rnd, a, b, r * 0.50, rnd.uniform(0.44, 0.54), 6, 0.040)
+    of(NEEDLE, boughs)
+    of(SNOW, lambda: [pad(a + UP * 0.012, b + UP * 0.012, r, 0.030 + 0.030 * r) for a, b, r, k in rows])
+
+    def top():
+        m, k = 7, 10
+        a = np.arange(k) / k * 2 * np.pi
+        P, N = [], []
+        for i in range(m):
+            e = -0.7 + (np.pi / 2 + 0.7) * i / (m - 1)
+            o = np.stack((np.cos(a) * np.cos(e), np.full(k, np.sin(e)), np.sin(a) * np.cos(e)), 1)
+            P.append(o * (0.062, 0.115, 0.062) + (0, 2.02, 0))
+            N.append(o)
+        h.add(np.vstack(P), np.vstack(N), 0.50, [f for i in range(m - 1) for j in range(k) for f in ((i * k + j, (i + 1) * k + (j + 1) % k, i * k + (j + 1) % k), (i * k + j, (i + 1) * k + j, (i + 1) * k + (j + 1) % k))])
+    of(SNOW, top)
+    close = len(h.T)
+
+    # Further off: a folded card for a branch, and another for what's on it.
+    def cards(slot, lift, wide, b):
+        out = []
+        for a, e, r, k in rows:
+            d = unit(e - a)
+            s = unit(np.cross(d, UP))
+            up = unit(np.cross(s, d))
+            q = 1.0 if slot == NEEDLE else 0.88
+            tip = a + (e - a) * q + up * lift
+            m = a + (e - a) * 0.52 * q + up * (lift + 0.035)
+            w = r * wide
+            pts = [a + up * lift, m - s * w - up * 0.05, m, m + s * w - up * 0.05, tip]
+            t = [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)]
+            if np.cross(np.subtract(pts[1], pts[0]), np.subtract(pts[2], pts[0])) @ up < 0:
+                t = [(x, z, y) for x, y, z in t]
+            out.append(np.array(t, np.uint32) + h.n)
+            h.add(pts, [up, unit(up - s * 0.5), up, unit(up + s * 0.5), up], b, np.zeros((0, 3), np.uint32))
+        return out
+
+    def cones(slot, k0, b, lift, size):
+        out = []
+        for k in range(7):
+            y, r, n = 0.40 + 0.250 * k, (0.665 - 0.088 * k) * size, 9
+            a = np.arange(n) / n * 2 * np.pi + k
+            P = np.vstack(([[0, y + 0.27 + lift, 0]], np.stack((np.cos(a) * r, np.full(n, y - 0.10 * size + lift), np.sin(a) * r), 1)))
+            N = np.vstack(([UP], np.stack((np.cos(a), 0 * a + 0.8, np.sin(a)), 1)))
+            out.append(np.array([(0, 1 + (j + 1) % n, 1 + j) for j in range(n)], np.uint32) + h.n)
+            h.add(P, N, b, np.zeros((0, 3), np.uint32))
+        return out
+    got = {}
+    of(NEEDLE, lambda: got.update(card=cards(NEEDLE, 0.0, 0.30, 0.48)))
+    of(SNOW, lambda: got.update(lying=cards(SNOW, 0.035, 0.15, 0.50)))
+    of(NEEDLE, lambda: got.update(cone=cones(NEEDLE, 0, 0.44, 0.0, 0.94)))
+    of(SNOW, lambda: got.update(cap=cones(SNOW, 0, 0.50, 0.045, 0.60)))
+    ends = [near[0], h.T[close - 1]]
+    h.far = [(0.014, np.vstack(ends + got["card"] + got["lying"] + got["cone"])), (0.05, np.vstack([near[0]] + got["cone"] + got["cap"]))]
+    P, b = np.vstack(h.P), np.concatenate(h.C)
+    slot = np.concatenate([np.full(n, q) for q, n in slots])
+    out = np.hypot(P[:, 0], P[:, 2])
+    k = np.clip((P[:, 1] + 0.10 - 0.40) / 0.250, 0, 6)
+    open_ = np.clip(out / (0.70 - 0.088 * k), 0, 1)
+    shade = np.where(slot == SNOW, 0.66 + 0.34 * open_, 0.34 + 0.66 * open_ ** 1.3)
+    h.rgb = np.stack(((slot + 0.5) / 16.0, shade, b), 1)
+    h.save("snow_pine")
+
+
 # ---------------------------------------------------------------- what grows underneath
-
-UP = np.array([0.0, 1.0, 0.0])
-
 
 def way(a):
     return np.array([np.cos(a), 0.0, np.sin(a)])
@@ -281,7 +494,7 @@ def bush():
             T += [(a, c, b), (a, d, c)]
     T += [((rows - 1) * k + i, rows * k, (rows - 1) * k + (i + 1) % k) for i in range(k)]
     h.add(p, slope(p), 0.52 + 0.20 * np.clip(p[:, 1] / 0.6, 0, 1), T)
-    ways = unit(rnd.normal(size=(900, 3)))
+    ways = unit(rnd.normal(size=(5000, 3)))
     ways = ways[ways[:, 1] > -0.42]
     spots, kept = out_to(ways), []
     for i, q in enumerate(spots):
@@ -290,9 +503,8 @@ def bush():
         if len(kept) >= 62:
             break
     pts = spots[kept]
-    for q, n in zip(pts, slope(pts)):
-        w = np.array([0, -0.5, 0]) + rnd.normal(size=3) * 0.6
-        leaf(h, q, n, unit(w - n * (w @ n)), rnd.uniform(0.20, 0.29), rnd.uniform(0.115, 0.165), rnd.uniform(0.05, 0.10), rnd.uniform(0.72, 0.94) + 0.06 * min(q[1], 1), rnd)
+    _, plain = coat(h, np.random.default_rng(32), out_to, slope, ways, 0.150, 0.150)
+    h.far = [(0.014, np.vstack([h.T[0]] + plain)), (0.05, np.vstack([h.T[0]] + plain[::4]))]
     for q, n in list(zip(pts, slope(pts)))[3::4]:
         c = q + n * 0.055 + rnd.normal(size=3) * 0.02
         r = rnd.uniform(0.026, 0.036)
@@ -319,6 +531,71 @@ def broad():
             nn = unit(UP - s * side * 0.42 + d * 0.15)
             h.add(mid + edge[:3], [nn] * 7, [b * 0.72, b * 1.0, b * 1.0, b * 0.9, b * 0.64, b * 0.86, b * 0.84], [(0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 6)])
     h.save("ug_broad")
+
+
+def lump():
+    """A big lump of leaves for the end of a branch: flatter than a treetop, and not so round."""
+    rnd = np.random.default_rng(19)
+    C, R = [(0, 0.02, 0)], [0.66]
+    for i in range(8):
+        a = i / 8 * 2 * np.pi + rnd.uniform(-0.25, 0.25)
+        d = rnd.uniform(0.62, 0.84)
+        C.append((np.cos(a) * d, rnd.uniform(-0.24, 0.20), np.sin(a) * d))
+        R.append(rnd.uniform(0.32, 0.45))
+    for i in range(3):
+        a = i * 2.1 + 0.6
+        C.append((np.cos(a) * 0.36, 0.34, np.sin(a) * 0.36))
+        R.append(rnd.uniform(0.36, 0.46))
+    canopy("tr_leafy", 9, np.array(C), np.array(R), big=0.225, few=0.225, below_=-0.80)
+
+
+def fronds():
+    """The top of a palm, the middle of it at nought."""
+    rnd = np.random.default_rng(6)
+    h = Heap()
+    old = []
+    for k in range(13):
+        a = k * 2.39996
+        up, ln = 0.75 - 0.075 * k, rnd.uniform(2.1, 2.7)
+        d, s = np.array([np.sin(a), 0, np.cos(a)]), np.array([np.cos(a), 0, -np.sin(a)])
+        rib = lambda t: d * ln * t + UP * (up * ln * 1.1 * t - 1.75 * ln * 0.55 * t * t * (1.0 + 0.03 * k))
+        tone_ = rnd.uniform(0.84, 1.0)
+        # Its stalk, three-sided.
+        n = 12
+        P, N = [], []
+        for i in range(n):
+            t = i / (n - 1)
+            w = 0.045 * (1 - 0.85 * t)
+            c = rib(t)
+            P += [c - s * w, c + UP * w * 0.9, c + s * w]
+            N += [unit(UP * 0.3 - s), UP, unit(UP * 0.3 + s)]
+        h.add(P, N, 0.72 * tone_, [f for i in range(n - 1) for j in range(2) for f in ((3 * i + j, 3 * i + j + 1, 3 * i + j + 4), (3 * i + j, 3 * i + j + 4, 3 * i + j + 3))])
+        m = 21
+        for i in range(m):
+            t = 0.10 + 0.89 * i / (m - 1)
+            c, on = rib(t), unit(rib(min(t + 0.03, 1.0)) - rib(t - 0.03))
+            L = 0.66 * np.sin(np.pi * min(t * 0.86 + 0.13, 1.0)) ** 0.75 * rnd.uniform(0.90, 1.08)
+            for q in (1, -1):
+                g = unit(s * q + on * (0.50 + 0.75 * t) - UP * rnd.uniform(0.14, 0.40))
+                mid, tip = c + g * L * 0.50 + UP * 0.02, c + g * L - UP * L * rnd.uniform(0.20, 0.42)
+                w = on * 0.052
+                nn = unit(UP + s * q * 0.42 + rnd.normal(size=3) * 0.08)
+                b = tone_ * rnd.uniform(0.88, 1.06)
+                h.add([c - w * 0.6, c + w * 0.6, mid + w, mid - w, tip], [nn] * 5, np.minimum([b * 0.74, b * 0.74, b * 0.98, b * 0.90, b * 1.05], 1.0), [(0, 1, 2), (0, 2, 3), (3, 2, 4)] if q > 0 else [(0, 2, 1), (0, 3, 2), (3, 4, 2)])
+        # And for further off, each side of it in one piece.
+        for q in (1, -1):
+            P, N = [], []
+            for i in range(10):
+                t = i / 9
+                w = 0.52 * np.sin(np.pi * min(t * 0.92 + 0.08, 1.0)) ** 0.7
+                c = rib(t)
+                P += [c, c + s * q * w * (1.0 if i % 2 else 0.62) - UP * 0.30 * w + d * 0.16 * w]
+                N += [unit(UP + s * q * 0.5)] * 2
+            T = [f for i in range(9) for f in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))]
+            old.append(np.array(T, np.uint32) + h.n)
+            h.add(P, N, 0.92 * tone_, np.zeros((0, 3), np.uint32))
+    h.far = [(0.035, np.vstack(old)), (0.30, np.vstack(old[::2]))]
+    h.save("tr_fronds")
 
 
 def reeds():
@@ -423,7 +700,7 @@ def toadstools():
 def ivy():
     """A curtain of it, hung from the top edge (y = 0) down a wall that faces +z. Two yards long."""
     rnd = np.random.default_rng(22)
-    h = Heap()
+    h, old = Heap(), []
     out = np.array([0, 0, 1.0])
     for i in range(9):
         x = -0.72 + 0.18 * i + rnd.uniform(-0.05, 0.05)
@@ -439,14 +716,29 @@ def ivy():
             d = unit(d - nn * (d @ nn))
             s = np.cross(nn, d)
             b = rnd.uniform(0.66, 1.0)
-            # Heart shaped, or as near as four corners will go.
-            h.add([m - d * size * 0.30, m + s * size * 0.58 - d * size * 0.12, m + d * size * 0.88, m - s * size * 0.58 - d * size * 0.12], [nn] * 4, [b * 0.72, b, b, b], [(0, 1, 2), (0, 2, 3)])
+            # Heart shaped, or as near as four corners will go, for further off. Close to, it's got its five points.
+            old.append(np.array([(0, 1, 2), (0, 2, 3)], np.uint32) + h.n)
+            h.add([m - d * size * 0.30, m + s * size * 0.58 - d * size * 0.12, m + d * size * 0.88, m - s * size * 0.58 - d * size * 0.12], [nn] * 4, [b * 0.72, b, b, b], np.zeros((0, 3), np.uint32))
+            for twin in range(3):
+                z = size * (0.86, 0.66, 0.58)[twin] * rnd.uniform(0.9, 1.1)
+                c = m + (s * rnd.uniform(-0.5, 0.5) + d * rnd.uniform(-0.5, 0.4)) * size * (twin > 0) * 1.5 + nn * rnd.uniform(0.0, 0.03)
+                w = rnd.uniform(-0.5, 0.5) * (twin > 0)
+                e, g = d * np.cos(w) + s * np.sin(w), s * np.cos(w) - d * np.sin(w)
+                f = unit(nn + rnd.normal(size=3) * 0.16)
+                shape = [(-0.32, 0.0), (-0.30, 0.34), (0.06, 0.62), (0.16, 0.26), (0.86, 0.0), (0.16, -0.26), (0.06, -0.62), (-0.30, -0.34)]
+                pts = [c + f * z * 0.07] + [c + e * z * u + g * z * v - f * z * 0.10 * abs(v) for u, v in shape]
+                k = b * rnd.uniform(0.86, 1.08)
+                h.add(pts, [f] + [unit(f + g * v * 0.5) for u, v in shape], np.minimum([k * 0.80] + [k * 0.70, k * 0.92, k, k * 0.94, k * 1.05, k * 0.94, k, k * 0.92], 1.0), [(0, 1 + j, 1 + (j + 1) % 8) for j in range(8)])
+    h.far = [(0.018, np.vstack(old)), (0.10, np.vstack(old[::2]))]
     h.save("ug_ivy")
 
 
 if __name__ == "__main__":
     for grow in (fern, bush, broad, reeds, spikes, toadstools, ivy):
         grow()
+    lump()
+    fronds()
     canopy("canopy_a", 3)
     canopy("canopy_b", 8)
     pine_tier()
+    snow_pine()

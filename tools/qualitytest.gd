@@ -29,6 +29,7 @@ func _ready() -> void:
 	for i in 30: await get_tree().physics_frame
 	_settings(main)
 	_isles(main)
+	await _up_close(main)
 	var was: Dictionary = {}
 	if FileAccess.file_exists(FILE): was = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	_compare(was)
@@ -111,6 +112,28 @@ func _isles(main: Node) -> void:
 func _of(m: Mesh, seen: Dictionary) -> int:
 	if not seen.has(m): seen[m] = tris(m)
 	return seen[m]
+
+
+func _up_close(main: Node) -> void:
+	## Stood next to a wood or a beach full of rocks, you get the good ones: the engine goes by a corner of the lot of them.
+	var cam := Camera3D.new()
+	main.add_child(cam)
+	cam.make_current()
+	main.cam_rig.set_process(false)
+	var tried := 0
+	for g in main.find_children("*", "MultiMeshInstance3D", true, false):
+		if tried >= 12 or g.multimesh == null or g.multimesh.mesh == null or not g.multimesh.mesh.has_meta("lods") or g.multimesh.instance_count < 4 or not g.is_visible_in_tree(): continue
+		var box: AABB = g.global_transform * g.get_aabb()
+		if box.size.x < 14.0 or box.size.z < 8.0: continue
+		tried += 1
+		for way in [Vector3.RIGHT, Vector3.BACK]:
+			cam.global_position = box.get_center() + way * (box.size * 0.5 + Vector3.ONE * 2.0)
+			cam.look_at(box.get_center())
+			for i in 8: await get_tree().process_frame
+			var back := cam.global_basis.z
+			var far := cam.global_position.distance_to(box.position + Vector3(box.size.x if back.x > 0.0 else 0.0, box.size.y if back.y > 0.0 else 0.0, box.size.z if back.z > 0.0 else 0.0))
+			ok("two metres from a lot of things, they're drawn as if you're two metres away", far / g.lod_bias < 3.2, "as if %.1f" % (far / g.lod_bias))
+	ok("somewhere to stand", tried > 5, str(tried))
 
 
 func _compare(was: Dictionary) -> void:

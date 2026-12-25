@@ -11,6 +11,7 @@ from make_townsfolk import scalp, stripes
 from make_foes import rags
 from make_beasts import eyeball, chunk, moss_on, flat, tone, crust
 from make_gear import curve, lock_works, guard_loop, WOOD, WOOD2, GLOW, CLOTH, CLOTH2, GLASS
+from make_nature import weather
 from sdfkit import _n
 
 ICE, DEEP, SNOW, TIMBER, TIMBER2, LIT, NEEDLE, SHINGLE, GOLD, PAINT, DARK_, IRON, STONE = range(13)
@@ -312,14 +313,18 @@ def berg(name, specs, snow):
     """Icebergs: a clutch of leaning crystals, snow lying on their shoulders."""
     m = Model(name)
     parts = [crystal(*s) for s in specs]
-    body = U(*parts, k=0.02)
-    m.add(both(body, above(-0.7)), ICE, None, 0.028, 1500, crease=20, tone=tone(0.62, 1.12, -0.5, 1.0))
+    whole = U(*parts, k=0.02)
+    # It's been afloat a while: split along its winters, and bits have come off.
+    body, bed, r = weather(lambda p: whole(p), len(name) + ord(name[-1]), 7, 4, 16, 1.15, 0.010, (0.06, 0.20))
+    winters = r.uniform(0.90, 1.08, 8)
+    m.add(both(body, above(-0.7)), ICE, None, 0.021, 7000, crease=26, tone=lambda p: tone(0.62, 1.12, -0.5, 1.0)(p) * winters[bed(p)[1]])
     tips = []
     for q in specs:
         d = _n(q[1])
         t = np.array(q[0], float) + d * q[2] * 0.80
-        tips.append(ell((t[0], t[1] + 0.06, t[2]), (q[3] * 1.05, 0.24, q[3] * 1.05)))
-    m.add(both(cut(body.grow(0.045), body.grow(-0.05)), U(*tips, *[ell(c, r) for c, r in snow]), k=0.03), SNOW, None, 0.026, 1100)
+        tips.append(ell((t[0], t[1] + 0.10, t[2]), (q[3] * 0.92, 0.20, q[3] * 0.92)))
+    drift = F(lambda p: -0.030 * np.sin(p[:, 0] * 9 + 1) * np.sin(p[:, 2] * 8) - 0.016 * np.sin(p[:, 0] * 21 + p[:, 2] * 5) * np.sin(p[:, 2] * 19 + 2))
+    m.add(both(cut(whole.grow(0.038), whole.grow(-0.05)), U(*tips, *[ell(c, r) for c, r in snow]), k=0.05).plus(drift), SNOW, None, 0.020, 3600, tone=lambda p: 0.80 + 0.10 * np.sin(p[:, 0] * 5) * np.sin(p[:, 2] * 6 + 1))
     m.bake(reach=0.7).save()
 
 

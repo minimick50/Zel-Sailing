@@ -534,6 +534,7 @@ const BOTTLES_TOTAL := 5
 var swift_sail := false
 var boss_defeated := false
 var has_save := false
+var offered: Variant = null     # what E would do, last time anybody looked
 var settings := {"sens": 1.0, "Music": 0.8, "SFX": 0.8, "invert_y": 0.0, "gfx": 1.0, "numbers": 1.0, "toughness": 1.0}
 var storm_clouds: Array[Node3D] = []
 var lightning_timer := 4.0
@@ -628,6 +629,7 @@ const PALETTES := {
 }
 
 func _ready() -> void:
+	add_child(preload("res://scripts/nearby.gd").new())
 	renown = RenownScript.new()
 	renown.main = self
 	add_child(renown)
@@ -1161,13 +1163,13 @@ func start_game() -> void:
 	player.controls_enabled = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if not has_save and get_parent() != get_tree().root:
-		hud.show_message("Welcome to Seaward Trials!\nTalk to Captain Brine by the dock (walk up and press E).", 6.0)
+		hud.show_message("Welcome to Seaward Trials!\nThat's Captain Brine, behind the barrel. He'd like a word.", 6.0)
 	elif not has_save:
 		var opening := OpeningScript.new()
 		opening.main = self
 		add_child(opening)
 		opening.begin()
-	else:
+	elif not old_voyage:
 		hud.show_message("Welcome back, sailor!" + ("\nStill in the hold: %s for %s." % [cargo.job.goods, cargo.job.to] if resume_aboard else ""), 3.0)
 	if resume_aboard:
 		_board_boat()
@@ -4911,9 +4913,16 @@ func _update_interaction() -> void:
 			if it.has("valid") and not it.valid.call():
 				continue
 			var d: float = player.global_position.distance_to(it.pos)
-			if d < it.r and d < best_d:
+			if d >= it.r:
+				continue
+			# Whatever you're looking at, and it doesn't change its mind every step. A cat can wait.
+			var off: Vector3 = (it.pos - player.global_position) * Vector3(1, 0, 1)
+			d -= 0.7 * maxf(off.normalized().dot(player.facing), 0.0) if off.length() > 0.2 else 0.0
+			d += (0.9 if str(it.prompt).begins_with("E  Pat") else 0.0) - (0.6 if is_same(it, offered) else 0.0)
+			if d < best_d:
 				best = it
 				best_d = d
+		offered = best
 		if Input.is_action_just_pressed("rope"):
 			rope.press()
 		if best == null or rope.busy() or rope.held != null:

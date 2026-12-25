@@ -37,6 +37,8 @@ uniform bool laid = false;
 // Joined pieces carry their own paint on their points instead of in albedo.
 uniform bool tinted = false;
 varying flat vec3 tint;
+// A rock that's been sculpted with its own cracks says so in COLOR.a.
+varying flat int carved;
 varying flat int surf;
 
 // People: what each slot is made of. 0 skin, 1 hair, 2 wool, 3 linen, 4 leather, 5 metal, 6 straw, 7 fur, 8 plain.
@@ -98,6 +100,7 @@ varying float wave;
 void vertex() {
 	// UV: across the blade, and up it. UV2: which blade of the clump.
 	surf = 1;
+	carved = 0;
 	tint = vec3(1.0);
 	trod = 0.0;
 	vec3 spot = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -157,6 +160,7 @@ void vertex() {
 	trod = smoothstep(0.04, 0.09, COLOR.r);
 	// Joined scenery also says on its points what it is made of.
 	surf = surface < 0 ? int(COLOR.a * 8.0 + 0.5) : surface;
+	carved = abs(COLOR.a - 0.902) < 0.006 ? 1 : 0;
 	if (laid) {
 		COLOR.gb *= UV2;
 	}
@@ -321,12 +325,21 @@ float joints(vec3 p, float near) {
 	return tone * (1.0 - 0.20 * joint * near * smoothstep(0.40, 0.62, vnoise(p * 0.6 + 3.0)));
 }
 
-vec3 stone_paint(vec3 col, vec3 p, float up, float near) {
+vec3 stone_paint(vec3 col, vec3 p, float up, float near, bool own) {
 	// Stone: soft strata and cracks; tops catch moss-green light.
 	float strata = sin(p.y * 3.2 + vnoise(p * 0.6) * 3.0) * 0.5 + 0.5;
 	col *= 0.93 + strata * 0.1;
-	col *= joints(p, near);
+	if (!own) {
+		col *= joints(p, near);
+	}
 	col = mix(col, col * vec3(0.86, 1.05, 0.8), smoothstep(0.7, 0.95, up) * smoothstep(0.45, 0.7, vnoise(p * 0.9)) * 0.7);
+	if (own && near > 0.0) {
+		// Close to: a bit of grain, and whatever's been growing on it.
+		float speck = vnoise(p * 19.0);
+		col *= 1.0 + near * 0.13 * (speck - 0.5);
+		float old = smoothstep(0.60, 0.70, vnoise(p * 1.9 + 7.0)) * smoothstep(0.42, 0.60, vnoise(p * 9.0 + 3.0) * 0.7 + speck * 0.3);
+		col = mix(col, vec3(0.74, 0.74, 0.56) * (0.55 + 0.6 * dot(col, vec3(0.33))), old * near * 0.38 * smoothstep(-0.2, 0.3, up));
+	}
 	return col;
 }
 
@@ -408,7 +421,7 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist, inout float hot) {
 	} else if (surf == 2) {
 		col = sand_paint(col, p, up, near);
 	} else if (surf == 3) {
-		col = stone_paint(col, p, up, near);
+		col = stone_paint(col, p, up, near, carved == 1);
 	} else if (surf == 6) {
 		// A grassy lip with ragged drips over a bank of layered earth and stone.
 		vec3 flat_p = vec3(p.x, 0.0, p.z);

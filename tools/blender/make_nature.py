@@ -1,0 +1,191 @@
+"""Rocks and the like: whatever nobody made. Split along the layers, cracked across them, and knocked about at the corners.
+
+    blender -b --python tools/blender/make_nature.py [-- --only rock_a,rock_b]     then tools/pack_models.py
+
+These go into the game as plain shapes with light and shade on their points, so the game can paint them any colour.
+"""
+import math
+import os
+import random
+import sys
+import types
+
+import bpy
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, "..")]
+sys.modules.setdefault("meshoptimizer", types.ModuleType("meshoptimizer"))
+from make_leaves import Heap                                                      # noqa: E402
+from sdfkit import F, bounds, net, shade, snap, thin                               # noqa: E402
+
+
+def unit(v):
+    v = np.asarray(v, float)
+    return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
+
+
+def noise(p, seed=0):
+    """Smooth lumps, one to the metre, from 0 to 1."""
+    i = np.floor(p).astype(np.int64)
+    f = p - i
+    f = f * f * (3 - 2 * f)
+
+    def at(d):
+        q = i + d
+        h = (q[:, 0] * 374761393 + q[:, 1] * 668265263 + q[:, 2] * 2147483647 + seed * 974711) & 0xFFFFFFFF
+        h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+        return ((h ^ (h >> 16)) & 0xFFFF) / 65535.0
+    out = 0.0
+    for x in (0, 1):
+        for y in (0, 1):
+            for z in (0, 1):
+                w = (f[:, 0] if x else 1 - f[:, 0]) * (f[:, 1] if y else 1 - f[:, 1]) * (f[:, 2] if z else 1 - f[:, 2])
+                out = out + w * at(np.array([x, y, z]))
+    return out
+
+
+def smax(a, b, k):
+    h = np.clip(0.5 + 0.5 * (a - b) / k, 0, 1)
+    return b + (a - b) * h + k * h * (1 - h)
+
+
+def egg(p, c, r):
+    q = (p - c) / r
+    n = np.linalg.norm(q, axis=1)
+    return (n - 1.0) * n / np.maximum(np.linalg.norm(q / r, axis=1), 1e-9)
+
+
+def weather(core, seed, beds, cracks, chips, size=1.0, rough=0.016, tilt=(0.10, 0.28)):
+    """core: a plain lump. Gives back the same lump after a few thousand winters."""
+    r = np.random.default_rng(seed)
+    a = r.uniform(0, math.tau)
+    t = r.uniform(*tilt)
+    up = unit([math.cos(a) * t, 1.0, math.sin(a) * t])
+    lo, hi = bounds(F(core), (-2.6 * size,) * 3, (2.6 * size,) * 3, 0.06 * size)
+    low, high = lo[1], hi[1]
+    lines = np.sort(low + (high - low) * (np.arange(1, beds + 1) + r.uniform(-0.28, 0.28, beds)) / (beds + 1))
+    step = r.uniform(-0.026, 0.026, beds + 1) * size
+    # Cracks across the beds, none of them straight.
+    cut = [(unit([math.cos(b), r.uniform(-0.25, 0.25), math.sin(b)]), r.uniform(-0.35, 0.35) * size, r.uniform(0.010, 0.019) * size, r.uniform(0.07, 0.15) * size) for b in r.uniform(0, math.pi, cracks)]
+    bites = []
+    ways = unit(r.normal(size=(chips * 30, 3)) * (1, 0.8, 1))
+    for w in ways:
+        q = w[None] * np.linspace(0.1, 2.6, 160)[:, None] * size
+        d = core(q)
+        k = np.argmax(d > 0)
+        if k == 0:
+            continue
+        s = q[k]
+        # Only where there's a corner to knock off.
+        e = 0.10 * size
+        n = unit(np.array([core((s + d_)[None])[0] - core((s - d_)[None])[0] for d_ in np.eye(3) * 0.02 * size]))
+        if core((s - n * e)[None])[0] > -e * 0.82 and all(np.linalg.norm(s - b[0]) > 0.26 * size for b in bites):
+            m = unit(n + r.normal(size=3) * 0.22)
+            bites.append((s, m, float(s @ m) - r.uniform(0.035, 0.095) * size))
+        if len(bites) >= chips:
+            break
+
+    def bed(p):
+        h = p @ up + (noise(p * 1.7 / size, seed) - 0.5) * 0.10 * size
+        return h, np.searchsorted(lines, h)
+
+    def f(p):
+        v = core(p)
+        h, k = bed(p)
+        v = v + step[k]
+        deep = v
+        for i, y in enumerate(lines):
+            # Worn right in for a bit, and then hardly there.
+            worn = np.clip((noise(p * 1.35 / size + i * 3.7, seed + 5) - 0.34) * 3.2, 0, 1)
+            v = smax(v, -np.maximum(np.abs(h - y) - (0.004 + 0.012 * worn) * size, -(deep + (0.008 + 0.062 * worn) * size)), 0.020 * size)
+        for n, at, wide, far in cut:
+            s = p @ n - at + (noise(p * 3.1 / size, seed + 7) - 0.5) * 0.16 * size
+            open_ = np.clip((noise(p * 1.1 / size + 9.1, seed + 8) - 0.30) * 3.0, 0, 1)
+            v = smax(v, -np.maximum(np.abs(s) - wide * (0.25 + 0.75 * open_), -(deep + far * open_)), 0.016 * size)
+        for _, n, at in bites:
+            v = smax(v, p @ n - at, 0.012 * size)
+        v = v + (noise(p * 3.4 / size, seed + 1) - 0.5) * rough * 2.4 * size + (noise(p * 9.0 / size, seed + 2) - 0.5) * rough * 1.1 * size
+        return v
+    return F(f), bed, r
+
+
+def shut_in(f, P, N, size, floor_=0.26):
+    """How much sky a point can see, near enough: dark in the cracks, light on the corners."""
+    o = 0.0
+    for h, w in ((0.035, 0.40), (0.09, 0.35), (0.20, 0.25)):
+        o = o + w * np.clip(f(P + N * h * size) / (h * size), 0, 1)
+    return floor_ + (1 - floor_) * np.clip(o, 0, 1) ** 1.35
+
+
+def mesh(f, vox, tris, crease=34.0):
+    lo, hi = bounds(f, (-3, -3, -3), (3, 4, 3), max(vox * 2, 0.05))
+    P, Q = net(f, lo, hi, vox)
+    P, T = thin(P, Q, tris)
+    P = snap(f, P, vox, 2)
+    return shade(f, P, T, crease)
+
+
+def rock(name, seed, squash, cuts, beds, cracks, chips, tris=5600):
+    """The outline's what it always was (the same planes taken off the same ball), so everything that stands on one still does."""
+    rnd = random.Random(seed)
+    sx, sy, sz = squash
+    R = np.array([sx, sy, sz])
+    planes = []
+    for _ in range(cuts):
+        a, el = rnd.uniform(0, math.tau), rnd.uniform(-0.15, 1.2)
+        n = (math.cos(a) * math.cos(el), math.sin(a) * math.cos(el), math.sin(el))
+        planes.append((n, rnd.uniform(0.66, 0.9)))
+    planes.append(((0.0, 0.0, -1.0), 0.35 * sy / 0.85))
+    flat = []
+    for n, d in planes:
+        at = np.array([n[0] * d * sx, n[2] * d * sy, -n[1] * d * sz])
+        g = np.array([n[0], n[2], -n[1]])
+        flat.append((g, float(g @ at)))
+
+    def core(p):
+        q = p / R
+        lump = 1.0 + 0.08 * np.sin(q[:, 0] * 3.1 + seed) * np.cos(-q[:, 2] * 2.7 + seed * 1.3)
+        v = egg(p, 0.0, R) - (lump - 1.0) * R.min()
+        for n, h in flat:
+            v = smax(v, p @ n - h, 0.022)
+        return v
+    f, bed, r = weather(core, seed, beds, cracks, chips)
+    P, N, T = mesh(f, 0.021, tris)
+    _, k = bed(P)
+    own = r.uniform(0.86, 1.0, beds + 1)[k]
+    b = shut_in(f, P, N, 1.0) * own * (0.94 + 0.06 * noise(P * 5.0, seed + 3))
+    h = Heap()
+    h.add(P, N, b, T)
+    h.alpha = 230                # tells the paint they've cracks of their own
+    h.save(name)
+    print(name, "box", P.min(0).round(2), np.ptp(P, 0).round(2))
+
+
+def rock_a():
+    rock("rock_a", 3, (1.05, 0.85, 0.95), 12, 3, 2, 9)
+
+
+def rock_b():
+    rock("rock_b", 11, (0.95, 0.8, 1.1), 14, 4, 2, 8)
+
+
+def rock_c():
+    rock("rock_c", 23, (0.85, 1.25, 0.9), 11, 5, 3, 10)
+
+
+def rock_d():
+    rock("rock_d", 37, (1.15, 0.6, 1.05), 13, 3, 2, 8)
+
+
+CAST = (rock_a, rock_b, rock_c, rock_d)
+
+if __name__ == "__main__":
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if "--only" in sys.argv:
+        for name in sys.argv[sys.argv.index("--only") + 1].split(","):
+            globals()[name]()
+    else:
+        for make in CAST:
+            make()
+    print("NATURE DONE")

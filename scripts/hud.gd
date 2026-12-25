@@ -64,7 +64,8 @@ var _objective := ""
 var _objective_age := 9.0
 var _prompt_age := 0.0
 var _prompt_bits: Array = []
-var _toasts: Array = []
+var _toasts: Array = []        # on show, two at a time
+var _later: Array = []         # waiting till there's room to read them
 var _toast_y := 128.0
 var _cards: Array = []
 var _card: Dictionary = {}
@@ -663,9 +664,34 @@ func set_prompt(text: String) -> void:
 
 func toast(text: String, piece := "quest", secs := 5.0) -> void:
 	## A quiet line at the side, for things worth knowing but not worth stopping for.
-	_toasts.append({"text": text, "icon": piece, "t": secs, "in": 0.0})
-	if _toasts.size() > 4:
-		_toasts.pop_front()
+	## Two at once is as many as anybody reads. The rest wait, and nobody's told the same thing twice running.
+	for q in _toasts + _later:
+		if q.text == text:
+			return
+	# A short one's about this minute, and it's no good in the next one.
+	_later.append({"text": text, "icon": piece, "t": secs, "in": 0.0, "wait": 0.0, "keep": 26.0 if secs > 5.0 else 6.0, "now": piece == "c_foe" or secs <= 3.0})
+
+
+func _pace(delta: float) -> void:
+	var busy: bool = dialog_open or not visible or main.state in ["title", "opening", "dialog"]
+	for q in _later:
+		q.wait += 0.0 if busy or main.lease.here() != "" and q.keep > 20.0 else delta
+	# Something with a cutlass can't wait its turn. Everything else can, but not till it's no use to anybody.
+	_later = _later.filter(func(q): return q.wait < q.keep)
+	var scrap: bool = main.lease.here() != "" or boss_name != ""
+	for q in _later.filter(func(w): return w.now and not busy):
+		_later.erase(q)
+		_toasts.append(q)
+		if _toasts.size() > 3:
+			_toasts.pop_front()
+	if busy or not _card.is_empty():
+		return
+	while not scrap and not _later.is_empty() and _toasts.size() < 2 and (_toasts.is_empty() or _toasts[-1]["in"] >= 1.0):
+		_toasts.append(_later.pop_front())
+	for q in _toasts:
+		q.t -= delta
+		q["in"] = minf(q["in"] + delta * 4.0, 1.0)
+	_toasts = _toasts.filter(func(q): return q.t > 0.0)
 
 
 func show_boss_card(title: String, line: String, count: String) -> void:
@@ -739,9 +765,10 @@ func _process(delta: float) -> void:
 	var playing: bool = main.state != "title"
 	dialog_open = dialog_open and dialog_panel.visible
 	var shut: bool = map_open or get_tree().paused or not playing
-	banner_time -= delta
+	if not dialog_open:
+		banner_time -= delta
 	banner.modulate.a = clampf(banner_time * 2.0, 0.0, 1.0) if banner_time < 0.5 else minf(banner.modulate.a + delta * 4.0, 1.0)
-	if shut:
+	if shut or dialog_open:
 		banner.modulate.a = 0.0
 	if main.glass > glass_shown + 0.5 and playing:
 		coin_bump = 1.0
@@ -785,11 +812,7 @@ func _watch(delta: float) -> void:
 	_prompt_age += delta
 	if not dialog_open:
 		_lesson_time = maxf(_lesson_time - delta, 0.0)
-	for t in _toasts:
-		t.t -= delta
-		t["in"] = minf(t["in"] + delta * 4.0, 1.0)
-	while not _toasts.is_empty() and _toasts[0].t <= 0.0:
-		_toasts.pop_front()
+	_pace(delta)
 	if _card.is_empty() and not _cards.is_empty() and not dialog_open and banner_time < 0.6 and boss_name == "":
 		_card = _cards.pop_front()
 		main.play_sfx("chime")
@@ -1146,6 +1169,8 @@ func _draw_boss() -> void:
 
 
 func _draw_toasts() -> void:
+	if dialog_open:
+		return
 	var c := draw_layer
 	var want := 128.0
 	for r in _middle():

@@ -331,7 +331,7 @@ func alarm(a: Node3D) -> void:
 			b.scare()
 	if not told_shy and float(a.k.shy) > 3.0 and main.might.told("shy"):
 		told_shy = true
-		main.hud.toast("It's gone. Stand still for a bit. They can't help coming to see.", "quest", 6.0)
+		main.hud.toast("It's gone. Stand still for a bit. They can't help coming to see.", "quest", 5.0)
 
 
 func behind(place: int) -> Vector3:

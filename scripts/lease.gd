@@ -501,6 +501,12 @@ func trouble(n: String, quiet_horn := false) -> void:
 				s.horn.errand = to
 				found = true
 	s.horn.errand_done = func(): _horn(n)
+	# He's got to think of it, and then he's got to get his breath. The better ones are quicker at both.
+	var told: bool = main.might.lessons.has("lease_horn")
+	var sharp := clampf((danger(n) - 1) / 6.0, 0.0, 1.0)
+	s.horn.errand_wait = lerpf(1.5, 0.4, sharp) + (0.0 if told else 1.0)
+	s.horn.errand_hold = lerpf(2.2, 1.0, sharp)
+	s.horn.errand_puff = s.horn.errand_hold
 	main.hitmarks.shout("THE HORN!", s.horn.global_position + Vector3.UP * 2.6)
 	if main.might.told("lease_horn"):
 		main.hud.toast("One of them's running for the horn. Stop him, or there'll be more.", "c_foe", 6.0)
@@ -524,9 +530,11 @@ func _horn(n: String) -> void:
 	s.horn_done = true
 	main.play_sfx("horn")
 	main.shake_camera(0.15)
-	main.hud.toast("The horn! There's a boat coming in.", "c_foe", 4.0)
+	s["coming"] = true
+	main.hud.toast("The horn! There's a boat coming in. Have the flag down before it lands, if you can.", "c_foe", 5.0)
 	var more := 2 + danger(n) / 3
-	get_tree().create_timer(2.4).timeout.connect(func():
+	get_tree().create_timer(5.0).timeout.connect(func():
+		s["coming"] = false
 		if s.state != "fight" or not s.up:
 			return
 		var posts := _posts(s)
@@ -608,7 +616,7 @@ func _read(n: String) -> void:
 	for i in w.size():
 		list += "%d.  %s.  (%s)\n" % [i + 1, w[i][0], w[i][1]]
 	var left: Array = Leases.DEEDS[n].filter(func(d): return not deed(d, n))
-	var last := "Everybody here's with you. The bell's over there." if with_you(n) >= Leases.NEED else "You could bring people round. For a start: %s." % " Or: ".join(left.slice(0, 3).map(func(d): return str(d[3]).left(1).to_lower() + str(d[3]).substr(1)))
+	var last := "Everybody here's with you. The bell's over there." if with_you(n) >= Leases.NEED else "You could bring people round. For a start: %s." % ", or ".join(left.slice(0, 3).map(func(d): return str(d[3]).left(1).to_lower() + str(d[3]).substr(1)))
 	main.save_game()
 	main.open_dialog("The Lease", [first, list.strip_edges(), last, "If it were free: \"%s\"" % info(n).gives], [], func(_c):
 		if main.might.told("lease_page"):
@@ -716,7 +724,7 @@ func _ring(n: String) -> void:
 		var left: Array = Leases.DEEDS[n].filter(func(d): return not deed(d, n))
 		watching = n
 		main.open_dialog("", ["You give it one good ring.\n%s" % ("Nobody comes out. A curtain moves." if b < 35 else "Two people come out, look at how many other people have come out, and go back in." if b < 70 else "Nearly everybody comes out. They all look at each other. Nobody wants to be first."),
-			"(%d in 10 of %s are with you. %s would help.)" % [int(b / 10), n, " Or: ".join(left.slice(0, 3).map(func(d): return str(d[3])))]])
+			"(%d in 10 of %s are with you. %s would help.)" % [int(b / 10), n, ", or ".join(left.slice(0, 3).map(func(d): return str(d[3]).left(1).to_lower() + str(d[3]).substr(1) if d != left[0] else str(d[3])))]])
 		return
 	if int(rung.get(n, -9)) == main.day_count and int(tier.get(n, 0)) > 0:
 		main.open_dialog("", ["They came out this morning. They're still sweeping up. Tomorrow, they say."])
@@ -908,7 +916,7 @@ func _look_round(dt: float) -> void:
 			_watch_men(n, s, dt)
 		elif d < NEAR and not gone and main.player.health > 0:
 			_muster(n, s)
-		if on_foot and s.state == "calm" and d < 22.0 and not gone and main.state == "play" and int(fee_day.get(n, -1)) != main.day_count and main.player.is_on_floor() and s.up:
+		if on_foot and s.state == "calm" and d < 22.0 and not gone and main.state == "play" and int(fee_day.get(n, -1)) != main.day_count and main.player.is_on_floor() and s.up and main.brine_heard >= 0:
 			_landing_fee(n)
 
 
@@ -932,7 +940,7 @@ func _watch_men(n: String, s: Dictionary, dt: float) -> void:
 		if s.get("rising", false):
 			_haul.call_deferred(n)
 		else:
-			main.hud.show_message("That's all of them. Now, that flag.", 3.0)
+			main.hud.show_message("That flag, quick! There's a boat coming." if s.get("coming", false) else "That's all of them. Now, that flag.", 3.0)
 	elif not s.men.is_empty():
 		s["cleared"] = 0
 
@@ -1319,7 +1327,7 @@ func objective() -> String:
 	var n := here()
 	if n != "":
 		var left := _standing(sites[n])
-		return "Knock down the garrison  (%d left)" % left if left > 0 else "Take their flag down"
+		return "Knock down the garrison  (%d left)" % left if left > 0 else "Take their flag down" + ("  (before that boat lands)" if sites[n].get("coming", false) else "")
 	for q in squads:
 		if q.has("landed"):
 			return "Throw them off %s  (%d left)" % [q.to, q.landed.size()]
