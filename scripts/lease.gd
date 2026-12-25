@@ -1343,7 +1343,9 @@ func objective() -> String:
 		return "Get %s back" % watching + ("  (they're ready, ring the bell)" if with_you(watching) >= Leases.NEED else "")
 	if count() >= ENOUGH:
 		return "The Admiral's waiting. Call the fleet out when you're ready  (%d of %d isles)" % [count(), Leases.ISLES.size()]
-	return "Get the isles back  (%d of %d)" % [count(), Leases.ISLES.size()]
+	# So many metres to WHERE, is what you want to know.
+	var next := next_isle()
+	return "Get the isles back%s  (%d of %d)" % ["" if next == "" else ": %s next" % next, count(), Leases.ISLES.size()]
 
 
 func next_isle() -> String:
