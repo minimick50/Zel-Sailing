@@ -759,6 +759,11 @@ func rise(n: String) -> void:
 
 # ---------------------------------------------------------------- winning one, and losing one
 
+func leaves(n: String) -> int:
+	## Storm iron, the first time an isle's won. You'll want it for the next one.
+	return 1 + int(info(n).danger) / 2
+
+
 func win(n: String, how: String) -> void:
 	if ours(n):
 		return
@@ -794,6 +799,9 @@ func win(n: String, how: String) -> void:
 		_dress(n)
 	if how != "bought":
 		main.glass += pays
+	if int(tier.get(n, 0)) == 0:
+		# They're heavy, desks, and they went in a hurry.
+		main.might.earn(leaves(n), "what they'd left in the desk")
 	main.play_sfx("win")
 	main.renown.count("isles_won")
 	var say: String = {"fought": "You took it off them.", "starved": "They've run out of biscuits, and gone home.", "bought": "Signed for. You've got the receipt.", "locals": "Everybody asked at once."}.get(how, "")
@@ -1376,6 +1384,8 @@ func next_isle() -> String:
 		if not sites.has(n) or danger(n) > easy:
 			continue
 		var far: float = _isle(n).pos.distance_to(p)
+		if n == "Clinker's Rock" and main.might.grade("blade") == 0:
+			far = -1.0          # that's where the smith is
 		if far < low:
 			low = far
 			best = n

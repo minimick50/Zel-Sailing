@@ -212,6 +212,9 @@ func _brine() -> void:
 	await hear()
 	await wait(3.0)
 	await hear()
+	# And whatever Ma Clinker'll do for what's in your pockets.
+	for track in ["blade", "coat", "blade"]:
+		if main.might.forge(track): print("[first] ----- bought: %s. %d iron and %d doubloons left" % [main.might.title(track, main.might.grade(track)), main.might.iron, main.glass])
 	print("[first] ----- the job now says: %s" % main.objective_text())
 
 

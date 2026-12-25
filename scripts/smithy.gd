@@ -117,19 +117,10 @@ func _smoke(p: Vector3) -> void:
 func _board(c: Vector3) -> void:
 	## Paper on planks, facing the beach.
 	var turn := Basis(Vector3.UP, 1.15)
-	var wood := Color(0.36, 0.25, 0.18)
-	for x in [-1.15, 1.15]:
-		Toon.add(body, Toon.box(Vector3(0.18, 2.5, 0.18)), wood.darkened(0.2), c + turn * Vector3(x, 1.25, 0), Vector3(0, rad_to_deg(1.15), 0))
-	for k in 4:
-		Toon.add(body, Toon.box(Vector3(2.5, 0.33, 0.09)), wood.lightened(0.05 * (k % 2)), c + turn * Vector3(0, 0.86 + 0.36 * k, 0), Vector3(0, rad_to_deg(1.15), 0.7 * (k - 1.5))).material_override = Toon.mat_surface(wood.lightened(0.06 * (k % 2)), 4)
-	Toon.add(body, Toon.box(Vector3(2.8, 0.12, 0.5)), Color(0.50, 0.16, 0.13), c + turn * Vector3(0, 2.52, 0.05), Vector3(8, rad_to_deg(1.15), 0))
-	var g := RandomNumberGenerator.new()
-	g.seed = 6
-	for k in 7:
-		var p := Vector3(-0.84 + 0.56 * (k % 4) + 0.3 * (k / 4), 1.75 - 0.72 * (k / 4), 0.065)
-		var tilt := g.randf_range(-9, 9)
-		Toon.add(body, Toon.box(Vector3(0.44, 0.58, 0.02)), Color(0.93, 0.88, 0.74).darkened(g.randf() * 0.12), c + turn * p, Vector3(0, rad_to_deg(1.15), tilt))
-		Toon.add(body, Toon.cyl(0.10, 0.10, 0.012, 10), Color(0.52, 0.15, 0.11), c + turn * (p + Vector3(0, 0.07, 0.016)), Vector3(90, rad_to_deg(1.15), 0))
+	var red := Color(0.55, 0.18, 0.15)
+	Toon.add(body, Toon.model("board_bounty"), red, c, Vector3(0, rad_to_deg(1.15), 0), Vector3(1.14, 1.06, 1.14)).material_override = main.board_paint(red)
+	var l: Label3D = main._painted(body, "Hunts", 0.21, Color(0.93, 0.87, 0.73))
+	l.transform = Transform3D(turn, c + turn * Vector3(-0.55, 1.09, 0.10))
 	main._collider(body, c + Vector3(0, 1.2, 0), main._box_shape(Vector3(2.6, 2.4, 0.3)), Vector3(0, rad_to_deg(1.15), 0))
 	main.add_interactable(POS + c + turn * Vector3(0, 0, 0.9), 2.7, "E  Read the hunt board", func(): main.hunts.read_board())
 
