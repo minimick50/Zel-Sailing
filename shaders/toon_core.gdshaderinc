@@ -34,6 +34,8 @@ uniform bool use_pal = false;
 uniform vec4 pal[16] : source_color;
 // Stones laid as one piece keep their own soft shade and brightness in UV2.
 uniform bool laid = false;
+// Things from the cold end: slots 0 and 1 are ice you can see a little way into, and 2 is snow.
+uniform bool frosty = false;
 // Joined pieces carry their own paint on their points instead of in albedo.
 uniform bool tinted = false;
 varying flat vec3 tint;
@@ -302,6 +304,36 @@ vec3 grass_paint(vec3 col, vec3 p, float up, float near) {
 	return col;
 }
 
+float split_in(vec3 p) {
+	// One of the white cracks you see inside a block of ice: a thin line where two lots of noise agree.
+	float a = vnoise(p * vec3(1.15, 0.62, 1.15));
+	float b = vnoise(p.zxy * vec3(1.05, 1.05, 0.70) + 13.0);
+	return (1.0 - smoothstep(0.0, 0.030, abs(a - b))) * smoothstep(0.40, 0.62, vnoise(p * 0.55 + 4.0));
+}
+
+vec3 ice_paint(vec3 col, vec3 p, vec3 nrm, vec3 into, float near) {
+	// A winter to a band, and air shut in some of them. Then, close to, what's down inside it:
+	// things further in slide against things nearer the top as you walk by.
+	float year = vnoise(vec3(p.x * 0.22, p.y * 1.35 + p.x * 0.12, p.z * 0.22) + 2.0);
+	col *= 0.90 + 0.20 * year;
+	float cloud = smoothstep(0.52, 0.80, vnoise(p * vec3(0.55, 0.95, 0.55) + 8.0));
+	col = mix(col, vec3(0.74, 0.88, 0.95), cloud * 0.30);
+	if (near <= 0.0) {
+		return col;
+	}
+	vec3 deep = into / max(-dot(into, nrm), 0.45);
+	vec3 far_in = p + deep * 0.62;
+	col *= 1.0 - near * 0.16 * smoothstep(0.46, 0.66, vnoise(far_in * 1.4 + 3.0));
+	col = mix(col, vec3(0.62, 0.84, 0.94), near * 0.30 * split_in(far_in * 1.25 + 6.0));
+	col = mix(col, vec3(0.80, 0.94, 1.0), near * 0.42 * split_in(p + deep * 0.20));
+	// Bubbles, in strings.
+	vec3 q = (p + deep * 0.12) * vec3(7.0, 4.6, 7.0);
+	float r = hash3(floor(q));
+	float dot_ = 1.0 - smoothstep(0.06 + 0.12 * r, 0.12 + 0.14 * r, length(fract(q) - 0.5));
+	col += vec3(0.16, 0.18, 0.18) * dot_ * step(0.86, fract(r * 7.3)) * smoothstep(0.48, 0.62, vnoise(p * vec3(1.3, 0.3, 1.3) + 9.0)) * near;
+	return col;
+}
+
 vec3 sand_paint(vec3 col, vec3 p, float up, float near) {
 	// Sand: wind ripples, speckles, and a darker wet band at the waterline.
 	float rip = sin(p.x * 2.6 + p.z * 1.1 + vnoise(p * 0.8) * 4.0) * 0.5 + 0.5;
@@ -553,6 +585,21 @@ void fragment() {
 	sheen = 0.0;
 	tight = 24.0;
 	flesh = 0.0;
+	if (frosty && which < 3) {
+		float close = 1.0 - smoothstep(14.0, 40.0, dist);
+		if (which == 2) {
+			// Snow that's been lying: a comb of wind, a hollow or two, and the odd glint.
+			float lie = vnoise(world_pos * vec3(0.45, 0.9, 0.45) + 9.0) * 0.6 + vnoise(world_pos * vec3(1.7, 2.6, 1.7)) * 0.4;
+			col *= mix(vec3(0.70, 0.78, 0.89), vec3(0.885, 0.89, 0.90), smoothstep(0.30, 0.62, lie));
+			vec3 q = world_pos * 8.0;
+			float r = hash3(floor(q));
+			col += vec3(0.30) * step(0.95, r) * (1.0 - smoothstep(0.05, 0.16, length(fract(q) - 0.5))) * close * (0.5 + 0.5 * sin(TIME * 2.2 + r * 900.0));
+		} else {
+			col = ice_paint(col, world_pos, world_nrm, (world_pos - INV_VIEW_MATRIX[3].xyz) / max(dist, 0.01), close);
+			sheen = 0.42;
+			tight = 34.0;
+		}
+	}
 	if (cast) {
 		vec3 feel;
 		col = worn_by(col, stuff[which], dist, feel);

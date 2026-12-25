@@ -136,7 +136,8 @@ func _draw_isles() -> void:
 		Kit.text(self, at + Vector2(40, 17), n, 22, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
 		if yours:
 			var w: Dictionary = main.works.of_isle(n)
-			Kit.text(self, at + Vector2(40, 34), "Sends %s.  %s" % [l.info(n).ship[0], "" if w.is_empty() else w.name if main.works.has(w.id) else "They'd like %s" % w.short], 14, teal, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+			var say := "Sends %s.  %s" % [l.info(n).ship[0], "" if w.is_empty() else w.name if main.works.has(w.id) else "They'd like %s" % w.short]
+			Kit.text(self, at + Vector2(40, 34), say, 14 if Kit.width(say, 14, Kit.PLAIN) < 300.0 else 13, teal, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
 			var g := int(l.guns.get(n, 0))
 			if g > 0:
 				Kit.text(self, at + Vector2(190, 17), "%d gun%s" % [g, "" if g == 1 else "s"], 15, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 148)

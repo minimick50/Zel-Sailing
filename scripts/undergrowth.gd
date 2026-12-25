@@ -32,9 +32,11 @@ const WILD := {
 	"Brawler's Ring": {"berry": Color(0.84, 0.34, 0.16), "bell": [Color(0.94, 0.44, 0.26), Color(0.98, 0.84, 0.48)], "thick": 0.7},
 	"Lenswick": {"berry": Color(0.60, 0.94, 0.92), "bell": [Color(0.72, 0.92, 0.98), Color(0.94, 0.84, 1.0)], "cap": Color(0.46, 0.66, 0.86)},
 	"The Mainland": {"berry": Color(0.80, 0.16, 0.20), "bell": [Color(0.78, 0.44, 0.76), Color(0.96, 0.92, 0.88), Color(0.66, 0.40, 0.72)], "thick": 0.8},
+	"Lanternmire": {"shade": {"fern": 5, "caps": 4, "broad": 3}, "open": {"caps": 4, "fern": 4, "broad": 3, "reed": 3, "spike": 2}, "leaf": Color(0.20, 0.46, 0.34), "dark": Color(0.13, 0.32, 0.27), "berry": Color(0.55, 0.96, 0.90),
+		"cap": Color(0.72, 0.34, 0.78), "bell": [Color(0.60, 0.92, 0.94), Color(0.82, 0.58, 0.96), Color(0.98, 0.88, 0.62)], "thick": 1.5},
 	"Storm Isle": {"thick": 0.0, "reeds": false},
 	"Rimehold": {"shade": {"bush": 1}, "open": {"bush": 1}, "berry": Color(0.90, 0.10, 0.14), "leaf": Color(0.20, 0.36, 0.32), "thick": 0.5, "reeds": false, "ivy": false},
-	"Wolf Skerry": {"thick": 0.0, "reeds": false}, "The Calving": {"thick": 0.0, "reeds": false}, "Lanternmire": {"thick": 0.0, "reeds": false}, "The Lodger": {"thick": 0.0, "reeds": false}, "Driftmarket": {"thick": 0.0, "reeds": false},
+	"Wolf Skerry": {"thick": 0.0, "reeds": false}, "The Calving": {"thick": 0.0, "reeds": false}, "The Lodger": {"thick": 0.0, "reeds": false}, "Driftmarket": {"thick": 0.0, "reeds": false},
 }
 
 var main: Node

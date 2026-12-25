@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, "..")]
 sys.modules.setdefault("meshoptimizer", types.ModuleType("meshoptimizer"))
 from make_leaves import Heap                                                      # noqa: E402
-from sdfkit import F, bounds, net, shade, snap, thin                               # noqa: E402
+from sdfkit import F, both, bounds, net, shade, snap, thin                               # noqa: E402
 
 
 def unit(v):
@@ -56,8 +56,9 @@ def egg(p, c, r):
     return (n - 1.0) * n / np.maximum(np.linalg.norm(q / r, axis=1), 1e-9)
 
 
-def weather(core, seed, beds, cracks, chips, size=1.0, rough=0.016, tilt=(0.10, 0.28)):
-    """core: a plain lump. Gives back the same lump after a few thousand winters."""
+def weather(core, seed, beds, cracks, chips, size=1.0, rough=0.016, tilt=(0.10, 0.28), about=None):
+    """core: a plain lump. Gives back the same lump after a few thousand winters.
+    about: if it's several lumps, how far off a chip can be felt; or knocking a corner off one beheads its neighbours."""
     r = np.random.default_rng(seed)
     a = r.uniform(0, math.tau)
     t = r.uniform(*tilt)
@@ -91,7 +92,14 @@ def weather(core, seed, beds, cracks, chips, size=1.0, rough=0.016, tilt=(0.10, 
         return h, np.searchsorted(lines, h)
 
     def f(p):
-        v = core(p)
+        # All this is only worth working out near the edge of it.
+        v = np.array(core(p), float)
+        near = np.abs(v) < 0.30 * size
+        if near.any():
+            v[near] = old(p[near], v[near])
+        return v
+
+    def old(p, v):
         h, k = bed(p)
         v = v + step[k]
         deep = v
@@ -103,11 +111,56 @@ def weather(core, seed, beds, cracks, chips, size=1.0, rough=0.016, tilt=(0.10, 
             s = p @ n - at + (noise(p * 3.1 / size, seed + 7) - 0.5) * 0.16 * size
             open_ = np.clip((noise(p * 1.1 / size + 9.1, seed + 8) - 0.30) * 3.0, 0, 1)
             v = smax(v, -np.maximum(np.abs(s) - wide * (0.25 + 0.75 * open_), -(deep + far * open_)), 0.016 * size)
-        for _, n, at in bites:
-            v = smax(v, p @ n - at, 0.012 * size)
+        for s, n, at in bites:
+            v = smax(v, p @ n - at if about is None else np.minimum(p @ n - at, about - np.linalg.norm(p - s, axis=1)), 0.012 * size)
         v = v + (noise(p * 3.4 / size, seed + 1) - 0.5) * rough * 2.4 * size + (noise(p * 9.0 / size, seed + 2) - 0.5) * rough * 1.1 * size
         return v
     return F(f), bed, r
+
+
+def cushion(m, f, pal, seed, vox, tris, thick=0.075, keen=0.5, scale=1.0, tone=None, lo=None, hi=None, on=None):
+    """Lays moss (or snow) on f, where it would lie: on what faces up, in cushions, running down a bit where it's damp.
+    on: only within this."""
+    def fat(p):
+        v = f(p)
+        near = np.abs(v) < 0.4 * scale
+        out = v.copy()
+        q = p[near]
+        if len(q):
+            e = 0.05 * scale
+            up = np.clip((f(q + (0, e, 0)) - f(q - (0, e, 0))) / (2 * e), -1, 1)
+            damp = noise(q * 1.5 / scale + 3.1, seed + 40)
+            some = np.clip((up - (1.15 - keen - 0.65 * damp)) * 3.2, 0, 1)
+            deep = thick * (0.55 + 0.9 * noise(q * 6.5 / scale, seed + 41)) + 0.020 * noise(q * 17.0 / scale, seed + 42)
+            out[near] = v[near] - (deep * some - 0.016) * scale
+        return out
+    g = F(fat)
+    if on is not None:
+        g = both(g, on)
+    if lo is None:
+        lo, hi = bounds(f, (-3.9, -3.7, -8.7), (3.9, 7.7, 3.9), 0.16)
+    P, Q = net(g, np.array(lo) - 0.2, np.array(hi) + 0.2, vox, 2)
+    # Whatever's under the stone, nobody sees.
+    shown = f(P) > -0.006 * scale
+    Q = Q[shown[Q].any(1)]
+    # Nor the crumbs of it.
+    kin = np.arange(len(P))
+    while True:
+        low = kin[Q].min(1)
+        was = kin.copy()
+        for k in range(4):
+            np.minimum.at(kin, Q[:, k], low)
+        if (kin == was).all():
+            break
+    size = np.bincount(kin[Q[:, 0]], minlength=len(P))
+    Q = Q[size[kin[Q[:, 0]]] > 60]
+    used = np.unique(Q)
+    back = np.full(len(P), -1)
+    back[used] = np.arange(len(used))
+    P, T = thin(P[used], back[Q], tris)
+    P = snap(g, P, vox, 1)
+    P, N, T = shade(g, P, T, 50.0)
+    m.raw(P, N, T, pal, tone=tone)
 
 
 def shut_in(f, P, N, size, floor_=0.26):

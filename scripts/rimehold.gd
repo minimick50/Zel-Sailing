@@ -191,7 +191,7 @@ func _build_skerry(rng: RandomNumberGenerator) -> void:
 	for p in [[Vector3(2.6, 1.7, -5.0), 1.2], [Vector3(-2.4, 1.7, -5.2), 1.0]]:
 		Beasts.frost(b, "ice_spikes", p[0], rng.randf() * TAU, p[1])
 	# Where they sleep, what they've had, and the stone they sing at.
-	var rock := {0: Color(0.42, 0.39, 0.38), 1: Color(0.30, 0.28, 0.29), 5: Color(0.74, 0.92, 1.0, 1.9), 9: Color(0.74, 0.91, 1.0), 10: Color(0.05, 0.05, 0.08), 15: Color(0.96, 0.97, 1.0)}
+	var rock := {0: Color(0.35, 0.36, 0.40), 1: Color(0.26, 0.26, 0.30), 5: Color(0.74, 0.92, 1.0, 1.9), 9: Color(0.74, 0.91, 1.0), 10: Color(0.05, 0.05, 0.08), 15: Color(0.96, 0.97, 1.0)}
 	Beasts.frost(b, "ws_den", Vector3(0.3, 1.62, 6.1), 0.0, 0.92, rock)
 	_solid(b, Vector3(-1.5, 2.6, 6.2), main._box_shape(Vector3(1.7, 2.4, 3.0)))
 	_solid(b, Vector3(2.05, 2.5, 6.3), main._box_shape(Vector3(1.7, 2.2, 2.8)))

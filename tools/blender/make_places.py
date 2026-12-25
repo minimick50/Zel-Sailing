@@ -9,7 +9,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from make_isles import *
 from make_beasts import flat, tone, chunk, moss_on
 import sdfkit
-from make_nature import noise
+from make_nature import cushion, noise, weather
 from sdfkit import _n
 
 WHITE_ = 15
@@ -263,14 +263,15 @@ def pl_shrine():
     done(m)
 
 
-def _boulders(name, spec, seed):
+def _boulders(name, spec, seed, wide=1.25):
     m = Place(name)
     st = [chunk(c, h, seed + k, 0.16, 0.06, rot) for k, (c, h, rot) in enumerate(spec)]
-    f = rough(U(*st), 0.030, 3.4, seed)
-    m.add(f, STONE, None, 0.060, 2600, tone=clumps(st, 0.10, 3, 0.98, lambda p: 0.12 * sm(0, 1.6, p[:, 1]) - 0.08), crease=30)
-    top = max(c[1] + h[1] * 0.55 for c, h, r in spec)
-    m.add(both(moss_on(f, top * 0.80, 0.055, 0.45, seed), F(lambda p: -0.35 - np.sin(p[:, 0] * 1.9 + seed) - 0.5 * np.sin(p[:, 2] * 2.7))), MOSS, None, 0.070, 900)
-    m.add(both(moss_on(f, 0.20, 0.05, 0.25, seed + 2), below(0.55)), MOSS, None, 0.070, 600)
+    core = U(*st)
+    f, bed, r = weather(lambda p: core(p), seed + 60, 7, 5, 22, wide, 0.015, (0.05, 0.20), 0.42)
+    shade_ = r.uniform(0.93, 1.06, 8)
+    each = clumps(st, 0.10, 3, 0.98, lambda p: 0.12 * sm(0, 1.6, p[:, 1]) - 0.08)
+    m.add(both(f, above(-0.45)), STONE, None, 0.036, 8200, tone=lambda p: each(p) * shade_[bed(p)[1]], crease=28)
+    cushion(m, f, MOSS, seed, 0.042, 4600, tone=lambda p: 0.80 + 0.42 * noise(p * 7.0, seed + 41), on=above(-0.30))
     done(m, 1.2)
 
 
@@ -284,7 +285,7 @@ def pl_rocks_b():
 
 def pl_needle():
     """A tall one, for the skyline."""
-    _boulders("pl_needle", [((0, 1.6, 0), (0.85, 2.2, 0.75), (3, 14, 5)), ((0.45, 0.8, 0.5), (0.75, 1.2, 0.65), (0, 44, -6)), ((-0.65, 0.5, -0.4), (0.62, 0.8, 0.55), (0, -30, 5)), ((0.10, 3.45, 0.05), (0.52, 0.62, 0.46), (6, 60, -8))], 23)
+    _boulders("pl_needle", [((0, 1.6, 0), (0.85, 2.2, 0.75), (3, 14, 5)), ((0.45, 0.8, 0.5), (0.75, 1.2, 0.65), (0, 44, -6)), ((-0.65, 0.5, -0.4), (0.62, 0.8, 0.55), (0, -30, 5)), ((0.10, 3.45, 0.05), (0.52, 0.62, 0.46), (6, 60, -8))], 23, 1.7)
 
 
 # ------------------------------------------------------------------ wood

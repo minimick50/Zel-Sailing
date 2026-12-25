@@ -86,22 +86,105 @@ def menhir():
     m.bake(reach=0.5, ground=0.0).save()
 
 
+def _pillar(h, r, g, lean=(0.0, 0.0), hidden=None):
+    """One six-sided column: bevelled down its corners, split across every so often, and a top that broke where it liked.
+    hidden: how high each side's got a neighbour against it."""
+    corner = np.arange(6) * math.tau / 6 + g.uniform(-0.07, 0.07, 6)
+    reach = r * g.uniform(0.955, 1.02, 6)
+    pts = np.stack((np.sin(corner) * reach, np.cos(corner) * reach), 1)
+    ring, face = [], []
+    for k in range(6):
+        for o in (5, 1):
+            d = pts[(k + o) % 6] - pts[k]
+            ring.append(pts[k] + d * 0.085)
+    ring = np.array(ring)                       # each corner's two edges: end of the side before it, start of its own
+    for k in range(6):
+        for o in (5, 1):
+            a, b = pts[k], pts[(k + o) % 6]
+            n = np.array([(b - a)[1], -(b - a)[0]])
+            n = n * np.sign(n @ (a + b))
+            face.append(n / np.linalg.norm(n))
+    face = np.array(face)
+    rows = [(-0.10, 1.0, 0.0, 0, 0)]            # height, how wide, which way the normal tips, x and z off
+    y = g.uniform(0.20, 0.55)
+    ox = oz = 0.0
+    wide = 1.0
+    while y < h - 0.16:
+        rows += [(y - 0.016, wide, 0.0, ox, oz), (y, wide * 0.945, -0.5, ox, oz)]
+        wide, ox, oz = g.uniform(0.965, 1.015), g.uniform(-0.005, 0.005), g.uniform(-0.005, 0.005)
+        rows += [(y + 0.003, wide * 0.950, 0.6, ox, oz), (y + 0.018, wide, 0.0, ox, oz)]
+        y += g.uniform(0.24, 0.62)
+    rows += [(h - 0.030, wide, 0.0, ox, oz), (h - 0.008, wide * 0.975, 0.8, ox, oz), (h, wide * 0.925, 2.5, ox, oz)]
+    P, N, T = [], [], []
+    for q, w, tip, x, z in rows:
+        slope = np.clip((q - h + 0.20) / 0.20, 0, 1)
+        up = q + slope * (ring @ np.array(lean))
+        P += list(np.stack((ring[:, 0] * w + x, up, ring[:, 1] * w + z), 1))
+        n = np.stack((face[:, 0], np.full(12, tip), face[:, 1]), 1)
+        N += list(n / np.linalg.norm(n, axis=1, keepdims=True))
+    for i in range(len(rows) - 1):
+        for k in range(12):
+            a, b = i * 12 + k, i * 12 + (k + 1) % 12
+            if hidden is not None and k % 2 == 1 and hidden[(k - 1) // 2] > rows[i + 1][0] + 0.03:
+                continue
+            T += [(a, a + 12, b), (b, a + 12, b + 12)]
+    # The top: a shallow dish, not quite flat.
+    top = (len(rows) - 1) * 12
+    m0 = len(P)
+    tilt = np.array([-lean[0], 1.0, -lean[1]])
+    tilt = tilt / np.linalg.norm(tilt)
+    for w, dip in ((0.90, 0.0), (0.45, -0.010)):
+        a = ring * w * wide
+        lump = g.uniform(-0.006, 0.006, 12)
+        P += list(np.stack((a[:, 0] + ox, h + dip + a @ np.array(lean) + lump, a[:, 1] + oz), 1))
+        N += [tilt + g.normal(size=3) * 0.05 for _ in range(12)]
+    P.append(np.array([ox, h - 0.014, oz]))
+    N.append(tilt)
+    for k in range(12):
+        k2 = (k + 1) % 12
+        T += [(top + k, m0 + k, top + k2), (top + k2, m0 + k, m0 + k2), (m0 + k, m0 + 12 + k, m0 + k2), (m0 + k2, m0 + 12 + k, m0 + 12 + k2), (m0 + 12 + k, m0 + 24, m0 + 12 + k2)]
+    P, N, T = np.array(P), np.array(N), np.array(T)
+    N = N / np.linalg.norm(N, axis=1, keepdims=True)
+    # All the same way round: whichever way agrees with its own normals.
+    f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    back = (f * N[T].sum(1)).sum(1) < 0
+    T[back] = T[back][:, ::-1]
+    return P, N, T
+
+
 def basalt_columns():
-    """Hexagonal columns, stepped like organ pipes."""
+    """Six-sided columns, stepped like organ pipes, with what's come off them lying about at the bottom."""
     m = Model("basalt_columns")
     g = np.random.default_rng(7)
-    cols, tops = [], []
+    at = {}
     for ix in range(-3, 4):
         for iz in range(-2, 3):
             x, z = (ix + 0.5 * (iz % 2)) * 0.36, iz * 0.312
             d = math.hypot(x * 0.8, z)
-            if d > 1.05:
-                continue
-            h = max(0.22, 2.15 - d * 1.5 + 0.55 * (g.random() - 0.5))
-            hexa = [(math.sin(a) * 0.192, math.cos(a) * 0.192) for a in np.linspace(0, math.tau, 7)[:-1]]
-            c = ext((x, h / 2 - 0.1, z), hexa, h / 2 + 0.1, 0.014, "y")
-            cols.append(c.plus(lambda p, h=h: 0.006 * (np.abs(np.sin(p[:, 1] * 9 + h * 5)) < 0.08)))
-    m.add(U(*cols), DSTONE, None, 0.0220, 5200, lo=(-1.5, -0.05, -1.0), hi=(1.6, 2.8, 1.0), tone=clumps(cols, 0.14, 3, 0.92, lambda p: 0.18 * sm(0.2, 2.0, p[:, 1])))
+            if d <= 1.05:
+                at[(ix, iz)] = (x, z, max(0.22, 2.15 - d * 1.5 + 0.55 * (g.random() - 0.5)))
+    P, N, T, B = [], [], [], []
+    def put(p, n, t, b):
+        T.append(t + sum(len(q) for q in P))
+        P.append(p), N.append(n), B.append(b)
+    for x, z, h in at.values():
+        hidden = []
+        for k in range(6):
+            a = (k + 0.5) * math.tau / 6
+            nx, nz = x + math.sin(a) * 0.36, z + math.cos(a) * 0.36
+            hidden.append(max([q[2] - 0.08 for q in at.values() if math.hypot(q[0] - nx, q[1] - nz) < 0.09] or [0.0]))
+        p, n, t = _pillar(h, 0.206, g, g.uniform(-0.34, 0.34, 2) * (g.random() < 0.6), hidden)
+        tone_ = g.uniform(0.80, 1.06)
+        put(p + (x, 0, z), n, t, tone_ + 0.18 * sm(0.2, 2.0, p[:, 1]))
+    for x, z, turn, ln in ((-0.95, 0.98, 25, 0.55), (0.55, 1.12, 100, 0.42), (1.38, 0.55, 62, 0.62), (-1.45, 0.20, 140, 0.36), (0.98, -0.98, 10, 0.5)):
+        p, n, t = _pillar(ln, 0.185, g, g.uniform(-0.3, 0.3, 2))
+        a = math.radians(turn)
+        flat_ = np.array(((1, 0, 0), (0, 0, 1), (0, -1, 0)), float)      # on its side
+        roll = np.array(((math.cos(a), 0, math.sin(a)), (0, 1, 0), (-math.sin(a), 0, math.cos(a))))
+        R = flat_ @ roll
+        put(p @ R + (x, 0.13, z), n @ R, t, np.full(len(p), g.uniform(0.78, 0.98)))
+    P, N, T, B = np.concatenate(P), np.concatenate(N), np.concatenate(T), np.concatenate(B)
+    m.raw(P, N, T, DSTONE, tone=lambda p, B=B: B)
     m.bake(reach=0.5, ground=0.0).save()
 
 

@@ -11,7 +11,7 @@ from make_townsfolk import scalp, stripes
 from make_foes import rags
 from make_beasts import eyeball, chunk, moss_on, flat, tone, crust
 from make_gear import curve, lock_works, guard_loop, WOOD, WOOD2, GLOW, CLOTH, CLOTH2, GLASS
-from make_nature import weather
+from make_nature import weather, noise
 from sdfkit import _n
 
 ICE, DEEP, SNOW, TIMBER, TIMBER2, LIT, NEEDLE, SHINGLE, GOLD, PAINT, DARK_, IRON, STONE = range(13)
@@ -315,7 +315,7 @@ def berg(name, specs, snow):
     parts = [crystal(*s) for s in specs]
     whole = U(*parts, k=0.02)
     # It's been afloat a while: split along its winters, and bits have come off.
-    body, bed, r = weather(lambda p: whole(p), len(name) + ord(name[-1]), 7, 4, 16, 1.15, 0.010, (0.06, 0.20))
+    body, bed, r = weather(lambda p: whole(p), len(name) + ord(name[-1]), 7, 4, 16, 1.15, 0.010, (0.06, 0.20), 0.26)
     winters = r.uniform(0.90, 1.08, 8)
     m.add(both(body, above(-0.7)), ICE, None, 0.021, 7000, crease=26, tone=lambda p: tone(0.62, 1.12, -0.5, 1.0)(p) * winters[bed(p)[1]])
     tips = []
@@ -324,7 +324,7 @@ def berg(name, specs, snow):
         t = np.array(q[0], float) + d * q[2] * 0.80
         tips.append(ell((t[0], t[1] + 0.10, t[2]), (q[3] * 0.92, 0.20, q[3] * 0.92)))
     drift = F(lambda p: -0.030 * np.sin(p[:, 0] * 9 + 1) * np.sin(p[:, 2] * 8) - 0.016 * np.sin(p[:, 0] * 21 + p[:, 2] * 5) * np.sin(p[:, 2] * 19 + 2))
-    m.add(both(cut(whole.grow(0.038), whole.grow(-0.05)), U(*tips, *[ell(c, r) for c, r in snow]), k=0.05).plus(drift), SNOW, None, 0.020, 3600, tone=lambda p: 0.80 + 0.10 * np.sin(p[:, 0] * 5) * np.sin(p[:, 2] * 6 + 1))
+    m.add(both(cut(whole.grow(0.060), whole.grow(-0.05)), U(*tips, *[ell(c, r) for c, r in snow]), k=0.05).plus(drift), SNOW, None, 0.018, 4800, tone=lambda p: 0.80 + 0.10 * np.sin(p[:, 0] * 5) * np.sin(p[:, 2] * 6 + 1))
     m.bake(reach=0.7).save()
 
 
@@ -370,7 +370,17 @@ def ice_column():
     for k in range(9):
         a = k * math.tau / 9 + 0.35
         c = cut(c, crystal((math.cos(a) * 1.02, -0.1, math.sin(a) * 1.02), (0.06 * (g.random() - 0.5), 1, 0.06 * (g.random() - 0.5)), 1.6, 0.10 + 0.06 * g.random(), 80 + k, 4))
-    m.add(c, ICE, None, 0.024, 900, crease=20, tone=tone(0.56, 1.10, 0.0, 1.0))
+    # Melted and frozen again more often than anybody's counted: ribs down it, and splits that start and stop.
+    def worn(p):
+        a = np.arctan2(p[:, 2], p[:, 0])
+        round_ = np.stack((np.cos(a) * 3.4, p[:, 1] * 1.5, np.sin(a) * 3.4), 1)
+        ribs = noise(round_, 3) - 0.5
+        fine = noise(round_ * (3.1, 1.6, 3.1), 4) - 0.5
+        split = np.abs(noise(round_ * (0.9, 0.8, 0.9) + 5.0, 6) - 0.5)
+        some = np.clip((noise(round_ * 0.6 + 2.0, 7) - 0.40) * 5, 0, 1)
+        side = np.clip((np.hypot(p[:, 0], p[:, 2]) - 0.55) / 0.2, 0, 1)
+        return side * (0.075 * ribs + 0.026 * fine + 0.055 * np.clip(1 - split / 0.028, 0, 1) * some)
+    m.add(c.plus(worn), ICE, None, 0.019, 5200, crease=24, tone=tone(0.60, 1.10, 0.0, 1.0))
     m.bake(reach=0.4).save()
 
 

@@ -214,6 +214,17 @@ func _control_line(at: Vector2, caps: Array, say: String) -> void:
 	Kit.text(sheet, Vector2(maxf(x + 6.0, at.x + 104.0), at.y + 19.5), say, 18, Kit.SEPIA)
 
 
+static func _columns(lines: Array, per: int) -> int:
+	var col := 1
+	var i := 0
+	for l in lines:
+		if i >= per or (l.size() == 1 and i >= per - 1):
+			col += 1
+			i = 0
+		i += 1
+	return col
+
+
 func _draw_log() -> void:
 	_heading("Captain's Log")
 	var all: Array = main.progress_rows()
@@ -253,7 +264,12 @@ func _draw_log() -> void:
 	var bottom := 588.0 if hidden > 0 else 606.0
 	var per := maxi(int(ceil(lines.size() / 3.0)), 4)
 	var pitch := minf((bottom - y) / (per + 1), 25.0)
-	per = int((bottom - y) / pitch)
+	# As short as it can be and still go in three, so they're all about the same.
+	var most := int((bottom - y) / pitch)
+	per = mini(int(ceil(lines.size() / 3.0)), most)
+	while per < most and _columns(lines, per) > 3:
+		per += 1
+	pitch = minf((bottom - y) / (per + 0.5), 25.0)
 	var fs := clampi(int(pitch * 0.76), 13, 17)
 	var col := 0
 	var i := 0

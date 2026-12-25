@@ -7,6 +7,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from make_people import *
 from make_beasts import flat, tone, chunk, moss_on
+from make_nature import cushion, weather
 from sdfkit import _n
 
 ST, DST, COP, TIM, DTIM, GLOW, BRS, GLASS, DRK, PALE = 0, 1, 2, 3, 4, 5, 8, 9, 10, 15
@@ -106,11 +107,15 @@ def ws_den():
           chunk((0.05, 0.9, 1.45), (1.75, 1.35, 0.95), 8, 0.22, 0.12), chunk((-0.15, 2.18, -0.15), (2.45, 0.42, 1.85), 11, 0.16, 0.10).rot((0, 0, 0)),
           chunk((0.65, 2.82, 0.55), (1.35, 0.42, 1.10), 14, 0.16, 0.10), chunk((-2.75, 0.30, -1.35), (0.55, 0.45, 0.50), 17, 0.14, 0.08), chunk((2.55, 0.28, -1.30), (0.50, 0.40, 0.55), 19, 0.14, 0.08)]
     hole = ell((0, 0.62, -1.2), (1.02, 1.10, 2.1))
-    m.add(both(cut(U(*st, k=0.05), hole, 0.06), above(-0.3)), ST, None, 0.075, 4200, tone=clumps(st, 0.16, 4, 0.95, tone(0.80, 1.10, 0, 3)), **A)
+    pile = U(*st, k=0.05)
+    old, bed, r = weather(lambda p: pile(p), 77, 8, 5, 20, 2.0, 0.013, (0.03, 0.14), 0.75)
+    shade_ = r.uniform(0.92, 1.07, 9)
+    each = clumps(st, 0.16, 4, 0.95, tone(0.80, 1.10, 0, 3))
+    whole = both(cut(old, hole, 0.06), above(-0.3))
+    m.add(whole, ST, None, 0.052, 11500, crease=28, tone=lambda p: each(p) * shade_[bed(p)[1]], **A)
     m.add(both(both(ell((0, 0.62, -0.75), (1.10, 1.18, 1.72)), F(lambda p: -p[:, 2] - 1.15)), above(-0.2)), DRK, None, 0.09, 500, tone=flat(0.6), **A)
-    # Snow lying on the top of each slab, with a ragged edge.
-    tops = [(st[3], 2.44), (st[4], 3.06), (st[0], 1.86), (st[1], 1.62), (st[2], 2.02), (st[5], 0.56), (st[6], 0.50)]
-    m.add(cut(U(*[moss_on(f, y, 0.075, 0.16, 1.7 * i) for i, (f, y) in enumerate(tops)]), hole.grow(0.05), 0.02), PALE, None, 0.060, 2600, tone=lambda p: 0.93 + 0.09 * sm(1.5, 3.4, p[:, 1]), **A)
+    # Snow lying on whatever's flat enough, deeper on top.
+    cushion(m, whole, PALE, 31, 0.060, 5200, 0.105, 0.62, 1.7, tone=lambda p: 0.93 + 0.09 * sm(1.5, 3.4, p[:, 1]), **A)
     # Icicles along the lip.
     m.add(U(*[cap((x, 1.86 - 0.10 * abs(x), -1.86 + 0.12 * abs(x)), (x, 1.86 - 0.10 * abs(x) - h, -1.86 + 0.12 * abs(x)), 0.055, 0.008) for x, h in ((-0.95, 0.34), (-0.62, 0.52), (-0.28, 0.30), (0.12, 0.44), (0.48, 0.62), (0.86, 0.36))]), GLASS, None, 0.024, 700, **A)
     m.bake(reach=1.0, ground=0.0).save()

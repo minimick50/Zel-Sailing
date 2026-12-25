@@ -3,7 +3,7 @@ extends Node
 ## tie in three ropes, and medals. Everything is read off the voyage itself, so
 ## an old save gets credit for what's already been done.
 
-const RANKS := ["Stowaway", "Deckhand", "Able Hand", "Rope Hand", "Topman", "Bosun's Mate", "Bosun", "Gunner", "Second Mate", "First Mate", "Sailing Master", "Captain", "Commodore", "Storm Warden", "Terror of the Tide", "Legend of the Isles"]
+const RANKS := ["Stowaway", "Deckhand", "Able Hand", "Rope Hand", "Topman", "Bosun's Mate", "Bosun", "Gunner", "Second Mate", "First Mate", "Sailing Master", "Captain", "Commodore", "Storm Warden", "Terror of the Tide", "Talk of Every Table"]
 const ROPES := ["blade", "powder", "sea"]
 const ROPE_NAMES := {"blade": "Blade", "powder": "Powder", "sea": "Sea"}
 # Tied in order from the top of each rope.

@@ -6460,7 +6460,7 @@ func progress_rows() -> Array:
 	var been := func(n: String) -> bool: return visited.has(n) or rumours.has(n)
 	return [
 		["", "Completion", "%d%%" % int(floor(completion() * 100.0)), true],
-		["", "Isles that are their own again", "%d / %d" % [lease.count(), LeaseScript.Leases.ISLES.size()], true],
+		["", "Isles won back", "%d / %d" % [lease.count(), LeaseScript.Leases.ISLES.size()], true],
 		["", "Isles charted", "%d / %d" % [CHART_ISLES.filter(func(n): return visited.has(n)).size(), CHART_ISLES.size()], true],
 		["", "Treasure chests", "%d / %d" % [chests, CHEST_TOTAL], true],
 		["Voyage", "Powder Satchel", "%d bombs" % bombs, has_bombs],

@@ -9,8 +9,8 @@ const REACH := 26.0
 const CELL := 0.5
 const BLADES := 5
 const LOOKS := 900             # looks down each tick, while it's finding its feet
-const BARE := ["rimehold", "calving", "skerry", "ember", "mire", "storm"]     # no grass; there's still a beach
-const SWEPT := {"ring": 11.4}  # and this much of the middle's been fought on
+const BARE := ["rimehold", "calving", "skerry", "ember", "storm"]     # no grass; there's still a beach
+const SWEPT := {"ring": 11.4, "mire": 6.2}  # and this much of the middle's been fought on
 # What washes up, where it isn't the usual: which of [cream shell, pink shell, star, pebble, stick], and what colour
 const ODD := {
 	"rimehold": {3: Color(0.70, 0.88, 0.98), 4: Color(0.44, 0.38, 0.36)}, "calving": {3: Color(0.70, 0.88, 0.98)}, "skerry": {3: Color(0.62, 0.74, 0.84), 4: Color(0.44, 0.38, 0.36)},
