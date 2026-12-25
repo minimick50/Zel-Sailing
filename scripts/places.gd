@@ -36,11 +36,11 @@ const PIECES := {
 	"pl_gate": {"r": 1.2, "way": true, "span": true, "solid": [[0.22, 3.4, Vector3(-1.7, 0, 0)], [0.22, 3.4, Vector3(1.7, 0, 0)]], "level": 1.0, "lamp": Vector3(1.12, 2.5, 0)},
 	"pl_table": {"r": 1.4, "solid": [[Vector3(1.2, 0.8, 2.0), Vector3(0, 0.4, 0)], [Vector3(2.3, 0.46, 2.0), Vector3(0, 0.23, 0)]], "level": 0.3, "far": 100.0},
 	"pl_crane": {"r": 1.4, "solid": [[0.25, 4.0, Vector3.ZERO], [Vector3(2.0, 0.4, 1.2), Vector3(0, 0.2, 0.2)]], "level": 0.4},
-	"pl_croft": {"r": 3.3, "panes": [[Vector3(-0.95, 1.25, -2.71), Vector3(0.62, 0.68, 0.02)], [Vector3(-1.91, 1.25, 0.9), Vector3(0.02, 0.68, 0.62)], [Vector3(1.91, 1.25, -0.9), Vector3(0.02, 0.68, 0.62)], [Vector3(1.91, 1.25, 1.1), Vector3(0.02, 0.68, 0.62)]], "door": Vector3(0.55, 0.9, -3.55), "base": [4.4, 6.0], "solid": [[Vector3(4.2, 2.6, 5.8), Vector3(0, 1.3, 0)], [Vector3(2.4, 1.6, 5.8), Vector3(0, 3.2, 0)]], "level": 0.95, "smoke": Vector3(0, 5.0, 2.3)},
-	"pl_barn": {"r": 3.9, "base": [4.9, 6.6], "solid": [[Vector3(4.7, 2.7, 6.4), Vector3(0, 1.35, 0)], [Vector3(2.7, 1.8, 6.4), Vector3(0, 3.4, 0)]], "level": 1.05},
-	"pl_shed": {"r": 2.5, "base": [3.7, 4.5], "solid": [[Vector3(3.5, 2.8, 4.3), Vector3(0, 1.4, 0)], [Vector3(1.9, 1.4, 4.3), Vector3(0, 3.3, 0)]], "level": 0.95},
+	"pl_croft": {"r": 3.3, "panes": [[Vector3(-0.95, 1.25, -2.71), Vector3(0.62, 0.68, 0.02)], [Vector3(-1.91, 1.25, 0.9), Vector3(0.02, 0.68, 0.62)], [Vector3(1.91, 1.25, -0.9), Vector3(0.02, 0.68, 0.62)], [Vector3(1.91, 1.25, 1.1), Vector3(0.02, 0.68, 0.62)]], "door": Vector3(0.55, 0.9, -3.55), "base": [4.4, 6.0], "solid": [[Vector3(4.2, 2.15, 5.8), Vector3(0, 1.075, 0)]], "gable": [2.15, 2.03, 4.00, -2.9, 2.9], "level": 0.95, "smoke": Vector3(0, 5.0, 2.3)},
+	"pl_barn": {"r": 3.9, "base": [4.9, 6.6], "solid": [[Vector3(4.7, 2.4, 6.4), Vector3(0, 1.20, 0)]], "gable": [2.52, 2.36, 4.50, -3.2, 3.2], "level": 1.05},
+	"pl_shed": {"r": 2.5, "base": [3.7, 4.5], "solid": [[Vector3(3.5, 2.6, 4.3), Vector3(0, 1.3, 0)]], "gable": [1.93, 2.62, 4.25, -2.2, 2.2], "level": 0.95},
 	"pl_stilt": {"r": 2.4, "solid": [[Vector3(3.5, 0.12, 3.6), Vector3(0, 1.55, -0.35)], [Vector3(2.7, 2.2, 2.3), Vector3(0, 2.6, 0.12)], [0.16, 1.5, Vector3(-1.25, 0, -1.25)], [0.16, 1.5, Vector3(1.25, 0, -1.25)], [0.16, 1.5, Vector3(-1.25, 0, 1.25)], [0.16, 1.5, Vector3(1.25, 0, 1.25)]], "level": 1.2, "low": 0.2, "lamp": Vector3(-1.05, 2.9, -1.35)},
-	"pl_hut": {"r": 2.9, "door": Vector3(0, 0.9, -3.2), "base": [4.2, 5.0], "solid": [[Vector3(4.0, 2.2, 4.8), Vector3(0, 1.1, 0)], [Vector3(2.2, 1.4, 4.8), Vector3(0, 2.7, 0)]], "level": 0.95, "smoke": Vector3(0, 3.7, 0.6)},
+	"pl_hut": {"r": 2.9, "door": Vector3(0, 0.9, -3.2), "base": [4.2, 5.0], "solid": [[Vector3(4.0, 1.8, 4.8), Vector3(0, 0.9, 0)]], "gable": [2.20, 1.66, 3.74, -2.4, 2.5], "level": 0.95, "smoke": Vector3(0, 3.7, 0.6)},
 	"pl_towerstump": {"r": 2.7, "solid": "tower", "level": 0.7},
 	"pl_fallentree": {"r": 2.4, "solid": [[Vector3(5.6, 0.75, 0.75), Vector3(0.1, 0.36, 0)], [0.8, 1.4, Vector3(-2.8, 0, 0)]], "level": 0.5},
 	"ls_office": {"r": 2.0, "solid": [[Vector3(1.9, 0.9, 0.95), Vector3(0, 0.45, -0.28)], [Vector3(0.6, 0.8, 0.5), Vector3(-1.0, 0.4, 0.55)], [0.08, 2.2, Vector3(-1.45, 0, 0.95)], [0.08, 2.2, Vector3(1.45, 0, 0.95)], [0.08, 2.0, Vector3(-1.45, 0, -0.95)], [0.08, 2.0, Vector3(1.45, 0, -0.95)]], "level": 0.42},
@@ -691,6 +691,20 @@ func _block(p: Plot, how: Dictionary, at: Vector3, yaw: float, s := 1.0, tilt :=
 				cs.shape = c
 				cs.position = at + turn * ((b[2] as Vector3) + Vector3(0, b[1] * 0.5, 0)) * s
 				p.root.add_child(cs)
+	if how.has("gable"):
+		# A roof you can stand on is one that slopes. How far out, how high there, how high in the middle, and from where to where.
+		var g_: Array = how.gable
+		var pts := PackedVector3Array()
+		for z in [g_[3], g_[4]]:
+			for q in [Vector3(-g_[0], g_[1], z), Vector3(g_[0], g_[1], z), Vector3(0, g_[2], z), Vector3(-g_[0] * 0.8, g_[1] - 0.6, z), Vector3(g_[0] * 0.8, g_[1] - 0.6, z)]:
+				pts.append(q * s)
+		var roof := ConvexPolygonShape3D.new()
+		roof.points = pts
+		var on := CollisionShape3D.new()
+		on.shape = roof
+		on.position = at
+		on.rotation.y = yaw
+		p.root.add_child(on)
 
 
 func _panes(model: String, list: Array) -> ArrayMesh:

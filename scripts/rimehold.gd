@@ -104,7 +104,13 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 	barrow_at = Vector3(-6.6, 1.80, -5.2)
 	Beasts.frost(isl, "barrow", barrow_at, 0.35, bs)
 	var turn := Basis(Vector3.UP, 0.35)
-	_solid(isl, barrow_at + turn * Vector3(0, 1.1, -0.40 * bs), main._cyl_shape(3.5, 2.3))
+	var dome := PackedVector3Array([Vector3(0, 2.66, 0)])
+	for q in [[3.5, -0.1], [3.3, 0.9], [2.6, 1.72], [1.4, 2.40]]:
+		for k in 14:
+			dome.append(Vector3(sin(k * TAU / 14.0) * q[0], q[1], cos(k * TAU / 14.0) * q[0]))
+	var mound := ConvexPolygonShape3D.new()
+	mound.points = dome
+	_solid(isl, barrow_at + turn * Vector3(0, 0, -0.40 * bs), mound)
 	_solid(isl, barrow_at + turn * Vector3(0, 1.2, 0.35 * bs), main._box_shape(Vector3(3.6, 2.6, 1.9)), 0.35)
 	door = Beasts.frost(isl, "ice_door", barrow_at, 0.35, bs)
 	arena = POS + barrow_at + turn * Vector3(0, 0.05, 7.4)
