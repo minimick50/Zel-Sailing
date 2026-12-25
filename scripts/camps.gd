@@ -148,7 +148,7 @@ func _muster(s: Dictionary) -> void:
 	var up := LookoutScript.new()
 	up.camp = self
 	up.where = s
-	up.eyes = clampf(_off(s, s.perch) - 1.5, 8.0, up.SEES)
+	up.eyes = clampf(_off(s, s.perch) * 0.65, 8.0, up.SEES)
 	_enlist(s, up, s.perch, 9.0)
 	var k := 0
 	for kind in 3:

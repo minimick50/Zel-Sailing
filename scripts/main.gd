@@ -3405,24 +3405,15 @@ func on_stack_broken(st: Node3D) -> void:
 	save_game()
 
 
-func _warning_buoy(at: Vector3, says: String, paint: Color) -> void:
-	var buoy := Node3D.new()
-	buoy.position = at
-	add_child(buoy)
-	Toon.add(buoy, Toon.cyl(0.6, 0.9, 1.6, 10), paint, Vector3(0, 0.3, 0))
-	Toon.add(buoy, Toon.cyl(0.08, 0.08, 2.4, 6), Color(0.3, 0.3, 0.32), Vector3(0, 2.0, 0))
-	var bl := Toon.add(buoy, Toon.sphere(0.3, 10, 5), Color(1.0, 0.85, 0.4), Vector3(0, 3.3, 0))
-	bl.material_override = Toon.unshaded(Color(1.0, 0.85, 0.4))
-	var lbl := Label3D.new()
-	lbl.visibility_range_end = 48.0
-	lbl.text = says
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.font_size = 64
-	lbl.outline_size = 14
-	lbl.pixel_size = 0.01
-	lbl.position = Vector3(0, 4.6, 0)
-	lbl.name = "label"
-	buoy.add_child(lbl)
+func _warning_buoy(at: Vector3, out: Vector3, says: String, paint: Color) -> void:
+	var b := preload("res://scripts/buoy.gd").new()
+	b.main = self
+	b.says = says
+	b.paint = paint
+	b.position = at
+	add_child(b)
+	# The good side's for whoever's coming. The side that's been bitten is the side it was bitten from.
+	b.rotation.y = atan2(-out.x, -out.z)
 
 
 func _build_long_dark() -> void:
@@ -3445,7 +3436,7 @@ func _build_long_dark() -> void:
 		body.add_child(stump)
 		Beasts._scenery(stump, "wreck", DressScript.BASE, "wreck_mast", Vector3.ZERO, 0.0, 2.5 + 0.6 * sin(i * 5.3), bones)
 		_collider(body, p + Vector3(0, 2.0, 0), _cyl_shape(0.9, 6.0))
-	_warning_buoy(lair + Vector3(0.25, 0, -1).normalized() * (KrakenScript.LAIR_R + 11.0), "THE LONG DARK\nCounted out: 14.  Counted back: 1." if not many_beaten else "THE LONG DARK\nJust water now.", Color(0.32, 0.22, 0.40))
+	_warning_buoy(lair + Vector3(0.25, 0, -1).normalized() * (KrakenScript.LAIR_R + 11.0), Vector3(0.25, 0, -1), "The Long Dark\nCounted out: 14\nCounted back: 1" if not many_beaten else "The Long Dark\nJust water now\n(we think)", Color(0.42, 0.27, 0.50))
 	if not many_beaten:
 		kraken = KrakenScript.new()
 		kraken.main = self
@@ -3495,7 +3486,7 @@ func _build_coilwater() -> void:
 		_collider(body, p + Vector3(0, h * 0.5 - 2.0, 0), sh)
 	var a_in := TAU * 3.0 / n
 	var sign_pos := Vector3(cos(a_in), 0, sin(a_in)) * (TidecoilScript.LAIR_R + 8.0)
-	_warning_buoy(lair + sign_pos, "COILWATER\nTurn back, sailor!" if not tide_slain else "COILWATER\nNow peaceful", Color(0.85, 0.2, 0.2))
+	_warning_buoy(lair + sign_pos, sign_pos, "Coilwater\nTurn back, sailor\nIt bites" if not tide_slain else "Coilwater\nNow peaceful\nMind the bell", Color(0.72, 0.17, 0.14))
 	if not tide_slain:
 		tidecoil = TidecoilScript.new()
 		tidecoil.main = self

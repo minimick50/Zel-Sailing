@@ -948,10 +948,10 @@ func _watch_men(n: String, s: Dictionary, dt: float) -> void:
 
 
 func by_the_post(at: Vector3) -> bool:
-	## Where the ferry stops, and where you'd have tied up.
+	## Where the ferry stops, where you'd have tied up, and the table: you can't be bitten while you're being served.
 	for n in sites:
 		var s: Dictionary = sites[n]
-		if s.has("stop") and (Vector2(at.x - s.stop.x, at.z - s.stop.z).length() < 11.0 or Vector2(at.x - berth(n).x, at.z - berth(n).z).length() < 13.0):
+		if s.has("stop") and (Vector2(at.x - s.stop.x, at.z - s.stop.z).length() < 11.0 or Vector2(at.x - berth(n).x, at.z - berth(n).z).length() < 13.0 or s.has("pole") and Vector2(at.x - s.pole.x, at.z - s.pole.z).length() < 9.0):
 			return true
 	return false
 
@@ -966,7 +966,7 @@ func _landing_fee(n: String) -> void:
 	if main.might.told("fee"):
 		main.hud.toast("Keep the receipts.", "quest", 6.0)
 	elif danger(n) >= 1 and n != "Home Isle" and main.might.told("post"):
-		main.hud.toast("For that, nothing's allowed to bite you by the landing post. They've had a word.", "quest", 8.0)
+		main.hud.toast("For that, nothing's allowed to bite you by the landing post, or at the table. They've had a word.", "quest", 8.0)
 
 
 func _morning() -> void:

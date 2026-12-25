@@ -664,11 +664,10 @@ func coil() -> void:
 	var buoy := Node3D.new()
 	buoy.position = L + Vector3(0, 0, 14)
 	s.stage().add_child(buoy)
-	Toon.add(buoy, Toon.cyl(0.75, 0.95, 0.7, 14), Color(0.72, 0.20, 0.17), Vector3(0, 0.1, 0))
-	Toon.add(buoy, Toon.cyl(0.05, 0.06, 1.8, 7), Color(0.36, 0.26, 0.18), Vector3(0, 1.1, 0))
-	Toon.add(buoy, Toon.box(Vector3(2.0, 0.62, 0.06)), Color(0.92, 0.86, 0.70), Vector3(0.25, 1.9, 0))
+	preload("res://scripts/buoy.gd").sculpt(buoy, Color(0.72, 0.17, 0.14))
+	Toon.add(buoy, Toon.box(Vector3(2.0, 0.62, 0.06)), Color(0.92, 0.86, 0.70), Vector3(0.25, 1.9, 0.48)).material_override = Toon.mat_surface(Color(0.92, 0.86, 0.70), 4)
 	var words: Array = []
-	for q in [["SWIMMING", Vector3(0.52, 1.9, 0.045)], ["NO", Vector3(-0.52, 1.9, 0.045)]]:
+	for q in [["SWIMMING", Vector3(0.52, 1.9, 0.525)], ["NO", Vector3(-0.52, 1.9, 0.525)]]:
 		var l := Label3D.new()
 		l.text = q[0]
 		l.font = preload("res://fonts/PirataOne-Regular.ttf")
@@ -679,7 +678,7 @@ func coil() -> void:
 		l.position = q[1]
 		buoy.add_child(l)
 		words.append(l)
-	var plate := Toon.add(buoy, Toon.box(Vector3(0.52, 0.50, 0.03)), Color(0.96, 0.92, 0.80), Vector3(-0.52, 1.9, 0.026))
+	var plate := Toon.add(buoy, Toon.box(Vector3(0.52, 0.50, 0.03)), Color(0.96, 0.92, 0.80), Vector3(-0.52, 1.9, 0.506))
 	s.play([wide("The Coilwater used to go round. Now it only goes up and down, like anybody's.", L + Vector3(22, 13, 40), L + Vector3(0, 0, 0), {"tod": 0.40, "rain": 0.0, "cue": "after"}),
 		{"t": 6.0, "from": buoy.position + Vector3(0.9, 2.0, 5.2), "to": buoy.position + Vector3(0.6, 1.9, 4.4), "look": buoy.position + Vector3(0.1, 1.5, 0), "fov": 46.0, "say": "The Harbourmaster's been meaning to see to the sign.", "sfx": [[2.6, "creak1"], [3.6, "splash"], [4.6, "buoy"]],
 			"each": func(u: float, _d: float):

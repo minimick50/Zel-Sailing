@@ -2,7 +2,7 @@
 round them. One still has its old skin on. And what's left of a mast when
 the rest of it's gone over the side. In metres, with the sea at nought. Writes into sculpts/.
 
-    python3 tools/make_fangs.py && python3 tools/pack_models.py coil_fang_a coil_fang_b coil_fang_c coil_stub mast_stump
+    python3 tools/make_fangs.py && python3 tools/pack_models.py coil_fang_a coil_fang_b coil_fang_c coil_stub mast_stump warn_buoy warn_bell
 """
 import os
 import sys
@@ -192,12 +192,156 @@ def mast_stump():
     h.done("mast_stump", (0.012, 0.06))
 
 
+
+def tube(h, pts, r, k, slot, shade=0.95, pale=1.0, n=None):
+    line = np.asarray(pts, float) if n is None else bendy(pts, n)
+    _, A, B = frames(line)
+    c = np.arange(k) / k * TAU
+    rr = np.broadcast_to(np.asarray(r, float), (len(line),))[:, None, None]
+    V = (line[:, None] + (A[:, None] * np.cos(c)[None, :, None] + B[:, None] * np.sin(c)[None, :, None]) * rr).reshape(-1, 3)
+    h.lay(V, grid((len(line), k), shut=True, turn=True), slot, shade, pale)
+
+
+def turned(h, prof, k, slot, shade, pale=1.0, at=(0, 0, 0), wob=None):
+    """Out of a lathe: how far out and how high, from the bottom."""
+    a = np.arange(k) / k * TAU
+    P = np.concatenate([np.stack((np.sin(a) * q[0] * (1 if wob is None else wob(a, q[1])), np.full(k, q[1]), np.cos(a) * q[0] * (1 if wob is None else wob(a, q[1]))), 1) for q in prof]) + at
+    h.lay(P, grid((len(prof), k), shut=True), slot, np.repeat(shade, k) if np.ndim(shade) else shade, np.repeat(pale, k) if np.ndim(pale) else pale)
+
+
+def slab(h, mid, size, slot, pale=1.0, bev=0.012, skew=None):
+    """A bit of wood with its edges knocked off."""
+    x, y, z = np.asarray(size, float) / 2
+    b = max(bev, 1e-4)
+    ends = lambda x_, d: [(x_, sy * (y - d - (b if turn else 0)), sz * (z - d - (0 if turn else b))) for sy, sz, turn in ((1, 1, 0), (1, 1, 1), (1, -1, 1), (1, -1, 0), (-1, -1, 0), (-1, -1, 1), (-1, 1, 1), (-1, 1, 0))]
+    P = np.array(ends(-x, b) + ends(-x + b, 0) + ends(x - b, 0) + ends(x, b) + [(-x, 0, 0), (x, 0, 0)])
+    T = np.vstack((grid((4, 8), shut=True), [(32, (q + 1) % 8, q) for q in range(8)], [(33, 24 + q, 24 + (q + 1) % 8) for q in range(8)]))
+    f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
+    if (f * P[T].mean(1)).sum() < 0:
+        T = T[:, ::-1]
+    if skew is not None:
+        P = skew(P)
+    f = unit(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]))
+    h.lay((P + mid)[T].reshape(-1, 3), np.arange(len(T) * 3).reshape(-1, 3), slot, 0.96, pale, np.repeat(f, 3, 0))
+
+
+def warn_buoy():
+    """0 iron, 1 paint, 2 white, 3 weed, 4 wood, 5 the lamp, 12 barnacles. Something's had a bite of it."""
+    h = Sculpt()
+    for h.level in range(3):
+        lod = h.level
+        g = np.random.default_rng(3)
+        k = [40, 20, 10][lod]
+        bump = (lambda a, y: 1 + 0.012 * np.cos(a * 6 + y * 3) * (lod < 2)) if lod < 2 else None
+        turned(h, [(0.30, -1.25), (0.72, -1.05), (0.98, -0.45), (1.06, -0.05)], k, 0, [0.35, 0.40, 0.45, 0.55], 0.9, wob=bump)
+        turned(h, [(1.06, -0.05), (1.08, 0.18), (1.06, 0.34)], k, 2, [0.62, 0.90, 0.96], [0.92, 1.0, 1.0], wob=bump)
+        turned(h, [(1.06, 0.34), (1.02, 0.60), (0.90, 0.78), (0.70, 0.86), (0.001, 0.90)], k, 1, [0.92, 1.0, 1.0, 0.96, 0.80], 1.0, wob=bump)
+        if lod < 2:
+            for y, r in ((0.34, 1.075), (-0.05, 1.075)):
+                turned(h, [(r - 0.02, y - 0.045), (r + 0.03, y - 0.035), (r + 0.03, y + 0.035), (r - 0.02, y + 0.045)], k, 0, [0.6, 0.9, 1.0, 0.9])
+            n = 22 if lod == 0 else 11
+            for i in range(n):
+                a = i / n * TAU
+                for y, r in ((0.34, 1.105), (0.70, 0.985)):
+                    o = np.array((np.sin(a), 0.0 if y < 0.5 else 0.7, np.cos(a)))
+                    c = np.array((np.sin(a) * r, y, np.cos(a) * r))
+                    s1 = np.array((np.cos(a), 0, -np.sin(a)))
+                    s2 = np.cross(unit(o), s1)
+                    q = 0.028 if lod == 0 else 0.036
+                    m = 6 if lod == 0 else 4
+                    b = np.arange(m) / m * TAU
+                    B = np.vstack([c + (s1[None] * np.cos(b)[:, None] + s2[None] * np.sin(b)[:, None]) * q, [c + unit(o) * q * 0.8]])
+                    T = [(j, (j + 1) % m, m) for j in range(m)]
+                    f = np.cross(B[1] - B[0], B[m] - B[0]) @ o
+                    h.lay(B, T if f > 0 else [t[::-1] for t in T], 0, 1.0, 1.15)
+        # Four legs, and what stops them being four sticks.
+        top, foot = 0.24, 0.62
+        legs = [np.array((np.sin(a), 0, np.cos(a))) for a in np.arange(4) * TAU / 4 + TAU / 8]
+        at = lambda o, y: o * np.interp(y, [0.80, 2.90], [foot, top]) + (0, y, 0)
+        kk = [8, 5, 4][lod]
+        for o in legs:
+            tube(h, [at(o, 0.76), at(o, 1.8), at(o, 2.92)], 0.045, kk, 0)
+        for y in (1.32, 2.90):
+            for i in range(4):
+                tube(h, [at(legs[i], y), at(legs[(i + 1) % 4], y)], 0.032, kk, 0, 0.9)
+        if lod < 2:
+            for i in range(4):
+                tube(h, [at(legs[i], 0.86), at(legs[(i + 1) % 4], 1.30)], 0.018, 4, 0, 0.85)
+                tube(h, [at(legs[(i + 1) % 4], 0.86), at(legs[i], 1.30)], 0.018, 4, 0, 0.85)
+        # The lamp, in a cage, with a lid on.
+        turned(h, [(0.001, 2.88), (0.30, 2.90), (0.30, 2.96), (0.16, 2.98)], [16, 10, 6][lod], 0, [0.5, 0.8, 1.0, 0.9])
+        turned(h, [(0.13, 2.97), (0.17, 3.06), (0.17, 3.24), (0.12, 3.34)], [16, 10, 6][lod], 5, 1.0)
+        turned(h, [(0.27, 3.32), (0.25, 3.36), (0.10, 3.50), (0.035, 3.56), (0.045, 3.62), (0.001, 3.66)], [16, 10, 6][lod], 1, [0.7, 1.0, 1.0, 0.9, 1.0, 1.0])
+        turned(h, [(0.001, 3.31), (0.27, 3.32)][::-1], [16, 10, 6][lod], 0, 0.4)
+        if lod < 2:
+            for i in range(6):
+                a = i / 6 * TAU
+                o = np.array((np.sin(a), 0, np.cos(a)))
+                tube(h, [o * 0.24 + (0, 2.95, 0), o * 0.255 + (0, 3.14, 0), o * 0.24 + (0, 3.33, 0)], 0.012, 4, 0)
+        # A board on each side, three planks, and there's a piece out of the corner. It isn't rot.
+        for side in (1, -1):
+            for j, (y, wide, off) in enumerate(((1.62, 1.72, 0.02), (1.95, 1.80, -0.03), (2.28, 1.70, 0.04))):
+                z = np.interp(y, [0.80, 2.90], [foot, top]) * 0.7071 + 0.085
+                x0, x1 = off - wide / 2, off + wide / 2
+                if side == 1 and j == 2:
+                    x1 -= 0.46
+                if side == 1 and j == 1:
+                    x1 -= 0.20
+                slab(h, ((x0 + x1) / 2 * side, y, z * side), (x1 - x0, 0.31, 0.055), 4, g.uniform(0.90, 1.10), 0.014 if lod == 0 else 0.0)
+                if side == 1 and j > 0 and lod < 2:
+                    # Teeth.
+                    for q in range(4):
+                        yy = y - 0.13 + q * 0.087
+                        L = g.uniform(0.05, 0.13)
+                        V = np.array([(x1 - 0.01, yy - 0.040, z - 0.026), (x1 - 0.01, yy + 0.040, z - 0.026), (x1 - 0.01, yy + 0.040, z + 0.026), (x1 - 0.01, yy - 0.040, z + 0.026), (x1 + L, yy + 0.01, z)])
+                        h.lay(V, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], 4, [0.8, 0.8, 0.8, 0.8, 1.0], 1.30)
+            for x in (-0.36, 0.36):
+                z = np.interp(1.95, [0.80, 2.90], [foot, top]) * 0.7071 + 0.03
+                slab(h, (x * side, 1.95, z * side), (0.07, 0.98, 0.05), 0, 1.0, 0.0, skew=lambda P, s_=side: P + np.outer(P[:, 1], (0, 0, -0.128 * s_)))
+        # What it's hung about with.
+        if lod < 2:
+            tube(h, [(0.94, 0.30, 0.42), (1.16, -0.10, 0.55), (1.12, -0.70, 0.60), (0.96, -1.40, 0.70)], 0.035, 5, 0, 0.7, n=8)
+            for _ in range(24 if lod == 0 else 12):
+                a, L = g.uniform(0, TAU), g.uniform(0.35, 0.9)
+                n = 5 if lod == 0 else 3
+                t = np.linspace(0, 1, n)
+                o, sd = np.array((np.sin(a), 0, np.cos(a))), np.array((np.cos(a), 0, -np.sin(a)))
+                line = o * np.interp(0.02 - L * t, [-1.05, -0.45, -0.05, 0.1], [0.72, 0.98, 1.06, 1.08])[:, None] + (0, 1, 0) * (0.02 - L * t)[:, None] + o * (0.03 + 0.10 * np.sin(t * 2.4))[:, None]
+                w = g.uniform(0.04, 0.09) * np.interp(t, [0, 0.2, 1], [0.4, 1, 0.3])
+                h.lay(np.vstack((line - sd * w[:, None], line + sd * w[:, None])), grid((2, n)), 3, np.tile(np.interp(t, [0, 1], [1.0, 0.55]), 2), g.uniform(0.8, 1.15), np.tile(o + (0, 0.3, 0), (2 * n, 1)))
+            for _ in range(60 if lod == 0 else 16):
+                a, y = g.normal(0.9, 0.5) + (3.0 if g.random() < 0.4 else 0), g.uniform(-0.3, 0.12)
+                o = np.array((np.sin(a), 0, np.cos(a)))
+                sd = np.array((np.cos(a), 0, -np.sin(a)))
+                c = o * np.interp(y, [-0.45, -0.05, 0.18], [0.98, 1.06, 1.08]) + (0, y, 0)
+                r, m = g.uniform(0.022, 0.046) * (1 if lod == 0 else 1.8), 6 if lod == 0 else 4
+                b = np.arange(m) / m * TAU
+                ring = lambda rr, up: c + o * up + (sd[None] * np.cos(b)[:, None] + np.outer(np.sin(b), (0, 1, 0))) * rr
+                h.lay(np.vstack((ring(r, -0.01), ring(r * 0.5, r))), grid((2, m), shut=True), 12, np.repeat([0.7, 1.0], m), 1.0)
+    h.done("warn_buoy", (0.016, 0.08))
+
+
+def warn_bell():
+    """Hung from its own top, so it can swing. 0 iron, 6 brass."""
+    h = Sculpt()
+    for h.level in range(3):
+        k = [28, 16, 8][h.level]
+        turned(h, [(0.245, -0.47), (0.262, -0.44), (0.235, -0.38), (0.185, -0.26), (0.160, -0.14), (0.120, -0.07), (0.045, -0.045), (0.001, -0.04)], k, 6, [1.0, 1.0, 0.94, 0.96, 1.0, 1.0, 0.9, 0.8])
+        turned(h, [(0.245, -0.47), (0.215, -0.455), (0.165, -0.26), (0.120, -0.10), (0.001, -0.08)][::-1], k, 6, [0.15, 0.2, 0.3, 0.45, 0.8])
+        tube(h, [(0, 0.02, 0), (0, -0.05, 0)], 0.03, 5, 0)
+        tube(h, [(0, -0.08, 0), (0.02, -0.30, 0), (0.03, -0.50, 0)], [0.014, 0.014, 0.018], 5, 0)
+        turned(h, [(0.001, -0.565), (0.036, -0.545), (0.045, -0.52), (0.036, -0.49), (0.001, -0.475)], [10, 6, 5][h.level], 0, 0.9, at=(0.03, 0, 0))
+    h.done("warn_bell", (0.006, 0.03))
+
+
 CAST = {
     "a": lambda: fang("coil_fang_a", 5, 10.4, 2.55, (2.1, 0.6), 3.5, 2.35),
     "b": lambda: fang("coil_fang_b", 12, 8.6, 2.90, (-1.4, 1.5), 3.3, 2.0, sides=6, skin=True),
     "c": lambda: fang("coil_fang_c", 23, 12.2, 2.30, (0.7, -2.6), 3.7, 2.8, sides=6),
     "stub": lambda: fang("coil_stub", 31, 2.3, 1.75, (0.3, 0.2), 1.9, 0.0, sides=6, prof=LOW),
     "mast": mast_stump,
+    "buoy": warn_buoy,
+    "bell": warn_bell,
 }
 if __name__ == "__main__":
     for k in sys.argv[1:] or CAST:
