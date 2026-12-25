@@ -9,6 +9,8 @@ const Tows = preload("res://scripts/tows.gd")
 const BargeScript = preload("res://scripts/barge.gd")
 const RentScript = preload("res://scripts/rentboat.gd")
 const SloopScript = preload("res://scripts/sloop.gd")
+const CorksScript = preload("res://scripts/corks.gd")
+const BuoyScript = preload("res://scripts/buoy.gd")
 const RED := Color(0.72, 0.10, 0.12)
 # from, to: isles. off, by: which way out from each it floats, in degrees. says: before; go: once you've said yes;
 # done: well, all right, and barely.
@@ -224,14 +226,12 @@ func take(id: String) -> void:
 	here.held = id == "whale"
 	target = off_isle(q.to, q.by, 6.0, 12.0) if q.to != "" else Vector3.INF
 	if target != Vector3.INF:
-		mark = Node3D.new()
-		main.add_child(mark)
-		mark.global_position = target
-		for k in 12:
-			var a := k * TAU / 12.0
-			Toon.add(mark, Toon.cyl(0.34, 0.26, 0.6, 9), Color(0.16, 0.42, 0.50) if k % 2 else Color(0.95, 0.80, 0.40), Vector3(cos(a) * NEAR, 0.1, sin(a) * NEAR))
-		Toon.add(mark, Toon.cyl(0.05, 0.07, 3.4, 6), Color(0.86, 0.80, 0.66), Vector3(NEAR, 1.6, 0))
-		Toon.flag(mark, Vector2(1.8, 1.1), Color(0.16, 0.42, 0.50), Vector3(NEAR, 2.8, 0), -60.0, Color(0.95, 0.88, 0.70))
+		mark = CorksScript.lay(main, target, NEAR)
+		for k in 4:
+			var b := Node3D.new()
+			BuoyScript.small(b, Color(0.92, 0.66, 0.20))
+			Toon.flag(b, Vector2(1.5, 0.95), Color(0.95, 0.88, 0.70), Vector3(0, 2.3, 0), -60.0, Color(0.16, 0.42, 0.50))
+			mark.tie(b, k * PI / 2.0)
 	main.play_sfx("chime")
 	main.hud.toast("Look at it and press X to throw a rope. Then sail.", "i_rope", 7.0)
 

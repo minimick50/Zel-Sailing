@@ -4,6 +4,8 @@ extends Node3D
 
 const Toon = preload("res://scripts/toon.gd")
 const Land = preload("res://scripts/land.gd")
+const CorksScript = preload("res://scripts/corks.gd")
+const BuoyScript = preload("res://scripts/buoy.gd")
 
 const GOODS := [
 	["salt fish", false], ["lamp oil", false], ["coils of rope", false], ["sailcloth", false],
@@ -15,7 +17,6 @@ var main: Node
 var job: Dictionary = {}
 var marker: Node3D
 var crates: Node3D
-var ring_mat: StandardMaterial3D
 var t := 0.0
 var late_warned := false
 
@@ -150,23 +151,13 @@ func _wet(at: Vector3) -> bool:
 func _build_marker() -> void:
 	if marker:
 		marker.queue_free()
-	marker = Node3D.new()
-	main.add_child(marker)
-	marker.global_position = target_pos()
-	ring_mat = Toon.unshaded(Color(1.0, 0.8, 0.35, 0.75), true)
-	var ring := MeshInstance3D.new()
-	ring.mesh = Toon.torus(RING_R - 0.25, RING_R + 0.15, 40, 6)
-	ring.material_override = ring_mat
-	ring.scale = Vector3(1, 0.15, 1)
-	ring.position.y = 0.15
-	marker.add_child(ring)
+	marker = CorksScript.lay(main, target_pos(), RING_R)
 	for k in 2:
 		var b := Node3D.new()
-		b.position = Vector3(-RING_R if k == 0 else RING_R, 0, 0)
-		marker.add_child(b)
-		preload("res://scripts/buoy.gd").small(b, Color(0.76, 0.21, 0.16) if k == 0 else Color(0.20, 0.46, 0.28))
+		BuoyScript.small(b, Color(0.76, 0.21, 0.16) if k == 0 else Color(0.20, 0.46, 0.28))
 		Toon.add(b, Toon.model("lantern_frame"), Color(0.2, 0.2, 0.22), Vector3(0, 2.48, 0), Vector3.ZERO, Vector3.ONE * 1.5)
 		Toon.add(b, Toon.model("lantern_glass"), Color(1.0, 0.82, 0.45), Vector3(0, 2.48, 0), Vector3.ZERO, Vector3.ONE * 1.5).material_override = Toon.unshaded(Color(1.0, 0.82, 0.45))
+		marker.tie(b, PI if k == 0 else 0.0)
 	var beam := MeshInstance3D.new()
 	beam.mesh = Toon.cyl(0.5, 0.5, 120.0, 10)
 	var bm := Toon.unshaded(Color(1.0, 0.78, 0.35, 0.2), true)
@@ -217,8 +208,6 @@ func _process(delta: float) -> void:
 	t += delta
 	if job.is_empty():
 		return
-	if ring_mat:
-		ring_mat.albedo_color.a = 0.55 + sin(t * 3.0) * 0.25
 	if main.state != "play":
 		return
 	job.time -= delta
