@@ -24,7 +24,7 @@ const PEN := Vector2(-4.2, 9.4)
 const ROOF := Vector2(-8.6, -7.6)
 # id, what she calls it, where it's got to (and how high, if it isn't on the ground), its coat, what there is to say
 const HERD := [
-	{"id": "button", "name": "Button", "at": Vector2(-8.6, -7.6), "up": 4.0, "over": {}, "clue": "Button's on my ROOF. I can hear her. She taps.", "say": "Button looks down at you. Button has always looked down at you."},
+	{"id": "button", "name": "Button", "at": Vector2(-8.6, -7.6), "up": 3.36, "over": {}, "clue": "Button's on my ROOF. I can hear her. She taps.", "say": "Button looks down at you. Button has always looked down at you."},
 	{"id": "duchess", "name": "The Duchess", "at": Vector2(-32.0, -7.0), "up": 0.0, "over": {0: Color(0.94, 0.92, 0.86), 2: Color(0.86, 0.80, 0.70)}, "clue": "The Duchess likes a paddle. There's a tarn, half way up the tor.", "say": "The Duchess is standing in the exact middle of the tarn. She's been waiting for somebody to notice."},
 	{"id": "nettle", "name": "Nettle", "at": Vector2(-57.0, -19.0), "up": 0.0, "over": {0: Color(0.24, 0.22, 0.24), 1: Color(0.60, 0.56, 0.54), 2: Color(0.16, 0.14, 0.16)}, "clue": "Nettle can't stand daylight. There's a way clean through the rock, from the tarn to the west side. I don't go in it. She does.", "say": "Two eyes in the dark. They're the wrong way round for a person. It's Nettle."},
 	{"id": "biscuit", "name": "Biscuit", "at": Vector2(-96.0, 73.4), "up": 0.0, "over": {0: Color(0.80, 0.62, 0.40), 2: Color(0.62, 0.44, 0.27)}, "clue": "Biscuit walked out to the old tower when the tide was off. Now she thinks she's stuck. She isn't stuck.", "say": "Biscuit has eaten most of a rope. She looks pleased to be asked."},
@@ -188,7 +188,9 @@ func _village() -> void:
 	for q in [[ROOF, 2.4, 1.52, {}], [Vector2(9.6, 9.2), -0.9, 1.35, {2: Color(0.24, 0.44, 0.50), 9: Color(0.70, 0.30, 0.24)}], [Vector2(2.6, -14.4), 0.2, 1.25, {2: Color(0.54, 0.48, 0.30), 9: Color(0.34, 0.46, 0.30)}]]:
 		var at := Vector3(q[0].x, maxf(ground(q[0]), 1.86) - 0.04, q[0].y)
 		Beasts.drift(body, "hull_house", at, q[1], q[2], q[3])
-		main._collider(body, at + Vector3(0, 1.22 * q[2], 0), main._box_shape(Vector3(2.5, 2.5, 2.0) * q[2]), Vector3(0, rad_to_deg(q[1]), 0))
+		main._collider(body, at + Vector3(0, 0.75 * q[2], 0), main._box_shape(Vector3(2.5, 1.5, 2.0) * q[2]), Vector3(0, rad_to_deg(q[1]), 0))
+		# And a roof the shape it looks. There's a goat on one of them.
+		Beasts.hull_roof(body, at, q[1], q[2])
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.74, 0.40)
 		l.omni_range = 7.0

@@ -173,6 +173,25 @@ static func mire(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw :=
 	return _scenery(parent, "mire", MIRE, model_name, pos, yaw, scl, over)
 
 
+static func hull_roof(parent: Node3D, at: Vector3, yaw: float, s: float) -> void:
+	## The roof of a hull_house, to stand on: a boat upside down, so it comes down at the sides and the ends.
+	var pts := PackedVector3Array()
+	for q in [[0.0, 2.23, 1.58, 1.24], [0.7, 2.18, 1.51, 1.22], [1.05, 2.12, 1.38, 1.18], [1.40, 2.04, 1.47, 0.92], [1.68, 1.94, 1.50, 0.40]]:
+		for e in [-1.0, 1.0]:
+			pts.append(Vector3(q[0] * e, q[1], 0) * s)
+			for z in [-1.0, 1.0]:
+				pts.append(Vector3(q[0] * e, lerpf(q[1], q[2], 0.42), q[3] * 0.64 * z) * s)
+				pts.append(Vector3(q[0] * e, q[2], q[3] * z) * s)
+				pts.append(Vector3(q[0] * e, 1.30, q[3] * z) * s)
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = pts
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.position = at
+	cs.rotation.y = yaw
+	parent.add_child(cs)
+
+
 static func drift(parent: Node3D, model_name: String, pos := Vector3.ZERO, yaw := 0.0, scl := 1.0, over := {}) -> MeshInstance3D:
 	return _scenery(parent, "drift", DRIFT, model_name, pos, yaw, scl, over)
 

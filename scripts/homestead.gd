@@ -316,7 +316,8 @@ func _store(n: Node3D) -> void:
 	_scene(n, "dg_crates", Vector3(3.1, 0, 1.8), 0.5, 0.75)
 	_scene(n, "dg_kegrack", Vector3(-3.3, 0, 0.9), 0.25, 0.7)
 	_scene(n, "dg_sacks", Vector3(2.5, 0, 2.7), 1.1, 0.7)
-	_solid(n, Vector3(0, 1.85, 0), main._box_shape(Vector3(4.08, 3.7, 3.3)))
+	_solid(n, Vector3(0, 1.3, 0), main._box_shape(Vector3(4.08, 2.6, 3.3)))
+	Beasts.hull_roof(body, n.transform * Vector3(0, 0.05, 0), n.rotation.y + PI, 1.7)
 	_solid(n, Vector3(3.1, 0.5, 1.8), main._box_shape(Vector3(1.4, 1.0, 1.2)))
 	_solid(n, Vector3(-3.3, 0.6, 1.2), main._box_shape(Vector3(1.7, 1.2, 0.6)))
 

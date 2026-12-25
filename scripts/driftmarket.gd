@@ -184,7 +184,8 @@ func _rail(a: Vector3, b: Vector3) -> void:
 
 func _house(pos: Vector3, yaw: float, s: float, over: Dictionary) -> void:
 	Beasts.drift(base, "hull_house", pos, yaw, s, over)
-	_solid(pos + Vector3(0, 1.1 * s, 0), Vector3(2.4, 2.2, 1.95) * s, yaw)
+	_solid(pos + Vector3(0, 0.75 * s, 0), Vector3(2.4, 1.5, 1.95) * s, yaw)
+	Beasts.hull_roof(base, pos, yaw, s)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.74, 0.40)
 	glow.omni_range = 7.0
