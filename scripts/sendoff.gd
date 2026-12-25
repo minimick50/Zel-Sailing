@@ -5,6 +5,10 @@ extends CanvasLayer
 const Kit = preload("res://scripts/hud_kit.gd")
 const Entrance = preload("res://scripts/entrance.gd")
 const LAST := {
+	"Mr Stoutly": "He'd like it noted that he never stood up.",
+	"Debit & Credit": "It's come out uneven. They'll be at it all night.",
+	"Mr Highmark": "He's come down in the world. It's nice down here.",
+	"Mr Approval": "Approved.",
 	"The Bogtoad Mother": "She's gone to have a word with herself.",
 	"The Ironshell": "It's still a door. It's only that it's open now.",
 	"The Barnacle King": "The room is available from Monday.",
@@ -70,6 +74,9 @@ func _process(_delta: float) -> void:
 			at = foe.global_position
 	elif title != "":
 		var beaten: bool = not is_instance_valid(foe) or foe.get("dead") == true
+		if main.managers.LIST.any(func(q): return q.name == title):
+			# They go back to their desks if you leave them to it. That's not the same thing.
+			beaten = is_instance_valid(foe) and foe.get("dead") == true
 		if beaten and at != Vector3.ZERO and main.state == "play" and main.player.health > 0 and main.died_timer < 0.0 and not main.player.in_boat and at.distance_to(main.player.global_position) < 45.0 and main.might.told("bye_" + title):
 			_begin()
 		else:
@@ -104,6 +111,8 @@ func _age() -> float:
 
 
 func _play() -> void:
+	if not is_instance_valid(was):
+		was = main.cam_rig.cam
 	var t := _age()
 	var skip: bool = t > 0.4 and ["attack", "jump", "interact", "roll", "pause"].any(func(a): return Input.is_action_just_pressed(a))
 	if t >= LONG or skip or main.player.health <= 0 or main.state != "play":
@@ -133,8 +142,7 @@ func _end() -> void:
 	title = ""
 	at = Vector3.ZERO
 	Engine.time_scale = 1.0
-	if is_instance_valid(was):
-		was.make_current()
+	(was if is_instance_valid(was) else main.cam_rig.cam).make_current()
 	cam.queue_free()
 	main.hud.visible = true
 	if main.state == "play" and main.player.health > 0:

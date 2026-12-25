@@ -137,7 +137,7 @@ func _furniture() -> void:
 			b.position = Vector3(3.6 * s, TOP, 0)
 			add_child(b)
 	# Whatever makes a bit of sea feel like an office.
-	var red := RED if not over else Color(0.20, 0.44, 0.52)
+	var red := Color(0.36, 0.09, 0.12) if not over else Color(0.14, 0.30, 0.36)
 	for q in [[Vector3(2.4, 0.02, HALF * 2.0 - 0.6), Vector3(0, TOP + 0.012, 0), red], [Vector3(1.9, 0.02, HALF * 2.0 - 0.6), Vector3(0, TOP + 0.020, 0), red.lightened(0.10)], [Vector3(7.0, 0.02, 7.0), Vector3(0, TOP + 0.026, 0), red.darkened(0.12)], [Vector3(6.3, 0.02, 6.3), Vector3(0, TOP + 0.034, 0), CREAM], [Vector3(6.0, 0.02, 6.0), Vector3(0, TOP + 0.042, 0), red]]:
 		var rug := Toon.add(self, Toon.box(q[0]), q[2], q[1])
 		rug.material_override = Toon.mat_surface(q[2], 2)

@@ -166,7 +166,7 @@ func hurt_you(much: int, dir: Vector3, unblockable := false) -> bool:
 
 func mark(at: Vector3, r: float, secs: float, does: Callable, kind := "weight") -> void:
 	## A patch of deck it'd be as well not to be standing on.
-	var y: float = office.TOP + office.global_position.y + 0.05
+	var y: float = office.TOP + office.global_position.y + 0.10
 	var mi := Bolt.mark(main, Vector3(at.x, y, at.z), r, kind)
 	marks.append([mi, secs, secs, does, r])
 

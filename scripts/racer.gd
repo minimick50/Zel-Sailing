@@ -126,7 +126,7 @@ func _sail(delta: float) -> void:
 
 func _keep_clear(want: Vector3) -> Vector3:
 	var here := global_position
-	for isl in main.islands:
+	for isl in main.managers.shoals():
 		var off: Vector3 = here - isl.pos
 		off.y = 0.0
 		var r: float = Land.reach(isl, here) + isl.r * 0.25 + 5.0

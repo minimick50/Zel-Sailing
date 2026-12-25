@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 			turn = randf_range(-0.35, 0.35)
 		if d.length() < 12.0:
 			heading = lerp_angle(heading, atan2(-d.x, -d.z), delta * 1.5)
-		for isl in main.islands:
+		for isl in main.managers.shoals():
 			var o: Vector3 = global_position - isl.pos
 			o.y = 0.0
 			if o.length() < Land.reach(isl, global_position) + 16.0:
@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 		bear_v = move_toward(bear_v, turn * (1.6 if hook.running else 0.5), delta * 1.5)
 		bear += bear_v * delta
 		var at := tip + Vector3(cos(bear), 0, sin(bear)) * float(hook.dist)
-		for isl in main.islands:
+		for isl in main.managers.shoals():
 			var o := Vector3(at.x - isl.pos.x, 0, at.z - isl.pos.z)
 			var edge := Land.reach(isl, at) + 6.0
 			if o.length() < edge:

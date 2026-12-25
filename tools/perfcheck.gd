@@ -10,8 +10,18 @@ func _ready():
 	main.weather_timer = 9999.0
 	main.tod = 0.42
 	await get_tree().create_timer(1.0).timeout
+	if OS.get_environment("FULL") != "":
+		# As it is a long way on: every isle won, everything built, and Head Office in the middle of it.
+		while not main.lease.built: await get_tree().process_frame
+		main.lease.letter_due = -1
+		for n in main.lease.sites: main.lease.mine[n] = "fought"
+		main.lease.timer = 9999.0
+		main.towage.rent_t = 9999.0
+		for w in main.works.LIST: main.works.up[w.id] = 1
+		main.works.look_round()
+		main.managers.met = ["stoutly", "twins", "highmark", "approval"]
 	var only := OS.get_cmdline_user_args()
-	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["bell", Vector3(170, 0, 199), true], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["mainland", Vector3(-201, 3, 306), false], ["attic", Vector3(-95, 98, -124), false], ["up", Vector3(-190, 60, 175), false], ["pub", Vector3.ZERO, false], ["hall", Vector3.ZERO, false], ["ownhome", Vector3.ZERO, false], ["quiet", Vector3.ZERO, false], ["tub", Vector3.ZERO, false], ["grass", Vector3.ZERO, false], ["riddance", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false], ["underforge", Vector3.ZERO, false]]:
+	for q in [["home", Vector3(0, 2, 4), false], ["sea", Vector3(60, 0, 60), true], ["bell", Vector3(170, 0, 199), true], ["office", Vector3(108, 0, -112), true], ["lantern", Vector3(-216, 3, -78), false], ["driftmarket", Vector3(-226, 1.6, 160), false], ["emberwick", Vector3(-205, 3, 40), false], ["mainland", Vector3(-201, 3, 306), false], ["attic", Vector3(-95, 98, -124), false], ["up", Vector3(-190, 60, 175), false], ["pub", Vector3.ZERO, false], ["hall", Vector3.ZERO, false], ["ownhome", Vector3.ZERO, false], ["quiet", Vector3.ZERO, false], ["tub", Vector3.ZERO, false], ["grass", Vector3.ZERO, false], ["riddance", Vector3.ZERO, false], ["stair", Vector3.ZERO, false], ["dungeon", Vector3.ZERO, false], ["vault", Vector3.ZERO, false], ["underforge", Vector3.ZERO, false]]:
 		if not (only.is_empty() or q[0] in only): continue
 		if q[2]:
 			main._board_boat()

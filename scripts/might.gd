@@ -356,6 +356,26 @@ func next_foe() -> String:
 	return best
 
 
+func _fish_out() -> void:
+	## A great foe that's gone over the edge climbs back up again. Nobody wins by losing one.
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not e is CharacterBody3D or e.get("dead") == true or not main.entrance.great(_kind(e)):
+			continue
+		if e.is_on_floor():
+			e.set_meta("stood", e.global_position)
+		elif e.has_meta("stood"):
+			var at: Vector3 = e.get_meta("stood")
+			if e.global_position.y > at.y - 8.0:
+				continue
+			var mid: Variant = e.get("home")
+			if mid != null and mid != Vector3.ZERO:
+				at += ((mid - at) * Vector3(1, 0, 1)).limit_length(3.0)
+			e.global_position = at + Vector3.UP * 1.2
+			e.velocity = Vector3.ZERO
+			main.play_sfx("splash")
+			main.spawn_burst(at + Vector3.UP, Color(0.9, 0.97, 1.0), 50, 0.4)
+
+
 func _process(delta: float) -> void:
 	warn = maxf(warn - delta, 0.0)
 	clink_t = maxf(clink_t - delta, 0.0)
@@ -363,6 +383,7 @@ func _process(delta: float) -> void:
 	if tick > 0.0 or main.state == "title":
 		return
 	tick = 0.5
+	_fish_out()
 	here = 0 if main.player.in_boat else danger_here()
 	if here > ready_for() and main.state == "play":
 		var at := "%d:%d" % [here, ready_for()]

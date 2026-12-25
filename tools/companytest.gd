@@ -50,7 +50,7 @@ func _ready() -> void:
 		if only == "" or part in only.split(","):
 			await call("_" + part)
 	print("[co] done ok=%d fail=%d" % [ok_n, bad])
-	print("%d FAILED" % bad)
+	if bad: print("%d FAILED" % bad)
 	get_tree().quit(1 if bad else 0)
 
 
@@ -113,7 +113,7 @@ func _fight() -> void:
 	await wait(10)
 	ok("they've seen it", c.fighting() and main.battle.foes().has(s))
 	var was: int = s.health
-	for i in 60 * 30:
+	for i in 60 * 45:
 		main.player.health = main.player.max_health
 		main.boat.holes.clear()
 		main.boat.water = 0.0

@@ -16,7 +16,7 @@ var stomp := 0
 
 func build() -> void:
 	size = 1.5
-	most = 84
+	most = 75
 	shape = capsule(0.42, 2.0)
 	rig = Rig.make(visual, "mg_highmark", COAT)
 	rig.set_process(false)

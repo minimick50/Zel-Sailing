@@ -183,7 +183,7 @@ func set_off(a: String, b: String) -> void:
 		_launch()
 	from = a
 	to = b
-	path = way(main.lease.berth(a), main.lease.berth(b), main.islands)
+	path = way(main.lease.berth(a), main.lease.berth(b), main.managers.shoals())
 	long = 0.0
 	for i in path.size() - 1:
 		long += path[i].distance_to(path[i + 1])

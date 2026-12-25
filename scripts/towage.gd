@@ -282,6 +282,8 @@ func whale_done(w: Node3D, arrived: bool) -> void:
 
 func _finish(m: int, words: String, pay: int) -> void:
 	var q := info(active)
+	if q.is_empty() or not is_instance_valid(here):
+		return
 	var thing := here
 	var first: bool = not done.has(active)
 	done[active] = maxi(int(done.get(active, 0)), m)

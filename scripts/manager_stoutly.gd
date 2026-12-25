@@ -1,5 +1,5 @@
 extends "res://scripts/manager.gd"
-## Mr Stoutly, Regional Manager (South). He doesn't get up. He's got a chair with wheels on, and a
+## Mr Stoutly, Regional Manager (East). He doesn't get up. He's got a chair with wheels on, and a
 ## brake, and when the brake's off he's a very heavy man on five castors with nobody holding him.
 
 const FAST := 12.5
@@ -16,7 +16,7 @@ var skid := 0.0
 
 func build() -> void:
 	size = 1.7
-	most = 78
+	most = 72
 	capsule(0.85, 2.3)
 	rig = Rig.make(visual, "mg_stoutly", COAT)
 	rig.set_process(false)

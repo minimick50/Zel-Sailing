@@ -277,7 +277,9 @@ class Whale extends "res://scripts/tow.gd":
 		var way := to.normalized()
 		var clear := Land.afloat(global_position + way * 16.0, 10.0) - global_position
 		way = (clear * Vector3(1, 0, 1)).normalized()
-		vel = vel.lerp(way * 15.5, clampf(delta * 0.8, 0.0, 1.0))
+		# If you're hung up on something, he waits. He knows what it's like.
+		var slack: float = 1.0 - clampf((Vector2(rope_point().x - main.boat.global_position.x, rope_point().z - main.boat.global_position.z).length() - 24.0) / 14.0, 0.0, 1.0)
+		vel = vel.lerp(way * 15.5 * slack, clampf(delta * (0.8 if slack > 0.5 else 3.0), 0.0, 1.0))
 		ring = Vector3(0, 1.2, 5.0)
 		rotation.y = lerp_angle(rotation.y, atan2(-vel.x, -vel.z), clampf(delta * 1.6, 0.0, 1.0))
 		position.y = -0.7 + 0.9 * sin(going * 1.3)

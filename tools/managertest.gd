@@ -47,11 +47,11 @@ func _ready() -> void:
 	main._board_boat()
 	await wait(5)
 	var only := OS.get_environment("ONLY")
-	for part in ["open", "stoutly", "twins", "highmark", "approval", "lose", "save"]:
+	for part in ["open", "stoutly", "twins", "highmark", "approval", "lose", "fair", "pomp", "letter", "save"]:
 		if only == "" or part in only.split(","):
 			await call("_" + part)
 	print("[mg] done ok=%d fail=%d" % [ok_n, bad])
-	print("%d FAILED" % bad)
+	if bad: print("%d FAILED" % bad)
 	get_tree().quit(1 if bad else 0)
 
 
@@ -67,6 +67,20 @@ func _open() -> void:
 		for k in 4:
 			if k != i: near = minf(near, at[i].distance_to(at[k]))
 		ok("%s: room to swing" % w.LIST[i].name, near > 34.0, "%s, %.0f m from anything" % [at[i].snapped(Vector3.ONE), near])
+	# The ferry goes round them, wherever it's off to.
+	var names: Array = main.lease.sites.keys()
+	var worst := 999.0
+	var which := ""
+	for i in names.size():
+		for k in range(i + 1, names.size()):
+			var path: PackedVector3Array = main.ferry.way(main.lease.berth(names[i]), main.lease.berth(names[k]), w.shoals())
+			for j in range(2, path.size() - 3):
+				for c in at:
+					var d := Geometry2D.get_closest_point_to_segment(Vector2(c.x, c.z), Vector2(path[j].x, path[j].z), Vector2(path[j + 1].x, path[j + 1].z)).distance_to(Vector2(c.x, c.z))
+					if d < worst:
+						worst = d
+						which = "%s to %s" % [names[i], names[k]]
+	ok("the ferry goes round", worst > 19.0, "%.0f m, %s" % [worst, which])
 	ok("squadrons are worse for it", main.lease.threat() == 1 + main.lease.abroad() / 4 + 4)
 	main.hud.map_open = true
 	await wait(10)
@@ -300,3 +314,133 @@ func _save() -> void:
 	main.boat.global_position = w.spot(w.info("stoutly")) + Vector3(0, 0, 30)
 	await wait(150)
 	ok("the empty office is empty", w.offices.has("stoutly") and w.offices.stoutly.over and w.offices.stoutly.boss == null)
+
+
+func _fair() -> void:
+	## With gear that's a match for them and nobody cheating: how long you'd last standing still, and how much of a
+	## round's worth a cutlass gets through while they're down.
+	for id in ["stoutly", "twins", "highmark", "approval"]:
+		var q: Dictionary = w.info(id)
+		for k in ["blade", "coat"]: main.might.grades[k] = int(q.danger) - 1
+		p.max_health = 12 + 2 * int(q.danger)
+		p.health = p.max_health
+		main.died_timer = -1.0
+		var o := await aboard(id)
+		var b: Node3D = o.boss
+		b.get("down").call(6.0) if id != "highmark" else b.tripped()
+		if id == "twins":
+			b.open = 0.0
+			main.rope._landed({"kind": "thing", "node": b})
+			main.rope._landed({"kind": "thing", "node": o.second})
+		for i in 90:
+			await wait(1)
+			if b.open > 0.0: break
+		await wait(25)
+		var was: int = b.health
+		var cuts := 0
+		var left: float = b.open
+		for i in 60:
+			if b.open <= 0.0 or b.health <= b.most * 2 / 3: break
+			var out := Vector3(0, 0, 1.6) if i % 2 == 0 else Vector3(1.6, 0, 0)
+			stand(Vector3(b.global_position.x, o.global_position.y + o.TOP + 0.05, b.global_position.z) + out, b.global_position)
+			p._attack()
+			cuts += 1
+			await wait(26)
+		ok("%s: a round's worth while he's down" % id, b.health <= b.most * 2 / 3 + 6, "%d of %d in %d cuts, %.1f of %.1f s left" % [was - b.health, b.most / 3, cuts, b.open, left])
+		await wait(60)
+		p.invuln = 0.0
+		p.health = p.max_health
+		var secs := 0.0
+		var blows := 0
+		var now: int = p.health
+		for i in 60 * 55:
+			await wait(1)
+			secs += 1.0 / 60.0
+			if p.health < now: blows += 1
+			now = p.health
+			if p.health <= 6 or not o.on: break
+		ok("%s: he can beat you, but not at once" % id, secs > 6.0 and secs < 52.0, "%d health, %d blows, %.0f s" % [p.max_health, blows, secs])
+		p.health = p.max_health
+		o.reset()
+		await wait(10)
+		w.offices.erase(id)
+		o.queue_free()
+		main._board_boat()
+		await wait(10)
+
+
+func _pomp() -> void:
+	## Everybody gets a proper entrance and a proper exit, and you get your controls back after both.
+	main.player.max_health = 24
+	for id in ["stoutly", "twins", "highmark", "approval"]:
+		main.entrance.enabled = true
+		main.sendoff.enabled = true
+		p.health = p.max_health
+		var o := await aboard(id)
+		var came := false
+		var eye := 99.0
+		var end := Time.get_ticks_msec() + 9000
+		while Time.get_ticks_msec() < end:
+			await get_tree().process_frame
+			p.health = p.max_health
+			if main.entrance.on:
+				came = true
+				if is_instance_valid(main.entrance.foe): eye = minf(eye, main.entrance.cam.global_position.distance_to(main.entrance.foe.global_position))
+			elif came: break
+		ok("%s: an entrance" % id, came and not main.entrance.on and main.player.controls_enabled and main.hud.visible and eye < 14.0, "%.1f m" % eye)
+		if id == "stoutly":
+			main._teleport(o.global_position + Vector3(22, 0, 0), 0.0)
+			for i in 620:
+				await wait(1)
+				if not o.on: break
+			await wait(30)
+			ok("leaving isn't winning", not o.on and not main.sendoff.on)
+			main.sendoff.title = ""
+			main._board_boat()
+			await wait(5)
+			o.board()
+			await wait(30)
+			o.start()
+			await wait(30)
+		o.boss.round_ = 3
+		o.boss.health = 1
+		o.boss.open = 3.0
+		o.boss.hurt = 0.0
+		o.boss.hit(Vector3.FORWARD, 5)
+		var went := false
+		end = Time.get_ticks_msec() + 9000
+		while Time.get_ticks_msec() < end:
+			await get_tree().process_frame
+			if main.sendoff.on: went = true
+			elif went: break
+		ok("%s: and an exit" % id, went and not main.sendoff.on and main.player.controls_enabled and Engine.time_scale == 1.0)
+		for i in 500:
+			await wait(1)
+			if w.done.has(id): break
+		ok("%s: that's him done" % id, w.done.has(id))
+	main.entrance.enabled = false
+	main.sendoff.enabled = false
+
+
+func _letter() -> void:
+	## A business card, by gull, one at a time, and it doesn't turn up while you're busy.
+	w.unpack({})
+	await wait(2)
+	main.scenes.enabled = true
+	main.state = "menu"
+	await wait(90)
+	ok("not while you're in a menu", w.met.is_empty())
+	main.state = "play"
+	for i in 400:
+		await wait(1)
+		if main.state == "dialog" and w.met.size() == 1: break
+	ok("one card", main.state == "dialog" and w.met == ["stoutly"], "%s %s" % [main.state, w.met])
+	await wait(90)
+	ok("and only one till you've read it", w.met.size() == 1)
+	await shut_up()
+	main.scenes.enabled = false
+	ok("and back to the sailing", main.state == "play", main.state)
+	for i in 300:
+		await wait(1)
+		if w.met.size() == 4: break
+	ok("the rest of them follow", w.met.size() == 4, str(w.met))

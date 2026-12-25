@@ -615,7 +615,7 @@ func _physics_process(delta: float) -> void:
 		gone = 0.0 if here() and p.health > 0 else gone + delta
 		if gone > 1.5 or p.health <= 0:
 			_give_up()
-	elif not beaten and on_top() and p.is_on_floor() and (to_local(p.global_position) - TOP).length() < 10.5:
+	elif not beaten and p.health > 0 and on_top() and p.is_on_floor() and (to_local(p.global_position) - TOP).length() < 10.5:
 		_begin()
 
 

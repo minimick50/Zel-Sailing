@@ -269,7 +269,7 @@ func _process(delta: float) -> void:
 	fast = move_toward(fast, pace, delta * 7.0)
 	if want.length() > 0.6:
 		var dir := want.normalized()
-		for isl in main.islands:
+		for isl in main.managers.shoals():
 			var off: Vector3 = (global_position - isl.pos) * Vector3(1, 0, 1)
 			if off.length() < Land.reach(isl, global_position) + 7.0:
 				dir = (dir + off.normalized() * 2.0).normalized()

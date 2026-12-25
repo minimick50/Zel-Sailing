@@ -43,8 +43,11 @@ func _physics_process(d):
 					say("fourteen seconds in starter gear took %d off him" % weak_took)
 					if weak_took > 12: say("FAIL he's too soft"); get_tree().quit(1)
 					for k in main.might.TRACKS: main.might.grades[k] = 5
+					# Over the edge with him. He's to come back.
+					boss.global_position += Vector3(0, -3, 30)
 					main.might.dress()
-				if int(t) != int(t - d) and int(t) % 4 == 0: say("boss hp=%d dist=%.1f summoned=%d" % [boss.health, to.length(), boss.summoned])
+				if int(t) != int(t - d) and int(t) % 4 == 0: say("boss hp=%d dist=%.1f summoned=%d  %s hp %d ctl %s on %s atk %.2f lock %.2f mode %s ts %.2f  active %s him %s you %s from home %.1f of %.1f floor %s/%s daze %.1f hop %.1f leap %.1f hurt %.2f guard %s" % [boss.health, to.length(), boss.summoned, main.state, p.health, p.controls_enabled, main.scenes.on, p.attack_timer, p.input_lock, str(boss.get("mode")), Engine.time_scale, boss.active, (boss.global_position - boss.home).snapped(Vector3.ONE * 0.1), (p.global_position - boss.home).snapped(Vector3.ONE * 0.1), Vector2(p.global_position.x - boss.home.x, p.global_position.z - boss.home.z).length(), boss.home_radius, boss.is_on_floor(), p.is_on_floor(), boss.dazed, boss.hop_timer, boss.leap_timer, boss.hurt_timer, boss.has_node("Guard")])
+			if boss and boss.global_position.y < boss.home.y - 60.0: say("FAIL he fell off his own isle"); get_tree().quit(1)
 			if main.boss_defeated:
 				say("boss defeated in %.1f s of good gear" % (t - 14.0)); step = 3; t = 0
 			elif t > 130: say("FAIL boss not defeated"); get_tree().quit(1)

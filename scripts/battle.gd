@@ -275,6 +275,10 @@ func volley(f: Node3D, foe: Node3D) -> void:
 	var from: Vector3 = f.deck_at()
 	c.global_position = from
 	var to: Vector3 = foe.global_position + Vector3.UP
+	if not on() and good and foe.get("heading") != null and float(foe.get("stuck") if foe.get("stuck") != null else 0.0) <= 0.0:
+		# Where she'll be, not where she is.
+		var secs := clampf(from.distance_to(to) / 26.0, 0.7, 2.2)
+		to += Vector3(-sin(foe.heading), 0, -cos(foe.heading)) * foe._pace() * secs * 0.9
 	if not good:
 		to += Vector3(randf_range(3.5, 6.0) * (1.0 if randf() < 0.5 else -1.0), 0, randf_range(3.5, 6.0) * (1.0 if randf() < 0.5 else -1.0))
 	c.velocity = arc(from, to, clampf(from.distance_to(to) / 26.0, 0.7, 2.2))

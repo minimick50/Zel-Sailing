@@ -41,6 +41,10 @@ var seen_title := ""
 var board: Control
 
 
+func great(kind: String) -> bool:
+	return FOES.values().any(func(q): return q[0] == kind)
+
+
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS

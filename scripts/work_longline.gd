@@ -3,13 +3,14 @@ extends "res://scripts/work.gd"
 ## enough. You sit in half a barrel. Gulls like to sit on the wire; swing round them or bring them.
 
 const HOOK := Vector3(0, 12.0, 0)
-const ENDS := 6.4              # how high the far post is
+const ENDS := 7.6              # how high the far post is
 const HANG := 2.15             # from the wire to where you're sat
 const MOST := 3                # wires
 const FAR := 250.0
 const LOW := 3.4               # the least there's to be under your boots
 
 var lines := {}                # isle: Curve3D
+var slack := {}
 var phase := ""
 var to := ""
 var s := 0.0
@@ -71,7 +72,7 @@ func _string(n: String) -> void:
 		var u := k / 12.0
 		c.add_point(a.lerp(b, u) - Vector3.UP * sag * 4.0 * u * (1.0 - u))
 	lines[n] = c
-	set_meta("sag_" + n, sag)
+	slack[n] = sag
 	var m := ImmediateMesh.new()
 	var run: Array = []
 	var d := 0.0

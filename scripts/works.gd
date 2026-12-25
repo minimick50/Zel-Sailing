@@ -239,7 +239,15 @@ func _in_the_way(p: RefCounted, root: Vector2, d: Vector2, top: float, q: Dictio
 	ask.collision_mask = 1
 	var mid: Vector2 = root + d * (q.long * 0.5 + 0.4)
 	ask.transform = Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.y)), p.here + Vector3(mid.x, top + 1.5, mid.y))
-	return p.space.intersect_shape(ask, 4).any(func(h): return h.collider is StaticBody3D and not h.collider is AnimatableBody3D)
+	var solid := func(h): return h.collider is StaticBody3D and not h.collider is AnimatableBody3D
+	if p.space.intersect_shape(ask, 4).any(solid):
+		return true
+	# Nor where you'd stand to read about it.
+	var c := BoxShape3D.new()
+	c.size = Vector3(1.3, 1.2, 1.3)
+	ask.shape = c
+	ask.transform.origin = p.here + Vector3(root.x - d.x, top + 1.4, root.y - d.y)
+	return p.space.intersect_shape(ask, 4).any(solid)
 
 
 func _clear_sea(places: Node, p: RefCounted, d: Vector2, from: float, far: float) -> bool:

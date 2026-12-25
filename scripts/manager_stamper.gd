@@ -40,7 +40,7 @@ var jolt := 0.0
 
 func build() -> void:
 	size = 2.0
-	most = 96
+	most = 75
 	collision_layer = 0
 	capsule(1.2, 3.0)
 	rig = Rig.make(visual, "mg_stamper", COAT)
@@ -137,17 +137,18 @@ func _down_(at: Vector3, r: float) -> void:
 	FX.shock_ring(main, at, r * 1.3)
 	main.spawn_burst(at + Vector3.UP * 0.2, Color(0.72, 0.18, 0.16), 26, 0.2)
 	if on_you(at, r):
-		hurt_you(2, flat_to(main.player.global_position), true)
+		hurt_you(3, flat_to(main.player.global_position), true)
 	var l := Label3D.new()
 	l.text = "DENIED"
 	l.font_size = 120
 	l.pixel_size = 0.0068
-	l.outline_size = 0
+	l.outline_size = 22
+	l.outline_modulate = Color(0.95, 0.90, 0.78)
 	l.modulate = Color(0.78, 0.12, 0.10)
 	l.rotation = Vector3(-PI * 0.5, randf() * TAU, 0)
 	l.double_sided = true
 	main.add_child(l)
-	l.global_position = Vector3(at.x, office.global_position.y + office.TOP + 0.04, at.z)
+	l.global_position = Vector3(at.x, office.global_position.y + office.TOP + 0.09, at.z)
 	denied.append([l, 6.0])
 
 

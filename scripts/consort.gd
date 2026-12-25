@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 	var want := clampf(d * 0.6, 0.0, 22.0) if d > 3.0 else absf(boat.speed)
 	pace = move_toward(pace, want, delta * 6.0)
 	var dir := to / maxf(d, 0.01) if d > 5.0 else f
-	for isl in main.islands:
+	for isl in main.managers.shoals():
 		var o: Vector3 = global_position - isl.pos
 		o.y = 0.0
 		var r: float = Land.reach(isl, global_position) + isl.r * 0.25 + 5.0

@@ -13,7 +13,7 @@ var over := 0.0
 func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 0
-	mi = Beasts._scenery(self, "isle", DressScript.BASE, "mg_cabinet", Vector3.ZERO, 0.0, 1.15, {11: Color(0.36, 0.42, 0.40)})
+	mi = Beasts._scenery(self, "isle", DressScript.BASE, "mg_cabinet", Vector3.ZERO, 0.0, 1.15, {11: Color(0.17, 0.25, 0.20)})
 	mi.visibility_range_end = 160.0
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()

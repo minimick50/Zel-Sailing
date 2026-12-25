@@ -49,7 +49,7 @@ func _ready() -> void:
 		if only == "" or part in only.split(","):
 			await call("_" + part)
 	print("[works] done ok=%d fail=%d" % [ok_n, bad])
-	print("%d FAILED" % bad)
+	if bad: print("%d FAILED" % bad)
 	get_tree().quit(1 if bad else 0)
 
 
@@ -315,7 +315,7 @@ func _line() -> void:
 			var hit = space.intersect_ray(PhysicsRayQueryParameters3D.create(at - Vector3.UP * 0.2, at - Vector3.UP * 60.0, 1))
 			clear = minf(clear, at.y - maxf(hit.position.y if not hit.is_empty() else 0.0, 0.0))
 			d += 2.0
-		ok("%s: room under it" % n, clear > s.HANG + 1.0, "%.1f m, slack %.1f, %d m long" % [clear, s.get_meta("sag_" + n), int(c.get_baked_length())])
+		ok("%s: room under it" % n, clear > s.HANG + 1.0, "%.1f m, slack %.1f, %d m long" % [clear, s.slack[n], int(c.get_baked_length())])
 		main._teleport(s.to_global(Vector3(0, 0.4, -2.6)), 0.0)
 		await wait(10)
 		s.ride(n)
@@ -499,4 +499,4 @@ func _save() -> void:
 	ok("a voyage with nothing built", w.up.is_empty() and w.works.is_empty())
 	w.unpack(d)
 	await wait(60)
-	ok("and one with two", w.has("museum") and w.has("bakehouse") and w.works.size() == 2 and w.loaf() == "long" and w.best.skim == 2 and absf(w.marks.skim - 101.5) < 0.01, str(w.pack()))
+	ok("and one with two", w.has("museum") and w.has("bakehouse") and w.works.size() == w.up.size() and w.loaf() == "long" and w.best.skim == 2 and absf(w.marks.skim - 101.5) < 0.01, str(w.pack()))

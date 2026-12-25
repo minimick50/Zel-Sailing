@@ -120,7 +120,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _avoid_islands(dir: Vector3) -> Vector3:
-	for isl in main.islands:
+	for isl in main.managers.shoals():
 		var off: Vector3 = global_position - isl.pos
 		off.y = 0.0
 		if off.length() < Land.reach(isl, global_position) + isl.r * 0.3 + 8.0:

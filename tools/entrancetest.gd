@@ -28,7 +28,7 @@ func _ready():
 	main.player.health = 20
 	for t in E.FOES:
 		ok("there's a script for %s" % t, ResourceLoader.exists("res://scripts/%s.gd" % E.FOES[t][0]))
-		ok("and it's a name we know", main.might.GREAT.keys().any(func(g): return main.might.GREAT[g][1] == t), t)
+		ok("and it's a name we know", main.might.GREAT.keys().any(func(g): return main.might.GREAT[g][1] == t) or main.managers.LIST.any(func(q): return q.name == t), t)
 	var A = main.arena
 	var shots := OS.get_environment("SHOTS")
 	for g in A.GRUDGES:

@@ -21,6 +21,9 @@ var turns := true              # comes round to follow the rope
 var held := false              # till somebody says so, it stays where it is
 var knocks := 0
 var knock_t := 0.0
+var haul := Vector3.ZERO       # which way the rope's going
+var side := 1.0
+var slid := 0.0
 var pulled := 0.0              # when it last had a rope pull it
 var t := 0.0
 var bob := 0.6
@@ -73,6 +76,7 @@ func can_rope() -> bool:
 func towed(way: Vector3, over: float, delta: float) -> void:
 	## There's a rope on it, and it's tight.
 	pulled = 0.25
+	haul = way * Vector3(1, 0, 1)
 	if held:
 		tugged(way, over, delta)
 		return
@@ -87,6 +91,7 @@ func _physics_process(delta: float) -> void:
 	t += delta
 	pulled = maxf(pulled - delta, 0.0)
 	knock_t = maxf(knock_t - delta, 0.0)
+	slid = maxf(slid - delta, 0.0)
 	if shut:
 		ambient(delta)
 	elif main.state in ["play", "fish"]:
@@ -138,6 +143,15 @@ func _keep_off(_delta: float) -> void:
 func _knock(out: Vector3, to: Vector3) -> void:
 	global_position = Vector3(to.x, global_position.y, to.z)
 	var n := out.normalized()
+	if pulled > 0.0 and n.length() > 0.5:
+		# Up against it with somebody pulling: it goes round, whichever way's more towards them.
+		var along := n.cross(Vector3.UP)
+		var lean := along.dot(haul.normalized())
+		if slid <= 0.0 or absf(lean) > 0.45:
+			side = 1.0 if lean >= 0.0 else -1.0
+		slid = 2.5
+		along *= side
+		vel += along * maxf(3.0 - vel.dot(along), 0.0) * clampf(get_physics_process_delta_time() * 5.0, 0.0, 1.0)
 	var into := -vel.dot(n)
 	if into > 0.0:
 		vel += n * into * 1.35
