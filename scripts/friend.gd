@@ -106,7 +106,11 @@ func _ready() -> void:
 	if look.has("alight"):
 		visual.add_child(_flame(Vector3(0, deck, 0.4), 1.1, 22))
 	if look.has("fog"):
-		visual.add_child(_puff(Vector3(0, deck + 0.3, 0), Color(0.80, 0.86, 0.82, 0.32), 14, 2.4))
+		var mist := _puff(Vector3(0, deck - 0.1, 0), Color(0.72, 0.80, 0.76, 0.17), 14, 3.2)
+		mist.gravity = Vector3.ZERO
+		mist.initial_velocity_max = 0.35
+		mist.initial_velocity_min = 0.1
+		visual.add_child(mist)
 	if look.has("funnel"):
 		Toon.add(visual, Toon.cyl(0.30, 0.36, 2.0, 12), Color(0.24, 0.24, 0.27), Vector3(0, deck + 1.4, -0.2))
 		Toon.add(visual, Toon.cyl(0.34, 0.34, 0.24, 12), Color(0.78, 0.26, 0.18), Vector3(0, deck + 2.1, -0.2))
@@ -114,7 +118,17 @@ func _ready() -> void:
 	if look.has("plates"):
 		for s in [-1.0, 1.0]:
 			for k in 5:
-				Toon.add(visual, Toon.cyl(0.42, 0.42, 0.07, 14), Color(0.62, 0.62, 0.66) if k % 2 == 0 else Color(0.93, 0.92, 0.88), Vector3((_side(h, -2.0 + k * 0.95) + 0.10) * s, 0.86 + 0.1 * (k % 2), -2.0 + k * 0.95), Vector3(0, rad_to_deg(atan2(_side(h, -2.0 + k * 0.95 + 0.2) - _side(h, -2.0 + k * 0.95 - 0.2), 0.4)) * s, 90))
+				# The good plates and the other plates, turn about.
+				var z := -2.0 + k * 0.95
+				var plate := Node3D.new()
+				plate.position = Vector3((_side(h, z) + 0.10) * s, 0.86 + 0.1 * (k % 2), z)
+				plate.rotation = Vector3(0, atan2(_side(h, z + 0.2) - _side(h, z - 0.2), 0.4) * s, -PI * 0.5 * s)
+				visual.add_child(plate)
+				var tin := Color(0.62, 0.62, 0.66) if k % 2 == 0 else Color(0.95, 0.94, 0.90)
+				Toon.add(plate, Toon.cyl(0.28, 0.20, 0.05, 28), tin, Vector3(0, 0.00, 0))
+				Toon.add(plate, Toon.cyl(0.43, 0.27, 0.06, 28), tin.darkened(0.10), Vector3(0, -0.02, 0))
+				Toon.add(plate, Toon.torus(0.385, 0.435, 28, 8), tin, Vector3(0, 0.015, 0), Vector3.ZERO, Vector3(1, 0.7, 1))
+				Toon.add(plate, Toon.torus(0.245, 0.275, 28, 6), tin.darkened(0.22) if k % 2 == 0 else Leases.TEAL, Vector3(0, 0.022, 0), Vector3.ZERO, Vector3(1, 0.5, 1))
 	if look.has("patch"):
 		Toon.add(visual, Toon.box(Vector3(0.9, 0.8, 0.05)), Color(0.90, 0.84, 0.66), Vector3(0.4, deck + 3.3, -1.0), Vector3(0, 0, 9))
 	for i in int(look.get("gulls", 0)):
