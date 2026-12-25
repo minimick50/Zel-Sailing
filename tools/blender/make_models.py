@@ -1985,7 +1985,7 @@ def cottage():
             y = 5.32 - u * cs * slope
             nx, ny = side * slope * cs, cs
             return [x + nx * lift, y + ny * lift, z]
-        dn = [side * (-cs), -cs * slope, 0.0]
+        dn = [side * cs, -cs * slope, 0.0]          # down the roof, not through it
         nrm = [side * slope * cs, cs, 0.0]
         dl = L / cs
         a = on(0, -2.62, -0.02)
@@ -1995,12 +1995,12 @@ def cottage():
         dv = [deck.v(p) for p in (a, b, c, d)] + [deck.v(vadd(p, nrm, -0.12)) for p in (a, b, c, d)]
         for f in ((0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)):
             deck.f(*[dv[i] for i in f])
-        rows = 8
+        rows = 10
         step = dl / rows
         for r_ in range(rows):
-            u_lo = dl - r_ * step
+            u_lo = dl + 0.07 - r_ * step
             off = 0.5 * (r_ % 2)
-            n = 13
+            n = 15
             w = 5.24 / n
             for j in range(-1, n + 1):
                 z0 = -2.62 + (j + off) * w
@@ -2010,13 +2010,15 @@ def cottage():
                     continue
                 ln = step * 1.55 + rnd.uniform(-0.04, 0.06)
                 uc = u_lo - ln * 0.5 + rnd.uniform(-0.02, 0.02)
-                lift = 0.035 + (r_ * 0.004)
-                ctr = on(uc, (z0 + z1) * 0.5, lift)
-                tilt = rnd.uniform(0.0, 0.02)
+                # Each row's bottom edge rides up on the one below. The odd one's slipped.
+                slip = rnd.uniform(0.05, 0.13) if rnd.random() < 0.05 else 0.0
+                ctr = on(uc + slip, (z0 + z1) * 0.5, 0.050 + rnd.uniform(-0.004, 0.006))
+                tilt = -rnd.uniform(0.018, 0.034)
                 ax = vadd([0, 0, 0], dn, ln * 0.5)
                 ax = vadd(ax, nrm, -tilt)
-                ay = [nrm[0] * 0.022, nrm[1] * 0.022, 0.0]
-                az = [0, 0, (z1 - z0) * 0.5]
+                ay = [nrm[0] * 0.021, nrm[1] * 0.021, 0.0]
+                sk = rnd.uniform(-0.012, 0.012)
+                az = [dn[0] * sk, dn[1] * sk, (z1 - z0) * 0.5]
                 obox(sha if rnd.random() < 0.55 else shb, ctr, ax, ay, az)
     deck.done("cot_roofdeck", 30)
     sha.done("cot_slate_a", 30)

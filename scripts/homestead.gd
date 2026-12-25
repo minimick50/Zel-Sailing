@@ -247,7 +247,7 @@ func _cottage(n: Node3D) -> void:
 	h.position.y = -0.16
 	n.add_child(h)
 	Toon.add(h, Toon.box(Vector3(4.8, 2.9, 3.8)), Color(0.2, 0.14, 0.1), Vector3(0, 1.95, 0))
-	for q in [["cot_logs", Color(0.56, 0.40, 0.27), 4], ["cot_logends", Color(0.80, 0.63, 0.44), -1], ["cot_gable", Color(0.62, 0.46, 0.31), 4], ["cot_roofdeck", Color(0.16, 0.14, 0.14), -1], ["cot_slate_a", Color(0.46, 0.27, 0.22), -1], ["cot_slate_b", Color(0.56, 0.33, 0.26), -1], ["cot_trim", trim, -1], ["cot_chimney", Color(0.6, 0.57, 0.53), 3]]:
+	for q in [["cot_logs", Color(0.56, 0.40, 0.27), 4], ["cot_logends", Color(0.80, 0.63, 0.44), -1], ["cot_gable", Color(0.62, 0.46, 0.31), 4], ["cot_roofdeck", Color(0.34, 0.25, 0.18), -1], ["cot_slate_a", Color(0.46, 0.27, 0.22), -1], ["cot_slate_b", Color(0.56, 0.33, 0.26), -1], ["cot_trim", trim, -1], ["cot_chimney", Color(0.6, 0.57, 0.53), 3]]:
 		Toon.part(h, q[0], q[1], Vector3.ZERO, q[2])
 	for q in [["arch_door", paint], ["arch_straps", Color(0.2, 0.2, 0.22)], ["arch_frame", trim]]:
 		Toon.add(h, Toon.model(q[0]), q[1], Vector3(0.0, 0.52, 2.14), Vector3.ZERO, Vector3(1.05, 1.12, 1.0))

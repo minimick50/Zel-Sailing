@@ -252,6 +252,8 @@ static func soft(color: Color) -> StandardMaterial3D:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# Or they're all one size however they're told to grow, and the ones that haven't been let go yet sit there in a lump.
+	m.billboard_keep_scale = true
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = color
 	m.albedo_texture = _soft_tex

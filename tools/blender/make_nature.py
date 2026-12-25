@@ -179,7 +179,31 @@ def mesh(f, vox, tris, crease=34.0):
     return shade(f, P, T, crease)
 
 
-def rock(name, seed, squash, cuts, beds, cracks, chips, tris=5600):
+def split(f, ways, deep=0.30):
+    """A boulder that's very nearly several: jagged cracks right down it, (which way, how wide, how it wanders) each."""
+    def crack(p):
+        out = np.full(len(p), 1e9)
+        for yaw, wide, seed in ways:
+            d, t = np.array((math.sin(yaw), 0.0, math.cos(yaw))), np.array((math.cos(yaw), 0.0, -math.sin(yaw)))
+            y = p[:, 1]
+            tri = lambda u: np.abs(np.mod(u, 1.0) - 0.5) * 4 - 1
+            wander = 0.075 * tri(y * 1.75 + seed) + 0.032 * tri(y * 4.3 + seed * 2.7) + 0.05 * y
+            s = p @ t - wander
+            w = wide * np.clip((y + 0.72) / 1.2, 0.18, 1.0)
+            out = np.minimum(out, np.maximum(np.abs(s) - w, 0.02 - p @ d))
+            # And one off the side of it.
+            y0 = 0.30 - 0.22 * (seed % 1.0)
+            s2 = p @ t - wander - np.sign(math.sin(seed * 9.0)) * (y0 - y) * (0.85 + 0.35 * tri(y * 3.1 + seed))
+            out = np.minimum(out, np.maximum(np.maximum(np.abs(s2) - wide * 0.55 * np.clip((y + 0.55) / 0.7, 0.0, 1.0), y - y0), 0.02 - p @ d))
+        return out
+
+    def g(p):
+        v = f(p)
+        return smax(v, -np.maximum(crack(p), -(v + deep)), 0.010)
+    return F(g), crack
+
+
+def rock(name, seed, squash, cuts, beds, cracks, chips, tris=5600, ways=None):
     """The outline's what it always was (the same planes taken off the same ball), so everything that stands on one still does."""
     rnd = random.Random(seed)
     sx, sy, sz = squash
@@ -204,10 +228,15 @@ def rock(name, seed, squash, cuts, beds, cracks, chips, tris=5600):
             v = smax(v, p @ n - h, 0.022)
         return v
     f, bed, r = weather(core, seed, beds, cracks, chips)
+    crack = None
+    if ways:
+        f, crack = split(f, ways)
     P, N, T = mesh(f, 0.021, tris)
     _, k = bed(P)
     own = r.uniform(0.86, 1.0, beds + 1)[k]
     b = shut_in(f, P, N, 1.0) * own * (0.94 + 0.06 * noise(P * 5.0, seed + 3))
+    if crack is not None:
+        b = b * np.where(crack(P) < 0.006, 0.30, 1.0)
     h = Heap()
     h.add(P, N, b, T)
     h.alpha = 230                # tells the paint they've cracks of their own
@@ -221,6 +250,11 @@ def rock_a():
 
 def rock_b():
     rock("rock_b", 11, (0.95, 0.8, 1.1), 14, 4, 2, 8)
+
+
+def rock_split():
+    """rock_b, and it won't take much."""
+    rock("rock_split", 11, (0.95, 0.8, 1.1), 14, 4, 1, 8, 7400, [(0.5, 0.055, 0.3), (2.6, 0.050, 1.45), (4.7, 0.052, 2.8)])
 
 
 def rock_c():
@@ -259,7 +293,7 @@ def bark():
     h.save("bark")
 
 
-CAST = (rock_a, rock_b, rock_c, rock_d, bark)
+CAST = (rock_a, rock_b, rock_split, rock_c, rock_d, bark)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

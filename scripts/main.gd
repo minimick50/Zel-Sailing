@@ -2204,7 +2204,7 @@ func _build_islands() -> void:
 	Toon.part(hut_frame, "cot_logs", Color(0.5, 0.34, 0.22), Vector3.ZERO, 4)
 	Toon.part(hut_frame, "cot_logends", Color(0.78, 0.6, 0.4))
 	Toon.part(hut_frame, "cot_gable", Color(0.58, 0.42, 0.28), Vector3.ZERO, 4)
-	Toon.part(hut_frame, "cot_roofdeck", Color(0.16, 0.14, 0.14))
+	Toon.part(hut_frame, "cot_roofdeck", Color(0.34, 0.25, 0.18))
 	Toon.part(hut_frame, "cot_slate_a", Color(0.26, 0.36, 0.48))
 	Toon.part(hut_frame, "cot_slate_b", Color(0.32, 0.43, 0.55))
 	Toon.part(hut_frame, "cot_trim", cot_trim)
@@ -2213,6 +2213,7 @@ func _build_islands() -> void:
 	smoke.position = Vector3(-1.6, 6.35, -0.9)
 	smoke.amount = 14
 	smoke.lifetime = 3.5
+	smoke.preprocess = 3.5
 	smoke.direction = Vector3(0.3, 1, 0)
 	smoke.spread = 12.0
 	smoke.gravity = Vector3(0.4, 0.3, 0)
