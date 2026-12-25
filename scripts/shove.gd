@@ -77,6 +77,9 @@ func _land(p: Node3D) -> void:
 
 func push(e: Node3D, dir: Vector3, hard: float, by_blade := false) -> void:
 	## Off they go. The bigger they are the less they do. By_blade: they've been hit already, this is only the going.
+	if e.has_method("shoved"):
+		e.shoved(dir, hard * main.works.shove())
+		return
 	if e.is_in_group("loose"):
 		going.append([e, dir, FLIGHT, 9.0 * hard, 0.0, false])
 		return
@@ -111,7 +114,7 @@ func push(e: Node3D, dir: Vector3, hard: float, by_blade := false) -> void:
 		e.home_radius = was + 40.0
 	if "velocity" in e:
 		e.velocity = Vector3.UP * 3.4 * weight
-	going.append([e, dir, FLIGHT, (12.5 if arm_up else 11.0) * hard * weight, was, false])
+	going.append([e, dir, FLIGHT, (12.5 if arm_up else 11.0) * hard * weight * main.works.shove(), was, false])
 
 
 func _physics_process(delta: float) -> void:

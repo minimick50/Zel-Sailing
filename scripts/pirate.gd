@@ -154,8 +154,8 @@ func _physics_process(delta: float) -> void:
 				timer = 0.8
 				stars.visible = false
 	if hurt <= 0.0:
-		velocity.x = move_toward(velocity.x, move.x, 30.0 * delta)
-		velocity.z = move_toward(velocity.z, move.z, 30.0 * delta)
+		velocity.x = move_toward(velocity.x, move.x * main.works.trudge(), 30.0 * delta)
+		velocity.z = move_toward(velocity.z, move.z * main.works.trudge(), 30.0 * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)

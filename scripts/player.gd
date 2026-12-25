@@ -70,6 +70,8 @@ var shove_t := 0.0             # shoulder down
 var riding := false             # up on the Laird
 var steed: Node3D
 var sat_down := false          # on a bench, looking at something
+var posed := ""                # what one of the works has got you doing: sat, flat, lean, stand
+var tumble := 0.0              # and which way up
 var sooty := 0.0               # how long till that wears off
 var cart: Node3D                # up to your waist in one, underground
 var butt_t := 0.0               # his head's down
@@ -631,12 +633,12 @@ func _physics_process(delta: float) -> void:
 			# The Gale Boots: one more, off nothing.
 			air_jumps -= 1
 			buf_jump = 0.0
-			velocity.y = JUMP_VELOCITY * 0.96
+			velocity.y = JUMP_VELOCITY * 0.96 * main.works.hop()
 			main.play_sfx("wind")
 			FX.shock_ring(main, global_position + Vector3.UP * 0.1, 0.9)
 			main.spawn_burst(global_position + Vector3.UP * 0.1, Color(0.85, 0.97, 1.0), 12, 0.12)
 		elif buf_jump > 0.0 and coyote > 0.0 and roll_timer <= 0.0:
-			velocity.y = JUMP_VELOCITY * (RIDE_JUMP if riding else 1.0)
+			velocity.y = JUMP_VELOCITY * (RIDE_JUMP if riding else 1.0) * main.works.hop()
 			buf_jump = 0.0
 			coyote = 0.0
 			hop_t = 0.001
@@ -844,7 +846,7 @@ func _rush(delta: float) -> void:
 	rush_t -= delta
 	var a: Dictionary = Arms.of(arm)
 	var side := facing.cross(Vector3.UP)
-	var dmg: float = (4.0 if main.has_regulator else 3.0) * float(a.heft) * main.renown.blade_mult() * main.homestead.edge() + main.stair.edge()
+	var dmg: float = (4.0 if main.has_regulator else 3.0) * float(a.heft) * main.renown.blade_mult() * main.homestead.edge() * main.works.arm() + main.stair.edge()
 	var any := false
 	if main.has_regulator:
 		main.hitting_shot = blaze
@@ -892,7 +894,7 @@ func _land_blow(charged: bool) -> void:
 	if main.renown.has("arm"):
 		reach += 0.5
 	var how := "charged" if charged else ("spin" if spin else "cut")
-	var dmg: float = ((4.0 if main.has_regulator else 3.0) * a.heft if charged else a.power[combo - 1]) * main.renown.blade_mult() * main.homestead.edge() + main.stair.edge()
+	var dmg: float = ((4.0 if main.has_regulator else 3.0) * a.heft if charged else a.power[combo - 1]) * main.renown.blade_mult() * main.homestead.edge() * main.works.arm() + main.stair.edge()
 	var hit_any := false
 	var grass := true
 	var solid := false
@@ -1037,7 +1039,27 @@ func _animate(delta: float, hspeed: float) -> void:
 	var mode := "ground"
 	var s := sin(stride)
 	var c := cos(stride)
-	if sat_down:
+	if posed == "flat":
+		mode = "flat"
+		_set_goal("hips", Vector3(0.05, 0, 0))
+		_set_goal("leg_l", Vector3(-0.10 + 0.16 * sin(idle_t * 9.0), 0, -0.10))
+		_set_goal("leg_r", Vector3(-0.10 - 0.16 * sin(idle_t * 9.0), 0, 0.10))
+		_set_goal("shin_l", Vector3(-0.25, 0, 0))
+		_set_goal("shin_r", Vector3(-0.40, 0, 0))
+		lean = -1.40
+	elif posed == "lean":
+		mode = "lean"
+		_set_goal("hips", Vector3(0.12, 0, 0))
+		_set_goal("leg_l", Vector3(1.00, 0, -0.10))
+		_set_goal("leg_r", Vector3(0.45, 0, 0.12))
+		_set_goal("shin_l", Vector3(-0.45, 0, 0))
+		_set_goal("shin_r", Vector3(-0.85, 0, 0))
+		lean = 0.30
+	elif posed == "stand":
+		mode = "still"
+		for n in ["hips", "leg_l", "leg_r", "shin_l", "shin_r"]:
+			_set_goal(n, Vector3.ZERO)
+	elif sat_down or posed == "sat":
 		mode = "sat"
 		_set_goal("hips", Vector3(0.10, 0, 0))
 		_set_goal("leg_l", Vector3(1.42 + 0.03 * sin(idle_t * 1.1), 0, -0.10))
@@ -1158,6 +1180,11 @@ func _animate(delta: float, hspeed: float) -> void:
 
 	if sat_down:
 		body_root.position = Vector3(0, -0.24, 0.0)
+	if posed != "":
+		# Whichever way up it's got you, you go round your middle.
+		var turned := Basis(Vector3.RIGHT, tumble + (-1.40 if posed == "flat" else 0.10 if posed == "sat" else 0.30 if posed == "lean" else 0.0))
+		var middle := Vector3(0, 0.55 if posed == "sat" else 0.0 if posed in ["lean", "stand"] and tumble == 0.0 else 0.95, 0)
+		body_root.transform = Transform3D(turned, middle - turned * middle + Vector3(0, -0.24 if posed == "sat" else 0.0, 0))
 	if cart != null:
 		body_root.position = Vector3(0, -0.10 - 0.52 * cart.duck, 0)
 	if riding:
@@ -1292,6 +1319,38 @@ func _animate_upper(delta: float, walk: float, s: float, _c: float) -> void:
 		_set_goal("arm_r", Vector3(up + pull * 0.45, 0, 0.45 + 0.35 * cos(st)))
 		_set_goal("fore_l", Vector3(0.5 - 0.35 * pull, 0, 0))
 		_set_goal("fore_r", Vector3(0.5 - 0.35 * pull, 0, 0))
+	elif posed == "flat":
+		mode = "flat"
+		_set_goal("chest", Vector3(0.10, 0, 0))
+		_set_goal("head", Vector3(0.85, 0, 0))
+		_set_goal("arm_l", Vector3(2.75, 0, -0.35 - 0.10 * sin(idle_t * 8.0)))
+		_set_goal("arm_r", Vector3(2.75, 0, 0.35 + 0.10 * sin(idle_t * 8.0)))
+		_set_goal("fore_l", Vector3(0.10, 0, 0))
+		_set_goal("fore_r", Vector3(0.10, 0, 0))
+	elif posed == "lean":
+		mode = "lean"
+		_set_goal("chest", Vector3(0.10, 0, 0))
+		_set_goal("head", Vector3(-0.15, 0, 0))
+		_set_goal("arm_l", Vector3(1.55, 0, 0.18))
+		_set_goal("arm_r", Vector3(1.30, 0, -0.18))
+		_set_goal("fore_l", Vector3(0.25, 0, 0))
+		_set_goal("fore_r", Vector3(0.45, 0, 0))
+	elif posed == "stand":
+		mode = "levers"
+		_set_goal("chest", Vector3(-0.08, 0, 0))
+		_set_goal("head", Vector3(0.05, 0.10 * sin(idle_t * 1.1), 0))
+		_set_goal("arm_l", Vector3(0.85 + 0.10 * sin(idle_t * 3.0), 0, 0.05))
+		_set_goal("arm_r", Vector3(0.85 - 0.10 * sin(idle_t * 3.0), 0, -0.05))
+		_set_goal("fore_l", Vector3(0.70, 0, 0))
+		_set_goal("fore_r", Vector3(0.70, 0, 0))
+	elif posed == "sat":
+		mode = "sat"
+		_set_goal("chest", Vector3(0.05, 0, 0))
+		_set_goal("head", Vector3(0.0, 0.18 * sin(idle_t * 0.6), 0))
+		_set_goal("arm_l", Vector3(0.50, 0, -0.50))
+		_set_goal("arm_r", Vector3(0.50, 0, 0.50))
+		_set_goal("fore_l", Vector3(0.55, 0, 0.3))
+		_set_goal("fore_r", Vector3(0.55, 0, -0.3))
 	elif main.rope.swinging or main.rope.carried():
 		mode = "hang"
 		var pass_ := sin(idle_t * 7.0) if main.rope.carried() and absf(main.rope.slide) > 0.5 or main.rope.swinging and Input.is_action_pressed("interact") else 0.0

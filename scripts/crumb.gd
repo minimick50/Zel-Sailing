@@ -114,7 +114,7 @@ func _run_about(delta: float) -> void:
 	velocity.y = move_toward(velocity.y, (wet - 0.22 - global_position.y) * 6.0, 30.0 * delta) if afloat else velocity.y - 24.0 * delta
 	var want := Vector3.ZERO
 	dash = maxf(dash - delta, 0.0)
-	butt -= delta
+	butt -= delta * (2.0 if main.works.law() == "goat" else 1.0)
 	if dash > 0.0 and is_instance_valid(prey):
 		want = _have_a_go()
 	elif is_instance_valid(scent) and scent_t > 0.0:

@@ -46,6 +46,8 @@ const MEDALS := [
 	["reflect", "Return to Sender", "Knock five shots back where they came from."],
 	["isle", "Notice Served", "Win back an isle that isn't your own."],
 	["ways", "By Any Means", "Win isles back all four ways."],
+	["planner", "Town Planning", "Build something on eight isles."],
+	["mayor", "One of Everything", "Build all sixteen."],
 	["starve", "Let Them Eat Nothing", "Sink ten Redsail suppers."],
 	["moan", "Strongly Worded", "Make ten complaints."],
 	["king", "Fine Weather", "Beat the Squall King."],
@@ -191,7 +193,7 @@ func _tally() -> Dictionary:
 		bosses += 1 if b else 0
 	return {"won": m.lease.count() + m.lease.lost_ever, "chests": m.opened_chests.size(), "isles": m.visited.size(), "washing": m.washing.size(), "bottles": m.bottles.size(), "salvage": m.salvaged.size(),
 		"fish": m.fish_log.size(), "game": m.game_best.size(), "castaways": m.castaways_saved, "cargo": m.voyages_done, "caches": m.caches_dug, "sloops": m.sloops_sunk,
-		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": int(counts.get("seen_off", 0)), "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "cups": m.regatta.wins() if m.regatta != null else 0, "built": m.homestead.built.size() if m.homestead != null else 0, "foes": int(counts.get("foes", 0)), "medals": medals.size()}
+		"wanted": m.wanted_done.size(), "boarded": m.boardings, "flags": int(counts.get("seen_off", 0)), "crew": m.crew.hired.size(), "bosses": bosses, "stairs": m.stair.best, "hunts": m.hunts.total, "grudges": int(counts.get("grudges", 0)), "forged": _forged(), "recipes": m.galley.cooked.size(), "favours": m.favours.done.size(), "pages": m.pages.size(), "cups": m.regatta.wins() if m.regatta != null else 0, "built": (m.homestead.built.size() if m.homestead != null else 0) + (m.works.count() if m.works != null else 0), "foes": int(counts.get("foes", 0)), "medals": medals.size()}
 
 
 func _forged() -> int:
@@ -210,6 +212,8 @@ func _earned(id: String) -> bool:
 		"reflect": return c.call("reflect") >= 5
 		"isle": return m.lease.abroad() >= 1
 		"ways": return ["fought", "starved", "bought", "locals"].all(func(w): return m.lease.mine.values().has(w)) or c.call("ways") >= 1
+		"planner": return m.works != null and m.works.count() >= 8
+		"mayor": return m.works != null and m.works.count() >= m.works.LIST.size()
 		"starve": return c.call("suppers") >= 10
 		"moan": return c.call("complaints") >= 10
 		"king": return m.boss_defeated

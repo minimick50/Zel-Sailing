@@ -135,7 +135,8 @@ func _draw_isles() -> void:
 		draw_colored_polygon(PackedVector2Array([at + Vector2(4, 1), at + Vector2(30, 1), at + Vector2(23, 9), at + Vector2(30, 17), at + Vector2(4, 17)]), col)
 		Kit.text(self, at + Vector2(40, 17), n, 22, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
 		if yours:
-			Kit.text(self, at + Vector2(40, 34), "Sends %s" % l.info(n).ship[0], 14, teal, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
+			var w: Dictionary = main.works.of_isle(n)
+			Kit.text(self, at + Vector2(40, 34), "Sends %s.  %s" % [l.info(n).ship[0], "" if w.is_empty() else w.name if main.works.has(w.id) else "They'd like %s" % w.short], 14, teal, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.PLAIN)
 			var g := int(l.guns.get(n, 0))
 			if g > 0:
 				Kit.text(self, at + Vector2(190, 17), "%d gun%s" % [g, "" if g == 1 else "s"], 15, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 148)

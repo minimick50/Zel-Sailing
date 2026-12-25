@@ -796,6 +796,11 @@ func _boon(n: String) -> void:
 	get_tree().create_timer(5.0).timeout.connect(func():
 		if ours(n):
 			main.hud.toast(info(n).gives, "quest", 8.0))
+	var w: Dictionary = main.works.of_isle(n)
+	if not w.is_empty() and not main.works.has(w.id):
+		get_tree().create_timer(13.0).timeout.connect(func():
+			if ours(n) and not main.works.has(w.id):
+				main.hud.toast("There's a board gone up on %s. They'd like %s." % [n, w.short], "quest", 8.0))
 	main.crew.refresh()
 
 
@@ -1067,6 +1072,8 @@ func _squads(delta: float) -> void:
 	for q in squads.duplicate():
 		_run_squad(q, delta)
 	if abroad() < 2 or squads.size() >= (2 if count() >= 7 else 1):
+		return
+	if main.works.law() == "quiet" or main.works.on():
 		return
 	timer -= delta * (1.0 if main.player.in_boat else 0.45) * (0.5 if ours("Redsail Fort") else 1.0)
 	if timer > 0.0:

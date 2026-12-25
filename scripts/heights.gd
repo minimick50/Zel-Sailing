@@ -143,12 +143,12 @@ func add_stone(key: String) -> void:
 
 
 func legs() -> float:
-	return 1.08 if done.size() >= LEGS else 1.0
+	return (1.08 if done.size() >= LEGS else 1.0) * main.works.legs()
 
 
 func grip() -> float:
 	## How fast you go up a rope, against how fast you did.
-	return 1.5 if done.size() >= GRIP else 1.0
+	return (1.5 if done.size() >= GRIP else 1.0) * main.works.grip()
 
 
 # ---------------------------------------------------------------- the wild parts

@@ -368,6 +368,15 @@ func animate(delta: float, what: String, speed: float) -> void:
 			_g("fore_r", 1.25)
 			_g("arm_l", 0.95, 0, -0.35)
 			_g("fore_l", 1.20)
+		"lean":
+			# On the end of a rope, with everything behind it.
+			a_l = 0.85; k_l = -0.40; a_r = 0.35; k_r = -0.75
+			_g("chest", 0.42 + 0.05 * sin(t * 5.0), 0, 0)
+			_g("head", -0.30, 0, 0)
+			_g("arm_l", 1.35, 0, 0.16)
+			_g("arm_r", 1.15, 0, -0.16)
+			_g("fore_l", 0.35 + 0.12 * sin(t * 5.0))
+			_g("fore_r", 0.55 + 0.12 * sin(t * 5.0))
 		"dance":
 			var beat := absf(sin(t * 4.2))
 			a_l = 0.55 * maxf(sin(t * 4.2), 0.0); a_r = 0.55 * maxf(-sin(t * 4.2), 0.0)

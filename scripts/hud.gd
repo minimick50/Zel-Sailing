@@ -715,7 +715,7 @@ func goal_point() -> Variant:
 
 
 func _find_goal() -> Variant:
-	if main.in_cave or main.state == "title" or main.trials.on != "":
+	if main.in_cave or main.state == "title" or main.trials.on != "" or main.works.on():
 		return null
 	if main.has_method("objective_target"):
 		var g: Variant = main.call("objective_target")
@@ -1073,6 +1073,7 @@ func _draw_hud() -> void:
 	if not _card.is_empty():
 		_draw_card()
 	if main.state == "play":
+		main.works.paint(c)
 		_draw_line_gauge()
 		if main.player.in_boat:
 			_draw_hull_work()

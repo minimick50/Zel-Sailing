@@ -13,6 +13,7 @@ var joints := {}
 var _nodes: Array[Node3D] = []
 
 static var _skins := {}
+static var heads := 1.0         # how big everybody's is, by law
 
 
 static func make(parent: Node3D, model_name: String, colors: Array, face := {}) -> Node3D:
@@ -103,7 +104,7 @@ func pose() -> void:
 		var n := _nodes[i]
 		skel.set_bone_pose_position(i, n.position)
 		skel.set_bone_pose_rotation(i, n.quaternion)
-		skel.set_bone_pose_scale(i, n.scale)
+		skel.set_bone_pose_scale(i, n.scale * heads if heads != 1.0 and n == joints.get("head") else n.scale)
 
 
 func _process(_delta: float) -> void:

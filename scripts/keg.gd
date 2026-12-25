@@ -97,7 +97,7 @@ func go_off() -> void:
 		if not is_instance_valid(f) or f == self:
 			continue
 		var d: Vector3 = f.global_position - at
-		if d.length() > BLAST:
+		if d.length() > BLAST * main.works.bang():
 			continue
 		if f.is_in_group("kegs"):
 			f.light_up()
@@ -106,7 +106,7 @@ func go_off() -> void:
 				main.lease.provoke(f)
 			if "hurt" in f:
 				f.hurt = 0.0
-			main.might.strike(f, (d * Vector3(1, 0, 1)).normalized(), 5.0, "bomb")
+			main.might.strike(f, (d * Vector3(1, 0, 1)).normalized(), 5.0 * main.works.bang(), "bomb")
 			caught += 1
 		elif f.has_method("blast"):
 			f.blast()

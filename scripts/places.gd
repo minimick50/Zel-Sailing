@@ -322,6 +322,7 @@ func _isle(isl: Dictionary, list: Array) -> void:
 		_trial_stone(p, trial)
 	if not cramped:
 		main.lease.furnish(self, p)
+	main.works.mark_out(self, p)
 	# Nothing grows up through the floor.
 	for n in p.tufts:
 		var at := Vector2(n.position.x - p.here.x, n.position.z - p.here.z)

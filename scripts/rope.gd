@@ -93,7 +93,7 @@ func busy() -> bool:
 
 func carried() -> bool:
 	## Hanging off something that's going somewhere.
-	return going != null or main.falls.wire
+	return going != null or main.falls.wire or main.works.carry
 
 
 func in_hand() -> bool:
@@ -208,7 +208,7 @@ func _clear(from: Vector3, to: Vector3, node: Variant) -> bool:
 
 func can_use() -> bool:
 	var p: Node3D = main.player
-	return main.state == "play" and not main.falls.wire and p.controls_enabled and not p.swimming and not p.diving and p.cart == null and not p.riding and p.health > 0 and flying.is_empty() and wait <= 0.0 and going == null and main.indoors.inside == ""
+	return main.state == "play" and not main.falls.wire and not main.works.carry and p.controls_enabled and not p.swimming and not p.diving and p.cart == null and not p.riding and p.health > 0 and flying.is_empty() and wait <= 0.0 and going == null and main.indoors.inside == ""
 
 
 func press() -> void:
