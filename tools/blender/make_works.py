@@ -446,7 +446,85 @@ def wk_audrey():
     done(m, 0.7)
 
 
-ALL = [wk_museum, wk_oven, wk_sling, wk_slingarm, wk_gullpost, wk_clerk, wk_globe, wk_swing, wk_swingseat, wk_mast, wk_chair, wk_bath, wk_raft, wk_punt, wk_scope, wk_crane, wk_claw, wk_rostrum, wk_pew, wk_tray, wk_audrey]
+def tw_piano():
+    """A grand, on a raft that isn't. The lid's up. It's always been up. Nobody's got the stick out."""
+    m = Place("tw_piano")
+    shape = [(-0.78, -0.62), (0.78, -0.62), (0.78, 0.30), (0.62, 0.62), (0.22, 0.80), (0.02, 1.22), (-0.30, 1.52), (-0.60, 1.50), (-0.78, 1.20)]
+    rim = cut(ext((0, 0.86, 0), shape, 0.15, 0.02, "y"), ext((0, 0.92, 0), [(x * 0.93, z * 0.94 + 0.03) for x, z in shape], 0.14, 0.0, "y"), 0.0)
+    m.add(U(rim, ext((0, 0.74, 0), shape, 0.025, 0.01, "y"), box((0, 0.80, -0.76), (0.78, 0.055, 0.17), 0.015), *[box((s * 0.74, 0.90, -0.74), (0.05, 0.07, 0.18), 0.02) for s in (-1, 1)]), INK, None, 0.022, 1900, tone=flat(2.6), crease=30)
+    m.add(ext((0, 0.93, 0), [(x * 0.92, z * 0.93 + 0.03) for x, z in shape], 0.022, 0.0, "y"), BRASS_, None, 0.022, 420)
+    m.add(U(*[cap((-0.66 + 0.105 * k, 0.945, -0.40), (-0.66 + 0.085 * k, 0.965, 1.25 - 0.10 * k), 0.010) for k in range(12)]), WHITE_, None, 0.010, 700)
+    lid = ext((0, 0, 0), [(x + 0.78, z) for x, z in shape], 0.018, 0.008, "y").rot((0, 0, 52)).move((-0.80, 1.02, 0))
+    m.add(U(lid, cap((0.34, 0.96, 0.10), (0.02, 1.98, 0.10), 0.014)), INK, None, 0.024, 900, tone=flat(2.9), crease=30)
+    keys = [box((-0.68 + 0.0556 * (k + 0.5), 0.875, -0.78), (0.0255, 0.014, 0.135), 0.003) for k in range(24) if k not in (9, 17)]
+    m.add(U(*keys), WHITE_, None, 0.012, 900)
+    m.add(U(*[box((-0.68 + 0.0556 * (k + 1), 0.896, -0.735), (0.012, 0.014, 0.085), 0.003) for k in range(23) if k % 7 not in (2, 6)]), INK, None, 0.011, 560)
+    legs = [rev((x, 0, z), [(0, 0.05), (0.055, 0.05), (0.045, 0.16), (0.085, 0.34), (0.060, 0.62), (0.095, 0.74), (0, 0.74)], 0.004) for x, z in ((-0.62, -0.55), (0.62, -0.55), (-0.32, 1.18))]
+    m.add(U(*legs, *[cap((-0.08 + 0.08 * k, 0.12, -0.62), (-0.08 + 0.08 * k, 0.12, -0.80), 0.014) for k in range(3)], box((0, 0.42, -0.50), (0.12, 0.32, 0.03), 0.01)), INK, None, 0.018, 1000, tone=flat(2.6))
+    m.add(U(*[ell((x, 0.045, z), 0.045) for x, z in ((-0.62, -0.55), (0.62, -0.55), (-0.32, 1.18))], box((0, 1.12, -0.50), (0.34, 0.13, 0.010), 0.005, (12, 0, 0))), BRASS_, None, 0.012, 420)
+    m.add(U(box((-0.10, 1.13, -0.53), (0.11, 0.13, 0.011), 0.003, (12, 0, 3)), box((0.13, 1.13, -0.53), (0.11, 0.13, 0.011), 0.003, (12, 0, -3))), WHITE_, None, 0.011, 160)
+    st = [cyl((0, 0.46, -1.32), 0.21, 0.035, 0.02), post((0, 0.0, -1.32), (0, 0.44, -1.32), 0.045, 0.035, 1), *[cap((0, 0.16, -1.32), (math.sin(a) * 0.22, 0.02, -1.32 + math.cos(a) * 0.22), 0.022) for a in (0.3, 2.4, 4.5)]]
+    m.add(U(*st), DWOOD, None, 0.018, 420)
+    m.add(cyl((0, 0.505, -1.32), 0.195, 0.025, 0.02), RED, None, 0.016, 200)
+    done(m, 0.5)
+
+
+def tw_barge():
+    """The rent, on its way to somebody who doesn't need it. Three chests, a tarpaulin, and a ring at each end."""
+    m = Place("tw_barge")
+    hull = both(ext((0, 0.10, 0), [(-1.45, -2.75), (1.45, -2.75), (1.62, -2.1), (1.62, 2.1), (1.45, 2.75), (-1.45, 2.75), (-1.62, 2.1), (-1.62, -2.1)], 0.55, 0.06, "y"), above(-0.40))
+    m.add(grain(cut(hull, box((0, 0.72, 0), (1.36, 0.42, 2.42), 0.03), 0.01), 0.005, 9.0, 2), DWOOD, None, 0.044, 1500, tone=flat(1.15), crease=30)
+    m.add(U(*[box((s * 1.60, 0.50, 0), (0.045, 0.08, 2.20), 0.02) for s in (-1, 1)], *[box((0, 0.50, s * 2.72), (1.42, 0.08, 0.045), 0.02) for s in (-1, 1)]), RED, None, 0.028, 560)
+    fl = planks(-1.34, 1.34, 8, 0.32, -2.38, 2.38, 0.05, 11)
+    m.add(U(*fl), WOOD, None, 0.036, 700, tone=clumps(fl, 0.12, 3, 0.9))
+    ch = []
+    for x, z, a in ((-0.55, -1.35, 8), (0.62, -0.95, -14), (-0.25, 0.10, 4)):
+        ch += [box((x, 0.62, z), (0.48, 0.27, 0.32), 0.03, (0, a, 0)), both(cyl((x, 0.88, z), 0.32, 0.48, 0.02, "x", rot=(0, a, 0)), above(0.87))]
+    m.add(grain(U(*ch), 0.004, 12.0, 0), WOOD, None, 0.028, 1400, tone=clumps(ch, 0.1, 6, 1.05), crease=30)
+    m.add(U(*[U(tor((x + 0.30 * d * math.cos(math.radians(a)), 0.86, z - 0.30 * d * math.sin(math.radians(a))), 0.335, 0.022, "x", rot=(0, a, 0)) & above(0.80), box((x, 0.80, z - 0.34), (0.07, 0.08, 0.02), 0.008, (0, a, 0))) for x, z, a in ((-0.55, -1.35, 8), (0.62, -0.95, -14), (-0.25, 0.10, 4)) for d in (-1, 1)]), BRASS_, None, 0.018, 900)
+    sk = [lock([(x, 0.36, z), (x, 0.62, z), (x + 0.03, 0.86, z), (x + 0.03, 0.96, z)], [0.25, 0.28, 0.15, 0.09], n=9) for x, z in ((0.75, 0.55), (0.30, 1.05), (-0.80, 0.95), (0.95, 1.25))]
+    m.add(U(*sk), STRAW, None, 0.028, 900, tone=clumps(sk, 0.1, 2, 0.82))
+    tarp = box((0.1, 0.98, 1.72), (1.18, 0.030, 0.62), 0.02).plus(lambda p: -0.18 * np.cos(p[:, 0] * 1.35) * np.cos((p[:, 2] - 1.72) * 1.6) + 0.10)
+    m.add(tarp, RED, None, 0.030, 620)
+    m.add(U(*[tor((0, 0.62, s * 2.92), 0.16, 0.036, "z") for s in (-1, 1)], *[cap((0, 0.48, s * 2.70), (0, 0.48, s * 2.94), 0.05) for s in (-1, 1)]), IRON, None, 0.020, 520)
+    m.add(U(cap((1.30, 0.40, -2.35), (1.30, 2.5, -2.35), 0.035)), WOOD, None, 0.022, 160)
+    done(m, 0.6)
+
+
+def tw_tug():
+    """What pulls the rent: more chimney than boat, with a paddle on each side and an opinion of itself."""
+    m = Place("tw_tug")
+    hull = both(both(ell((0, 0.95, 0), (1.55, 1.55, 4.2)), below(0.95)), above(-0.55))
+    m.add(cut(hull, box((0, 1.10, 0.3), (1.12, 0.42, 3.0), 0.1), 0.02), IRON, None, 0.050, 1800, tone=flat(1.35))
+    m.add(cut(both(ell((0, 0.95, 0), (1.62, 1.55, 4.28)), band(0.86, 1.02)), ell((0, 0.95, 0), (1.42, 1.5, 4.0))), RED, None, 0.034, 900)
+    fl = planks(-1.15, 1.15, 8, 0.70, -2.9, 3.1, 0.05, 5)
+    m.add(both(U(*fl), ell((0, 0.9, 0), (1.45, 1.4, 4.0))), WOOD, None, 0.040, 700, tone=clumps(fl, 0.12, 2, 0.95))
+    # Wheelhouse, with a roof that's too big for it.
+    wh = cut(box((0, 1.62, -0.55), (0.72, 0.90, 0.66), 0.03), U(box((0, 1.95, -1.25), (0.50, 0.28, 0.2), 0.02), *[box((s * 0.75, 1.95, -0.55), (0.2, 0.28, 0.40), 0.02) for s in (-1, 1)], box((0, 1.60, -0.55), (0.62, 0.80, 0.56), 0.0)), 0.005)
+    m.add(wh, WHITE_, None, 0.034, 1500, crease=30, tone=flat(0.96))
+    m.add(U(box((0, 2.58, -0.55), (0.90, 0.045, 0.86), 0.03), box((0, 2.66, -0.55), (0.66, 0.05, 0.62), 0.03)), RED, None, 0.030, 420)
+    fun = rev((0, 0.70, 1.05), [(0.0, 0), (0.42, 0), (0.36, 0.5), (0.33, 2.7), (0.44, 2.82), (0.44, 3.02), (0.32, 3.02), (0.27, 2.7), (0.0, 2.6)], 0.01, (-5, 0, 0))
+    m.add(fun, INK, None, 0.036, 1100, tone=flat(2.4))
+    m.add(rev((0, 2.55, 1.21), [(0.345, 0), (0.385, 0), (0.385, 0.42), (0.345, 0.42)], 0.008, (-5, 0, 0)), RED, None, 0.028, 420)
+    for s in (-1, 1):
+        box_ = both(cyl((s * 1.78, 0.72, 0.45), 1.02, 0.30, 0.03, "x"), above(0.62))
+        m.add(cut(box_, cyl((s * 1.78, 0.72, 0.45), 0.92, 0.24, 0.0, "x"), 0.0), RED, None, 0.036, 700)
+        m.add(ext((s * 2.09, 0.98, 0.45), [(0.50 * math.cos(a), 0.40 * math.sin(a)) for a in np.linspace(0.15, math.pi - 0.15, 9)], 0.012, 0.004, "x"), BRASS_, None, 0.022, 260)
+    m.add(U(tor((0, 1.02, 3.75), 0.18, 0.040, "z"), cap((0, 0.82, 3.35), (0, 0.86, 3.76), 0.055), rev((0.0, 2.72, -1.05), [(0, 0.02), (0.11, 0), (0.085, 0.06), (0.05, 0.16), (0, 0.18)], 0.004), *[cap((s * 1.15, 1.0, z), (s * 1.15, 1.42, z), 0.024) for s in (-1, 1) for z in (-1.9, 2.0, 2.8)], *[cap((s * 1.15, 1.40, 1.9), (s * 1.12, 1.40, 2.9), 0.022) for s in (-1, 1)]), BRASS_, None, 0.022, 900)
+    done(m, 0.7)
+
+
+def tw_wheel():
+    """A paddle wheel, about its middle."""
+    m = Place("tw_wheel")
+    fs = [box((0, math.sin(a) * 0.72, math.cos(a) * 0.72), (0.21, 0.14, 0.018), 0.006, (-math.degrees(a) + 90, 0, 0)) for a in np.linspace(0, math.tau, 11)[:-1]]
+    m.add(U(*fs), WOOD, None, 0.024, 700)
+    sp = [cap((s * 0.17, 0, 0), (s * 0.17, math.sin(a) * 0.78, math.cos(a) * 0.78), 0.018) for s in (-1, 1) for a in np.linspace(0, math.tau, 11)[:-1]]
+    m.add(U(*sp, *[tor((s * 0.17, 0, 0), 0.60, 0.018, "x") for s in (-1, 1)], cyl((0, 0, 0), 0.10, 0.23, 0.01, "x")), IRON, None, 0.020, 1300)
+    done(m, 0.3)
+
+
+ALL = [wk_museum, wk_oven, wk_sling, wk_slingarm, wk_gullpost, wk_clerk, wk_globe, wk_swing, wk_swingseat, wk_mast, wk_chair, wk_bath, wk_raft, wk_punt, wk_scope, wk_crane, wk_claw, wk_rostrum, wk_pew, wk_tray, wk_audrey, tw_piano, tw_barge, tw_tug, tw_wheel]
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

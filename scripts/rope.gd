@@ -124,7 +124,7 @@ func alive(e: Dictionary) -> bool:
 
 
 func is_foe(e: Dictionary) -> bool:
-	return e.kind == "thing" and is_instance_valid(e.node) and e.node is CharacterBody3D
+	return e.kind == "thing" and is_instance_valid(e.node) and e.node is CharacterBody3D and not e.node.is_in_group("towables")
 
 
 func is_fixed(e: Dictionary) -> bool:
@@ -162,6 +162,9 @@ func seek() -> Dictionary:
 	for n in get_tree().get_nodes_in_group("cleats"):
 		if eye.distance_squared_to(n.global_position) < most_ * 1.6 and not (n.has_method("can_rope") and not n.can_rope()):
 			list.append([point_of(n), {"kind": "thing", "node": n}, 17.0])
+	for n in get_tree().get_nodes_in_group("towables"):
+		if eye.distance_squared_to(n.global_position) < most_ * 1.6 and n.can_rope():
+			list.append([point_of(n), {"kind": "thing", "node": n}, 19.0])
 	if not aboard:
 		for n in get_tree().get_nodes_in_group("enemies") + get_tree().get_nodes_in_group("loose"):
 			if n is Node3D and eye.distance_squared_to(n.global_position) < most_ and n.get("dead") != true and not n.is_in_group("cleats"):
@@ -394,7 +397,7 @@ func _process(delta: float) -> void:
 		look_t = 0.05 if held != null or main.player.aiming else 0.12
 		look = seek()
 	if not look.is_empty() and alive(look):
-		show_it = held != null or main.player.aiming or look.has("land") or (look.kind == "thing" and is_instance_valid(look.node) and look.node.is_in_group("cleats"))
+		show_it = held != null or main.player.aiming or look.has("land") or (look.kind == "thing" and is_instance_valid(look.node) and (look.node.is_in_group("cleats") or look.node.is_in_group("towables")))
 	mark.visible = show_it and main.state == "play"
 	if mark.visible:
 		mark.global_position = at(look)
@@ -503,6 +506,9 @@ func _tug(l: Line, e: Dictionary, other: Dictionary, way: Vector3, over: float, 
 		return
 	var n: Node3D = e.node
 	if n.is_in_group("cleats"):
+		return
+	if n.has_method("towed"):
+		n.towed(way, over, delta)
 		return
 	if n.has_method("snag"):
 		if over > 0.12:

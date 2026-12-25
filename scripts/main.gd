@@ -89,6 +89,7 @@ const KegScript = preload("res://scripts/keg.gd")
 const LeaseScript = preload("res://scripts/lease.gd")
 const BattleScript = preload("res://scripts/battle.gd")
 const WorksScript = preload("res://scripts/works.gd")
+const TowageScript = preload("res://scripts/towage.gd")
 const FerryScript = preload("res://scripts/ferry.gd")
 const ShantyScript = preload("res://scripts/shanty.gd")
 const ConsortScript = preload("res://scripts/consort.gd")
@@ -490,6 +491,7 @@ var deep_hold := false
 var has_deckhand := false
 var crew: Node3D
 var lease: Node3D
+var towage: Node3D              # odd things that want moving
 var works: Node3D               # what the isles have built themselves since
 var battle: Node3D
 var ferry: Node3D
@@ -711,6 +713,9 @@ func _ready() -> void:
 	works = WorksScript.new()
 	works.main = self
 	add_child(works)
+	towage = TowageScript.new()
+	towage.main = self
+	add_child(towage)
 	ferry = FerryScript.new()
 	ferry.main = self
 	add_child(ferry)
@@ -4830,6 +4835,9 @@ func _update_interaction() -> void:
 		var dive: int = reef.near_buoy() if ship == null and not tibbs and not knell else -1
 		if dive > 0:
 			prompt = "E  Bucket on, and down"
+		var odd: bool = ship == null and not tibbs and not knell and dive <= 0 and towage.near_by()
+		if odd:
+			prompt = towage.prompt()
 		var maw = null
 		if is_instance_valid(flagship) and flagship.can_board():
 			var fd: Vector3 = flagship.global_position - boat.global_position
@@ -4848,6 +4856,8 @@ func _update_interaction() -> void:
 			maw.board()
 		elif Input.is_action_just_pressed("interact") and ship != null:
 			ship.hail()
+		elif Input.is_action_just_pressed("interact") and odd:
+			towage.hail()
 		elif Input.is_action_just_pressed("interact") and tibbs:
 			boat.speed = 0.0
 			regatta.hail()
@@ -6185,6 +6195,8 @@ func objective_text() -> String:
 		return trials.line()
 	if works.on():
 		return works.line()
+	if towage.busy():
+		return towage.line()
 	if gallery and gallery.state != "":
 		return gallery.hud_text()
 	if mainland and mainland.rent.on:
@@ -6238,6 +6250,8 @@ func _objective_spot() -> Array:
 		return [race_rings[race_index].global_position, "the golden ring", false]
 	if mainland.rent.on:
 		return mainland.rent.spot()
+	if towage.busy():
+		return towage.spot()
 	if cargo and cargo.active():
 		return [cargo.target_pos(), str(cargo.job.to), false]
 	if castaways and castaways.active():
@@ -6545,7 +6559,7 @@ func save_game() -> void:
 		fleet_saved = {"crew": crew.pack(), "boardings": boardings, "prizes": prizes, "spared": spared}
 	var data := {
 		"fleet": fleet_saved, "papers": renown.pack(), "trials": trials.pack(), "trimmings": trimmings.pack(), "might": might.pack(), "hunts": hunts.pack(), "galley": galley.pack(), "favours": favours.pack(), "homestead": homestead.pack(), "outfit": outfit, "regatta": regatta.pack(), "bell": bell.pack(), "heights": heights.pack(), "mainland": mainland.pack(), "falls": falls.pack(), "camps": camps.pack(), "theatre": theatre.pack(), "crumb": crumb.pack(), "balloon": balloon.pack(), "airship": airship.pack(), "attic": attic.pack(), "reef": reef.pack(), "fauna": fauna.pack(), "benches": benches.pack(), "indoors": indoors.pack(), "mine_beaten": mine_beaten, "mine_engine": mine_engine, "mine_kegs": mine_kegs, "has_rifling": has_rifling, "lodger": lodger.pack(), "has_pane": has_pane, "day_count": day_count, "grudges": grudge_wins if arena == null else arena.pack(), "forge_beaten": forge_beaten, "many_beaten": many_beaten, "lens_lit": lens_lit, "pages": pages, "has_boots": has_boots, "forge_bridge": forge_bridge, "has_regulator": has_regulator, "quiet_beaten": quiet_beaten, "quiet_pearls": quiet_pearls, "has_fins": has_fins, "stair_best": stair.best if stair else stair_best,
-		"glass": glass, "lease": lease.pack(), "works": works.pack(), "landed": landed, "chests": opened_chests,
+		"glass": glass, "lease": lease.pack(), "works": works.pack(), "towage": towage.pack(), "landed": landed, "chests": opened_chests,
 		"heart_upgrades": heart_upgrades, "swift_sail": swift_sail,
 		"shop_hearts": shop_hearts, "bottles": bottles, "bottle_reward": bottle_reward, "letters_known": letters_known,
 		"salvaged": salvaged, "playtime": playtime, "moon_day": moon_day, "credits_shown": credits_shown,
@@ -6590,6 +6604,8 @@ func _load_game() -> void:
 	lease.unpack(rent if typeof(rent) == TYPE_DICTIONARY else {})
 	var raised: Variant = data.get("works", {})
 	works.unpack(raised if typeof(raised) == TYPE_DICTIONARY else {})
+	var moved: Variant = data.get("towage", {})
+	towage.unpack(moved if typeof(moved) == TYPE_DICTIONARY else {})
 	old_voyage = not data.has("lease")
 	var brought: Variant = data.get("landed", {})
 	landed = brought if typeof(brought) == TYPE_DICTIONARY else {}

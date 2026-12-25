@@ -55,6 +55,7 @@ var letters: Array = []
 var watching := ""             # the isle whose lease you last read
 var beaten := false            # the Admiral, and with her the lot
 var lost_ever := 0
+var goodwill := 0              # what giving the rent back does for you, everywhere at once
 var sites := {}                # isle: {at, yaw, pole, flags, bell, posts, clerk, guns, men, state, ...}
 var squads: Array = []
 var supper := {}               # the supply ship: to, t, ship
@@ -162,7 +163,7 @@ func with_you(n: String) -> int:
 	for d in Leases.DEEDS.get(n, []):
 		if deed(d, n):
 			sum += int(d[2])
-	return mini(sum + (15 if main.hold_cleared else 0), Leases.NEED)
+	return mini(sum + (15 if main.hold_cleared else 0) + mini(goodwill, 40), Leases.NEED)
 
 
 func ways(n: String) -> Array:
@@ -1393,7 +1394,7 @@ func _pennant(l: Control, c: Vector2, col: Color, k: float) -> void:
 # ---------------------------------------------------------------- keeping it
 
 func pack() -> Dictionary:
-	return {"mine": mine, "starved": starved, "tier": tier, "guns": guns, "rung": rung, "paid": paid, "letters": letters, "watching": watching, "beaten": beaten, "lost": lost_ever, "met": met, "fee_day": fee_day, "line": line}
+	return {"mine": mine, "starved": starved, "tier": tier, "guns": guns, "rung": rung, "paid": paid, "letters": letters, "watching": watching, "beaten": beaten, "lost": lost_ever, "met": met, "fee_day": fee_day, "line": line, "goodwill": goodwill}
 
 
 func unpack(d: Dictionary) -> void:
@@ -1407,6 +1408,7 @@ func unpack(d: Dictionary) -> void:
 		set(k, out)
 	paid = int(d.get("paid", 0))
 	line = int(d.get("line", 0))
+	goodwill = int(d.get("goodwill", 0))
 	letters = Array(d.get("letters", [])).map(func(v): return int(v))
 	watching = str(d.get("watching", ""))
 	if not Leases.ISLES.has(watching) or mine.has(watching):
