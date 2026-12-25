@@ -3,6 +3,7 @@ extends Node3D
 ## island's harbour ring, and get paid by distance, speed and the cargo's condition.
 
 const Toon = preload("res://scripts/toon.gd")
+const Land = preload("res://scripts/land.gd")
 
 const GOODS := [
 	["salt fish", false], ["lamp oil", false], ["coils of rope", false], ["sailcloth", false],
@@ -101,40 +102,49 @@ func load_job(d: Dictionary) -> void:
 
 
 func target_pos() -> Vector3:
+	## Off the harbour, if there is one, and all of it in the water. If something's moored there, along a bit.
 	if job.has("tx"):
 		return Vector3(job.tx, 0, job.tz)
 	var d: Dictionary = island(job.to)
 	var f: Dictionary = island(job.from)
+	var centre := Vector3(d.pos.x, 0, d.pos.z)
 	var dir := Vector3(f.pos.x - d.pos.x, 0, f.pos.z - d.pos.z)
+	if main.lease != null and main.lease.sites.has(d.name) and main.lease.sites[d.name].has("stop"):
+		dir = (main.lease.berth(d.name) - centre) * Vector3(1, 0, 1)
 	dir = dir.normalized() if dir.length() > 0.1 else Vector3.RIGHT
-	var dpos: Vector3 = d.pos
-	var dr: float = d.r
-	var centre := Vector3(dpos.x, 0, dpos.z)
-	var best: Vector3 = centre + dir * (dr + 9.0)
+	var out: float = d.r + 9.0
+	var best: Vector3 = Land.afloat(centre + dir * out, RING_R + 1.5)
 	if not is_inside_tree():
 		return best
-	# Swing round the island until the ring sits in open water.
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	var sh := SphereShape3D.new()
-	sh.radius = RING_R + 0.5
+	sh.radius = RING_R
 	q.shape = sh
-	q.collision_mask = 1
-	for k in 18:
-		var ang := (k + 1) / 2 * deg_to_rad(20.0) * (1.0 if k % 2 == 0 else -1.0)
-		var cand: Vector3 = centre + dir.rotated(Vector3.UP, ang) * (dr + 9.0)
+	q.collision_mask = 3
+	if main.boat is CollisionObject3D:
+		q.exclude = [main.boat.get_rid()]
+	for k in 24:
+		var ang := (k + 1) / 2 * deg_to_rad(15.0) * (1.0 if k % 2 == 0 else -1.0)
+		var cand: Vector3 = Land.afloat(centre + dir.rotated(Vector3.UP, ang) * out, RING_R + 1.5)
+		if not _wet(cand):
+			continue
 		q.transform = Transform3D(Basis(), cand + Vector3(0, 0.6, 0))
-		var clear := true
-		for h in space.intersect_shape(q, 8):
-			var col: Node3D = h.collider
-			var cp := col.global_position
-			if Vector2(cp.x - centre.x, cp.z - centre.z).length() > 1.0:
-				clear = false
-				break
-		if clear:
-			best = cand
-			break
+		if space.intersect_shape(q, 1).is_empty():
+			return cand
 	return best
+
+
+func _wet(at: Vector3) -> bool:
+	## All the way round, whoever's isle it is.
+	for isl in main.islands:
+		if not isl.has("land") or isl.land.is_empty() or Vector2(at.x - isl.pos.x, at.z - isl.pos.z).length() > 130.0:
+			continue
+		for i in 13:
+			var o := Vector3(cos(i * TAU / 12.0), 0, sin(i * TAU / 12.0)) * (RING_R if i < 12 else 0.0)
+			if Land.y_at(isl.land, at.x + o.x - isl.pos.x, at.z + o.z - isl.pos.z) > -0.7:
+				return false
+	return true
 
 
 func _build_marker() -> void:

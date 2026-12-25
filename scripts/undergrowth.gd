@@ -39,6 +39,7 @@ const WILD := {
 	"Wolf Skerry": {"thick": 0.0, "reeds": false}, "The Calving": {"thick": 0.0, "reeds": false}, "The Lodger": {"thick": 0.0, "reeds": false}, "Driftmarket": {"thick": 0.0, "reeds": false},
 }
 
+var doors: Array = []          # where people have to be able to get in
 var main: Node
 var isles: Array = []
 var aside: Array = []          # stood out of shot          # {pos, r, items, cut}
@@ -61,9 +62,9 @@ func build() -> void:
 		return
 	var busy: Array = []
 	for q in main.interactables:
-		# A bit of room round everything, and a proper way up to a door.
-		var door: bool = ["E  Into", "E  Down", "E  Go in", "E  Knock"].any(func(w): return str(q.prompt).begins_with(w))
-		busy.append(Vector3(q.pos.x, q.pos.z, 11.0 if door else 2.6))
+		busy.append(Vector2(q.pos.x, q.pos.z))
+		if ["E  Into", "E  Down", "E  Go in", "E  Knock"].any(func(w): return str(q.prompt).begins_with(w)):
+			doors.append(Vector2(q.pos.x, q.pos.z))
 	for isl in main.islands:
 		if isl.has("body") and isl.has("land") and not isl.land.is_empty():
 			_isle(isl, busy)
@@ -106,7 +107,7 @@ func _isle(isl: Dictionary, busy: Array) -> void:
 	var land: Dictionary = isl.land
 	var space := get_world_3d().direct_space_state
 	var here: Vector3 = isl.pos
-	var near: Array = busy.filter(func(q): return Vector2(q.x - here.x, q.y - here.z).length() < isl.r + 70.0)
+	var near: Array = busy.filter(func(q): return q.distance_to(Vector2(here.x, here.z)) < isl.r + 70.0)
 	var items: Array = []
 	var taken := {}
 	var put := func(kind: String, at: Vector2, low := 1.75, room := 0.7) -> bool:
@@ -121,7 +122,7 @@ func _isle(isl: Dictionary, busy: Array) -> void:
 		if taken.has(slot):
 			return false
 		for q in near:
-			if Vector2(q.x - w.x, q.y - w.y).length_squared() < q.z:
+			if q.distance_squared_to(w) < 2.6:
 				return false
 		if kind != "reed" and Land.off_path(land, at) < 1.5:
 			return false      # feet go there
@@ -167,6 +168,8 @@ func _isle(isl: Dictionary, busy: Array) -> void:
 					put.call("reed", p + inward * g.randf_range(0.3, 1.9) + Vector2(g.randf_range(-1.3, 1.3), g.randf_range(-1.3, 1.3)), 0.12, 0.45)
 	if ways.get("ivy", true):
 		_ivy(isl, land, space, items, ways.thick)
+	# Nothing grows across a doorway. (Afterwards, so that everything else comes up where it always did.)
+	items = items.filter(func(it): return not doors.any(func(q): return Vector2(it[1].origin.x - q.x, it[1].origin.z - q.y).length() < 3.3))
 	_lay(isl, items, ways)
 	print_verbose("[undergrowth] %s %d" % [isl.name, items.size()])
 	isles.append({"pos": here, "r": wide + 20.0, "items": items, "cut": []})

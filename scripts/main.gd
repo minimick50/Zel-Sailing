@@ -468,7 +468,7 @@ const HUNTER_DYE := [Color(0.1, 0.1, 0.12), Color(0.85, 0.65, 0.2)]
 const LIFELINE_DYE := [Color(0.95, 0.93, 0.88), Color(0.93, 0.42, 0.16)]
 const CASTAWAY_DYE := [Color(0.82, 0.74, 0.58), Color(0.55, 0.22, 0.16)]
 const WANTED := [
-	{"id": "maddox", "captain": "Grimtooth Maddox", "ship": "The Rusted Gull", "lair": Vector3(-60, 0, -120), "hp": 15, "volley": 2, "escorts": 0, "pay": 150,
+	{"id": "maddox", "captain": "Grimtooth Maddox", "ship": "The Rusted Gull", "lair": Vector3(-90, 0, -120), "hp": 15, "volley": 2, "escorts": 0, "pay": 150,
 		"sail": Color(0.6, 0.32, 0.16), "where": "north-west of Home Isle, between Stone Isle and Storm Isle", "note": "Rams merchants for sport. Fires two-gun volleys."},
 	{"id": "vey", "captain": "Sable Vey", "ship": "The Black Wake", "lair": Vector3(100, 0, 160), "hp": 18, "volley": 2, "escorts": 1, "pay": 200,
 		"sail": Color(0.13, 0.13, 0.16), "where": "far to the south-east, between Ruin Isle and the Brawler's Ring", "note": "Never sails without an escort sloop."},
@@ -3771,7 +3771,7 @@ func _update_wanted() -> void:
 	if w.is_empty():
 		wanted_active = ""
 		return
-	var lair: Vector3 = w.lair
+	var lair: Vector3 = Land.afloat(w.lair, 14.0)
 	# Close enough that the escorts, up to 15 m further out, are still inside the range they give up at.
 	var away := Vector2(boat.global_position.x - lair.x, boat.global_position.z - lair.z).length()
 	if away > 100.0:

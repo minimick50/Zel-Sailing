@@ -106,7 +106,8 @@ func _isles(main: Node) -> void:
 		for isl in main.islands:
 			if isl.name != "" and Vector2(at.x - isl.pos.x, at.z - isl.pos.z).length() < main.Land.reach(isl, at) + 4.0 and at.y > -8.0 and at.y < 70.0:
 				now.isles[isl.name] += n
-				now.things[isl.name] += 1
+				# (Things somebody's sculpted. A board made of fourteen boxes isn't fourteen things.)
+				if not ((g.mesh if g is MeshInstance3D else g.multimesh.mesh) is PrimitiveMesh): now.things[isl.name] += 1
 				break
 
 
