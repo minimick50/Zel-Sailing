@@ -190,10 +190,11 @@ func t_horn():
 	foe.health = 60
 	await hold(0.3)
 	look_at_(foe)
+	var had: int = foe.health      # some of them come tougher than others
 	m.whistle()
 	ok("he goes when you point", m.horn_t > 30.0 and not p.riding)
 	await hold(1.4)
-	ok("straight through it", not is_instance_valid(foe) or foe.health < 60, str(foe.health) if is_instance_valid(foe) else "gone")
+	ok("straight through it", not is_instance_valid(foe) or foe.health < had, "%d of %d" % [foe.health, had] if is_instance_valid(foe) else "gone")
 	await hold(1.2)
 	if is_instance_valid(foe): look_at_(foe)
 	m.whistle()

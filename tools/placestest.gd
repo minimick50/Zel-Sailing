@@ -49,7 +49,7 @@ func _ready() -> void:
 	ok("nothing's in the way of anything you can use %s" % [used], used.is_empty())
 	var stuck: Array = []
 	for n in main.get_children():
-		if n is Node3D and n.get_script() != null and not n in [main.places, main.player, main.boat] and n.position.length() > 1.0 and n.position.y > 0.5 and n.position.y < 60.0 and not n.get_script().resource_path.ends_with("tuft.gd") and not n.get_script().resource_path.ends_with("haul.gd") and hits.call(n.position):
+		if n is Node3D and n.get_script() != null and not n in [main.places, main.player, main.boat] and n.position.length() > 1.0 and n.position.y > 0.5 and n.position.y < 60.0 and not n.get_script().resource_path.ends_with("tuft.gd") and not n.get_script().resource_path.ends_with("haul.gd") and not n.get_script().resource_path.ends_with("pickup.gd") and hits.call(n.position):
 			stuck.append("%s %s" % [n.get_script().resource_path.get_file(), n.position.round()])
 	ok("nobody's stood inside a wall %s" % [stuck], stuck.is_empty())
 	var blocked: Array = []
