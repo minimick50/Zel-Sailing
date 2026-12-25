@@ -118,6 +118,13 @@ func _fight() -> void:
 		main.player.health = main.player.max_health
 		main.boat.holes.clear()
 		main.boat.water = 0.0
+		if not is_instance_valid(s) or s.dead:
+			# Went off home, or went down all at once. Another, then.
+			print("      that one's gone after %.1f s" % (i / 60.0))
+			s = main.towage.send_ships(main.boat, 1)[0]
+			s.health = 60
+			s.position = main.boat.global_position + Vector3(30, 0, 10)
+			await wait(2)
 		if s.health < was: break
 		await wait(1)
 	ok("and hit it", s.health < was, "%d of %d" % [s.health, was])
@@ -132,7 +139,7 @@ func _fight() -> void:
 	c.tired[c.tired.keys()[0]] = 0.05
 	await wait(20)
 	ok("and it'll do it again after a rest", main.battle.called.is_empty())
-	s.queue_free()
+	if is_instance_valid(s): s.queue_free()
 
 
 func _signals() -> void:
