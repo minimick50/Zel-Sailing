@@ -535,7 +535,7 @@ func _do_wind(_f: Node3D) -> void:
 func _do_stones(f: Node3D) -> void:
 	if f.sling:
 		var tw := f.create_tween()
-		tw.tween_property(f.sling, "rotation:x", -0.7, 0.16)
+		tw.tween_property(f.sling, "rotation:x", -2.0, 0.30).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	for i in 6:
 		var foe := nearest(main.boat.global_position)
 		if foe == null:

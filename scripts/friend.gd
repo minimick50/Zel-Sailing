@@ -17,7 +17,7 @@ const FX = preload("res://scripts/fx.gd")
 const LOOKS := {
 	"Home Isle": {"hull": [1.5, 0.8, 4.4], "paint": [Color(0.52, 0.36, 0.22), Color(0.93, 0.86, 0.70)], "sail": [1.7, 1.6, 3.0, Color(0.93, 0.89, 0.78), Color(0.16, 0.42, 0.50)], "crew": [["brine", "tiller", Vector3(0, 0, 1.4)]], "load": [["isle", "oar", Vector3(0.75, 0.5, 0.2), 0.3, 1.0]]},
 	"Breezy Isle": {"hull": [3.4, 1.2, 8.0], "paint": [Color(0.60, 0.46, 0.28), Color(0.95, 0.80, 0.36)], "sail": [], "crew": [["mags", "tiller", Vector3(0, 0, 3.0)]], "load": [["isle", "dg_sacks", Vector3(-0.8, 0, 1.6), 0.4, 0.8], ["isle", "dg_sacks", Vector3(0.9, 0, -2.6), 2.0, 0.7]], "mill": true},
-	"Stone Isle": {"hull": [3.2, 0.9, 6.8], "paint": [Color(0.50, 0.46, 0.42), Color(0.68, 0.64, 0.60)], "sail": [], "crew": [["tamsin", "hammer", Vector3(1.0, 0, 2.2)], ["marlo", "tiller", Vector3(-0.8, 0, 2.6)]], "load": [["rock", "rock_a", Vector3(0.9, 0.3, -2.0), 0.6, 0.55], ["rock", "rock_c", Vector3(-0.8, 0.25, -2.3), 1.8, 0.5]], "sling": true},
+	"Stone Isle": {"hull": [3.2, 0.9, 6.8], "paint": [Color(0.50, 0.46, 0.42), Color(0.68, 0.64, 0.60)], "sail": [], "crew": [["tamsin", "hammer", Vector3(1.0, 0, 2.2)], ["marlo", "tiller", Vector3(-0.8, 0, 2.6)]], "load": [["rock", "rock_a", Vector3(0.55, 0.25, -2.35), 0.6, 0.46], ["rock", "rock_c", Vector3(-0.45, 0.22, -2.15), 1.8, 0.42], ["rock", "rock_d", Vector3(0.05, 0.62, -2.25), 0.4, 0.34]], "sling": true},
 	"Gull Rock": {"hull": [2.2, 1.0, 6.2], "paint": [Color(0.24, 0.42, 0.52), Color(0.94, 0.92, 0.86)], "sail": [2.6, 2.4, 4.8, Color(0.86, 0.88, 0.86), Color(0.90, 0.55, 0.20)], "crew": [["pell", "tiller", Vector3(0, 0, 2.2)]], "load": [["isle", "net_rack", Vector3(0, 0, -1.6), 1.57, 0.7], ["isle", "gull_nest", Vector3(0.5, 0.1, 1.0), 0, 0.7]], "gulls": 9},
 	"Clinker's Rock": {"hull": [2.8, 1.5, 6.6], "paint": [Color(0.26, 0.26, 0.30), Color(0.78, 0.50, 0.24)], "sail": [2.4, 2.0, 4.4, Color(0.42, 0.36, 0.34), Color(0.98, 0.60, 0.22)], "crew": [["clinker", "tiller", Vector3(0, 0, 2.3)]], "load": [["isle", "cook_pot", Vector3(0, 0, -1.4), 0, 0.9], ["isle", "pan", Vector3(1.45, 0.3, 0.2), 0, 1.4]], "plates": true},
 	"Ruin Isle": {"hull": [1.8, 0.8, 6.4], "paint": [Color(0.36, 0.30, 0.34), Color(0.80, 0.70, 0.46)], "sail": [1.9, 1.8, 3.6, Color(0.88, 0.84, 0.72), Color(0.36, 0.30, 0.34)], "crew": [["quill", "tiller", Vector3(0, 0, 2.3)]], "load": [["isle", "ls_shelf", Vector3(0, 0, -1.2), 1.57, 0.8]]},
@@ -33,6 +33,10 @@ const LOOKS := {
 	"Redsail Fort": {"hull": [3.0, 1.5, 8.6], "paint": [Color(0.44, 0.44, 0.46), Color(0.16, 0.42, 0.50)], "sail": [3.0, 2.6, 5.6, Color(0.94, 0.92, 0.86), Color(0.16, 0.42, 0.50)], "crew": [["tess", "lookout", Vector3(0, 0, -2.6)], ["ollie", "tiller", Vector3(0, 0, 3.0)]], "load": [["isle", "gun_carriage", Vector3(0.7, 0, -1.2), -1.57, 0.6], ["isle", "naval_gun", Vector3(0.7, 0.44, -1.2), -1.57, 0.6], ["isle", "gun_carriage", Vector3(-0.7, 0, -1.2), 1.57, 0.6], ["isle", "naval_gun", Vector3(-0.7, 0.44, -1.2), 1.57, 0.6], ["isle", "gun_carriage", Vector3(0.7, 0, 1.2), -1.57, 0.6], ["isle", "naval_gun", Vector3(0.7, 0.44, 1.2), -1.57, 0.6]]},
 	"turncoat": {"hull": [2.3, 1.1, 6.4], "paint": [Color(0.45, 0.28, 0.16), Color(0.16, 0.42, 0.50)], "sail": [2.9, 2.7, 5.2, Color(0.85, 0.18, 0.16), Color(0.95, 0.92, 0.85)], "crew": [["redsail", "tiller", Vector3(0, 0, 2.2)]], "load": [], "patch": true},
 }
+
+const SLING := 0.74            # how big a one
+const SLING_AT := Vector3(0, 2.36, 0)
+const SLING_REST := 0.60
 
 var main: Node
 var battle: Node
@@ -100,7 +104,7 @@ func _ready() -> void:
 		ram.position = Vector3(0.2, deck, -1.4)
 		ram.scale = Vector3.ONE * 2.1
 	if look.has("alight"):
-		visual.add_child(_flame(Vector3(0, deck + 0.3, 0.4), 1.2, 30))
+		visual.add_child(_flame(Vector3(0, deck, 0.4), 1.1, 22))
 	if look.has("fog"):
 		visual.add_child(_puff(Vector3(0, deck + 0.3, 0), Color(0.80, 0.86, 0.82, 0.32), 14, 2.4))
 	if look.has("funnel"):
@@ -110,7 +114,7 @@ func _ready() -> void:
 	if look.has("plates"):
 		for s in [-1.0, 1.0]:
 			for k in 5:
-				Toon.add(visual, Toon.cyl(0.42, 0.42, 0.07, 14), Color(0.62, 0.62, 0.66) if k % 2 == 0 else Color(0.93, 0.92, 0.88), Vector3(1.32 * s, 0.75 + 0.1 * (k % 2), -2.0 + k * 0.95), Vector3(0, 0, 90))
+				Toon.add(visual, Toon.cyl(0.42, 0.42, 0.07, 14), Color(0.62, 0.62, 0.66) if k % 2 == 0 else Color(0.93, 0.92, 0.88), Vector3((_side(h, -2.0 + k * 0.95) + 0.10) * s, 0.86 + 0.1 * (k % 2), -2.0 + k * 0.95), Vector3(0, rad_to_deg(atan2(_side(h, -2.0 + k * 0.95 + 0.2) - _side(h, -2.0 + k * 0.95 - 0.2), 0.4)) * s, 90))
 	if look.has("patch"):
 		Toon.add(visual, Toon.box(Vector3(0.9, 0.8, 0.05)), Color(0.90, 0.84, 0.66), Vector3(0.4, deck + 3.3, -1.0), Vector3(0, 0, 9))
 	for i in int(look.get("gulls", 0)):
@@ -132,6 +136,13 @@ func _ready() -> void:
 	fire_t = randf_range(3.0, 9.0)
 
 
+static func _side(hull: Array, z: float) -> float:
+	## How far out its side is, that far along.
+	var y := -(z + 0.3) / float(hull[2])
+	var w := 0.5 * pow(maxf(1.0 - pow((y + 0.1) / 0.6, 2.2), 0.0), 0.6) if y > -0.1 else 0.5 - 0.09 * pow((-0.1 - y) / 0.4, 2.0)
+	return w * float(hull[0])
+
+
 func _balloon() -> void:
 	var skin := Color(0.92, 0.82, 0.46)
 	for i in 10:
@@ -143,44 +154,51 @@ func _balloon() -> void:
 
 
 func _mill(deck: float) -> void:
-	Toon.add(visual, Toon.cyl(0.62, 0.95, 2.9, 12), Color(0.92, 0.86, 0.72), Vector3(0, deck + 1.45, -0.4))
-	Toon.add(visual, Toon.cyl(0.05, 0.80, 0.9, 12), Color(0.70, 0.28, 0.20), Vector3(0, deck + 3.3, -0.4))
+	## Mags's own, or one just like it. She's not said which.
+	var tower := Node3D.new()
+	tower.position = Vector3(0, deck - 0.02, -0.4)
+	tower.scale = Vector3.ONE * 0.52
+	visual.add_child(tower)
+	for q in [["wm_core", Color(0.42, 0.40, 0.38)], ["wm_stone", Color(0.88, 0.83, 0.72)], ["wm_cap_a", Color(0.70, 0.32, 0.20)], ["wm_cap_b", Color(0.78, 0.40, 0.25)]]:
+		Toon.part(tower, q[0], q[1], Vector3.ZERO)
+	Toon.part(tower, "wm_trim", Color(0.36, 0.25, 0.17), Vector3.ZERO, 4)
+	for q in [["arch_door", Leases.TEAL], ["arch_straps", Color(0.20, 0.20, 0.22)], ["arch_frame", Color(0.50, 0.48, 0.45)]]:
+		Toon.add(tower, Toon.model(q[0]), q[1], Vector3(0, 0, -1.78), Vector3(-3.8, 180, 0), Vector3(0.95, 1.05, 1.0))
 	spin = Node3D.new()
-	spin.position = Vector3(0, deck + 2.6, -1.35)
-	visual.add_child(spin)
+	spin.position = Vector3(0, 5.6, -1.75)
+	tower.add_child(spin)
+	Toon.part(spin, "wm_hub", Color(0.86, 0.66, 0.30))
 	for k in 4:
 		var arm := Node3D.new()
 		arm.rotation.z = k * PI * 0.5
 		spin.add_child(arm)
-		Toon.add(arm, Toon.box(Vector3(0.09, 2.3, 0.06)), Color(0.38, 0.27, 0.17), Vector3(0, 1.15, 0))
-		Toon.add(arm, Toon.box(Vector3(0.52, 1.6, 0.03)), Color(0.95, 0.91, 0.80), Vector3(0.28, 1.35, 0))
+		Toon.part(arm, "wm_arm", Color(0.42, 0.29, 0.19), Vector3.ZERO, 4)
+		var cloth := MeshInstance3D.new()
+		var sheet := QuadMesh.new()
+		sheet.size = Vector2(0.88, 2.9)
+		cloth.mesh = sheet
+		cloth.material_override = Toon.mat_cloth(Color(0.95, 0.90, 0.78), Leases.TEAL, Color(0, 0, 0, 0), 2.0, -1, Color(0, 0, 0), true)
+		cloth.position = Vector3(0.53, 2.24, 0.06)
+		arm.add_child(cloth)
 
 
 func _catapult(deck: float) -> void:
-	var wood := Color(0.46, 0.33, 0.20)
-	for s in [-1.0, 1.0]:
-		Toon.add(visual, Toon.box(Vector3(0.18, 0.22, 3.0)), wood, Vector3(0.62 * s, deck + 0.14, 0.2))
-		Toon.add(visual, Toon.box(Vector3(0.18, 1.7, 0.2)), wood, Vector3(0.62 * s, deck + 0.9, -0.3), Vector3(-14, 0, 0))
-	Toon.add(visual, Toon.cyl(0.10, 0.10, 1.5, 8), wood.darkened(0.2), Vector3(0, deck + 1.55, -0.45), Vector3(0, 0, 90))
+	## The same people who built the big spoon.
+	Beasts._scenery(visual, "isle", DressScript.BASE, "wk_sling", Vector3(0, deck + 0.06, 0.1), 0.0, SLING, {})
 	sling = Node3D.new()
-	sling.position = Vector3(0, deck + 0.4, -0.3)
-	sling.rotation.x = 1.15
+	sling.position = Vector3(0, deck + 0.06, 0.1) + SLING_AT * SLING
+	sling.rotation.x = SLING_REST
 	visual.add_child(sling)
-	Toon.add(sling, Toon.box(Vector3(0.16, 2.6, 0.16)), wood.lightened(0.1), Vector3(0, 1.3, 0))
-	Toon.add(sling, Toon.cyl(0.46, 0.30, 0.26, 10), wood.darkened(0.15), Vector3(0, 2.7, 0.1), Vector3(-90, 0, 0))
-	Toon.add(sling, Toon.model("rock_b"), Color(0.52, 0.50, 0.50), Vector3(0, 2.7, -0.25), Vector3.ZERO, Vector3.ONE * 0.5)
+	Beasts._scenery(sling, "isle", DressScript.BASE, "wk_slingarm", Vector3.ZERO, 0.0, SLING, {})
 
 
 func _flame(at: Vector3, s: float, n: int) -> CPUParticles3D:
-	var f := _puff(at, Color(1.0, 0.55, 0.14, 0.85), n, 0.7)
+	var f := _puff(at, Color.WHITE, n, 0.8)
+	f.mesh = Toon.fire(1.5)
 	f.scale_amount_min = 0.5 * s
 	f.scale_amount_max = 1.1 * s
 	f.gravity = Vector3(0, 2.6, 0)
 	f.emission_box_extents = Vector3(0.4, 0.1, 1.2)
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.95, 0.55, 1.0))
-	ramp.set_color(1, Color(0.75, 0.14, 0.05, 0.0))
-	f.color_ramp = ramp
 	return f
 
 
@@ -198,10 +216,7 @@ func _puff(at: Vector3, c: Color, n: int, life: float) -> CPUParticles3D:
 	p.initial_velocity_max = 1.3
 	p.scale_amount_min = 0.8
 	p.scale_amount_max = 1.7
-	var q := QuadMesh.new()
-	q.size = Vector2(1.3, 1.3)
-	q.material = Toon.soft(c)
-	p.mesh = q
+	p.mesh = Toon.smoke(Color(c, minf(c.a * 1.5, 0.86)), 1.9)
 	return p
 
 
@@ -236,7 +251,7 @@ func _process(delta: float) -> void:
 	if spin:
 		spin.rotation.z += delta * (7.0 if battle.fair > 0.0 else 1.3)
 	if sling:
-		sling.rotation.x = lerpf(sling.rotation.x, 1.15, delta * 1.2)
+		sling.rotation.x = lerpf(sling.rotation.x, SLING_REST, delta * 1.2)
 	for i in flock.size():
 		if is_instance_valid(flock[i]):
 			battle.wheel(flock[i], deck_at() + Vector3.UP * 2.4, t, i, 2.6)

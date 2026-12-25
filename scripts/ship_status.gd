@@ -27,10 +27,7 @@ func _ready() -> void:
 	flames.initial_velocity_max = 2.2
 	flames.scale_amount_min = 0.6
 	flames.scale_amount_max = 1.2
-	var fq := QuadMesh.new()
-	fq.size = Vector2(0.6, 0.6)
-	fq.material = Toon.soft(Color(1.0, 0.55, 0.15, 0.9))
-	flames.mesh = fq
+	flames.mesh = Toon.fire(1.15)
 	flames.emitting = false
 	flames.position.y = 1.2
 	add_child(flames)

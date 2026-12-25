@@ -86,7 +86,7 @@ func burn() -> void:
 		main.brambles_burnt.append(bramble_id)
 		main.save_game()
 	var fire := CPUParticles3D.new()
-	fire.amount = 60
+	fire.amount = 44
 	fire.lifetime = 0.8
 	fire.position.y = 1.0
 	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -98,15 +98,7 @@ func burn() -> void:
 	fire.initial_velocity_max = 2.0
 	fire.scale_amount_min = 0.8
 	fire.scale_amount_max = 1.6
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.4, 0.4)
-	fire.mesh = qm
-	var fm := Toon.soft(Color(1.0, 0.55, 0.12, 0.85))
-	fire.material_override = fm
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.9, 0.4, 1.0))
-	ramp.set_color(1, Color(0.5, 0.15, 0.05, 0.0))
-	fire.color_ramp = ramp
+	fire.mesh = Toon.fire(0.8)
 	add_child(fire)
 	var tw := create_tween()
 	tw.tween_interval(0.9)

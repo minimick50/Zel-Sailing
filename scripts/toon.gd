@@ -261,6 +261,21 @@ static func streak(color: Color, long: float, wide: float) -> ArrayMesh:
 	return st.commit()
 
 
+static func fire(size: float, tint := Color.WHITE) -> QuadMesh:
+	## A lick of it, for particles to be. Size is how wide; it's half as tall again, and it stands on where the particle is.
+	var key := "fire %s %.2f" % [tint.to_html(), size]
+	if not _puffs.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/fire.gdshader")
+		m.set_shader_parameter("tint", tint)
+		var q := QuadMesh.new()
+		q.size = Vector2(size, size * 1.5)
+		q.center_offset = Vector3(0, size * 0.5, 0)
+		q.material = m
+		_puffs[key] = q
+	return _puffs[key]
+
+
 static func smoke(color: Color, size := 1.0) -> QuadMesh:
 	## A puff of it, for particles to be. How see-through color is, is how thick it is where it's thickest.
 	var key := "%s %.2f" % [color.to_html(), size]

@@ -78,10 +78,7 @@ func _ready() -> void:
 	flame.lifetime = 0.35
 	flame.local_coords = false
 	flame.gravity = Vector3(0, 3, 0)
-	var fq := QuadMesh.new()
-	fq.size = Vector2(0.25, 0.25)
-	fq.material = Toon.soft(Color(1.0, 0.55, 0.15, 0.9))
-	flame.mesh = fq
+	flame.mesh = Toon.fire(0.40)
 	flame.emitting = aflame
 	add_child(flame)
 	_face()

@@ -29,10 +29,7 @@ func _ready() -> void:
 		trail.initial_velocity_min = 0.5
 		trail.initial_velocity_max = 1.2
 		trail.gravity = Vector3(0, 2, 0)
-		var q := QuadMesh.new()
-		q.size = Vector2(0.4, 0.4)
-		q.material = Toon.soft(Color(1.0, 0.6, 0.2, 0.85))
-		trail.mesh = q
+		trail.mesh = Toon.fire(0.8)
 		add_child(trail)
 	else:
 		Toon.add(self, Toon.sphere(0.28, 12, 6), Color(0.15, 0.15, 0.2))

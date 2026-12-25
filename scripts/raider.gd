@@ -71,7 +71,7 @@ func _barrel(at: Vector3, s: float, c: Color) -> void:
 
 func _flame(at: Vector3, s: float) -> CPUParticles3D:
 	var f := CPUParticles3D.new()
-	f.amount = 34
+	f.amount = 24
 	f.lifetime = 0.7
 	f.local_coords = true
 	f.position = at
@@ -84,14 +84,7 @@ func _flame(at: Vector3, s: float) -> CPUParticles3D:
 	f.initial_velocity_max = 2.2
 	f.scale_amount_min = 0.7 * s
 	f.scale_amount_max = 1.5 * s
-	var q := QuadMesh.new()
-	q.size = Vector2(0.95, 0.95)
-	f.mesh = q
-	f.material_override = Toon.soft(Color(1.0, 0.55, 0.12, 0.85))
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.9, 0.4, 1.0))
-	ramp.set_color(1, Color(0.8, 0.16, 0.05, 0.0))
-	f.color_ramp = ramp
+	f.mesh = Toon.fire(1.35)
 	visual.add_child(f)
 	return f
 

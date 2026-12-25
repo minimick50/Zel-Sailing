@@ -116,7 +116,7 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 	for k in 3:
 		Toon.add(isl, Toon.cyl(0.06, 0.08, 0.9, 6), Color(0.30, 0.20, 0.14), camp + Vector3(0, 0.18, 0), Vector3(72, k * 60.0, 0))
 	var fire := CPUParticles3D.new()
-	fire.amount = 26
+	fire.amount = 14
 	fire.lifetime = 0.55
 	fire.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	fire.emission_sphere_radius = 0.16
@@ -127,15 +127,12 @@ func _build_main_isle(rng: RandomNumberGenerator) -> void:
 	fire.initial_velocity_max = 1.5
 	fire.scale_amount_min = 0.5
 	fire.scale_amount_max = 1.0
-	var fq := QuadMesh.new()
-	fq.size = Vector2(0.42, 0.42)
-	fq.material = Toon.soft(Color(1.0, 0.62, 0.20, 0.55))
 	var fade := Curve.new()
 	fade.add_point(Vector2(0, 0.7))
 	fade.add_point(Vector2(0.25, 1.0))
 	fade.add_point(Vector2(1, 0.0))
 	fire.scale_amount_curve = fade
-	fire.mesh = fq
+	fire.mesh = Toon.fire(0.72)
 	fire.position = camp + Vector3(0, 0.25, 0)
 	isl.add_child(fire)
 	fire_at = POS + camp + Vector3(0, 0.7, 0)

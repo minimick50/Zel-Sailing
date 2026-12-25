@@ -234,8 +234,8 @@ func _fire(b: StaticBody3D, p: Vector3, yours := Callable()) -> void:
 	main.galley.pot(b.to_global(p), yours)
 	_post(b, p, 0.45, 1.0)
 	var f := CPUParticles3D.new()
-	f.amount = 14
-	f.lifetime = 0.5
+	f.amount = 11
+	f.lifetime = 0.6
 	f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	f.emission_sphere_radius = 0.16
 	f.direction = Vector3.UP
@@ -243,10 +243,7 @@ func _fire(b: StaticBody3D, p: Vector3, yours := Callable()) -> void:
 	f.gravity = Vector3(0, 1.4, 0)
 	f.initial_velocity_min = 0.3
 	f.initial_velocity_max = 0.8
-	var q := QuadMesh.new()
-	q.size = Vector2(0.30, 0.30)
-	q.material = Toon.soft(Color(1.0, 0.60, 0.20, 0.6))
-	f.mesh = q
+	f.mesh = Toon.fire(0.58)
 	var c := Curve.new()
 	c.add_point(Vector2(0, 0.7))
 	c.add_point(Vector2(0.3, 1.0))

@@ -44,7 +44,7 @@ func _ready() -> void:
 	glow.scale = Vector3(1, 0.6, 1)
 	add_child(glow)
 	flame = CPUParticles3D.new()
-	flame.amount = 26
+	flame.amount = 14
 	flame.lifetime = 0.7
 	flame.position.y = 1.65
 	flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -56,15 +56,7 @@ func _ready() -> void:
 	flame.initial_velocity_max = 1.4
 	flame.scale_amount_min = 0.6
 	flame.scale_amount_max = 1.1
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.32, 0.32)
-	flame.mesh = qm
-	var fm := Toon.soft(Color(1.0, 0.55, 0.12, 0.85))
-	flame.material_override = fm
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(1.0, 0.9, 0.4, 1.0))
-	ramp.set_color(1, Color(0.9, 0.2, 0.05, 0.0))
-	flame.color_ramp = ramp
+	flame.mesh = Toon.fire(0.62)
 	add_child(flame)
 	light = OmniLight3D.new()
 	light.light_color = Color(1.0, 0.6, 0.25)
