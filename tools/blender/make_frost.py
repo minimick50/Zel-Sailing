@@ -324,7 +324,7 @@ def berg(name, specs, snow):
         t = np.array(q[0], float) + d * q[2] * 0.80
         tips.append(ell((t[0], t[1] + 0.10, t[2]), (q[3] * 0.92, 0.20, q[3] * 0.92)))
     drift = F(lambda p: -0.030 * np.sin(p[:, 0] * 9 + 1) * np.sin(p[:, 2] * 8) - 0.016 * np.sin(p[:, 0] * 21 + p[:, 2] * 5) * np.sin(p[:, 2] * 19 + 2))
-    m.add(both(cut(whole.grow(0.060), whole.grow(-0.05)), U(*tips, *[ell(c, r) for c, r in snow]), k=0.05).plus(drift), SNOW, None, 0.018, 4800, tone=lambda p: 0.80 + 0.10 * np.sin(p[:, 0] * 5) * np.sin(p[:, 2] * 6 + 1))
+    m.add(both(cut(whole.grow(0.060), whole.grow(-0.05)), U(*tips, *[ell(c, r) for c, r in snow]), k=0.05).plus(drift), SNOW, None, 0.018, 4800, tone=lambda p: 0.97 + 0.05 * np.sin(p[:, 0] * 5) * np.sin(p[:, 2] * 6 + 1))
     m.bake(reach=0.7).save()
 
 

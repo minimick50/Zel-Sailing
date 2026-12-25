@@ -315,7 +315,7 @@ vec3 ice_paint(vec3 col, vec3 p, vec3 nrm, vec3 into, float near) {
 	// A winter to a band, and air shut in some of them. Then, close to, what's down inside it:
 	// things further in slide against things nearer the top as you walk by.
 	float year = vnoise(vec3(p.x * 0.22, p.y * 1.35 + p.x * 0.12, p.z * 0.22) + 2.0);
-	col *= 0.90 + 0.20 * year;
+	col *= 0.96 + 0.18 * year;
 	float cloud = smoothstep(0.52, 0.80, vnoise(p * vec3(0.55, 0.95, 0.55) + 8.0));
 	col = mix(col, vec3(0.74, 0.88, 0.95), cloud * 0.30);
 	if (near <= 0.0) {
@@ -378,7 +378,8 @@ vec3 stone_paint(vec3 col, vec3 p, float up, float near, bool own) {
 vec3 leaf_paint(vec3 col, vec3 p, float up, float near) {
 	// Leaves in clumps: sun on some, the next lot in their shade, and a yellower one here and there.
 	float big = vnoise(p * vec3(0.9, 1.2, 0.9) + 5.0);
-	col = mix(col * vec3(0.80, 0.88, 0.94), col * vec3(1.13, 1.09, 0.90), smoothstep(0.30, 0.68, big));
+	col = mix(vec3(dot(col, vec3(0.30, 0.55, 0.15))), col, 1.20);
+	col = mix(col * vec3(0.80, 0.90, 0.94), col * vec3(1.07, 1.11, 0.92), smoothstep(0.30, 0.68, big));
 	if (near <= 0.0) {
 		return col;
 	}
@@ -590,7 +591,8 @@ void fragment() {
 		if (which > 1) {
 			// Snow that's been lying: a comb of wind, a hollow or two, and the odd glint.
 			float lie = vnoise(world_pos * vec3(0.45, 0.9, 0.45) + 9.0) * 0.6 + vnoise(world_pos * vec3(1.7, 2.6, 1.7)) * 0.4;
-			col *= mix(vec3(0.70, 0.78, 0.89), vec3(0.885, 0.89, 0.90), smoothstep(0.30, 0.62, lie));
+			// (All of that's for close to. A long way off it's just white.)
+			col *= mix(vec3(1.0), mix(vec3(0.77, 0.85, 0.95), vec3(0.925, 0.93, 0.94), smoothstep(0.30, 0.62, lie)), 1.0 - 0.75 * smoothstep(30.0, 90.0, dist));
 			vec3 q = world_pos * 8.0;
 			float r = hash3(floor(q));
 			col += vec3(0.30) * step(0.95, r) * (1.0 - smoothstep(0.05, 0.16, length(fract(q) - 0.5))) * close * (0.5 + 0.5 * sin(TIME * 2.2 + r * 900.0));

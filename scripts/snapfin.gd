@@ -34,6 +34,11 @@ func _ready() -> void:
 	visual.scale = Vector3.ONE * size
 
 
+func _fair_game(at: Vector3) -> bool:
+	## They don't bother anybody just out of harbour, nor anybody who's never been out of one.
+	return main.visited.any(func(n): return n != "Home Isle") and at.distance_to(main.BOAT_DOCK) > 40.0
+
+
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
@@ -44,13 +49,17 @@ func _physics_process(delta: float) -> void:
 	var to_t := tp - global_position
 	to_t.y = 0.0
 	# They leave a race alone. Too many boats, too much shouting.
-	var hunting: bool = main.state == "play" and main.race_state == "" and to_t.length() < 45.0 and (main.player.in_boat or main.player.swimming) and (tp - center).length() < 90.0
+	var hunting: bool = main.state == "play" and main.race_state == "" and to_t.length() < 45.0 and (main.player.in_boat or main.player.swimming) and (tp - center).length() < 90.0 and _fair_game(tp)
 	var dir: Vector3
 	retreat = maxf(retreat - delta, 0.0)
 	if retreat > 0.0:
 		dir = -to_t.normalized() if to_t.length() > 0.1 else Vector3.FORWARD
 		global_position += dir * 12.0 * delta
 	elif hunting:
+		if main.might.told("fin"):
+			# The first one gives you a moment to see what it is.
+			bite_cooldown = 3.2
+			main.hud.show_message("A fin, and it's coming this way. It doesn't care for the swivel gun (Click).", 4.0)
 		dir = to_t.normalized()
 		var spd := 11.0 if lunge <= 0.0 else 20.0
 		if to_t.length() < 9.0 and lunge <= 0.0 and bite_cooldown <= 0.0:

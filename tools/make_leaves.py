@@ -407,11 +407,23 @@ def snow_pine():
             out.append(np.array([(0, 1 + (j + 1) % n, 1 + j) for j in range(n)], np.uint32) + h.n)
             h.add(P, N, b, np.zeros((0, 3), np.uint32))
         return out
+    def lids(b):
+        """A long way off: the snow on each tier, in tongues, lying just on top of the green and stopping short of its edge."""
+        out = []
+        for k in range(7):
+            y, r, n = 0.40 + 0.250 * k, 0.665 - 0.088 * k, 18
+            a = np.arange(n) / n * 2 * np.pi + k
+            q = r * np.where(np.arange(n) % 2, 0.90, 0.60)
+            P = np.vstack(([[0, y + 0.30, 0]], np.stack((np.cos(a) * q, y + 0.27 - 0.364 * q / (0.94 * r) + 0.034, np.sin(a) * q), 1)))
+            N = np.vstack(([UP], np.stack((np.cos(a), 0 * a + 1.6, np.sin(a)), 1)))
+            out.append(np.array([(0, 1 + (j + 1) % n, 1 + j) for j in range(n)], np.uint32) + h.n)
+            h.add(P, N, b, np.zeros((0, 3), np.uint32))
+        return out
     got = {}
     of(NEEDLE, lambda: got.update(card=cards(NEEDLE, 0.0, 0.30, 0.48)))
     of(SNOW, lambda: got.update(lying=cards(SNOW, 0.035, 0.15, 0.50)))
     of(NEEDLE, lambda: got.update(cone=cones(NEEDLE, 0, 0.44, 0.0, 0.94)))
-    of(SNOW, lambda: got.update(cap=cones(SNOW, 0, 0.50, 0.045, 0.60)))
+    of(SNOW, lambda: got.update(cap=lids(0.50)))
     ends = [near[0], h.T[close - 1]]
     h.far = [(0.014, np.vstack(ends + got["card"] + got["lying"] + got["cone"])), (0.05, np.vstack([near[0]] + got["cone"] + got["cap"]))]
     P, b = np.vstack(h.P), np.concatenate(h.C)

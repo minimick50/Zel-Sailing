@@ -139,6 +139,7 @@ func fight(secs := 60.0) -> void:
 		if foe == null: break
 		if main.state == "dialog": await hear()
 		if foe.global_position.distance_to(p.global_position) > 1.9: await go(foe.global_position, 1.7, 3.0)
+		if not is_instance_valid(foe): continue      # gone for a swim
 		Input.action_release("move_forward")
 		p.facing = ((foe.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
 		p._attack()
