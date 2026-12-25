@@ -1,6 +1,6 @@
 # Polish log
 
-**State:** FINISHED - session 2: p4 published, built from `0e571c8`, whole test list 167 of 167.
+**State:** RUNNING - session 3: looking at the great foes mid-fight, the theatre, the airship and the cutscenes, then the rest of the first hour (last published: p4, built from `0e571c8`).
 
 One line, kept true: `RUNNING - session N: what's being done right now`, or `FINISHED - session N: what was published`.
 
