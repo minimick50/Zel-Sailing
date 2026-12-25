@@ -1,6 +1,6 @@
 # Polish log
 
-**State:** RUNNING - the "isles update" (tag t1) is being tested, built and published. No polish session has run yet.
+**State:** FINISHED - the "isles update" (tag t1) is built, tested and published. No polish session has run yet.
 
 One line, kept true: `RUNNING - session N: what's being done right now`, or `FINISHED - session N: what was published`.
 
@@ -21,7 +21,7 @@ One line, kept true: `RUNNING - session N: what's being done right now`, or `FIN
 
 ## Rules
 
-- Downloads are 87 to 93 MB each. Keep them under 100 MB, and take something out before going over. No loss of quality to do it.
+- Be efficient with space: nothing in the download that isn't used, nothing stored bigger than it needs to be, and no loss of quality to do it. There is no size limit, so never hold back or cut content to hit a number. Note the download sizes in the log each time and say what made them change.
 - Old saves must load. `main` is never rewritten. The `downloads` branch is always one commit.
 - Nothing that looks or reads like somebody else's game. No personal details anywhere in the project, commits or files.
 - This game only. The other games on the same account have their own sessions, and they share the same usage.
@@ -42,9 +42,11 @@ One line, kept true: `RUNNING - session N: what's being done right now`, or `FIN
 - The whole of the first hour, played as somebody who's never seen it: what it asks of you, in what order, and whether it's clear.
 - Things only ever tested and never looked at: company boats sailing beside you, the view through the long telescope, the night market, the claw crane where it is now.
 - The isles that have had the least since they were made. Take a picture of every one from the same height and start with the plainest.
+- The first minute of a new game: a welcome, three notes, a control list and a prompt are all on the screen at once.
+- Coming back with an old save drops four notes and a letter on you together.
 - The menus and papers now that there's so much more to list.
 - Big scripts with parts nothing uses any more.
 
 ## Log
 
-- (nothing yet)
+- **t1, before the first session.** Works on every isle, tows, the rent, company, Regional Managers. Whole test list run. Fixed on the way: a great foe could fall off its isle for ever; warm floors on the Stair stopped working if a vent went off under a toad; animals gave up at the first bush; the moth's fight flickered while you were out cold. Downloads: Windows 96.2 MB, Linux 90.4, Mac 90.0 and 93.9, up about 3 MB each for the new models.
