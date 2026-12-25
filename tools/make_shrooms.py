@@ -1,7 +1,7 @@
-"""The big toadstools at Lanternmire, the haystack, and a roof for the well. Which paint a point has goes in its red (slot
+"""The big toadstools at Lanternmire, the haystack, a roof for the well, and a floor for the temple on Ruin Isle. Which paint a point has goes in its red (slot
 times sixteen, and eight), how much light gets to it in its green, and how pale it is in its blue. Writes into sculpts/.
 
-    python3 tools/make_shrooms.py && python3 tools/pack_models.py shroom_tall shroom_wide shroom_cluster pl_haystack well
+    python3 tools/make_shrooms.py && python3 tools/pack_models.py shroom_tall shroom_wide shroom_cluster pl_haystack well kn_temple
 """
 import os
 import sys
@@ -351,6 +351,90 @@ def well():
     h.done("well", (0.022, 0.090))
 
 
+# ---------------------------------------------------------------- the floor of the temple on Ruin Isle
+
+STONE, DSTONE, MOSS = 0, 1, 2
+
+
+def slab(h, r0, r1, a0, a1, y, slot, pale, gap=0.022, tip=0.0, lean=(0.0, 0.0), bev=0.030):
+    """A flagstone out of a ring: r0 to r1 out, a0 to a1 round."""
+    n = max(int((a1 - a0) * r1 / 0.42) + 1, 2)
+    ga = gap / max((r0 + r1) / 2, 0.2)
+    ring = lambda d: np.array([(np.sin(a) * (r1 - gap - d), np.cos(a) * (r1 - gap - d)) for a in np.linspace(a0 + ga + d / r1, a1 - ga - d / r1, n)] +
+                              ([(np.sin(a) * (r0 + gap + d), np.cos(a) * (r0 + gap + d)) for a in np.linspace(a1 - ga - d / max(r0, 0.3), a0 + ga + d / max(r0, 0.3), n)] if r0 > 0.05 else [(0.0, 0.0)]))
+    top, edge = ring(bev), ring(0.0)
+    mid = top.mean(0)
+    yy = lambda q, d: y - d + (q[:, 0] - mid[0]) * lean[0] + (q[:, 1] - mid[1]) * lean[1]
+    T = np.column_stack((top[:, 0], yy(top, 0.0), top[:, 1]))
+    E = np.column_stack((edge[:, 0], yy(edge, bev * 0.9), edge[:, 1]))
+    B = np.column_stack((edge[:, 0], yy(edge, 0.10), edge[:, 1]))
+    m = len(top)
+    c = np.array([[mid[0], y, mid[1]]])
+    h.lay(np.vstack((T, c)), [(m, i, (i + 1) % m) for i in range(m)], slot, np.append(np.full(m, 0.94), 1.0), pale)
+    h.lay(np.vstack((T, E)), [f for i in range(m) for f in ((i, m + i, m + (i + 1) % m), (i, m + (i + 1) % m, (i + 1) % m))], slot, np.repeat([0.92, 0.66], m), pale * 1.05)
+    if h.level == 0:
+        h.lay(np.vstack((E, B)), [f for i in range(m) for f in ((i, m + i, m + (i + 1) % m), (i, m + (i + 1) % m, (i + 1) % m))], slot, np.repeat([0.60, 0.30], m), pale * 0.9)
+
+
+def temple():
+    """The steps are fine (make_places.py). The floor at the top of them never got further than the middle, so here's all of it."""
+    path, was = os.path.join(OUT, "kn_temple.glb"), os.path.join(OUT, "kn_temple_old.glb")
+    if not os.path.exists(was):
+        os.rename(path, was)
+    m, _ = pack_models.read_glb(was)
+    P, N, T, C = m["POSITION"].astype(float), m["NORMAL"].astype(float), m["I"].astype(int), m["COLOR_0"].astype(float)
+    slot = C[:, 0].astype(int) // 16
+    mid = P[T].mean(1)
+    keep = T[~((np.hypot(mid[:, 0], mid[:, 2]) < 3.0) & (mid[:, 1] > 1.7))]
+    used = np.unique(keep)
+    to = np.full(len(P), -1)
+    to[used] = np.arange(len(used))
+    h = Sculpt()
+    lv = pack_models.lods(P[used], N[used], slot[used][:, None].astype(np.uint8), to[keep].astype(np.uint32))
+    for h.level in range(3):
+        lod = h.level
+        g = np.random.default_rng(31)
+        h.runs[lod].append(len(h.T))
+        if lod == 0:
+            h.put(P[used], to[keep], C[used][:, :3] / 255.0, N[used])
+        else:
+            h.T.append(min((t for _, t in lv), key=lambda t: abs(len(t) - [0, 0.17, 0.05][lod] * len(keep))).astype(np.uint32))
+        # What's under it: earth, and what grows in that.
+        k = [48, 32, 20][lod]
+        a = np.arange(k) / k * TAU
+        rr = [0.0, 1.5, 3.0, 4.5, 5.86]
+        D = np.concatenate([np.stack((np.sin(a) * r, np.full(k, 1.935 if lod < 2 else 1.985), np.cos(a) * r), 1) for r in rr[1:]] + [np.array([[0, 1.935 if lod < 2 else 1.985, 0]])])
+        F = np.vstack((grid((4, k), shut=True, turn=True), [(4 * k, i, (i + 1) % k) for i in range(k)]))
+        h.lay(D, F, MOSS if lod < 2 else STONE, 0.62 if lod < 2 else 0.90, np.append(np.tile(0.92 + 0.10 * lump(a * 2, 4), 4), 1.0) if lod < 2 else 1.0)
+        if lod == 2:
+            continue
+        # In the middle, a rose: eight points, let in in the darker stone. It's how they knew which wind it was.
+        slab(h, 0.0, 0.46, 0.0, TAU - 1e-4, 2.030, DSTONE, 1.12)
+        for i in range(16):
+            a0, a1 = (i - 0.5) * TAU / 16, (i + 0.5) * TAU / 16
+            point = i % 2 == 0
+            slab(h, 0.46, 1.42 if point else 1.02, a0, a1, 2.020 + g.uniform(-0.006, 0.006), DSTONE if i % 4 == 0 else STONE, (1.02 if i % 4 == 0 else 1.10) * g.uniform(0.96, 1.04))
+            if not point:
+                slab(h, 1.02, 1.42, a0, a1, 2.014, DSTONE, 0.90)
+        for i in range(24):
+            slab(h, 1.42, 1.74, i * TAU / 24, (i + 1) * TAU / 24, 2.016 + g.uniform(-0.006, 0.006), DSTONE if i % 3 == 0 else STONE, g.uniform(0.92, 1.06))
+        # And rings of flags out to the top step, less the ones that have gone home with people.
+        r0 = 1.74
+        for ring, deep in enumerate((0.92, 0.84, 0.90, 0.80, 0.66)):
+            r1 = r0 + deep
+            many = int(TAU * (r0 + r1) / 2 / 1.22)
+            cuts = (np.arange(many) + g.uniform(-0.16, 0.16, many)) / many * TAU + g.uniform(0, 1)
+            cuts = np.append(cuts, cuts[0] + TAU)
+            for i in range(many):
+                gone = g.random() < 0.07 and ring > 0
+                if gone:
+                    continue
+                y = 2.004 + g.uniform(-0.014, 0.012)
+                slab(h, r0, r1, cuts[i], cuts[i + 1], y, DSTONE if g.random() < 0.10 else STONE, g.uniform(0.88, 1.08), lean=(g.uniform(-0.010, 0.010), g.uniform(-0.010, 0.010)) if lod == 0 else (0, 0))
+            r0 = r1
+    h.done("kn_temple", (0.030, 0.140))
+
+
 def beam(h, a, b, wide, deep, slot, shade, pale):
     """A squared bit of wood, standing on its narrow edge."""
     a, b = np.asarray(a, float), np.asarray(b, float)
@@ -369,7 +453,7 @@ def beam(h, a, b, wide, deep, slot, shade, pale):
 
 if __name__ == "__main__":
     want = sys.argv[1:]
-    for f in (shroom_tall, shroom_wide, shroom_cluster, well):
+    for f in (shroom_tall, shroom_wide, shroom_cluster, well, temple):
         if not want or f.__name__ in want:
             f()
     if not want or "pl_haystack" in want:

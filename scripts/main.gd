@@ -1727,7 +1727,7 @@ func _island(center: Vector3, r: float, hill := false, island_name := "", look :
 	var c_rock: Color = ground.get("rock", ROCK)
 	var body := StaticBody3D.new()
 	var land := Land.at(center)
-	islands.append({"pos": center, "r": r, "name": island_name, "body": body, "tint": c_grass, "shore": c_sand, "land": land, "mound": r * 0.31 if hill else 0.0})
+	islands.append({"pos": center, "r": r, "name": island_name, "body": body, "tint": c_grass, "shore": c_sand, "land": land, "mound": 0.0 if island_name == "Ruin Isle" else r * 0.31 if hill else 0.0})
 	body.set_meta("ground", ground)
 	body.set_meta("land", land)
 	body.position = center
