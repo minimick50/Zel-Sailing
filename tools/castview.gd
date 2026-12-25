@@ -1,5 +1,5 @@
 extends Node3D
-## Dev-only: everybody, or whoever's named, standing up and close to. OUT = file. Args: names.
+## Dev-only: everybody, or whoever's named, standing up and close to. OUT = file. Args: names, or raider:7 for whoever the seventh Redsail off the boat is.
 const People = preload("res://scripts/people.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 func _ready():
@@ -43,7 +43,7 @@ func _ready():
 		var h := Node3D.new()
 		h.position.x = i * 9.0
 		add_child(h)
-		var f = Fighter.make(h, who[i])
+		var f = Fighter.make(h, "redsail", "", Fighter.raider(int(who[i].get_slice(":", 1)))) if who[i].begins_with("raider:") else Fighter.make(h, who[i])
 		f.rig.mat.set_shader_parameter("can_fade", false)
 		f.rig.mat.set_shader_parameter("face_seed", 0.1)
 		var act: String = OS.get_environment("ACT") if OS.get_environment("ACT") != "" else "idle"

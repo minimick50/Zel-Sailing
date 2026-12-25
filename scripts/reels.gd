@@ -1044,7 +1044,7 @@ func mer6() -> void:
 	var words := [["Pimm", "The Long Dark's gone light, ma'am.", "door"], ["Admiral Crake", "Something lived in that.", ""], ["Pimm", "It's moved out, ma'am. There was a disagreement about the arms.", ""],
 		["Admiral Crake", "How many arms does this sailor have, Pimm?", ""], ["Pimm", "Two, ma'am. We checked.", ""], ["Admiral Crake", "...Double the guard.", ""], ["Pimm", "On what, ma'am?", ""], ["Admiral Crake", "On EVERYTHING, Pimm.", ""]]
 	var bits: Array = words.map(func(q): return s._says(q[0], q[1], q[2]))
-	bits.append(s._says("", "The cat's under the desk. It's not hiding. It's just under the desk.", "the cat", 3.8))
+	bits.append(s._cat("under", "The cat's under the desk. It's not hiding. It's just under the desk.", 3.8))
 	s._meanwhile(bits, [])
 
 

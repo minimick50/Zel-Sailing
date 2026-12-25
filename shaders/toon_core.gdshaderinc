@@ -858,6 +858,9 @@ void fragment() {
 	}
 	// Where new land runs in under an old beach it was baked in the dark. Down there it isn't.
 	float shade = surf == 7 ? max(COLOR.g, 0.85 * (1.0 - smoothstep(1.4, 2.3, world_pos.y))) : COLOR.g;
+	if (has_face && use_pal && which == 0 && shed.x + shed.y > 0.0 && abs(UV.x) + abs(UV.y) < 0.4) {
+		shade = max(shade, no_shadow(UV));
+	}
 	ALBEDO = tinted ? col : col * mix(vec3(0.34, 0.31, 0.46), vec3(1.0), shade);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

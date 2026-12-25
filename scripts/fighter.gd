@@ -44,6 +44,7 @@ static func make(parent: Node3D, person: String, weapon := "", over := {}, gear_
 			cols[k] = over[k]
 	var face := People.features(person)
 	face["face_seed"] = randf()
+	face["shed"] = Vector2(1.0 if (over.get(13, Color.WHITE) as Color).a < 0.01 else 0.0, 1.0 if (over.get(14, Color.WHITE) as Color).a < 0.01 else 0.0)
 	f.rig = Rig.make(f, person, cols, face)
 	f.rig.set_process(false)
 	f.j = f.rig.joints

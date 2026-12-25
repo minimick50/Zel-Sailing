@@ -11,6 +11,8 @@ const DriftScript = preload("res://scripts/driftmarket.gd")
 const LanternScript = preload("res://scripts/lanternmire.gd")
 const RimeScript = preload("res://scripts/rimehold.gd")
 const LandScript = preload("res://scripts/mainland.gd")
+const HudKit = preload("res://scripts/hud_kit.gd")
+const Shores = preload("res://scripts/land.gd")
 
 # whose, what it looks like, what it's called, and what's written on the label
 const GIFTS := {
@@ -118,6 +120,7 @@ func spec(id: String) -> Dictionary:
 		"light": return {"title": "The Lighthouse", "line": "It's bigger on the inside. Nobody's looked into it.", "round": 4.0, "sides": 16, "h": 8.0, "wall": ["stone", Color(0.72, 0.68, 0.61)], "floor": ["flag", Color(0.50, 0.50, 0.52)], "windows": [[4, 0.0, 1.7, 0.72], [11, 0.0, 2.6, 0.72], [7, 0.0, 6.0, 0.72], [2, 0.0, 6.2, 0.72]], "beams": 0.0, "cam": 7.6, "tilt": -0.36, "trim": Color(0.62, 0.20, 0.16), "frame": Color(0.62, 0.20, 0.16), "start": Vector3(0, 0.1, 2.9)}
 		"mill": return {"title": "The Mill, and Bakery", "line": "Bread. And a bit of the mill, usually.", "round": 4.5, "sides": 14, "h": 4.5, "wall": ["stone", Color(0.68, 0.61, 0.50)], "floor": ["boards", Color(0.62, 0.48, 0.33)], "windows": [[3, 0.0, 1.7, 0.9], [11, 0.0, 1.7, 0.9]], "beams": 1.5, "cam": 7.2, "start": Vector3(0, 0.1, 3.3), "frame": Color(0.50, 0.36, 0.24)}
 		"pub": return {"title": "The Dry Dock", "line": "It's neither.", "w": 11.6, "d": 8.4, "h": 3.7, "wall": ["plaster", Color(0.76, 0.62, 0.42)], "wainscot": Color(0.36, 0.23, 0.16), "floor": ["boards", Color(0.47, 0.33, 0.22)], "windows": [[0, -3.6, 1.95], [0, 3.6, 1.95], [3, -2.4, 1.95]], "curtains": Color(0.24, 0.36, 0.28), "frame": Color(0.40, 0.26, 0.18), "beam": Color(0.26, 0.17, 0.12), "cam": 7.6, "air": Color(1.0, 0.82, 0.60), "dim": 0.92}
+		"cabin": return {"title": "The Red Meridian", "line": "The Admiral's cabin. Wipe your conscience.", "w": 8.8, "d": 8.6, "h": 3.5, "wall": ["upright", Color(0.50, 0.29, 0.19)], "wainscot": Color(0.34, 0.17, 0.12), "trim": Color(0.27, 0.14, 0.10), "floor": ["boards", Color(0.56, 0.38, 0.25)], "ceiling": ["boards", Color(0.44, 0.28, 0.19)], "beam": Color(0.30, 0.17, 0.12), "beams": 1.45, "windows": [[0, -2.75, 1.96, 1.62], [0, 0.0, 1.96, 1.62], [0, 2.75, 1.96, 1.62]], "curtains": Color(0.62, 0.12, 0.13), "frame": Color(0.78, 0.57, 0.27), "door": false, "air": Color(1.0, 0.86, 0.72), "dim": 0.80, "sun": 0.42}
 		"fitch": return {"title": "Fitch's Workshop", "line": "Every piece of wood has a figure in it. Most of them are otters.", "w": 7.6, "d": 6.2, "h": 3.2, "wall": ["hull", Color(0.56, 0.42, 0.30)], "floor": ["boards", Color(0.66, 0.51, 0.35)], "windows": [[1, 0.0, 1.7], [3, -0.6, 1.7]], "frame": Color(0.60, 0.22, 0.18), "trim": Color(0.42, 0.29, 0.20)}
 		"zuzu": return {"title": "Zuzu's Workroom", "line": "No naked flames. No clothed ones either.", "w": 6.8, "d": 6.2, "h": 3.3, "wall": ["hull", Color(0.40, 0.33, 0.36)], "floor": ["flag", Color(0.36, 0.34, 0.38)], "windows": [[1, -0.4, 1.7], [3, 0.6, 1.7]], "frame": Color(0.44, 0.32, 0.54), "trim": Color(0.24, 0.19, 0.24), "beam": Color(0.22, 0.17, 0.20), "ceiling": ["boards", Color(0.26, 0.21, 0.24)]}
 		"granny": return {"title": "Granny Muckle's", "line": "You'll have had your tea.", "w": 6.8, "d": 5.8, "h": 2.7, "wall": ["plaster", Color(0.88, 0.82, 0.68)], "floor": ["flag", Color(0.55, 0.50, 0.46)], "windows": [[0, 1.9, 1.5], [1, 0.4, 1.5]], "curtains": Color(0.52, 0.34, 0.52), "door_at": -1.0, "start": Vector3(1.0, 0.1, 1.7)}
@@ -765,6 +768,94 @@ func _darted(mine: int, his: int, stake: int) -> void:
 
 
 # ---------------------------------------------------------------- Fitch's
+
+func _cabin() -> void:
+	## Admiral Crake's, aboard the Meridian. You never go in; you only ever see it from the cat's side of things.
+	var red := Color(0.62, 0.12, 0.13)
+	var gold := Color(0.90, 0.68, 0.30)
+	var dark := Color(0.30, 0.16, 0.12)
+	r.put("rm_rug2", Vector3(0.1, 0.01, -0.1), PI * 0.5, 1.25, {2: red, 3: gold})
+	Beasts._scenery(r.room, "isle", DressScript.BASE, "captains_table", Vector3(0, 0, 1.25), 0.0, 1.25, {})
+	# A seat all the way along under the windows, for looking at what you own.
+	r._bar(r.room, Vector3(8.4, 0.46, 0.56), dark.lightened(0.06), Vector3(0, 0.23, 3.98))
+	r._bar(r.room, Vector3(8.4, 0.05, 0.62), Color(0.46, 0.26, 0.17), Vector3(0, 0.48, 3.96))
+	for x in [-3.4, -2.3, 2.1, 3.3]:
+		r.put("rm_cushion", Vector3(x, 0.50, 3.92), 0.3 * sin(x * 5.0), 1.15, {2: red, 3: gold})
+	for x in [-4.12, -1.375, 1.375, 4.12]:
+		r._bar(r.walls[0].n, Vector3(0.24, 3.5, 0.13), dark, Vector3(x, 1.75, -0.07))
+		r._bar(r.walls[0].n, Vector3(0.30, 0.10, 0.17), gold, Vector3(x, 3.10, -0.09))
+		r._bar(r.walls[0].n, Vector3(0.30, 0.10, 0.17), gold, Vector3(x, 0.98, -0.09))
+	r.hang(2, "rm_door", -1.9, 0.0, {0: dark.lightened(0.10), 6: gold}, 1.12)
+	_wall_map(Vector2(1.55, 1.98))
+	r.cling(Beasts._scenery(r.room, "isle", DressScript.BASE, "ls_shelf", r.on(3, 0.9, 0.0), r.walls[3].n.rotation.y, 1.1, {}), 3)
+	r.clock(3, -1.1, true, {0: dark.lightened(0.14)})
+	r.picture(3, -2.6, 1.95, "THE ADMIRAL\nBY\nTHE ADMIRAL", Color(0.16, 0.24, 0.30), gold, 60, 1.7)
+	r.against(1, "rm_dresser", 1.2, Vector3(1.46, 1.0, 0.55), {0: dark.lightened(0.14), 1: dark, 8: red}, 1.1)
+	r.picture(1, -0.55, 2.0, "OTHER PEOPLE'S\nISLES", Color(0.78, 0.70, 0.54), Color(0.34, 0.12, 0.10), 60, 1.5)
+	r.stand("rm_kegs", Vector3(3.7, 0, -3.5), PI * 1.25, Vector3(1.0, 1.0, 0.8), 0.75)
+	# Marble, with her own hat on it.
+	r._bar(r.room, Vector3(0.56, 1.02, 0.56), Color(0.44, 0.40, 0.40), Vector3(-3.55, 0.51, -3.45))
+	r._bar(r.room, Vector3(0.68, 0.08, 0.68), Color(0.60, 0.56, 0.55), Vector3(-3.55, 1.05, -3.45))
+	r.put("rm_bust", Vector3(-3.55, 1.08, -3.45), PI * 0.78 + PI, 1.7, {0: Color(0.70, 0.68, 0.67), 1: Color(0.70, 0.68, 0.67)})
+	r.stand("rm_armchair", Vector3(2.75, 0, 2.55), PI * 0.80, Vector3(0.8, 0.9, 0.7), 1.1, {2: red, 3: gold})
+	r.lantern(Vector3(-2.2, 2.55, 0.5), 0.72, 0.22, 1.0, 7.0)
+	r.lantern(Vector3(2.2, 2.55, -1.3), 0.72, 0.18, 1.0, 7.0)
+	r.light(Vector3(0.5, 2.3, -0.9), Color(1.0, 0.86, 0.70), 0.12, 0.5, 5.0)
+	r.motes(Vector3(7.0, 2.6, 7.0), 40)
+
+
+func _wall_map(at: Vector2) -> void:
+	## Every isle there is, and a pin in the ones they've still got. Somebody has to go round and take them out.
+	const K := 0.00262
+	const BIG := 3.7
+	r.hang(2, "rm_frame", at.x, at.y, {0: Color(0.80, 0.58, 0.27)}, BIG)
+	var n := Node3D.new()
+	n.position = Vector3(-at.x, at.y, -0.03)
+	n.rotation.y = PI
+	r.walls[2].n.add_child(n)
+	var paper := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.58, 0.44) * BIG
+	paper.mesh = q
+	var pm := StandardMaterial3D.new()
+	pm.albedo_texture = HudKit.parchment
+	pm.albedo_color = Color(1.0, 0.96, 0.88)
+	pm.roughness = 1.0
+	paper.material_override = pm
+	n.add_child(paper)
+	for isl in main.islands:
+		var spot := Vector3((isl.pos.x - 8.0) * K, -(isl.pos.z + 6.0) * K, 0.0)
+		if absf(spot.x) > 1.0 or absf(spot.y) > 0.76 or isl.name == "":
+			continue
+		var s: float = K * 0.94
+		var rings: Array = Shores.coasts(isl.get("land", {}))
+		for k in 2:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for ring in rings:
+				var line := PackedVector2Array()
+				for v in ring:
+					line.append(Vector2(v.x, -v.y) * s)
+				for fat in ([line] if k == 1 else Geometry2D.offset_polygon(line, 0.010, Geometry2D.JOIN_ROUND)):
+					for i in Geometry2D.triangulate_polygon(fat):
+						st.set_normal(Vector3.BACK)
+						st.add_vertex(Vector3(fat[i].x, fat[i].y, 0.0))
+			var mi := MeshInstance3D.new()
+			mi.mesh = st.commit()
+			mi.position = spot + Vector3(0, 0, 0.003 + 0.003 * k)
+			mi.material_override = Toon.mat_double(Color(0.30, 0.20, 0.15) if k == 0 else Color(0.66, 0.60, 0.38))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.add_child(mi)
+		if not main.lease.sites.has(isl.name):
+			continue
+		if main.lease.ours(isl.name):
+			Toon.add(n, Toon.sphere(0.009, 6, 4), Color(0.12, 0.07, 0.06), spot + Vector3(0, 0, 0.006))
+		else:
+			Toon.add(n, Toon.cyl(0.003, 0.003, 0.05, 4), Color(0.80, 0.80, 0.84), spot + Vector3(0, 0.004, 0.03), Vector3(80, 0, 0))
+			Toon.add(n, Toon.sphere(0.024, 10, 6), Color(0.88, 0.13, 0.12), spot + Vector3(0, 0.010, 0.055))
+	var word: Label3D = r.writing(n, "OURS", Vector3(-0.78, 0.60, 0.008), Color(0.62, 0.12, 0.10), 96)
+	word.rotation = Vector3(0, 0, 0.10)
+
 
 func _fitch() -> void:
 	r.against(1, "rm_workbench", 1.55, Vector3(2.0, 0.92, 0.75))

@@ -25,6 +25,16 @@ uniform float talk = 0.0;
 uniform float face_seed = 0.0;
 uniform vec2 look = vec2(0.0);
 uniform float eye_glow = 0.0;
+// What this one's not wearing that the sculpt was: a patch, a beard. They left their shadows behind.
+uniform vec2 shed = vec2(0.0);
+
+float no_shadow(vec2 q) {
+	vec2 p = vec2(abs(q.x), q.y);
+	float eye = 1.0 - smoothstep(0.052, 0.090, length((p - vec2(eye_shape.x, eye_shape.y)) * vec2(0.85, 1.0)));
+	float strap = 1.0 - smoothstep(0.012, 0.034, abs(p.y - eye_shape.y - (p.x - eye_shape.x) * 0.2));
+	float jaw = smoothstep(-0.026, -0.056, q.y - 0.55 * max(p.x - 0.055, 0.0));
+	return max(shed.x * max(eye, strap * step(eye_shape.x, p.x)), shed.y * jaw) * 0.86;
+}
 
 float face_h(float n) {
 	return fract(sin(n * 78.233) * 43758.5453);

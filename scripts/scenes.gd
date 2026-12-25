@@ -10,12 +10,11 @@ const Land = preload("res://scripts/land.gd")
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const Fighter = preload("res://scripts/fighter.gd")
-const DressScript = preload("res://scripts/dress.gd")
 const Lore = preload("res://scripts/isle_lore.gd")
 const PickupScript = preload("res://scripts/pickup.gd")
 const ReelsScript = preload("res://scripts/reels.gd")
 const Gear = preload("res://scripts/gear.gd")
-const CABIN := Vector3(-1700, 240, -1900)
+const CABIN := preload("res://scripts/indoors.gd").ORIGIN
 const BREATHER := 70.0        # nobody wants two on the trot
 # How to hold a face: brow (height, tilt), mouth (width, smile), lid, squint. Added to whatever they came with.
 const MOODS := {
@@ -739,83 +738,45 @@ func _scene_ending(done := Callable()) -> void:
 # ---------------------------------------------------------------- meanwhile
 
 func _build_cabin() -> void:
-	## The Admiral's. It's high up and a long way off, so there's nothing out of the windows but weather.
+	## The Admiral's. It's put up like anybody's house is (houses.gd), only nobody's asked you in.
+	main.tod = 0.36
+	main.indoors.film("cabin")
 	cabin = Node3D.new()
 	cabin.position = CABIN
 	main.add_child(cabin)
-	var wood := Color(0.34, 0.20, 0.13)
-	var dark := Color(0.22, 0.13, 0.10)
-	var red := Color(0.55, 0.10, 0.12)
-	var gold := Color(0.92, 0.70, 0.32)
-	var put := func(size: Vector3, c: Color, at: Vector3, tilt := Vector3.ZERO) -> void:
-		Toon.add(cabin, Toon.box(size), c, at, tilt).material_override = Toon.mat_surface(c, 4)
-	for i in 12:
-		put.call(Vector3(0.72, 0.1, 8.6), wood.lightened(0.05 * (i % 3)), Vector3(-3.96 + i * 0.72, -0.05, 0))
-	Toon.add(cabin, Toon.box(Vector3(3.4, 0.02, 5.0)), red, Vector3(0, 0.02, 0.2))
-	Toon.add(cabin, Toon.box(Vector3(3.7, 0.015, 5.3)), gold, Vector3(0, 0.012, 0.2))
-	for s in [-1.0, 1.0]:
-		put.call(Vector3(0.16, 3.7, 8.8), wood, Vector3(4.3 * s, 1.8, 0))
-		for k in 5:
-			put.call(Vector3(0.22, 3.4, 0.22), dark, Vector3(4.18 * s, 1.7, -4.0 + k * 2.0))
-		put.call(Vector3(0.24, 0.9, 8.6), dark, Vector3(4.20 * s, 0.45, 0))
-	for k in 6:
-		put.call(Vector3(8.6, 0.26, 0.24), dark, Vector3(0, 3.36, -4.1 + k * 1.65))
-	put.call(Vector3(8.8, 0.12, 8.8), wood.darkened(0.25), Vector3(0, 3.52, 0))
-	# Stern windows, three, with the sky in them.
-	put.call(Vector3(8.6, 0.95, 0.24), dark, Vector3(0, 0.47, 4.2))
-	put.call(Vector3(8.6, 0.75, 0.24), dark, Vector3(0, 3.25, 4.2))
-	for x in [-3.9, -1.35, 1.35, 3.9]:
-		put.call(Vector3(0.62, 2.1, 0.26), dark, Vector3(x, 1.95, 4.2))
-	for x in [-2.62, 0.0, 2.62]:
-		for d in [-0.62, 0.0, 0.62]:
-			Toon.add(cabin, Toon.box(Vector3(0.045, 2.0, 0.05)), gold, Vector3(x + d, 1.9, 4.2))
-		for y in [1.42, 1.98, 2.52]:
-			Toon.add(cabin, Toon.box(Vector3(1.95, 0.045, 0.05)), gold, Vector3(x, y, 4.2))
-		for s in [-1.0, 1.0]:
-			Toon.add(cabin, Toon.box(Vector3(0.34, 2.25, 0.16)), red, Vector3(x + 0.98 * s, 1.90, 4.02), Vector3(0, 0, 2.5 * s))
-	# The door they come in by.
-	put.call(Vector3(8.8, 3.7, 0.16), wood, Vector3(0, 1.8, -4.3))
-	put.call(Vector3(1.3, 2.5, 0.12), dark, Vector3(-1.9, 1.25, -4.2))
-	Toon.add(cabin, Toon.sphere(0.06, 10, 6), gold, Vector3(-1.42, 1.2, -4.10))
-	var chart := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(2.3, 1.5)
-	chart.mesh = q
-	var cm := StandardMaterial3D.new()
-	cm.albedo_texture = Kit.parchment
-	cm.roughness = 1.0
-	chart.material_override = cm
-	chart.position = Vector3(1.6, 1.9, -4.20)
-	cabin.add_child(chart)
-	for k in 7:
-		Toon.add(cabin, Toon.sphere(0.035, 8, 5), Color(0.86, 0.16, 0.14), Vector3(0.75 + 0.27 * k, 1.55 + 0.55 * absf(sin(k * 2.1)), -4.17))
-	Beasts._scenery(cabin, "isle", DressScript.BASE, "captains_table", Vector3(0, 0, 1.25), PI, 1.25, {})
-	for q2 in [[Vector3(-2.5, 2.75, 0.4), 0.75], [Vector3(2.4, 2.75, -1.2), 0.65]]:
-		Toon.add(cabin, Toon.cyl(0.012, 0.012, 0.5, 5), dark, q2[0] + Vector3.UP * 0.40)
-		Toon.add(cabin, Toon.cyl(0.11, 0.13, 0.28, 8), gold, q2[0])
-		Toon.add(cabin, Toon.sphere(0.09, 10, 6), Color.WHITE, q2[0]).material_override = Toon.unshaded(Color(1.0, 0.88, 0.58))
-		var l := OmniLight3D.new()
-		l.position = q2[0] - Vector3.UP * 0.2
-		l.light_color = Color(1.0, 0.80, 0.52)
-		l.omni_range = 9.0
-		l.light_energy = q2[1]
-		cabin.add_child(l)
-	var day := OmniLight3D.new()
-	day.position = Vector3(0, 2.2, 3.2)
-	day.light_color = Color(0.72, 0.86, 1.0)
-	day.omni_range = 8.0
-	day.light_energy = 0.45
-	cabin.add_child(day)
-	var puss := Beasts.make(cabin, "cat", {0: Color(0.95, 0.93, 0.88), 2: Color(0.45, 0.72, 0.95)})
-	puss.position = Vector3(1.05, 1.02, 1.25)
-	puss.rotation.y = 0.5
-	puss.scale = Vector3.ONE * 1.25
+	var cat := Beasts.make(cabin, "cat", {0: Color(0.95, 0.93, 0.88), 2: Color(0.45, 0.72, 0.95)})
+	cat.scale = Vector3.ONE * 1.25
+	cast["cat"] = {"n": cat, "cat": true}
+	_cat_to("desk")
+
+
+# where she is, which way she's looking, how far down her head is, and where to stand to look at her
+const CAT := {
+	"desk": [Vector3(1.05, 1.02, 1.32), 0.42, -0.50, Vector3(0.42, 1.62, -0.72)],
+	"floor": [Vector3(1.25, 0.02, -0.55), 0.6, -1.05, Vector3(0.10, 0.75, -2.40)],
+	"under": [Vector3(0.35, 0.02, 1.30), 0.1, -0.45, Vector3(0.05, 0.42, -0.95)],
+	"chair": [Vector3(2.70, 0.55, 2.50), 0.75, -0.50, Vector3(1.55, 1.25, 0.75)],
+}
+
+func _cat_to(where: String) -> void:
+	if not cast.has("cat"):
+		return
+	var q: Array = CAT[where]
+	var cat: Node3D = cast["cat"].n
+	cat.position = q[0]
+	cat.rotation.y = q[1]
 	for s in ["r", "l"]:
-		puss.joint("hind_" + s).rotation.x = -1.2
-		puss.joint("hock_" + s).rotation.x = 1.6
-	puss.joint("body").rotation.x = 0.55
-	puss.joint("head").rotation.x = -0.5
-	cast["cat"] = {"n": puss, "cat": true}
+		cat.joint("hind_" + s).rotation.x = -1.2
+		cat.joint("hock_" + s).rotation.x = 1.6
+	cat.joint("body").rotation.x = 0.55
+	cat.joint("head").rotation.x = q[2]
+
+
+func _cat(where: String, words: String, secs := 3.4) -> Dictionary:
+	## And what the cat made of it.
+	var at: Vector3 = CABIN + CAT[where][0] + Vector3.UP * 0.42
+	var from: Vector3 = CABIN + CAT[where][3]
+	return {"from": from, "to": from.lerp(at, 0.10), "look": at, "fov": 34.0, "say": words, "t": secs, "do": _cat_to.bind(where)}
 
 
 func _put(who: String, person: String, at: Vector3, yaw: float, look := {}, act := "idle") -> void:
@@ -907,7 +868,6 @@ func _view(which: String) -> Dictionary:
 		"Admiral Crake": return {"from": CABIN + Vector3(0.62, 1.58, -0.55), "to": CABIN + Vector3(0.44, 1.60, -0.28), "look": CABIN + Vector3(0.0, 1.52, 2.35), "fov": 38.0}
 		"Pimm": return {"from": CABIN + Vector3(-0.35, 1.62, 1.35), "to": CABIN + Vector3(-0.50, 1.60, 1.10), "look": CABIN + Vector3(-1.5, 1.42, -1.1), "fov": 38.0}
 		"Captain Redmane", "Air Commodore Loft": return {"from": CABIN + Vector3(-0.25, 1.62, 0.95), "to": CABIN + Vector3(-0.10, 1.62, 0.75), "look": CABIN + Vector3(1.75, 1.50, -0.85), "fov": 40.0}
-		"the cat": return {"from": CABIN + Vector3(0.75, 1.55, 0.15), "to": CABIN + Vector3(0.80, 1.52, 0.30), "look": CABIN + Vector3(1.05, 1.32, 1.25), "fov": 34.0}
 	return {}
 
 
@@ -947,7 +907,7 @@ func _scene_meanwhile1() -> void:
 		_says("Captain Redmane", "I'll do it. I can do nicely."),
 		_says("Admiral Crake", "You'll do it your way, Redmane, and then you'll tell me it was nicely."),
 		_says("Captain Redmane", "...Aye, ma'am. That's what I'll do."),
-		_says("", "The cat has heard this sort of thing before.", "the cat", 3.4)], [["Captain Redmane", "redmane"]])
+		_cat("desk", "The cat has heard this sort of thing before.")], [["Captain Redmane", "redmane"]])
 
 
 func _scene_meanwhile2() -> void:
@@ -959,7 +919,7 @@ func _scene_meanwhile2() -> void:
 		_says("Captain Redmane" if red else "Admiral Crake", "I said it wanted a door on it." if red else "It had four towers. How does one mislay four towers?"),
 		_says("Admiral Crake", "The bath?"),
 		_says("Pimm", "The bath, ma'am. It's got a cannon on it now."),
-		_says("", "The cat would like to see that.", "the cat", 3.2)], [["Captain Redmane", "redmane"]] if red else [])
+		_cat("desk", "The cat would like to see that.", 3.2)], [["Captain Redmane", "redmane"]] if red else [])
 
 
 func _scene_meanwhile3() -> void:
@@ -971,7 +931,7 @@ func _scene_meanwhile3() -> void:
 		_says("Air Commodore Loft", "Fine! Fine. Why? Who's been talking? What have you heard?"),
 		_says("Admiral Crake", "I've had you an airship built."),
 		_says("Air Commodore Loft", "...Lovely."),
-		_says("", "The cat has gone to look at the floor. It's a good floor.", "the cat", 3.4)], [["Air Commodore Loft", "loft"]])
+		_cat("floor", "The cat has gone to look at the floor. It's a good floor.")], [["Air Commodore Loft", "loft"]])
 
 
 func _scene_meanwhile4() -> void:
@@ -993,4 +953,4 @@ func _scene_meanwhile5() -> void:
 		_says("Admiral Crake", "Set out the good rapier. And clear my afternoon."),
 		_says("Pimm", "All of it?"),
 		_says("Admiral Crake", "ALL of it, Pimm.", "", 3.0),
-		_says("", "The cat moves to a safer cushion.", "the cat", 3.4)], [])
+		_cat("chair", "The cat moves to a safer cushion.")], [])
