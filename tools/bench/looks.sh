@@ -8,6 +8,7 @@ export WALK=0 SHOTS=$O/isles
 run a --resolution 640x360 res://tools/isleview.tscn -- Home_Isle Breezy_Isle Stone_Isle Ruin_Isle Gull_Rock "Brawler's_Ring" "Clinker's_Rock" &
 run b --resolution 640x360 res://tools/isleview.tscn -- Windspire_Islet Redsail_Fort Hookspire Emberwick_Isle "Wreckers'_Reach" Rimehold Lanternmire &
 run c --resolution 640x360 res://tools/isleview.tscn -- Driftmarket Lenswick The_Mainland The_Plot Wolf_Skerry The_Calving Storm_Isle &
+(XDG_DATA_HOME=$S/xe/looks_q timeout 200 xvfb-run -a -s "-screen 0 640x360x24" $G --rendering-driver opengl3 --resolution 320x180 res://tools/qualitytest.tscn 2>&1 | grep "\[quality\]") &
 wait
 python3 - "$O" "$R/docs/looks" "$KEEP" <<'P'
 import sys, glob, os

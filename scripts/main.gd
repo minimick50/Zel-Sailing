@@ -1700,6 +1700,20 @@ func _hill(body: StaticBody3D, r: float, paint: Dictionary, temple: bool, turn: 
 	cs.position = mi.position
 	cs.scale = mi.scale
 	body.add_child(cs)
+	# What's come off it, lying about at the bottom of each ledge.
+	var g := RandomNumberGenerator.new()
+	g.seed = int(turn * 977.0) + 11
+	for i in 46:
+		var a := g.randf() * TAU
+		if [1.45, 3.75, 5.60].any(func(c): return absf(wrapf(a - c, -PI, PI)) < 0.58):
+			continue
+		var wob := 0.30 * sin(a * 3.0 + 1.0) + 0.18 * sin(a * 5.0 + 2.2) + 0.10 * sin(a * 9.0)
+		var low := i % 3 != 0
+		var d := (7.0 if low else 5.62 + 0.35 * sin(a * 4.0 + 0.7)) - wob + g.randf_range(-0.05, 0.5) * (1.0 if low else 0.6)
+		var s := g.randf_range(0.10, 0.46) * (1.0 if low else 0.7)
+		var stone := Toon.add(body, Landform.rock_mesh(g.randf() * 50.0), Color.WHITE, Vector3(cos(a) * d * mi.scale.x, 1.80 + (0.02 if low else 0.98) + s * 0.10, sin(a) * d * mi.scale.z), Vector3(g.randf_range(-14, 14), g.randf() * 360.0, g.randf_range(-14, 14)), Vector3(s, s * g.randf_range(0.7, 1.1), s))
+		stone.material_override = Toon.mat(paint.rock.darkened(snappedf(g.randf_range(0.0, 0.16), 0.04)))
+		stone.visibility_range_end = 120.0
 
 
 func _island(center: Vector3, r: float, hill := false, island_name := "", look := {}) -> StaticBody3D:
@@ -1930,7 +1944,7 @@ func _palm(body: StaticBody3D, pos: Vector3, h := 5.5) -> void:
 		s.rotation.z = rng.randf_range(-0.06, 0.06) if not pine else 0.0
 		node.add_child(s)
 		s.set_meta("fixed", true)
-		Toon.add(s, Toon.cyl(0.17 - i * 0.03, 0.24 - i * 0.03, seg_len * 1.08, 7), bark, Vector3(0, seg_len * 0.5, 0))
+		Toon.add(s, Toon.model("bark"), bark, Vector3(0, -seg_len * 0.04, 0), Vector3(0, i * 77.0, 0), Vector3(0.245 - i * 0.034, seg_len * 1.10, 0.245 - i * 0.034))
 		node = s
 	var top := Node3D.new()
 	top.position.y = seg_len if pine else 0.0

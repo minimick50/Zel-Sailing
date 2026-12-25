@@ -178,7 +178,35 @@ def rock_d():
     rock("rock_d", 37, (1.15, 0.6, 1.05), 13, 3, 2, 8)
 
 
-CAST = (rock_a, rock_b, rock_c, rock_d)
+def bark():
+    """A yard of pine trunk, one across at the bottom and a bit less at the top: plates of bark with furrows between."""
+    def f(p):
+        y = np.clip(p[:, 1], -0.1, 1.1)
+        r = np.hypot(p[:, 0], p[:, 2])
+        a = np.arctan2(p[:, 2], p[:, 0])
+        # Round the trunk there and back to where it started, so there's no seam.
+        q = np.stack((np.cos(a) * 1.35, y * 2.3, np.sin(a) * 1.35), 1)
+        w = noise(q, 5) * 2.2
+        n = 11
+        t = np.abs(np.mod(a / math.tau * n + w + 40, 1.0) - 0.5) * 2
+        plate = np.clip((t - 0.10) / 0.34, 0, 1) ** 0.6
+        across = np.abs(np.mod(y * 3.4 + 1.7 * noise(q * 1.7, 9) + np.floor(a / math.tau * n + w) * 0.37, 1.0) - 0.5) * 2
+        plate = plate * (0.62 + 0.38 * np.clip((across - 0.06) / 0.2, 0, 1))
+        R = (1.0 - 0.17 * y) * (0.90 + 0.115 * plate) + 0.03 * (noise(q * 5.0, 11) - 0.5)
+        return np.maximum((r - R) * 0.6, np.abs(p[:, 1] - 0.5) - 0.5)
+    F_ = F(f)
+    P, N, T = mesh(F_, 0.045, 1900, 40.0)
+    # Nobody sees the ends.
+    c = P[T].mean(1)
+    T = T[(c[:, 1] > 0.012) & (c[:, 1] < 0.988)]
+    R = np.hypot(P[:, 0], P[:, 2]) / (1.0 - 0.17 * P[:, 1])
+    h = Heap()
+    h.add(P, N, 0.40 + 0.60 * np.clip((R - 0.89) / 0.12, 0, 1), T)
+    h.alpha = 230
+    h.save("bark")
+
+
+CAST = (rock_a, rock_b, rock_c, rock_d, bark)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

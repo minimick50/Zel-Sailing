@@ -29,7 +29,8 @@ func _ready() -> void:
 	for i in 30: await get_tree().physics_frame
 	_settings(main)
 	_isles(main)
-	await _up_close(main)
+	# (Only with a screen: without one nothing's got a size. tools/bench/looks.sh does it with one.)
+	if DisplayServer.get_name() != "headless": await _up_close(main)
 	var was: Dictionary = {}
 	if FileAccess.file_exists(FILE): was = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 	_compare(was)

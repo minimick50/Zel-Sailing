@@ -9,6 +9,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from make_isles import *
 from make_beasts import flat, tone, chunk, moss_on
 import sdfkit
+from make_nature import noise
 from sdfkit import _n
 
 WHITE_ = 15
@@ -889,6 +890,14 @@ def pl_fallentree():
 def kn_knoll():
     """The hill in the middle: rock where it's been left, grass where it's been walked up. For an isle
     fifteen across; the top's at 2.0. Painted by the land's own shader, so it has to say where it's trodden."""
+    def rocky(p):
+        """1 where it's rock, and nearly nothing on the ways up and on the top."""
+        a, r = np.arctan2(p[:, 2], p[:, 0]), np.hypot(p[:, 0], p[:, 2])
+        walk = np.zeros(len(p))
+        for c in (1.45, 3.75, 5.60):
+            walk = np.maximum(walk, 1 - sm(0.40, 0.70, np.abs((a - c + math.pi) % math.tau - math.pi)))
+        return (0.10 + 0.90 * sm(4.3, 5.2, r)) * (1 - 0.88 * walk)
+
     def high(x, z):
         r = np.hypot(x, z)
         a = np.arctan2(z, x)
@@ -903,14 +912,16 @@ def kn_knoll():
         ledge = 0.95 * (1 - sm(6.55, 6.80, q)) + 0.12 * (1 - sm(5.4, 6.5, q)) + 0.93 * (1 - sm(5.10, 5.36, q - 0.35 * np.sin(a * 4 + 0.7)))
         h = slope * ramp + ledge * (1 - ramp)
         return h + 0.035 * np.sin(x * 1.3) * np.sin(z * 1.1) * (r < 7)
-    f = F(lambda p: (p[:, 1] - high(p[:, 0], p[:, 2]) + 0.10 * np.sin(p[:, 1] * 9 + p[:, 0] * 1.7) * np.sin(p[:, 2] * 2.1 + p[:, 1] * 3) * (np.abs(p[:, 1] - 1.0) < 0.86)) * 0.45)
-    P, Q = net(f, (-9.0, -0.6, -9.0), (9.0, 2.7, 9.0), 0.15, 2)
+    f = F(lambda p: (p[:, 1] - high(p[:, 0], p[:, 2]) + 0.10 * np.sin(p[:, 1] * 9 + p[:, 0] * 1.7) * np.sin(p[:, 2] * 2.1 + p[:, 1] * 3) * (np.abs(p[:, 1] - 1.0) < 0.86)
+                     # Knocked about, where it's rock: beds of it, and lumps gone.
+                     + rocky(p) * (0.20 * (noise(p * (1.1, 2.4, 1.1), 3) - 0.5) + 0.09 * (noise(p * (3.1, 6.0, 3.1), 4) - 0.5) + 0.05 * np.abs(np.sin(p[:, 1] * 7.5 + 2.0 * noise(p * 0.7, 5))))) * 0.45)
+    P, Q = net(f, (-9.0, -0.6, -9.0), (9.0, 2.7, 9.0), 0.105, 2)
     keep = (np.hypot(P[Q].mean(1)[:, 0], P[Q].mean(1)[:, 2]) < 8.4) & (P[Q].mean(1)[:, 1] > -0.22)
     Q = Q[keep]
     used = np.unique(Q)
     back = np.full(len(P), -1)
     back[used] = np.arange(len(used))
-    P, T = thin(P[used], back[Q], 5200)
+    P, T = thin(P[used], back[Q], 11000)
     P, N, T = shade(f, P, T, 44.0)
     r = np.hypot(P[:, 0], P[:, 2])
     a = np.arctan2(P[:, 2], P[:, 0])

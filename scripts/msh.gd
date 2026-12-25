@@ -70,7 +70,7 @@ static func _read(model: String) -> Dictionary:
 		m.set_meta("lods", true)
 	if model.begins_with("land_") or model == "kn_knoll":
 		_solid[model] = s
-	if model.begins_with("rock_"):
+	if model.begins_with("rock_") or model == "bark":
 		# Only light and shade on its points, so any colour of it can go in one batch.
 		m.set_meta("grey", true)
 	var out := {"mesh": m, "bones": h.get("bones", [])}
