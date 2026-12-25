@@ -1,6 +1,6 @@
 # Polish log
 
-**State:** FINISHED - session 1: p1 and p2 published. The downloads are p2, built from `eb055ba`; anything after that is tests and notes.
+**State:** RUNNING - session 2: looking at everything from where a player stands (last published: p2, built from `eb055ba`).
 
 One line, kept true: `RUNNING - session N: what's being done right now`, or `FINISHED - session N: what was published`.
 
