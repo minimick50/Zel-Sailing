@@ -171,7 +171,10 @@ void fragment() {
 	float glint = smoothstep(0.976, 0.990, spec) * smoothstep(0.40, 0.62, fine.b * 0.4 + ripple.r * 0.6);
 	// At your feet it's a scatter of sparks, not a sheet.
 	float close = 1.0 - smoothstep(8.0, 40.0, dist);
-	glint *= mix(1.0, smoothstep(0.60, 0.70, texture(noise_tex, w * vec2(0.62, 0.40) + vec2(t * 0.11, -t * 0.07)).b), close * 0.94);
+	// Further off the sparks are bigger, and there's more of them, and by the time it's the horizon it can be a sheet.
+	float sparks = mix(fine.r, texture(noise_tex, w * vec2(0.62, 0.40) + vec2(t * 0.11, -t * 0.07)).b, smoothstep(0.0, 0.5, close));
+	float scatter = 1.0 - smoothstep(45.0, 170.0, dist);
+	glint *= mix(1.0, smoothstep(0.58 + 0.02 * close, 0.68 + 0.02 * close, sparks), scatter * 0.94);
 	col += sun_col.rgb * (glint * 1.5 + pow(spec, 40.0) * mix(0.22, 0.12, close)) * (1.0 - rain * 0.8);
 
 	// Lamps ashore and afloat wobble down the water toward you.

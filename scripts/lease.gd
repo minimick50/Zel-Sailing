@@ -947,6 +947,15 @@ func _watch_men(n: String, s: Dictionary, dt: float) -> void:
 		s["cleared"] = 0
 
 
+func by_the_post(at: Vector3) -> bool:
+	## Where the ferry stops, and where you'd have tied up.
+	for n in sites:
+		var s: Dictionary = sites[n]
+		if s.has("stop") and (Vector2(at.x - s.stop.x, at.z - s.stop.z).length() < 11.0 or Vector2(at.x - berth(n).x, at.z - berth(n).z).length() < 13.0):
+			return true
+	return false
+
+
 func _landing_fee(n: String) -> void:
 	fee_day[n] = main.day_count
 	var fee: int = mini(1 + danger(n), main.glass)
@@ -956,6 +965,8 @@ func _landing_fee(n: String) -> void:
 	main.hud.toast(say, "coin", 6.0)
 	if main.might.told("fee"):
 		main.hud.toast("Keep the receipts.", "quest", 6.0)
+	elif danger(n) >= 1 and n != "Home Isle" and main.might.told("post"):
+		main.hud.toast("For that, nothing's allowed to bite you by the landing post. They've had a word.", "quest", 8.0)
 
 
 func _morning() -> void:
@@ -1348,18 +1359,29 @@ func objective() -> String:
 	return "Get the isles back%s  (%d of %d)" % ["" if next == "" else ": %s next" % next, count(), Leases.ISLES.size()]
 
 
+var aim := ""         # the one it said last
+
+
 func next_isle() -> String:
-	## The easiest one still flying the wrong flag; of those, the nearest.
+	## The easiest one still flying the wrong flag; of those, the nearest. Having said one, it sticks to it,
+	## unless you've gone and got off at another that's no harder.
 	var p: Vector3 = main.player.global_position
+	var easy := 99
+	for n in held():
+		if sites.has(n):
+			easy = mini(easy, danger(n))
 	var best := ""
 	var low := 1e9
 	for n in held():
-		if not sites.has(n):
+		if not sites.has(n) or danger(n) > easy:
 			continue
-		var s: float = danger(n) * 1000.0 + _isle(n).pos.distance_to(p)
-		if s < low:
-			low = s
+		var far: float = _isle(n).pos.distance_to(p)
+		if far < low:
+			low = far
 			best = n
+	if aim != "" and aim != best and low > 55.0 and not ours(aim) and sites.has(aim) and danger(aim) <= easy:
+		return aim
+	aim = best
 	return best
 
 
@@ -1412,7 +1434,7 @@ func _pennant(l: Control, c: Vector2, col: Color, k: float) -> void:
 # ---------------------------------------------------------------- keeping it
 
 func pack() -> Dictionary:
-	return {"mine": mine, "starved": starved, "tier": tier, "guns": guns, "rung": rung, "paid": paid, "letters": letters, "watching": watching, "beaten": beaten, "lost": lost_ever, "met": met, "fee_day": fee_day, "line": line, "goodwill": goodwill}
+	return {"mine": mine, "starved": starved, "tier": tier, "guns": guns, "rung": rung, "paid": paid, "letters": letters, "watching": watching, "aim": aim, "beaten": beaten, "lost": lost_ever, "met": met, "fee_day": fee_day, "line": line, "goodwill": goodwill}
 
 
 func unpack(d: Dictionary) -> void:
@@ -1429,6 +1451,9 @@ func unpack(d: Dictionary) -> void:
 	goodwill = int(d.get("goodwill", 0))
 	letters = Array(d.get("letters", [])).map(func(v): return int(v))
 	watching = str(d.get("watching", ""))
+	aim = str(d.get("aim", ""))
+	if not Leases.ISLES.has(aim):
+		aim = ""
 	if not Leases.ISLES.has(watching) or mine.has(watching):
 		watching = ""
 	beaten = bool(d.get("beaten", false))

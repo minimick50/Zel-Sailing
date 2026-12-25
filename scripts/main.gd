@@ -1075,8 +1075,32 @@ const NO_NAP := ["adjudicator", "barnacle", "captain", "crake", "gulper", "jarl"
 var nap_t := 0.0
 
 
+var at_peace := false       # see below
+var war_t := 0.0            # how long till that's forgotten
+
+
+func let_be(foe: Node3D) -> bool:
+	## The wild ones leave you alone where you got off the boat, so long as you've not hit one lately.
+	## And on the two easy sorts of isle, a row about a flag's between you and the Redsails.
+	return at_peace and not foe.has_meta("hunt") and not foe.is_in_group("boarders") and not foe.is_in_group("always_awake")
+
+
+func _keep_the_peace() -> void:
+	at_peace = false
+	if struck_t > 0.0:
+		war_t = 7.0
+	if in_cave or arena.active or not lease.built or trials.on != "" or mainland.rent.on:
+		return
+	var row: String = lease.here()
+	if row != "":
+		at_peace = lease.danger(row) <= 2
+		return
+	at_peace = war_t <= 0.0 and lease.by_the_post(player.global_position)
+
+
 func update_sleepers() -> void:
 	## Foes far from the player stand still and cost nothing until you come near.
+	_keep_the_peace()
 	var at: Vector3 = player.global_position
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var d: Vector3 = e.global_position - at
@@ -3435,7 +3459,9 @@ func _build_coilwater() -> void:
 	body.collision_mask = 0
 	body.position = lair
 	add_child(body)
-	var dark := Color(0.32, 0.36, 0.42)
+	var slate := _coil_slate()
+	var g := RandomNumberGenerator.new()
+	g.seed = 165
 	var n := 14
 	for i in n:
 		var a := TAU * i / n + rng.randf_range(-0.08, 0.08)
@@ -3446,8 +3472,23 @@ func _build_coilwater() -> void:
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		var h := rng.randf_range(7.0, 13.0)
 		var w := rng.randf_range(2.2, 3.2)
-		Toon.add(body, Toon.cyl(w * 0.35, w, h, 7), dark, p + Vector3(0, h * 0.5 - 2.0, 0), Vector3(rng.randf_range(-8, 8), rng.randf() * 360, rng.randf_range(-8, 8)))
-		Toon.add(body, Toon.cyl(0.0, w * 0.4, 2.5, 6), dark.darkened(0.15), p + Vector3(0, h - 2.0 + 1.2, 0), Vector3(0, rng.randf() * 360, 0))
+		var yaw := 0.0
+		for k in 4:
+			yaw += rng.randf()
+		# Slate, stood on end, and worn in a spiral where something goes round and round them.
+		var kind: String = ["a", "c", "b", "a", "c"][i % 5]
+		var tall: float = {"a": 10.4, "b": 8.6, "c": 12.2}[kind]
+		_coil_rock(body, slate, "coil_fang_" + kind, p, yaw * TAU, Vector3(w / 2.6, (h - 0.6) / tall, w / 2.6), w * 1.35)
+		# And what's come off them.
+		for k in g.randi_range(1, 2):
+			var to := a + g.randf_range(-0.16, 0.16)
+			var q := Vector3(cos(to), 0, sin(to)) * (r + g.randf_range(2.6, 5.0) * (1.0 if k == 0 else -0.8))
+			var s := g.randf_range(0.55, 1.0)
+			_coil_rock(body, slate, "coil_stub", q + Vector3(0, g.randf_range(-1.1, -0.1), 0), g.randf() * TAU, Vector3(s, s, s), s * 1.7)
+			var low := CylinderShape3D.new()
+			low.radius = s * 1.6
+			low.height = 4.0
+			_collider(body, q + Vector3(0, -0.6, 0), low)
 		var sh := CylinderShape3D.new()
 		sh.radius = w * 0.85
 		sh.height = h + 4.0
@@ -3460,6 +3501,52 @@ func _build_coilwater() -> void:
 		tidecoil.main = self
 		add_child(tidecoil)
 
+
+
+func _coil_slate() -> ShaderMaterial:
+	var paint: Array = []
+	# 0 slate, 3 weed, 5 old skin, 12 barnacle.
+	for i in 16:
+		paint.append({3: Color(0.20, 0.33, 0.20), 5: Color(0.52, 0.80, 0.76, 1.25), 12: Color(0.80, 0.78, 0.71)}.get(i, Color(0.27, 0.31, 0.38)))
+	var m := Toon.mat_pal(paint)
+	m.set_shader_parameter("surface", 3)
+	m.set_shader_parameter("grain", 0.10)
+	return m
+
+
+func _coil_rock(to: Node3D, slate: ShaderMaterial, model: String, at: Vector3, yaw: float, big: Vector3, foot: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model)
+	mi.material_override = slate
+	mi.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(big), at)
+	to.add_child(mi)
+	# What the sea does round it.
+	var ring := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2.ONE * foot * 4.0
+	pm.subdivide_width = 8
+	pm.subdivide_depth = 8
+	ring.mesh = pm
+	ring.material_override = _coil_foam(int(absf(at.x * 7.0 + at.z)) % 3)
+	ring.position = Vector3(at.x, 0, at.z)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.visibility_range_end = 200.0
+	to.add_child(ring)
+
+
+var _coil_foams := {}
+
+
+func _coil_foam(k: int) -> ShaderMaterial:
+	if not _coil_foams.has(k):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/foam_ring.gdshader")
+		m.set_shader_parameter("noise_tex", preload("res://shaders/sea_noise.png"))
+		m.set_shader_parameter("inner", 0.50)
+		m.set_shader_parameter("shore_seed", 13.0 + k * 21.0)
+		m.set_shader_parameter("shore_jit", 0.07)
+		_coil_foams[k] = m
+	return _coil_foams[k]
 
 func spawn_mossguard(pos: Vector3, home_pos: Vector3, home_r: float) -> Node3D:
 	var b := MossguardScript.new()
@@ -4714,6 +4801,7 @@ func _process(delta: float) -> void:
 		_update_wanted()
 		_update_ram(delta)
 		struck_t = maxf(struck_t - delta, 0.0)
+		war_t = maxf(war_t - delta, 0.0)
 	RenderingServer.global_shader_parameter_set("sea_time", time)
 	if is_instance_valid(squall):
 		squall_vec = Vector4(squall.global_position.x, squall.global_position.z, squall.radius, squall.strength)

@@ -42,6 +42,8 @@ class Mast extends Node3D:
 	var dead := false
 	var hurt := 0.0
 	var top: Node3D
+	var foot: Node3D
+	var stump: Node3D
 	var mats: Array = []
 
 	func hit(_dir: Vector3, dmg: int) -> void:
@@ -75,6 +77,8 @@ class Mast extends Node3D:
 			return
 		dead = true
 		remove_from_group("hittable")
+		foot.visible = false
+		stump.visible = true
 		main.play_sfx("boom")
 		main.play_sfx("thunder")
 		main.shake_camera(0.7)
@@ -201,7 +205,10 @@ func _mast(body: StaticBody3D, spec: Array, red: Color, dark: Color, gold: Color
 	m.top = Node3D.new()
 	m.top.position = Vector3(0, DECK - 1.4, 0)
 	m.add_child(m.top)
-	Toon.add(self, Toon.cyl(0.36, 0.40, 1.2, 12), dark, Vector3(0, DECK + 0.6, z), Vector3.ZERO)
+	m.foot = Toon.add(self, Toon.cyl(0.36, 0.40, 1.2, 12), dark, Vector3(0, DECK + 0.6, z), Vector3.ZERO)
+	m.stump = Toon.add(self, Toon.model("mast_stump"), dark, Vector3(0, DECK, z), Vector3(0, z * 40.0, 0), Vector3(1.05, 1.35, 1.05))
+	m.stump.material_override = Toon.mat_pal(range(16).map(func(i): return {1: Color(0.80, 0.62, 0.40), 2: Color(0.30, 0.30, 0.34, 1.4), 3: Color(0.70, 0.58, 0.38)}.get(i, dark.lightened(0.10))))
+	m.stump.visible = false
 	_box(body, Vector3(0.7, 4.0, 0.7), Vector3(0, DECK + 2.0, z))
 	for q in [[Toon.cyl(0.18, 0.34, h, 12), dark, Vector3(0, h * 0.5 + 0.5, 0)], [Toon.sphere(0.32, 12, 6), gold, Vector3(0, h + 0.6, 0)]]:
 		var mi := Toon.add(m.top, q[0], q[1], q[2])

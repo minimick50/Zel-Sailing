@@ -68,7 +68,7 @@ func _physics_process(delta: float) -> void:
 	to_p.y = 0.0
 	var p_home := player.global_position - home
 	p_home.y = 0.0
-	var aware: bool = p_home.length() < home_radius + 4.0 and not player.in_boat and player.health > 0 and main.state == "play" and to_p.length() < 20.0
+	var aware: bool = p_home.length() < home_radius + 4.0 and not player.in_boat and player.health > 0 and main.state == "play" and to_p.length() < 20.0 and not main.let_be(self)
 	var move := Vector3.ZERO
 	if aware:
 		var fwd := to_p.normalized()

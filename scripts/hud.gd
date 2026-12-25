@@ -71,6 +71,7 @@ var _cards: Array = []
 var _card: Dictionary = {}
 var _lesson := ""
 var _lesson_time := 0.0
+var _purse_low := 0.0           # how far down the corner with your health and money goes
 var _learned := {}
 var _listing := false
 var _tick := 0.0
@@ -646,6 +647,11 @@ func _draw_controls() -> void:
 # ---------------------------------------------------------------- messages
 
 func set_boss(boss_title: String, frac: float) -> void:
+	if boss_title != "" and boss_name == "" and not _card.is_empty() and not _card.has("brisk"):
+		# Whatever that was about, you can hear about it afterwards.
+		_card["t"] = 0.0
+		_cards.push_front(_card)
+		_card = {}
 	boss_name = boss_title
 	boss_frac = frac
 
@@ -672,7 +678,13 @@ func toast(text: String, piece := "quest", secs := 5.0) -> void:
 		if q.text == text:
 			return
 	# A short one's about this minute, and it's no good in the next one.
-	_later.append({"text": text, "icon": piece, "t": secs, "in": 0.0, "wait": 0.0, "keep": 26.0 if secs > 5.0 else 6.0, "now": piece == "c_foe" or secs <= 3.0})
+	var line := {"text": text, "icon": piece, "t": secs, "in": 0.0, "wait": 0.0, "keep": 26.0 if secs > 5.0 else 6.0, "now": piece == "c_foe" or secs <= 3.0}
+	if piece == "coin":
+		# Money that's just gone, or just come. It goes to the front, and it doesn't turn up a week later.
+		line.keep = 12.0
+		_later.push_front(line)
+	else:
+		_later.append(line)
 
 
 func _pace(delta: float) -> void:
@@ -798,7 +810,7 @@ func _process(delta: float) -> void:
 		_watch(delta)
 	# Nor do you want telling how to walk when you're sat in something, or down the wrong end of a telescope.
 	var held: bool = main.works != null and main.works.game != null
-	controls_label.visible = not shut and not bare and not dialog_open and controls_label.modulate.a > 0.0 and (_listing or (_lesson_time > 0.0 and not held))
+	controls_label.visible = not shut and not bare and not dialog_open and controls_label.modulate.a > 0.0 and (_listing or (_lesson_time > 0.0 and not held and (_lesson == "sail") == main.player.in_boat))
 	if controls_label.visible and _lesson_time > 0.0 and _lesson_time < 1.0:
 		controls_label.queue_redraw()
 	_refresh_plate()
@@ -818,7 +830,7 @@ func _watch(delta: float) -> void:
 	if not dialog_open:
 		_lesson_time = maxf(_lesson_time - delta, 0.0)
 	_pace(delta)
-	if _card.is_empty() and not _cards.is_empty() and not dialog_open and not main.theatre.on and banner_time < 0.6 and boss_name == "":
+	if _card.is_empty() and not _cards.is_empty() and not dialog_open and not main.theatre.on and banner_time < 0.6 and boss_name == "" and main.lease.here() == "":
 		_card = _cards.pop_front()
 		main.play_sfx("chime")
 	if not _card.is_empty() and not dialog_open and not main.theatre.on:
@@ -901,6 +913,7 @@ func _draw_plate() -> void:
 		Kit.text(c, Vector2(x + 22, y + 25), q[1], 25, q[2], HORIZONTAL_ALIGNMENT_LEFT, -1, BODY_FONT, 6)
 		x += 24.0 + Kit.width(q[1], 25) + 34.0
 	var danger: int = main.might.here
+	_purse_low = y + (72.0 if danger > 1 and not p.in_boat else 40.0)
 	if danger > 1 and not p.in_boat:
 		Kit.text(c, Vector2(28, y + 58), "Danger", 17, PARCH, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.CAPS, 5)
 		Kit.flags(c, Vector2(98 + 9.5 * (danger - 1), y + 52), danger, main.might.ready_for())
@@ -1179,7 +1192,7 @@ func _draw_toasts() -> void:
 	if dialog_open:
 		return
 	var c := draw_layer
-	var want := 128.0
+	var want := maxf(128.0, _purse_low + 10.0)
 	for r in _middle():
 		for t in _toasts:
 			if Kit.width(t.text, 18) + 98.0 > r.position.x:
@@ -1244,11 +1257,13 @@ func _draw_prompt() -> void:
 		bits.append([caps, say, w])
 		total += w
 	total += 30.0 * (bits.size() - 1)
+	# There's a card in the corner on the right, and there might be one on the left. Between those, or not at all.
+	var room := Vector2(330.0 if controls_label.visible else 40.0, c.size.x - 478.0)
+	while bits.size() > 1 and total > room.y - room.x:
+		total -= bits.pop_back()[2] + 30.0
 	var size_y := 42.0
 	var top := c.size.y - 78.0
-	var x := (c.size.x - total) * 0.5
-	if total > 420.0:
-		x = minf(x, c.size.x - 500.0 - total)
+	var x := minf((c.size.x - total) * 0.5, room.y - total)
 	var hot := prompt_label.text.begins_with("!!")
 	var tint := Color(1, 1, 1, a)
 	if hot:

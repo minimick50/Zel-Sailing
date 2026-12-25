@@ -74,7 +74,7 @@ func _process(delta: float) -> void:
 
 	var p_home := p.global_position - home
 	p_home.y = 0.0
-	var player_here: bool = p_home.length() < home_radius + 5.0 and absf(p.global_position.y - ground_y) < 12.0 and not p.in_boat and p.health > 0 and main.state == "play"
+	var player_here: bool = p_home.length() < home_radius + 5.0 and absf(p.global_position.y - ground_y) < 12.0 and not p.in_boat and p.health > 0 and main.state == "play" and not main.let_be(self)
 	var prev := global_position
 	match mode:
 		"circle":

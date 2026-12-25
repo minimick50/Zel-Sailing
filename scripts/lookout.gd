@@ -10,6 +10,7 @@ var where := {}                # his camp
 var blown := false
 var horn_t := -1.0             # counting down to it; under nothing if he isn't
 var spotted := 0.0
+var eyes := SEES               # how far this one looks
 var perch := 0.0
 var horn: Node3D
 var bang: Label3D
@@ -44,7 +45,7 @@ func _sees() -> bool:
 		return false
 	var eye := global_position + Vector3.UP * 1.6
 	var at: Vector3 = player.global_position + Vector3.UP * 1.1
-	if eye.distance_to(at) > SEES:
+	if eye.distance_to(at) > eyes:
 		return false
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, at, 1)).is_empty()
 

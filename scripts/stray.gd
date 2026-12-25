@@ -44,6 +44,8 @@ func _embody(radius: float, height: float) -> void:
 
 func keen(reach := 14.0) -> bool:
 	## Is there anybody worth bothering?
+	if main.let_be(self):
+		return false
 	var off := player.global_position - home
 	return Vector2(off.x, off.z).length() < home_radius + 2.5 and absf(off.y) < 8.0 and global_position.distance_to(player.global_position) < reach and not player.in_boat and player.health > 0 and main.state == "play"
 

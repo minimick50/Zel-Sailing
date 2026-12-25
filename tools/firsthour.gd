@@ -1,7 +1,8 @@
 extends Node
 ## Dev-only: plays the beginning as somebody new would (find Brine, do what he says, win Home Isle, put to sea, land on
 ## Breezy), and writes down every word that turns up and what else was on the screen with it. SHOTS= takes a picture
-## whenever there's more than CROWD (4) things to read at once. OLD= starts from that save instead.
+## whenever there's more than CROWD (4) things to read at once. OLD= starts from that save instead. ISLES=4 carries on
+## after Breezy: that many more, whichever the game says is next, going back to see Brine after each.
 var main: Node
 var p: CharacterBody3D
 var hud: Node
@@ -13,6 +14,10 @@ var most_what: Array = []
 var shot_t := 0.0
 var shots := 0
 var words := 0
+var hits := 0
+var health_was := 0
+var ring := Vector3.INF      # only fight round here
+var had := 99
 
 
 func _ready() -> void:
@@ -58,6 +63,10 @@ func _physics_process(delta: float) -> void:
 			words += str(now[k]).split(" ", false).size()
 			print("[first] %5.1f  %-7s %s%s" % [t, k, str(now[k]).replace("\n", " / "), "" if now.size() < 5 else "      <-- %d at once" % now.size()])
 	was = now
+	if p.health < health_was:
+		var by: Array = get_tree().get_nodes_in_group("enemies").filter(func(e): return e.global_position.distance_to(p.global_position) < 14.0).map(func(e): return "%s %.0f m" % [main.might._kind(e), e.global_position.distance_to(p.global_position)])
+		print("[first] %5.1f  OUCH    %d to %d at %s, near %s" % [t, health_was, p.health, p.global_position.round(), by])
+	health_was = p.health
 	if now.size() > 4: crowded += delta
 	if now.size() > most:
 		most = now.size()
@@ -135,7 +144,7 @@ func fight(secs := 60.0) -> void:
 	while t < end:
 		var foe: Node3D = null
 		for e in get_tree().get_nodes_in_group("enemies"):
-			if e.get("dead") != true and e.global_position.distance_to(p.global_position) < 26.0 and (foe == null or e.global_position.distance_to(p.global_position) < foe.global_position.distance_to(p.global_position)): foe = e
+			if e.get("dead") != true and e.global_position.distance_to(p.global_position) < 26.0 and (ring == Vector3.INF or e.global_position.distance_to(ring) < 17.0) and (foe == null or e.global_position.distance_to(p.global_position) < foe.global_position.distance_to(p.global_position)): foe = e
 		if foe == null: break
 		if main.state == "dialog": await hear()
 		if foe.global_position.distance_to(p.global_position) > 1.9: await go(foe.global_position, 1.7, 3.0)
@@ -143,7 +152,9 @@ func fight(secs := 60.0) -> void:
 		Input.action_release("move_forward")
 		p.facing = ((foe.global_position - p.global_position) * Vector3(1, 0, 1)).normalized()
 		p._attack()
+		if p.health < had: hits += had - p.health
 		p.health = maxi(p.health, 3)
+		had = p.health
 		await wait(0.42)
 
 
@@ -187,3 +198,43 @@ func _play() -> void:
 	p.global_position = main.lease.sites["Breezy Isle"].stop + Vector3.UP
 	await wait(12.0)
 	await hear()
+	for i in int(OS.get_environment("ISLES")):
+		if i > 0 or not main.lease.ours("Breezy Isle"): await _win("Breezy Isle" if i == 0 else main.lease.next_isle())
+		await _brine()
+
+
+func _brine() -> void:
+	print("[first] ----- %.0f s: back to Brine. The job says: %s" % [t, main.objective_text()])
+	p.global_position = main.BRINE_AT + Vector3(-3, 1, 0)
+	await wait(1.5)
+	await hear()
+	await use("Talk to Captain Brine")
+	await hear()
+	await wait(3.0)
+	await hear()
+	print("[first] ----- the job now says: %s" % main.objective_text())
+
+
+func _win(isle: String) -> void:
+	var from := t
+	hits = 0
+	had = p.health
+	ring = main.lease.sites[isle].pole
+	print("[first] ===== %.0f s: off to %s (danger %d). The job says: %s" % [t, isle, main.lease.danger(isle), main.objective_text()])
+	p.global_position = main.lease.sites[isle].stop + Vector3.UP
+	await wait(9.0)
+	await hear()
+	print("[first] ----- landed. The job says: %s" % main.objective_text())
+	await use(main.lease.info(isle).clerk[0])
+	await hear()
+	await wait(3.0)
+	for go_ in 6:
+		await use("flag")
+		await hear()
+		await wait(1.0)
+		await fight(90.0)
+		await wait(2.0)
+		if main.lease.ours(isle): break
+	await wait(8.0)
+	await hear()
+	print("[first] ===== %s %s in %.0f s, hit for %d, %d doubloons, %d planks" % [isle, "won" if main.lease.ours(isle) else "NOT WON", t - from, hits, main.glass, main.planks])

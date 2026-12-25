@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 	var to: Vector3 = player.global_position - global_position
 	to.y = 0.0
 	var dist := to.length()
-	var aware: bool = not player.in_boat and player.health > 0 and main.state == "play"
+	var aware: bool = not player.in_boat and player.health > 0 and main.state == "play" and not main.let_be(self)
 	var off: Vector3 = player.global_position - home
 	off.y = 0.0
 	var move := Vector3.ZERO

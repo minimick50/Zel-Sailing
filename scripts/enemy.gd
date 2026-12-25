@@ -74,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	to_p.y = 0.0
 	var p_home := player.global_position - home
 	p_home.y = 0.0
-	var player_here: bool = p_home.length() < home_radius + 1.0 and not player.in_boat and player.health > 0 and main.state == "play"
+	var player_here: bool = p_home.length() < home_radius + 1.0 and not player.in_boat and player.health > 0 and main.state == "play" and not main.let_be(self)
 
 	if is_on_floor():
 		velocity.x = move_toward(velocity.x, 0.0, 30.0 * delta)

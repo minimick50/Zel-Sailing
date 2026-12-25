@@ -94,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	var p_home: Vector3 = player.global_position - home
 	p_home.y = 0.0
 	var aware: bool = p_home.length() < home_radius + 2.0 and dist < 14.0 and not player.in_boat \
-		and player.health > 0 and main.state == "play"
+		and player.health > 0 and main.state == "play" and not main.let_be(self)
 	var move := Vector3.ZERO
 	var club_goal := 0.2
 	var turn_rate := 2.2 if has_shield else 3.5
