@@ -1440,13 +1440,13 @@ func draw_on_chart(l: Control, to_map: Callable, font: Font) -> void:
 		if q.ships.is_empty() and not q.has("landed"):
 			_route(l, to_map.call(squad_at(q)), to_map.call(_isle(q.to).pos), red)
 			_pennant(l, to_map.call(squad_at(q)), red, 1.5)
-			l.draw_string(font, to_map.call(squad_at(q)) + Vector2(-60, 24), "Squadron", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, red)
+			l._note("Squadron", to_map.call(squad_at(q)) + Vector2(0, 24), red, 14, font)
 	if not supper.is_empty() and met:
 		var c: Vector2 = to_map.call(supper_at())
 		_route(l, c, to_map.call(_isle(supper.to).pos), Color(0.45, 0.30, 0.14))
 		l.draw_colored_polygon(PackedVector2Array([c + Vector2(-8, 1), c + Vector2(8, 1), c + Vector2(5, 6), c + Vector2(-5, 6)]), Color(0.45, 0.30, 0.14))
 		l.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -9), c + Vector2(6, -1), c + Vector2(0, -1)]), red)
-		l.draw_string(font, c + Vector2(-60, 20), "Supper for %s" % supper.to, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(0.35, 0.22, 0.10))
+		l._note("Supper for %s" % supper.to, c + Vector2(0, 20), Color(0.35, 0.22, 0.10), 12, font)
 
 
 func _route(l: Control, a: Vector2, b: Vector2, col: Color) -> void:

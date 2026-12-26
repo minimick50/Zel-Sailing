@@ -1379,10 +1379,10 @@ func _hall() -> void:
 	for q in [Vector3(4.55, 0.89, 0.6), Vector3(4.7, 0.89, -1.0), Vector3(-4.6, 0.89, 0.9), Vector3(-4.5, 0.89, -1.2)]:
 		r.put("rm_mugs", q, q.z * 3.0)
 	r.put("rm_supper", Vector3(4.35, 0.89, -0.2), 0.4)
-	r.put("rm_supper", Vector3(-4.3, 0.89, 0.2), 0.9)
-	r.put("rm_loaf", Vector3(-4.8, 0.89, -0.5), 1.3)
+	r.put("rm_supper", Vector3(-4.38, 0.89, -0.62), 0.9)
+	r.put("rm_loaf", Vector3(-4.82, 0.89, -0.42), 1.3)
 	r.candle(Vector3(4.6, 0.89, 0.1))
-	r.candle(Vector3(-4.65, 0.89, -0.1))
+	r.candle(Vector3(-4.65, 0.89, -0.28))
 	r.person({"person": "jarl", "name": "Ulf Longwind", "at": Vector3(1.6, 0, -2.6), "yaw": PI, "act": "idle", "size": 0.86, "near": 2.2, "look": {0: Color(0.90, 0.68, 0.56), 1: Color(0.86, 0.72, 0.42), 2: Color(0.30, 0.36, 0.48), 12: Color(0.86, 0.72, 0.42)}, "talk": _saga})
 	r.person({"person": "halla", "name": "Big Inga", "at": Vector3(-3.62, 0.06, 0.35), "yaw": PI * 0.5, "act": "arm", "size": 1.10, "near": 2.0, "look": {0: Color(0.92, 0.72, 0.60), 1: Color(0.72, 0.34, 0.16), 2: Color(0.46, 0.22, 0.20), 12: Color(0.72, 0.34, 0.16)}, "talk": _talk_inga, "thin": true})
 	r.person({"person": "ollie", "name": "Somebody's uncle", "at": Vector3(3.62, 0.06, 0.4), "yaw": -PI * 0.5, "act": "drink", "look": {0: Color(0.88, 0.64, 0.52), 1: Color(0.80, 0.80, 0.80), 2: Color(0.44, 0.36, 0.30), 12: Color(0.80, 0.80, 0.80)}, "says": ["We've a saying up here. \"It's cold.\" It loses something, in your language.", "The Jarl was a good jarl, before he froze. After he froze he was very much the same, only you couldn't get past him.", "I'm nobody's uncle. I came in to get warm. That was the winter before last."], "thin": true})

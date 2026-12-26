@@ -17,6 +17,8 @@ var main: Node
 var fresh := {}
 var _coasts := {}
 var _names: Array = []         # the isles, waiting for somewhere to be written
+var _words: Array = []         # and everything else
+var _spots: Array = []         # little pictures, that it'd be a shame to write over
 var _legend: Array = []
 var _t := 0.0
 
@@ -99,6 +101,12 @@ func _moved(pts: PackedVector2Array, at: Vector2, k := 1.0, close := true) -> Pa
 
 
 func _note(s: String, at: Vector2, col := Kit.SEPIA, size := 14, font: Font = Kit.BODY) -> void:
+	## What something's called, about there: a couple of dozen under the middle of it. It gets written when everything's been
+	## drawn, and moves over if there's something written there already.
+	_words.append({"say": s, "at": at, "ink": col, "size": size, "font": font})
+
+
+func _write(s: String, at: Vector2, col: Color, size: int, font: Font) -> void:
 	draw_string_outline(font, at - Vector2(80, 0), s, HORIZONTAL_ALIGNMENT_CENTER, 160, size, 5, Color(0.93, 0.86, 0.70, 0.85 * col.a))
 	draw_string(font, at - Vector2(80, 0), s, HORIZONTAL_ALIGNMENT_CENTER, 160, size, col)
 
@@ -106,6 +114,7 @@ func _note(s: String, at: Vector2, col := Kit.SEPIA, size := 14, font: Font = Ki
 func _mark(piece: String, p: Vector3, meaning: String, zoom := 1.0, tint := Color.WHITE) -> Vector2:
 	var at := to_sheet(p)
 	Kit.icon(self, piece, at, zoom, tint)
+	_spots.append(Rect2(at - Vector2(11, 11) * zoom, Vector2(22, 22) * zoom))
 	if meaning != "":
 		var known := false
 		for l in _legend:
@@ -133,13 +142,15 @@ func _draw() -> void:
 	draw_texture_rect(Kit.parchment, Rect2(Vector2.ZERO, PAGE), false)
 	_draw_grid()
 	_names.clear()
+	_words.clear()
+	_spots.clear()
 	for isl in main.islands:
 		_draw_isle(isl)
-	_place_names()
 	_draw_perils()
 	_draw_marks()
 	_draw_errands()
 	_draw_us()
+	_place_names()
 	_draw_margin()
 
 
@@ -224,7 +235,7 @@ func _place_names() -> void:
 	## Each isle's name goes under it, or over it, or beside it: wherever it can be read.
 	var taken: Array = []
 	for wp in get_tree().get_nodes_in_group("whirlpools"):
-		taken.append(Rect2(to_sheet(wp.global_position) + Vector2(-32, -13), Vector2(64, 44)))
+		taken.append(Rect2(to_sheet(wp.global_position) + Vector2(-13, -13), Vector2(26, 26)))
 	var isles: Array = _names.map(func(q): return Rect2(q.at + Vector2(-q.wide, q.high), Vector2(q.wide * 2.0, q.low - q.high)))
 	for i in _names.size():
 		var q: Dictionary = _names[i]
@@ -240,6 +251,8 @@ func _place_names() -> void:
 			var cost := k * 5.0
 			for t in taken:
 				cost += box.intersection(t).get_area() * 2.0
+			for t in _spots:
+				cost += box.intersection(t).get_area() * 0.8
 			for j in isles.size():
 				if j != i:
 					cost += box.intersection(isles[j]).get_area() * 0.45
@@ -250,7 +263,30 @@ func _place_names() -> void:
 				least = cost
 				best = at
 		taken.append(Rect2(best.x - w * 0.5, best.y - 12.0, w, 16.0))
-		_note(q.say, best, q.ink, q.size, q.font)
+		_write(q.say, best, q.ink, q.size, q.font)
+	for q in _words:
+		var w: float = Kit.width(q.say, q.size, q.font) + 8.0
+		var best: Vector2 = q.at
+		var least := INF
+		var k := 0
+		for off in [Vector2.ZERO, Vector2(0, -44), Vector2(w * 0.5 + 12.0, -19), Vector2(-w * 0.5 - 12.0, -19), Vector2(w * 0.35, 0), Vector2(-w * 0.35, 0), Vector2(w * 0.35, -44), Vector2(-w * 0.35, -44), Vector2(0, 13)]:
+			var at: Vector2 = q.at + off
+			var box := Rect2(at.x - w * 0.5, at.y - 12.0, w, 16.0)
+			var cost := k * 6.0
+			for t in taken:
+				cost += box.intersection(t).get_area() * 2.0
+			for t in _spots:
+				cost += box.intersection(t).get_area() * 0.8
+			for t in isles:
+				cost += box.intersection(t).get_area() * 0.1
+			if not SEA.encloses(box):
+				cost += 900.0
+			k += 1
+			if cost < least:
+				least = cost
+				best = at
+		taken.append(Rect2(best.x - w * 0.5, best.y - 12.0, w, 16.0))
+		_write(q.say, best, q.ink, q.size, q.font)
 
 
 func _hachures(isl: Dictionary, c: Vector2) -> void:
@@ -385,7 +421,8 @@ func _draw_errands() -> void:
 			for k in 3:
 				draw_rect(Rect2(f + Vector2(-5 + i * 4, -10 + k * 4), Vector2(4, 4)), Color(0.14, 0.12, 0.14) if (i + k) % 2 else Color(0.97, 0.95, 0.90))
 		draw_rect(Rect2(f + Vector2(-5, -10), Vector2(16, 12)), Color(0.24, 0.15, 0.09), false, 1.0)
-		_note("The Regatta", f + Vector2(-10, 21), Kit.SEPIA)
+		_spots.append(Rect2(f + Vector2(-7, -11), Vector2(20, 21)))
+		_note("The Regatta", f + Vector2(0, 21), Kit.SEPIA)
 	if main.bell.seen:
 		var g := to_sheet(main.bell.POS)
 		var ink := Color(0.24, 0.15, 0.09)
@@ -395,6 +432,7 @@ func _draw_errands() -> void:
 		draw_polyline(bl, ink, 1.3, true)
 		draw_circle(g + Vector2(0, 8), 2.2, ink)
 		draw_arc(g + Vector2(0, -11), 2.4, 0.0, TAU, 12, ink, 1.3, true)
+		_spots.append(Rect2(g - Vector2(9, 12), Vector2(18, 23)))
 		_note("Grudge Bell", g + Vector2(0, 21), Kit.SEPIA, 13)
 	if main.reef.bucket > 0:
 		for i in 3:

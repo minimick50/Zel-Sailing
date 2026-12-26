@@ -591,7 +591,7 @@ func draw_on_chart(l: Control, to_map: Callable, font: Font) -> void:
 	var c: Vector2 = to_map.call(works.reading.pin.at)
 	var red := Color(0.72, 0.10, 0.12)
 	l.draw_arc(c, 13.0 + 1.5 * sin(main.time * 4.0), 0.0, TAU, 28, red, 2.5)
-	l.draw_string(font, c + Vector2(-70, 30), "The Professor says look here", HORIZONTAL_ALIGNMENT_CENTER, 140, 12, red)
+	l._note("The Professor says look here", c + Vector2(0, 30), red, 12, font)
 
 
 func _process(delta: float) -> void:

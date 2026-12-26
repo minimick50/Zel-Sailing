@@ -801,7 +801,8 @@ func _process(delta: float) -> void:
 	chart.refresh(delta, map_open and playing)
 	# Nobody goes to a play to look at a compass.
 	var bare: bool = main.theatre != null and main.theatre.on
-	plate.visible = not shut and not bare
+	var held: bool = main.works != null and main.works.game != null
+	plate.visible = not shut and not bare and not held
 	draw_layer.visible = not shut
 	compass.visible = not shut and not dialog_open and not bare and main.indoors.inside == ""
 	if compass.visible:
@@ -809,7 +810,6 @@ func _process(delta: float) -> void:
 	if playing and not get_tree().paused:
 		_watch(delta)
 	# Nor do you want telling how to walk when you're sat in something, or down the wrong end of a telescope.
-	var held: bool = main.works != null and main.works.game != null
 	controls_label.visible = not shut and not bare and not dialog_open and controls_label.modulate.a > 0.0 and (_listing or (_lesson_time > 0.0 and not held and (_lesson == "sail") == main.player.in_boat))
 	if controls_label.visible and _lesson_time > 0.0 and _lesson_time < 1.0:
 		controls_label.queue_redraw()

@@ -11,6 +11,7 @@ const BAKES := [1.0, 1.35, 1.75]
 const READY := 3.0             # when they're done, and when they're done for
 const SPOILT := 4.3
 const PULL := [0.17, 0.22, 0.27]
+const TABLE := Vector3(-4.58, 0.89, 0.35)
 
 var main: Node
 var r: Node3D
@@ -46,11 +47,14 @@ var level := 0
 var pull := 0.2
 var surge := 0.0
 var held := 0.0
-var fists: Node3D
+var fists: Node3D              # where they are
+var inga: Node3D
+var inga_at := Vector3.ZERO
 
 
 func _ready() -> void:
 	layer = 6
+	process_priority = 40          # after everybody's been posed, so there's two people who can be posed again
 	board = Control.new()
 	board.set_anchors_preset(Control.PRESET_FULL_RECT)
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -71,6 +75,7 @@ func _start(what: String, then: Callable) -> void:
 	main.player.clear_buffers()
 	main.player.velocity = Vector3.ZERO
 	main.hud.set_prompt("")
+	main.hud.visible = false
 
 
 func stop() -> void:
@@ -79,6 +84,8 @@ func stop() -> void:
 	if game == "wrestle":
 		# Off the bench, whoever won.
 		main.player.sat_down = false
+		if is_instance_valid(inga): inga.position = inga_at
+		inga = null
 		if r.inside == "hall":
 			main.player.global_position = r.ORIGIN + Vector3(-6.3, 0.1, 1.2)
 	game = ""
@@ -322,20 +329,52 @@ func wrestle(how_hard: int, then: Callable, lost := 0) -> void:
 	surge = 0.0
 	held = 0.0
 	say = ["\"Ready? Go. I've started.\"", "\"I'm going to breathe IN this time.\"", "\"Right.\""][level]
-	_look_from(Vector3(-4.35, 2.45, 2.95), Vector3(-4.6, 1.02, 0.25), 44.0)
-	main.player.global_position = r.ORIGIN + Vector3(-5.52, 0.10, 0.35)
+	_look_from(Vector3(-4.42, 2.10, 2.75), Vector3(-4.58, 1.04, 0.25), 38.0)
+	main.player.global_position = r.ORIGIN + TABLE * Vector3(1, 0, 1) + Vector3(-0.70, 0.10, 0)
 	main.player.facing = Vector3.RIGHT
 	main.player.sat_down = true
 	fists = Node3D.new()
-	fists.position = Vector3(-4.6, 0.92, 0.35)
+	fists.position = TABLE
 	r.room.add_child(fists)
 	props.append(fists)
-	var skin := [Color(0.92, 0.72, 0.60), Color(0.93, 0.70, 0.54)]
-	for k in 2:
-		var s := 1.0 if k == 0 else -1.0
-		var limb := Toon.add(fists, Toon.capsule(0.065 if k == 0 else 0.052, 0.50), skin[k], Vector3(0.17 * s, 0.20, 0), Vector3(0, 0, 40.0 * s))
-		limb.material_override = Toon.mat(skin[k])
-		Toon.add(fists, Toon.sphere(0.085 if k == 0 else 0.072, 14, 8), skin[k], Vector3(0.022 * s, 0.40, 0.018 * s), Vector3.ZERO, Vector3(0.9, 1.1, 1.0))
+	for one in r.folk:
+		if one.name == "Big Inga":
+			inga = one.f
+			inga_at = inga.position
+			inga.position.x = TABLE.x + 0.70         # she pulls her bench in
+	_lock()
+
+
+func _lock() -> void:
+	## Elbows on the table, and hold hands. It leans the way it's going, and so do they.
+	var p: Node3D = main.player
+	var mid: Vector3 = r.ORIGIN + TABLE
+	var over := lerpf(1.10, -1.10, arm)           # which way it's gone over: away from the camera's yours
+	var hands := mid + Vector3(0, 0.045 + 0.20 * cos(over), 0.215 * sin(over))
+	var shake := 0.006 * sin(t * 31.0) + 0.004 * sin(t * 47.0)
+	hands.z += shake
+	var losing := 1.0 - arm
+	# (The table won't let you any nearer than your elbows, so it's only what you see that leans over it.)
+	p.body_root.position = Vector3(0, -0.20, -(TABLE.x - 0.60 + r.ORIGIN.x - p.global_position.x))
+	_brace(p.rig, 0.52 + 0.05 * sin(t * 1.3), -0.30 * (arm - 0.5), hands + Vector3(-0.045, 0, 0.020), mid + Vector3(-0.22, 0.045, -0.24), 0.20 + 0.25 * losing)
+	if is_instance_valid(inga):
+		_brace(inga.rig, 0.46 + 0.05 * sin(t * 1.1 + 1.0), 0.24 * (arm - 0.5), hands + Vector3(0.050, 0.004, -0.020), mid + Vector3(0.24, 0.045, 0.26), 0.10 + 0.20 * arm)
+
+
+func _brace(rig: Node3D, lean: float, twist: float, right: Vector3, left: Vector3, strain: float) -> void:
+	var j: Dictionary = rig.joints
+	j["hips"].quaternion = Quaternion.from_euler(Vector3(-lean, 0, 0))
+	for q in [["leg_l", -0.12], ["leg_r", 0.12]]:
+		j[q[0]].quaternion = Quaternion.from_euler(Vector3(1.40 + lean, 0, q[1]))
+	j["chest"].quaternion = Quaternion.from_euler(Vector3(-lean * 0.55, twist * 0.6, twist))
+	j["head"].quaternion = Quaternion.from_euler(Vector3(lean * 1.15 - strain * 0.4, -twist * 0.5, -twist * 0.6 + 0.03 * sin(t * 23.0) * strain))
+	for q in [["r", right, Vector3(0.35, -1.0, 0.10)], ["l", left, Vector3(1.0, -0.35, 0.25)]]:
+		var to: Array = rig.reach(q[0], rig.to_parent("arm_" + q[0], q[1]), q[2])
+		j["arm_" + q[0]].quaternion = to[0]
+		j["fore_" + q[0]].quaternion = to[1]
+	j["hand_r"].quaternion = Quaternion.from_euler(Vector3(0.55, 0, 0.0))
+	j["hand_l"].quaternion = Quaternion.from_euler(Vector3(-0.35, 0, 0))
+	rig.pose()
 
 
 func _play_wrestle(delta: float) -> void:
@@ -357,8 +396,7 @@ func _play_wrestle(delta: float) -> void:
 		if randf() < 0.3:
 			main.sounds.at("creak%d" % (randi() % 3), r.ORIGIN + fists.position, -8.0)
 	arm = clampf(arm, 0.0, 1.0)
-	fists.rotation.x = lerpf(-1.15, 1.15, arm)
-	fists.position.y = 0.90 + 0.01 * sin(t * 31.0)
+	_lock()
 	if t > 2.5:
 		say = "\"Hff.\"" if arm > 0.72 else ("\"Is that all of it? Is there more arm?\"" if arm < 0.30 else "")
 	if arm <= 0.0 or arm >= 1.0:
@@ -421,5 +459,14 @@ func _put(at: Vector2, s: String, size: int, c: Color, side := 0.5, font: Font =
 
 
 func _hint(what: String, z: Vector2) -> void:
-	var a: String = main.KeyNames.one("E", false)
-	_put(Vector2(z.x * 0.5, z.y - 30.0), "%s  %s        %s  Give up" % [a, what, main.KeyNames.one("Shift", false)], 19, Color(0.92, 0.86, 0.74, 0.85), 0.5)
+	var bits := [[main.KeyNames.one("E", false), what], [main.KeyNames.one("Shift", false), "Give up"]]
+	var w := -30.0
+	for b in bits: w += Kit.key_width(b[0]) + 9.0 + Kit.width(b[1], 21) + 30.0
+	var at := Vector2((z.x - w) * 0.5, z.y - 52.0)
+	Kit.strip(board, Rect2(at.x - 56, at.y - 6.5, w + 112, 40))
+	for b in bits:
+		Kit.key(board, at, b[0], Color.WHITE, main.KeyNames.pad)
+		Kit.key_text(board, at, b[0])
+		at.x += Kit.key_width(b[0]) + 9.0
+		Kit.text(board, at + Vector2(0, 20.5), b[1], 21, Kit.PARCH)
+		at.x += Kit.width(b[1], 21) + 30.0

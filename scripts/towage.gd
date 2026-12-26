@@ -505,7 +505,7 @@ func draw_on_chart(l: Control, to_map: Callable, font: Font) -> void:
 	if active != "" and is_instance_valid(here):
 		var c: Vector2 = to_map.call(here.global_position)
 		l.draw_circle(c, 5.0, Color(0.16, 0.40, 0.48))
-		l.draw_string(font, c + Vector2(-70, 20), here.job.name, HORIZONTAL_ALIGNMENT_CENTER, 140, 12, Color(0.12, 0.32, 0.38))
+		l._note(here.job.name, c + Vector2(0, 20), Color(0.12, 0.32, 0.38), 12, font)
 	if main.lease.built and active == "":
 		for q in LIST:
 			# A question mark, off any isle you know that's got something floating off it.
@@ -521,7 +521,7 @@ func draw_on_chart(l: Control, to_map: Callable, font: Font) -> void:
 		main.lease._route(l, c, to_map.call(main.lease.DEPOT), RED)
 		l.draw_rect(Rect2(c - Vector2(7, 3), Vector2(14, 6)), RED)
 		l.draw_rect(Rect2(c + Vector2(0, -11), Vector2(4, 9)), RED)
-		l.draw_string(font, c + Vector2(-40, 18), "The rent", HORIZONTAL_ALIGNMENT_CENTER, 80, 12, RED)
+		l._note("The rent", c + Vector2(0, 18), RED, 12, font)
 
 
 func pack() -> Dictionary:

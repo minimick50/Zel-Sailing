@@ -414,22 +414,7 @@ def rm_range():
     m.bake(reach=0.35, ground=0.0).save()
 
 
-def rm_oven():
-    """Brick, round, and hot enough that nobody's ever measured it twice."""
-    m = Model("rm_oven")
-    dome = both(ell((0, 0.92, -0.62), (0.98, 1.02, 0.80)), above(0.0), k=0.01) | b(0, 0.44, -0.62, 2.04, 0.88, 1.24, 0.03)
-    mouth = both(cyl((0, 1.02, -1.3), 0.37, 0.75, 0.0, "z"), above(0.98)) | b(0, 0.99, -1.3, 0.74, 0.12, 1.50, 0.0)
-    mouth = both(mouth, F(lambda p: p[:, 2] + 0.42))
-    ro = lambda p: np.floor(p[:, 1] / 0.115)
-    ang = lambda p: np.where(p[:, 1] < 0.88, (p[:, 0] + p[:, 2]) / 0.26, np.arctan2(p[:, 0], p[:, 2] + 0.62) * 3.6)
-    brick = lambda p: np.maximum(np.exp(-(((p[:, 1] / 0.115) % 1.0 - 0.5) ** 2 - 0.25) ** 2 * 2000), np.exp(-((((ang(p) + 0.5 * (ro(p) % 2)) % 1.0) - 0.5) ** 2 - 0.25) ** 2 * 1500))
-    m.add(cut(dome, mouth).plus(lambda p: 0.012 * brick(p)), RD, None, 0.0190, 4200, tone=lambda p: (0.92 + 0.12 * np.sin(ro(p) * 5.1 + np.floor(ang(p) + 0.5 * (ro(p) % 2)) * 2.7)) * (1 - 0.0 * brick(p)))
-    arch = [box((0.43 * math.sin(a), 1.02 + 0.43 * math.cos(a), -1.29), (0.052, 0.085, 0.075), 0.012, (0, 0, -math.degrees(a))) for a in np.linspace(-1.5, 1.5, 11)]
-    bits(m, arch, ST, 0.0140, 1100, base=1.05)
-    m.add(b(0, 0.925, -1.33, 1.20, 0.085, 0.30, 0.015), ST, None, 0.0170, 160)
-    m.add(both(both(cyl((0, 1.0, -0.47), 0.36, 0.05, 0.0, "z"), above(0.96)), F(lambda p: p[:, 2] + 0.0)), GL, None, 0.0200, 120, tone=lambda p: 0.5 + 0.7 * sm(1.35, 1.0, p[:, 1]))
-    m.add(b(0, 2.40, -0.55, 0.42, 1.10, 0.42, 0.02).plus(lambda p: 0.010 * np.exp(-(((p[:, 1] / 0.115) % 1.0 - 0.5) ** 2 - 0.25) ** 2 * 2000)), RD, None, 0.0200, 700, tone=lambda p: 0.90 + 0.10 * np.sin(ro(p) * 5.1))
-    m.bake(reach=0.45, ground=0.0).save()
+# (rm_oven is in tools/make_games.py)
 
 
 def rm_firepit():
@@ -502,17 +487,7 @@ def rm_kegs():
     m.bake(reach=0.35, ground=0.0).save()
 
 
-def rm_dartboard():
-    m = Model("rm_dartboard")
-    m.add(cyl((0, 0, -0.030), 0.36, 0.030, 0.008, "z"), DW, None, 0.0130, 360)
-    ang = lambda p: np.floor((np.arctan2(p[:, 0], p[:, 1]) / math.tau * 12 + 0.5)) % 2
-    rad = lambda p: np.hypot(p[:, 0], p[:, 1])
-    disc = lambda z, r0, r1: F(lambda p: np.maximum(np.maximum(rad(p) - r1, r0 - rad(p)), np.abs(p[:, 2] + z) - 0.006))
-    m.add(both(disc(0.063, 0.075, 0.285), F(lambda p: np.where(ang(p) > 0.5, -0.02, 0.02))), LN, None, 0.0090, 900)
-    m.add(both(disc(0.063, 0.075, 0.285), F(lambda p: np.where(ang(p) > 0.5, 0.02, -0.02))), BK, None, 0.0090, 900, tone=flat(1.4))
-    m.add(U(disc(0.066, 0.150, 0.172), disc(0.066, 0.270, 0.296), disc(0.067, 0.0, 0.034)), RD, None, 0.0085, 900)
-    m.add(disc(0.065, 0.034, 0.080), GN, None, 0.0085, 260)
-    m.bake(reach=0.08).save()
+# (rm_dartboard is in tools/make_games.py)
 
 
 def rm_dart():

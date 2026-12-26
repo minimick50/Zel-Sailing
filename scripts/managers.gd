@@ -209,7 +209,8 @@ func draw_on_chart(l: Control, to_map: Callable, font: Font) -> void:
 			var col := Color(0.16, 0.44, 0.52) if done.has(q.id) else Color(0.72, 0.10, 0.12)
 			l.draw_rect(Rect2(c - Vector2(7, 7), Vector2(14, 14)), Color(0.93, 0.87, 0.72))
 			l.draw_rect(Rect2(c - Vector2(7, 7), Vector2(14, 14)), col, false, 2.0)
-			l.draw_string(font, c + Vector2(-60, 22), q.name if not done.has(q.id) else "An empty office", HORIZONTAL_ALIGNMENT_CENTER, 120, 12, col)
+			l._spots.append(Rect2(c - Vector2(9, 9), Vector2(18, 18)))
+			l._note(q.name if not done.has(q.id) else "An empty office", c + Vector2(0, 22), col, 12, font)
 
 
 func pack() -> Dictionary:
