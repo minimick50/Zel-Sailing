@@ -4,6 +4,7 @@ extends Node3D
 ## there's a crew to see to, and then her commander, who's been up here eleven years and hates it.
 
 const Toon = preload("res://scripts/toon.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 const FX = preload("res://scripts/fx.gd")
 const Beasts = preload("res://scripts/beasts.gd")
 const Bunting = preload("res://scripts/bunting.gd")
@@ -269,25 +270,26 @@ func _beam(a: Vector3, b: Vector3, r: float, c: Color) -> MeshInstance3D:
 	return mi
 
 
+func _fitted(to: Node3D, model: String, at := Vector3.ZERO) -> MeshInstance3D:
+	## Off tools/make_loft.py: the boat's colours, but the paint's slate, the hide's copper, and there's a fire lit.
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model)
+	mi.material_override = BoatScript.paint({0: Color(0.42, 0.28, 0.20), 1: Color(0.27, 0.24, 0.36), 10: Color(0.68, 0.16, 0.14), 12: Color(0.74, 0.42, 0.27, 1.45), 13: Color(1.0, 0.62, 0.22, 2.0)})
+	mi.position = at
+	mi.set_meta("loose", true)
+	to.add_child(mi)
+	return mi
+
+
 func _wheelhouse(body: StaticBody3D) -> void:
 	## As far from any edge as it could be put. No windows on the sides. He was firm about that.
 	var at := Vector3(0, 0.8, 11.4)
-	var wood := Color(0.46, 0.30, 0.22)
-	Toon.add(self, Toon.box(Vector3(3.3, 2.3, 2.7)), wood, at + Vector3(0, 1.15, 0)).material_override = Toon.mat_surface(wood, 4)
+	_fitted(self, "loft_shed", at)
 	main._collider(body, at + Vector3(0, 1.3, 0), main._box_shape(Vector3(3.4, 2.6, 2.8)))
-	for s in [-1.0, 1.0]:
-		for z in [-1.35, 1.35]:
-			Toon.add(self, Toon.box(Vector3(0.24, 2.5, 0.24)), wood.darkened(0.3), at + Vector3(1.62 * s, 1.22, z))
-		var slope := Toon.add(self, Toon.box(Vector3(2.15, 0.16, 3.3)), Color(0.24, 0.21, 0.32), at + Vector3(0.95 * s, 2.72, 0), Vector3(0, 0, -24.0 * s))
-		slope.material_override = Toon.mat_surface(Color(0.24, 0.21, 0.32), 4)
-	Toon.add(self, Toon.cyl(0.11, 0.11, 3.4, 8), Color(0.92, 0.68, 0.28), at + Vector3(0, 3.12, 0), Vector3(90, 0, 0))
 	door = Node3D.new()
 	door.position = at + Vector3(-0.55, 0, -1.38)
 	add_child(door)
-	Toon.add(door, Toon.box(Vector3(1.1, 1.95, 0.12)), Color(0.72, 0.18, 0.16), Vector3(0.55, 0.98, 0))
-	for k in 3:
-		Toon.add(door, Toon.box(Vector3(1.06, 0.10, 0.05)), Color(0.24, 0.24, 0.30), Vector3(0.55, 0.40 + 0.55 * k, -0.08))
-	Toon.add(door, Toon.sphere(0.08, 10, 6), Color(0.95, 0.72, 0.30), Vector3(0.95, 0.95, -0.12))
+	_fitted(door, "loft_door")
 	var card := Label3D.new()
 	card.text = "THIS WAY IS DOWN.\nDO NOT GO THIS WAY."
 	card.font = preload("res://fonts/PirataOne-Regular.ttf")
@@ -313,21 +315,12 @@ func _wheelhouse(body: StaticBody3D) -> void:
 	var wheel := Node3D.new()
 	wheel.position = Vector3(0, 0.8, 8.55)
 	add_child(wheel)
-	Toon.add(wheel, Toon.box(Vector3(0.34, 0.9, 0.34)), wood.darkened(0.2), Vector3(0, 0.45, 0))
-	Toon.add(wheel, Toon.torus(0.44, 0.56, 24, 8), Color(0.60, 0.40, 0.26), Vector3(0, 1.1, 0.24), Vector3(90, 0, 0))
-	for k in 4:
-		Toon.add(wheel, Toon.cyl(0.035, 0.035, 1.45, 6), Color(0.70, 0.50, 0.32), Vector3(0, 1.1, 0.24), Vector3(0, 0, 45.0 * k))
+	_fitted(wheel, "loft_helm")
+	_fitted(wheel, "my_wheel", Vector3(0, 1.1, 0.24)).scale = Vector3.ONE * 1.12
 	# Boilers, one each side of him, and a great deal of smoke.
 	for s in [-1.0, 1.0]:
 		var b := at + Vector3(2.75 * s, 0, 0.5)
-		Toon.add(self, Toon.cyl(0.62, 0.70, 1.7, 16), Color(0.72, 0.42, 0.28), b + Vector3(0, 0.85, 0))
-		Toon.add(self, Toon.sphere(0.62, 16, 8), Color(0.80, 0.50, 0.32), b + Vector3(0, 1.7, 0), Vector3.ZERO, Vector3(1, 0.55, 1))
-		for y in [0.35, 1.25]:
-			Toon.add(self, Toon.torus(0.60, 0.74, 20, 6), Color(0.92, 0.70, 0.32), b + Vector3(0, y, 0))
-		Toon.add(self, Toon.cyl(0.20, 0.24, 2.3, 12), Color(0.24, 0.23, 0.28), b + Vector3(0, 3.0, 0))
-		Toon.add(self, Toon.cyl(0.32, 0.22, 0.30, 12), Color(0.24, 0.23, 0.28), b + Vector3(0, 4.2, 0))
-		var hatch := Toon.add(self, Toon.box(Vector3(0.44, 0.36, 0.06)), Color.WHITE, b + Vector3(0, 0.72, -0.68))
-		hatch.material_override = Toon.unshaded(Color(1.0, 0.62, 0.22))
+		_fitted(self, "loft_boiler", b)
 		main._collider(body, b + Vector3(0, 1.0, 0), main._cyl_shape(0.72, 2.2))
 	stove = CPUParticles3D.new()
 	stove.amount = 26

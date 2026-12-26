@@ -18,6 +18,7 @@ func _ready() -> void:
 	main.start_game()
 	while not (main.lease.built and main.places.done): await get_tree().process_frame
 	main.hud.visible = false
+	if OS.get_environment("UP") != "": main.airship.beaten = true
 	main.tod = float(OS.get_environment("TOD")) if OS.get_environment("TOD") != "" else 0.40
 	main.weather_timer = 999.0
 	main.player.set_physics_process(false)
