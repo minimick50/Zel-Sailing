@@ -4,6 +4,7 @@ extends Node3D
 ## sleep by it. Leave it a few mornings and they'll want it back, and they'll have thought about it.
 
 const Toon = preload("res://scripts/toon.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 const Land = preload("res://scripts/land.gd")
 const PirateScript = preload("res://scripts/pirate.gd")
 const LookoutScript = preload("res://scripts/lookout.gd")
@@ -102,7 +103,11 @@ func _pitch(c: Dictionary, isl: Dictionary) -> void:
 	var n := Node3D.new()
 	n.position = _on(isl, pole)
 	add_child(n)
-	Toon.add(n, Toon.cyl(0.06, 0.09, 5.4, 8), Color(0.42, 0.30, 0.20), Vector3(0, 2.7, 0))
+	var spar := MeshInstance3D.new()
+	spar.mesh = Toon.model("camp_pole")
+	spar.material_override = BoatScript.paint({}, false)
+	spar.visibility_range_end = 260.0
+	n.add_child(spar)
 	s.flags.append(Toon.flag(n, Vector2(1.9, 1.15), Color(0.80, 0.16, 0.14), Vector3(0, 4.9, 0.06), 0.0, Color(0.95, 0.9, 0.78), 1, Color(0.12, 0.1, 0.12), 0.0, 0.25))
 	s.flags.append(Toon.flag(n, Vector2(1.9, 1.15), Color(0.20, 0.44, 0.52), Vector3(0, 4.9, 0.06), 0.0, Color(0.97, 0.84, 0.46)))
 	s["chest"] = main._chest(_on(isl, put.call(-0.4, -2.9)), "camp_" + c.id, "glass", 30 + 15 * int(c.danger), func(): return not mine.has(c.id))

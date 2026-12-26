@@ -152,23 +152,11 @@ func fit_screw() -> void:
 	_piece(screw, "up_screw")
 
 
-static var _basket_paint: ShaderMaterial
-
-
 func _piece(to: Node3D, model: String, at := Vector3.ZERO) -> void:
-	if _basket_paint == null:
-		# As the boat's, but the wood's willow and there's a fire in it.
-		var list: Array = BoatScript.PALETTE.duplicate()
-		list[2] = Color(0.80, 0.72, 0.54)
-		list[4] = Color(0.76, 0.54, 0.31)
-		list[10] = Color(0.66, 0.20, 0.16)
-		list.append(Color(1.0, 0.62, 0.24, 2.0))
-		_basket_paint = Toon.mat_pal(list)
-		_basket_paint.set_shader_parameter("surface", -1)
-		_basket_paint.set_shader_parameter("afloat", true)
+	# As the boat's, but the wood's willow and there's a fire in it.
 	var mi := MeshInstance3D.new()
 	mi.mesh = Toon.model(model)
-	mi.material_override = _basket_paint
+	mi.material_override = BoatScript.paint({2: Color(0.80, 0.72, 0.54), 4: Color(0.76, 0.54, 0.31), 10: Color(0.66, 0.20, 0.16), 13: Color(1.0, 0.62, 0.24, 2.0)})
 	mi.position = at
 	to.add_child(mi)
 

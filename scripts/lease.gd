@@ -6,6 +6,7 @@ extends Node3D
 ## often they come and try to have it back.
 
 const Toon = preload("res://scripts/toon.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 const Land = preload("res://scripts/land.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Beasts = preload("res://scripts/beasts.gd")
@@ -257,13 +258,17 @@ func _flagpole(s: Dictionary) -> void:
 	var n := Node3D.new()
 	add_child(n)
 	n.global_position = s.pole
-	Toon.add(n, Toon.cyl(0.07, 0.11, 7.4, 8), Color(0.86, 0.80, 0.68), Vector3(0, 3.7, 0))
-	Toon.add(n, Toon.sphere(0.15, 10, 5), Color(0.95, 0.74, 0.34), Vector3(0, 7.5, 0))
+	var pole := MeshInstance3D.new()
+	pole.mesh = Toon.model("flag_pole")
+	pole.material_override = BoatScript.paint({10: Leases.RED}, false)
+	pole.visibility_range_end = 340.0
+	n.add_child(pole)
 	var red := Toon.flag(n, Vector2(2.7, 1.6), Leases.RED, Vector3(0, 6.35, 0.06), -60.0, Leases.CREAM, 1, Color(0.12, 0.1, 0.12), 0.0, 0.25)
 	var teal := Toon.flag(n, Vector2(2.7, 1.6), Color(0.20, 0.44, 0.52), Vector3(0, 6.35, 0.06), -60.0, Color(0.97, 0.84, 0.46))
 	for f in [red, teal]:
 		f.visibility_range_end = 340.0
 	s["flags"] = [red, teal]
+	s["stripes"] = pole
 	s["mast"] = n
 
 
@@ -375,6 +380,8 @@ func _dress(n: String) -> void:
 	s.office[1].visible = y
 	s.flags[0].visible = not y
 	s.flags[1].visible = y
+	# Somebody's round with a brush before the paint on yours is dry.
+	s.stripes.material_override = BoatScript.paint({10: Leases.TEAL if y else Leases.RED}, false)
 	if s.has("board"):
 		s.board.visible = not y
 	for i in s.guns.size():

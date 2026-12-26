@@ -59,7 +59,6 @@ var rudder_node: Node3D
 var anchor_node: Node3D
 var anchor_rode: MeshInstance3D
 var furled: MeshInstance3D         # the sail, when it is
-var my_paint: ShaderMaterial
 
 const MAX_HOLES := 6
 var tow := Vector3.ZERO
@@ -345,21 +344,28 @@ func _build_model() -> void:
 	Join.run(cannon, [], 100.0, 4000)
 
 
-static func paint(cloth := Color(0.92, 0.88, 0.76)) -> ShaderMaterial:
-	var list := PALETTE.duplicate()
-	if cloth != Color(0.92, 0.88, 0.76):
-		list[2] = cloth
-	var m := Toon.mat_pal(list)
-	m.set_shader_parameter("surface", -1)
-	m.set_shader_parameter("grain", 0.14)
-	m.set_shader_parameter("afloat", true)
-	return m
+static var _paints := {}
+
+
+static func paint(over := {}, afloat := true) -> ShaderMaterial:
+	## For anything tools/make_boat.py and its cousins made: those colours, but for the ones you say.
+	var key := [over, afloat]
+	if not _paints.has(key):
+		var list := PALETTE.duplicate()
+		for k in over:
+			while list.size() <= k:
+				list.append(Color.WHITE)
+			list[k] = over[k]
+		var m := Toon.mat_pal(list)
+		m.set_shader_parameter("surface", -1)
+		m.set_shader_parameter("grain", 0.14)
+		m.set_shader_parameter("afloat", afloat)
+		_paints[key] = m
+	return _paints[key]
 
 
 func _mine(to: Node3D, model: String, at := Vector3.ZERO, shadow := true) -> MeshInstance3D:
-	if my_paint == null:
-		my_paint = paint()
-	var mi := _add_mesh(to, Toon.model(model), my_paint, at)
+	var mi := _add_mesh(to, Toon.model(model), paint(), at)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("loose", true)
 	return mi
@@ -686,7 +692,7 @@ func set_golden(on: bool) -> void:
 	if not on:
 		return
 	sail_cloth.material_override = Toon.mat_cloth(Color(1.0, 0.86, 0.4), Color(0.95, 0.35, 0.25), Color(1.0, 0.8, 0.3, 0.25))
-	furled.material_override = paint(Color(1.0, 0.86, 0.4))
+	furled.material_override = paint({2: Color(1.0, 0.86, 0.4)})
 
 
 func set_jib(on: bool) -> void:
@@ -736,4 +742,4 @@ func set_deckhand(on: bool) -> void:
 
 func set_sail(cloth: Color, stripe: Color) -> void:
 	sail_cloth.material_override = Toon.mat_cloth(cloth, stripe)
-	furled.material_override = paint(cloth)
+	furled.material_override = paint({2: cloth})

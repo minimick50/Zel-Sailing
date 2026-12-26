@@ -2392,6 +2392,17 @@ func _build_islands() -> void:
 		spawn_pickup("glass", 1, c + Vector3(-2, 2.4, 1))
 
 
+func _iron(to: Node3D, model: String, at := Vector3.ZERO) -> MeshInstance3D:
+	## Off tools/make_iron.py, and been in the sea a while.
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model)
+	mi.material_override = BoatScript.paint({1: Color(0.26, 0.42, 0.24), 3: Color(0.74, 0.56, 0.28, 1.3), 6: Color(0.36, 0.33, 0.35, 1.15)}, false)
+	mi.position = at
+	mi.visibility_range_end = 320.0
+	to.add_child(mi)
+	return mi
+
+
 func _build_gull_rock() -> void:
 	var c := Vector3(-150, 0, 110)
 	var gull := _island(c, 15.0, true, "Gull Rock")
@@ -2418,22 +2429,7 @@ func _build_gull_rock() -> void:
 	cage.ring = Vector3(0, 4.05, 0)
 	cage.holds = 1.4
 	add_child(cage)
-	for i in 4:
-		for k in 4:
-			var side := Vector3([1, -1, 0, 0][i], 0, [0, 0, 1, -1][i])
-			var along := Vector3(side.z, 0, side.x) * (-1.2 + k * 0.8)
-			Toon.add(cage, Toon.cyl(0.07, 0.07, 3.0, 6), Color(0.4, 0.4, 0.45), side * 1.65 + along + Vector3(0, 1.5, 0))
-	var wrought := Color(0.30, 0.31, 0.37)
-	for y in [0.12, 1.55, 2.92]:
-		for q in [[Vector3(0, y, 1.65), 0.0], [Vector3(0, y, -1.65), 0.0], [Vector3(1.65, y, 0), 90.0], [Vector3(-1.65, y, 0), 90.0]]:
-			Toon.add(cage, Toon.box(Vector3(3.42, 0.14, 0.16)), wrought, q[0], Vector3(0, q[1], 0))
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			Toon.add(cage, Toon.cyl(0.13, 0.15, 3.2, 8), wrought, Vector3(sx * 1.65, 1.6, sz * 1.65))
-			Toon.add(cage, Toon.sphere(0.19, 10, 6), Color(0.86, 0.64, 0.28), Vector3(sx * 1.65, 3.3, sz * 1.65))
-	Toon.add(cage, Toon.cyl(0.22, 2.36, 0.85, 4), wrought.lightened(0.06), Vector3(0, 3.4, 0), Vector3(0, 45, 0))
-	Toon.add(cage, Toon.torus(0.20, 0.32), Color(0.86, 0.64, 0.28), Vector3(0, 4.05, 0), Vector3(90, 0, 0))
-	Join.run(cage, [], 100.0)
+	_iron(cage, "gull_cage")
 	_chest(c + Vector3(-8, 1.85, 13.4), "gull_cage", "heart_container", 0, func(): return is_instance_valid(cage) and not cage.off)
 	cage.on_off = func():
 		play_sfx("win")
@@ -5228,10 +5224,7 @@ func _build_reach() -> void:
 		_collider(isl, sh[0] + Vector3(0, 3.5, 0), _box_shape(Vector3(2.6, 2.0, 2.6)))
 	# A salvage crane with a net of loot hanging off it.
 	var crane := Vector3(5.5, 1.85, 4.5)
-	Toon.add(isl, Toon.cyl(0.18, 0.24, 5.0, 7), timber, crane + Vector3(0, 2.5, 0))
-	Toon.add(isl, Toon.box(Vector3(0.16, 0.16, 4.2)), timber, crane + Vector3(0, 4.8, -1.5), Vector3(-12, 0, 0))
-	Toon.add(isl, Toon.cyl(0.02, 0.02, 2.2, 4), Color(0.7, 0.62, 0.45), crane + Vector3(0, 4.0, -3.4))
-	Toon.add(isl, Toon.sphere(0.6, 7, 4), Color(0.35, 0.33, 0.25), crane + Vector3(0, 2.7, -3.4), Vector3.ZERO, Vector3(1, 0.85, 1))
+	_iron(isl, "salvage_crane", crane)
 	_collider(isl, crane + Vector3(0, 2.5, 0), _cyl_shape(0.25, 5.0))
 	for cp in [Vector3(-6, 1.85, -7), Vector3(-5, 1.85, -8), Vector3(3, 1.85, 8), Vector3(7.5, 1.85, 0.5)]:
 		Toon.add(isl, Toon.model("crate_frame"), old_wood, cp + Vector3(0, 0.45, 0), Vector3(0, rng.randf() * 90, 0), Vector3.ONE * 0.9).material_override = Toon.mat_surface(Color(0.55, 0.42, 0.29), 4)
