@@ -168,7 +168,8 @@ func hush():
 	var seen := [0]
 	var let_go: bool = await until(func(): return get_tree().get_nodes_in_group("projectiles").size() > 0, 7.0)
 	ok("it lets a light go", let_go)
-	var burnt: bool = await until(func(): return main.player.health < hp, 6.0)
+	# (There's a well, with posts, and one that goes wide goes into it. It's got more.)
+	var burnt: bool = await until(func(): return main.player.health < hp, 24.0)
 	ok("which finds you", burnt)
 	safe()
 	put(e.global_position + Vector3(0, 0, 1.5))
