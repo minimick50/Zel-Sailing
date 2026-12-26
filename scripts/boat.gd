@@ -12,6 +12,10 @@ const FX = preload("res://scripts/fx.gd")
 
 const MAX_SPEED := 19.0
 const DECK_Y := 0.62
+const FLOOR := 0.605
+# What tools/make_boat.py calls them: hull, paint, cream, gold, trim, dark, iron, deck, rope, holes, red, tar, leather.
+const PALETTE := [Color(0.38, 0.24, 0.15), Color(0.12, 0.40, 0.45), Color(0.90, 0.80, 0.58), Color(0.88, 0.66, 0.28, 1.6), Color(0.62, 0.42, 0.25), Color(0.24, 0.16, 0.11), Color(0.22, 0.22, 0.25, 1.4), Color(0.62, 0.46, 0.30),
+	Color(0.72, 0.58, 0.38), Color(0.10, 0.07, 0.06), Color(0.72, 0.20, 0.16), Color(0.25, 0.19, 0.14), Color(0.46, 0.28, 0.17)]
 const SAIL_LEVELS := [0.0, 0.55, 1.0]
 const GUN_ARC := 1.75   # how far the bow gun swings each way: just past the beam
 
@@ -54,6 +58,8 @@ var bilge: MeshInstance3D
 var rudder_node: Node3D
 var anchor_node: Node3D
 var anchor_rode: MeshInstance3D
+var furled: MeshInstance3D         # the sail, when it is
+var my_paint: ShaderMaterial
 
 const MAX_HOLES := 6
 var tow := Vector3.ZERO
@@ -178,30 +184,11 @@ func _add_mesh(parent: Node3D, mesh: Mesh, mat: Material, pos := Vector3.ZERO) -
 
 
 func _build_model() -> void:
-	var hull_col := Color(0.36, 0.23, 0.15)
-	var paint := Color(0.12, 0.4, 0.45)
-	var cream := Color(0.9, 0.8, 0.58)
-	var trim := Color(0.62, 0.43, 0.26)
-	var plank := Color(0.6, 0.45, 0.3)
-	var dark := Color(0.22, 0.15, 0.11)
-	var iron := Color(0.2, 0.2, 0.23)
-	var gold := Color(0.86, 0.66, 0.3)
 	visual = Node3D.new()
 	add_child(visual)
-	Toon.part(visual, "skiff_hull", hull_col, Vector3.ZERO, 4)
-	Toon.part(visual, "skiff_paint", paint)
-	Toon.part(visual, "skiff_sheer", cream)
-	Toon.part(visual, "skiff_inner", Color(0.5, 0.36, 0.24), Vector3.ZERO, 4, false)
-	Toon.part(visual, "skiff_ribs", Color(0.4, 0.28, 0.18), Vector3.ZERO, 4, false)
-	Toon.part(visual, "skiff_rail", trim, Vector3.ZERO, 4)
-	Toon.part(visual, "skiff_keel", dark)
-	Toon.part(visual, "skiff_transom", paint)
-	Toon.part(visual, "skiff_moulding", gold, Vector3.ZERO, -1, false)
-	Toon.part(visual, "skiff_deckbase", Color(0.16, 0.11, 0.08), Vector3.ZERO, -1, false)
-	Toon.part(visual, "skiff_deck", plank, Vector3.ZERO, 4, false)
-	Toon.part(visual, "skiff_qdeck", Color(0.42, 0.29, 0.19), Vector3.ZERO, 4)
-	Toon.part(visual, "skiff_balusters", cream, Vector3.ZERO, -1, false)
-	Toon.part(visual, "skiff_handrail", trim, Vector3.ZERO, 4)
+	for m in ["my_hull", "my_deck", "my_rails", "my_rig"]:
+		_mine(visual, m)
+	_mine(visual, "my_shrouds", Vector3.ZERO, false)
 	# Seabird figurehead under the bowsprit.
 	bird_parts.append(Toon.part(visual, "figure_bird", Color(0.96, 0.95, 0.9)))
 	bird_parts.append(Toon.part(visual, "figure_beak", Color(0.96, 0.62, 0.2), Vector3.ZERO, -1, false))
@@ -212,30 +199,31 @@ func _build_model() -> void:
 	rudder_node = Node3D.new()
 	rudder_node.position = Vector3(0, 0.5, 2.84)
 	visual.add_child(rudder_node)
-	Toon.part(rudder_node, "skiff_rudder", Color(0.3, 0.2, 0.13), Vector3.ZERO, 4)
-	for y in [0.45, -0.05, -0.45]:
-		Toon.add(rudder_node, Toon.box(Vector3(0.13, 0.07, 0.42)), Color(0.2, 0.2, 0.23), Vector3(0, y, 0.27))
+	_mine(rudder_node, "my_rudder")
 	# Helm on the raised stern deck.
 	wheel = Node3D.new()
 	wheel.position = Vector3(0, DECK_Y + 1.15, 1.55)
 	visual.add_child(wheel)
-	Toon.add(visual, Toon.cyl(0.07, 0.11, 0.85, 8), dark, Vector3(0, DECK_Y + 0.72, 1.62))
-	Toon.add(visual, Toon.cyl(0.14, 0.16, 0.08, 8), gold, Vector3(0, DECK_Y + 0.33, 1.62))
-	Toon.add(wheel, Toon.torus(0.38, 0.46, 20, 6), trim, Vector3.ZERO, Vector3(90, 0, 0))
-	for k in 8:
-		var a := k * TAU / 8.0
-		Toon.add(wheel, Toon.cyl(0.025, 0.025, 1.0, 5), dark, Vector3.ZERO, Vector3(0, 0, rad_to_deg(a)))
-		Toon.add(wheel, Toon.capsule(0.035, 0.16), trim, Vector3(sin(a) * 0.56, cos(a) * 0.56, 0), Vector3(0, 0, -rad_to_deg(a)))
-	Toon.add(wheel, Toon.cyl(0.1, 0.1, 0.14, 10), gold, Vector3.ZERO, Vector3(90, 0, 0))
-	# Stern lantern on a curled iron arm.
+	_mine(wheel, "my_wheel")
+	# Somebody's painted what she is on the board. Nobody could think of anything else.
+	for k in 2:
+		var says := Label3D.new()
+		says.text = ["BO", "AT"][k]
+		says.font = preload("res://fonts/PirataOne-Regular.ttf")
+		says.font_size = 64
+		says.pixel_size = 0.0028
+		says.outline_size = 0
+		says.modulate = Color(0.13, 0.33, 0.38)
+		says.shaded = true
+		says.position = Vector3(-0.27 + 0.54 * k, 0.725, 2.872)
+		says.visibility_range_end = 45.0
+		visual.add_child(says)
+	# Stern lantern on its curled iron arm.
 	var ly := _sheer(2.8)
-	Toon.add(visual, Toon.cyl(0.035, 0.045, 1.1, 6), iron, Vector3(0, ly + 0.55, 2.86))
-	Toon.add(visual, Toon.box(Vector3(0.05, 0.05, 0.42)), iron, Vector3(0, ly + 1.08, 3.05))
-	Toon.add(visual, Toon.torus(0.06, 0.1, 10, 4), iron, Vector3(0, ly + 1.0, 3.26), Vector3(0, 0, 90))
 	var lantern := Node3D.new()
 	lantern.position = Vector3(0, ly + 0.7, 3.24)
 	visual.add_child(lantern)
-	Toon.part(lantern, "lantern_frame", iron, Vector3.ZERO, -1, false)
+	Toon.part(lantern, "lantern_frame", Color(0.2, 0.2, 0.23), Vector3.ZERO, -1, false)
 	var glass := Toon.part(lantern, "lantern_glass", Color(1.0, 0.82, 0.45), Vector3.ZERO, -1, false)
 	lantern_mat = Toon.mat_unique(Color(1.0, 0.82, 0.45))
 	glass.material_override = lantern_mat
@@ -250,75 +238,44 @@ func _build_model() -> void:
 	Toon.add(visual, Toon.model("barrel_hoops"), Color(0.3, 0.28, 0.28), Vector3(0.62, DECK_Y + 0.31, 0.6), Vector3.ZERO, Vector3(0.55, 0.62, 0.55))
 	Toon.add(visual, Toon.model("crate_frame"), Color(0.58, 0.42, 0.26), Vector3(-0.6, DECK_Y + 0.25, 0.75), Vector3(0, 12, 0), Vector3.ONE * 0.5)
 	Toon.add(visual, Toon.model("crate_frame"), Color(0.62, 0.47, 0.3), Vector3(-0.62, DECK_Y + 0.67, 0.78), Vector3(0, -8, 0), Vector3.ONE * 0.34)
-	Toon.add(visual, Toon.torus(0.16, 0.3, 14, 6), Color(0.8, 0.7, 0.5), Vector3(-0.5, DECK_Y + 0.04, -1.5), Vector3.ZERO, Vector3(1, 0.7, 1))
-	Toon.add(visual, Toon.torus(0.12, 0.25, 14, 6), Color(0.8, 0.7, 0.5), Vector3(-0.5, DECK_Y + 0.1, -1.5), Vector3.ZERO, Vector3(1, 0.7, 1))
-	Toon.add(visual, Toon.torus(0.12, 0.24, 14, 6), Color(0.8, 0.7, 0.5), Vector3(0.62, 0.9 + 0.04, 2.25), Vector3.ZERO, Vector3(1, 0.7, 1))
+	for q in [[Vector3(-0.42, FLOOR, -2.12), 0.4], [Vector3(0.62, FLOOR + 0.30, 2.22), 2.6]]:
+		_mine(visual, "my_coil", q[0], false).rotation.y = q[1]
 	for k in 2:
-		var ox := -0.72 - k * 0.1
-		Toon.add(visual, Toon.cyl(0.035, 0.035, 2.4, 6), trim.lightened(0.1), Vector3(ox, DECK_Y + 0.08 + k * 0.06, -0.3), Vector3(90, 0, 0))
-		Toon.add(visual, Toon.box(Vector3(0.05, 0.2, 0.6)), trim.lightened(0.1), Vector3(ox, DECK_Y + 0.08 + k * 0.06, -1.75), Vector3(0, 0, 90))
-	# Anchor on its cathead (it goes over the side when anchored).
-	Toon.add(visual, Toon.box(Vector3(0.5, 0.1, 0.12)), dark, Vector3(_half_width(-2.0) + 0.05, _sheer(-2.0) + 0.04, -2.0))
+		var oar := _mine(visual, "my_oar", Vector3(-0.83 + 0.11 * k, FLOOR + 0.045 + 0.02 * k, -0.42 + 0.10 * k), false)
+		oar.rotation = Vector3(0, 0.115, 0)
+	# The anchor hangs off its cathead, and goes over the side when you stop.
 	anchor_node = Node3D.new()
-	anchor_node.position = Vector3(_half_width(-2.0) + 0.16, _sheer(-2.0) - 0.42, -2.0)
-	anchor_node.rotation_degrees = Vector3(0, 90, -12)
+	anchor_node.position = Vector3(_half_width(-2.0) + 0.33, _sheer(-2.0) - 0.42, -2.0)
+	anchor_node.rotation_degrees = Vector3(0, 90, -5)
 	anchor_node.scale = Vector3.ONE * 0.62
 	visual.add_child(anchor_node)
-	Toon.part(anchor_node, "anchor_iron", iron)
-	Toon.part(anchor_node, "anchor_ring", iron, Vector3.ZERO, -1, false)
-	anchor_rode = Toon.add(visual, Toon.cyl(0.025, 0.025, 3.2, 5), Color(0.55, 0.45, 0.3), Vector3(_half_width(-2.0) + 0.45, _sheer(-2.0) - 1.3, -2.3), Vector3(-12, 0, -16))
-	# Bowsprit.
-	var sprit_a := Vector3(0, 1.62, -3.0)
-	var sprit_b := Vector3(0, 2.1, -5.0)
-	var sp := Toon.add(visual, Toon.cyl(0.05, 0.085, sprit_a.distance_to(sprit_b), 8), dark, (sprit_a + sprit_b) * 0.5)
-	sp.basis = Basis(Vector3.RIGHT, Vector3.UP.angle_to(sprit_a - sprit_b))
-	Toon.add(visual, Toon.cyl(0.1, 0.1, 0.08, 8), gold, sprit_b.lerp(sprit_a, 0.04), Vector3(-76, 0, 0))
-	# Mast, crow's nest, yard and sail.
-	var mast_z := -0.5
-	Toon.add(visual, Toon.cyl(0.075, 0.13, 6.6, 10), dark, Vector3(0, DECK_Y + 3.3, mast_z))
-	Toon.add(visual, Toon.cyl(0.2, 0.22, 0.14, 10), trim, Vector3(0, DECK_Y + 0.06, mast_z))
-	for k in 3:
-		Toon.add(visual, Toon.torus(0.09, 0.13, 12, 4), gold, Vector3(0, DECK_Y + 1.2 + k * 1.3, mast_z))
-	Toon.part(visual, "crows_nest", trim, Vector3(0, DECK_Y + 5.42, mast_z), 4)
-	Toon.add(visual, Toon.cyl(0.47, 0.47, 0.1, 20), paint, Vector3(0, DECK_Y + 5.6, mast_z))
-	Toon.add(visual, Toon.sphere(0.1, 10, 5), gold, Vector3(0, DECK_Y + 6.62, mast_z))
+	_mine(anchor_node, "my_anchor")
+	anchor_rode = _mine(visual, "my_cable", Vector3.ZERO, false)
+	# The yard, and what hangs from it.
 	sail = Node3D.new()
-	sail.position = Vector3(0, DECK_Y + 5.2, mast_z - 0.12)
+	sail.position = Vector3(0, DECK_Y + 5.2, -0.62)
 	visual.add_child(sail)
-	Toon.add(sail, Toon.cyl(0.05, 0.075, 4.3, 8), dark, Vector3.ZERO, Vector3(0, 0, 90))
-	for side in [-1, 1]:
-		Toon.add(sail, Toon.sphere(0.07, 8, 4), gold, Vector3(2.15 * side, 0, 0))
+	_mine(sail, "my_yard")
+	furled = _mine(sail, "my_furl")
 	var cloth_node := Node3D.new()
 	cloth_node.name = "Cloth"
 	sail.add_child(cloth_node)
-	sail_cloth = _add_mesh(cloth_node, _sail_mesh(3.9, 3.9, 1.0), Toon.mat_cloth(Color(0.92, 0.88, 0.76), Color(0.6, 0.2, 0.16)))
-	# Standing rigging: stays to the bowsprit and stern, shrouds with ratlines.
-	var head := Vector3(0, DECK_Y + 6.5, mast_z)
-	_rope(head, sprit_b + Vector3(0, 0.05, 0))
-	_rope(head, Vector3(0.9, _sheer(2.4) + 0.06, 2.4))
-	_rope(head, Vector3(-0.9, _sheer(2.4) + 0.06, 2.4))
-	var top := Vector3(0, DECK_Y + 5.35, mast_z)
-	for side in [-1.0, 1.0]:
-		var feet := [Vector3(side * (_half_width(mast_z + 0.45) + 0.06), _sheer(mast_z + 0.45) - 0.05, mast_z + 0.45), Vector3(side * (_half_width(mast_z - 0.5) + 0.06), _sheer(mast_z - 0.5) - 0.05, mast_z - 0.5)]
-		for f in feet:
-			_rope(top, f)
-			Toon.add(visual, Toon.cyl(0.07, 0.07, 0.05, 8), dark, f + Vector3(0, 0.12, 0), Vector3(0, 0, 90 * side))
-		for k in 8:
-			var t := 0.12 + k * 0.1
-			_rope(feet[0].lerp(top, t), feet[1].lerp(top, t))
+	sail_cloth = _add_mesh(cloth_node, _sail_mesh(3.9, 3.9, 1.0), null)
+	set_sail(Color(0.92, 0.88, 0.76), Color(0.6, 0.2, 0.16))
 	# Pennant on the masthead shows the wind.
 	flag = Node3D.new()
-	flag.position = Vector3(0, DECK_Y + 6.6, mast_z)
+	flag.position = Vector3(0, DECK_Y + 6.6, -0.5)
 	visual.add_child(flag)
 	Toon.flag(flag, Vector2(1.7, 0.42), Color(0.84, 0.22, 0.17), Vector3(0, 0, 0.04), -90.0, Color(0, 0, 0, 0), -1, Color(0, 0, 0), 0.62, 0.22)
 	# Bow swivel gun.
+	var iron := Color(0.2, 0.2, 0.23)
 	cannon = Node3D.new()
 	cannon.position = Vector3(0, _sheer(-2.6) + 0.05, -2.6)
 	visual.add_child(cannon)
-	Toon.add(cannon, Toon.cyl(0.06, 0.09, 0.3, 8), dark, Vector3(0, 0.0, 0))
+	Toon.add(cannon, Toon.cyl(0.06, 0.09, 0.3, 14), PALETTE[5], Vector3(0, 0.0, 0))
 	Toon.part(cannon, "swivel_yoke", iron, Vector3(0, 0.36, 0), -1, false)
 	Toon.part(cannon, "swivel_barrel", iron, Vector3(0, 0.36, -0.1))
-	Toon.add(cannon, Toon.torus(0.11, 0.15, 12, 4), gold, Vector3(0, 0.36, -0.72), Vector3(90, 0, 0))
+	Toon.add(cannon, Toon.torus(0.11, 0.15, 20, 6), PALETTE[3], Vector3(0, 0.36, -0.72), Vector3(90, 0, 0))
 
 	wake = CPUParticles3D.new()
 	wake.amount = 18
@@ -388,20 +345,28 @@ func _build_model() -> void:
 	churn.scale_amount_curve = c
 	churn.position = Vector3(0, 0.22, -3.35)
 	add_child(churn)
-	Join.run(visual, [anchor_rode] + bird_parts, 100.0, 4000)
-	Join.run(wheel, [], 100.0, 4000)
+	Join.run(visual, bird_parts, 100.0, 4000)
 	Join.run(cannon, [], 100.0, 4000)
-	Join.run(anchor_node, [], 100.0, 4000)
-	Join.run(rudder_node, [], 100.0, 4000)
 
 
-func _rope(a: Vector3, b: Vector3) -> void:
-	var len := a.distance_to(b)
-	var mi := Toon.add(visual, Toon.cyl(0.012, 0.012, len, 4), Color(0.3, 0.25, 0.18), (a + b) * 0.5)
-	var dir := (b - a).normalized()
-	var axis := Vector3.UP.cross(dir)
-	if axis.length() > 0.001:
-		mi.basis = Basis(axis.normalized(), Vector3.UP.angle_to(dir))
+static func paint(cloth := Color(0.92, 0.88, 0.76)) -> ShaderMaterial:
+	var list := PALETTE.duplicate()
+	if cloth != Color(0.92, 0.88, 0.76):
+		list[2] = cloth
+	var m := Toon.mat_pal(list)
+	m.set_shader_parameter("surface", -1)
+	m.set_shader_parameter("grain", 0.14)
+	m.set_shader_parameter("afloat", true)
+	return m
+
+
+func _mine(to: Node3D, model: String, at := Vector3.ZERO, shadow := true) -> MeshInstance3D:
+	if my_paint == null:
+		my_paint = paint()
+	var mi := _add_mesh(to, Toon.model(model), my_paint, at)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("loose", true)
+	return mi
 
 
 # ------------------------------------------------------------------ sailing
@@ -549,6 +514,8 @@ func _physics_process(delta: float) -> void:
 	var cloth: Node3D = sail.get_node("Cloth")
 	var belly := 0.12 + fill * 0.85 + (sin(luff) * 0.12 if in_irons and sail_amount > 0.1 else 0.0)
 	cloth.scale = Vector3(1.0, maxf(sail_amount, 0.06), belly)
+	cloth.visible = sail_amount > 0.07
+	furled.visible = not cloth.visible
 
 	rudder_node.rotation.y = lerp_angle(rudder_node.rotation.y, -rudder * 0.5, clampf(5.0 * delta, 0.0, 1.0))
 	anchor_node.visible = not anchored
@@ -728,6 +695,7 @@ func set_golden(on: bool) -> void:
 	if not on:
 		return
 	sail_cloth.material_override = Toon.mat_cloth(Color(1.0, 0.86, 0.4), Color(0.95, 0.35, 0.25), Color(1.0, 0.8, 0.3, 0.25))
+	furled.material_override = paint(Color(1.0, 0.86, 0.4))
 
 
 func set_jib(on: bool) -> void:
@@ -777,3 +745,4 @@ func set_deckhand(on: bool) -> void:
 
 func set_sail(cloth: Color, stripe: Color) -> void:
 	sail_cloth.material_override = Toon.mat_cloth(cloth, stripe)
+	furled.material_override = paint(cloth)

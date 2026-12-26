@@ -4643,6 +4643,9 @@ func _shore_to_wake_on() -> Dictionary:
 
 func _wake_ashore(shore: Dictionary) -> void:
 	## Follows _respawn(), which has already healed the player and moored the boat at home.
+	# An isle that's just thrown you off it isn't the next thing to do any more. Whatever'd get you back on it is.
+	if lease.watching != "" and lease.danger(lease.watching) >= 3 and lease.danger(lease.watching) > might.ready_for():
+		lease.watching = ""
 	if shore.is_empty():
 		hud.flash(Color(0, 0, 0, 1), 0.9)
 		return
@@ -4659,7 +4662,7 @@ func _wake_ashore(shore: Dictionary) -> void:
 	cam_rig.pitch = -0.35
 	cam_rig.snap()
 	hud.flash(Color(0, 0, 0, 1), 0.9)
-	hud.show_message("You %s by your boat on %s, %s.\n%s" % ["come round" if shore.dry else "wash up", shore.name, "sore but whole" if shore.dry else "soggy but whole", Advice.about(hurt_by) if might.met <= might.ready_for() else "That was danger %d, and you're fitted out for %d. Ma Clinker could do something about that." % [might.met, might.ready_for()]], 6.5)
+	hud.show_message("You %s by your boat on %s, %s.\n%s" % ["come round" if shore.dry else "wash up", shore.name, "sore but whole" if shore.dry else "soggy but whole", Advice.about(hurt_by) if might.met <= might.ready_for() else "That was danger %d, and you're fitted out for %d.%s" % [might.met, might.ready_for(), " " + str(might.next_rung().get("why", ""))]], 6.5)
 
 
 func _remember_shore(landing: Vector3) -> void:
@@ -5025,10 +5028,11 @@ func _update_interaction() -> void:
 			var d: float = player.global_position.distance_to(it.pos)
 			if d >= it.r:
 				continue
-			# Whatever you're looking at, and it doesn't change its mind every step. A cat can wait.
+			# Whatever you're looking at, and it doesn't change its mind every step. A cat can wait, and so can a guard:
+			# there's one by every flag, and you didn't come to talk to him.
 			var off: Vector3 = (it.pos - player.global_position) * Vector3(1, 0, 1)
 			d -= 0.7 * maxf(off.normalized().dot(player.facing), 0.0) if off.length() > 0.2 else 0.0
-			d += (0.9 if str(it.prompt).begins_with("E  Pat") else 0.0) - (0.6 if is_same(it, offered) else 0.0)
+			d += (3.0 if str(it.prompt).begins_with("E  Pat") or it.prompt == "E  Talk to the guard" else 0.0) - (0.6 if is_same(it, offered) else 0.0)
 			if d < best_d:
 				best = it
 				best_d = d
@@ -5446,7 +5450,9 @@ func _talk_captain() -> void:
 			if not visited.has("The Mainland") and not rumours.has("The Mainland"):
 				pages.append("If you want to stretch your legs, there's the Mainland. South-west, past Windspire, and keep going. It isn't the mainland, but nobody's had the heart. Biggest isle there is. I'll mark it on your chart.")
 		2:
-			pages = ["%d down, %d to go." % [n, LeaseScript.Leases.ISLES.size() - n] + ("" if next == "" else " If it were me I'd try %s next. It's danger %d, and you're fitted out for %d." % [next, lease.danger(next), might.ready_for()])]
+			pages = ["%d down, %d to go." % [n, LeaseScript.Leases.ISLES.size() - n] + ("" if next == "" else " If it were me I'd try %s next. It's danger %d, and you're fitted out for %d.%s" % [next, lease.danger(next), might.ready_for(), " So I wouldn't try it YET." if not lease.tougher().is_empty() else ""])]
+			if not lease.tougher().is_empty():
+				pages.append(lease.tougher().why)
 			if not again:
 				pages.push_front("Three! They've noticed. You'll see red pennants on the chart, now. That's them coming to have one BACK. You can't be everywhere, so put a gun up where you aren't.")
 			if not visited.has("Rimehold") and not rumours.has("Rimehold"):
@@ -5455,8 +5461,9 @@ func _talk_captain() -> void:
 			pages = ["She's out there with everything that floats. Every isle you've got is a ship on your side, so there's no hurry. Unless you're in one. %d with you so far." % n]
 			if not again:
 				pages.push_front("EIGHT! There's a letter come, hasn't there? I can smell the lavender. That's the ADMIRAL. That's the actual Admiral.")
-			if might.ready_for() < 5:
-				pages.append("I'll be honest with you. She's danger 7, and that gear of yours is good for %d. See Ma Clinker first." % might.ready_for())
+			if might.ready_for() < LeaseScript.READY:
+				pages.append("I'll be honest with you. She's danger 7, and that gear of yours is good for %d." % might.ready_for())
+				pages.append(str(might.next_rung().get("why", "See Ma Clinker first.")))
 		4:
 			pages = ["The isles owe you one, sailor. No. No, they don't. They don't owe ANYBODY. That's the whole idea!"]
 			if not again:
@@ -5662,8 +5669,11 @@ func _main_hint() -> String:
 		var w: String = lease.watching
 		return "You're after %s. %s, %d of %d supply ships sunk, %d doubloons to buy it, or %d in 10 of the locals with you." % [w, "Danger %d" % lease.danger(w), int(lease.starved.get(w, 0)), lease.ships(w), lease.price(w), int(lease.with_you(w) / 10)]
 	if lease.count() >= LeaseScript.ENOUGH:
-		return "Admiral Crake is off the south-east with her whole fleet. Call yours out from any table, or ask Captain Brine. Every isle you hold brings a ship."
+		return "Admiral Crake is off the south-east with her whole fleet. Call yours out from any table, or ask Captain Brine. Every isle you hold brings a ship." + ("" if might.ready_for() >= LeaseScript.READY else " She's danger 7, though, and you're fitted out for %d. %s" % [might.ready_for(), might.next_rung().get("why", "")])
 	var n: String = lease.next_isle()
+	var up: Dictionary = lease.tougher()
+	if not up.is_empty():
+		return "%s might be next, but it's danger %d, and you're fitted out for %d. %s" % [n, lease.danger(n), might.ready_for(), up.why]
 	return "" if n == "" else "%s might be next. It's danger %d, and you're fitted out for %d. Read its lease at the table." % [n, lease.danger(n), might.ready_for()]
 
 

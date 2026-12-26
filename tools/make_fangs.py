@@ -199,7 +199,7 @@ def tube(h, pts, r, k, slot, shade=0.95, pale=1.0, n=None):
     c = np.arange(k) / k * TAU
     rr = np.broadcast_to(np.asarray(r, float), (len(line),))[:, None, None]
     V = (line[:, None] + (A[:, None] * np.cos(c)[None, :, None] + B[:, None] * np.sin(c)[None, :, None]) * rr).reshape(-1, 3)
-    h.lay(V, grid((len(line), k), shut=True, turn=True), slot, shade, pale)
+    h.lay(V, grid((len(line), k), shut=True), slot, shade, pale)
 
 
 def turned(h, prof, k, slot, shade, pale=1.0, at=(0, 0, 0), wob=None):
@@ -213,7 +213,7 @@ def slab(h, mid, size, slot, pale=1.0, bev=0.012, skew=None):
     """A bit of wood with its edges knocked off."""
     x, y, z = np.asarray(size, float) / 2
     b = max(bev, 1e-4)
-    ends = lambda x_, d: [(x_, sy * (y - d - (b if turn else 0)), sz * (z - d - (0 if turn else b))) for sy, sz, turn in ((1, 1, 0), (1, 1, 1), (1, -1, 1), (1, -1, 0), (-1, -1, 0), (-1, -1, 1), (-1, 1, 1), (-1, 1, 0))]
+    ends = lambda x_, d: [(x_, sy * (y - d - (b if turn else 0)), sz * (z - d - (0 if turn else b))) for sy, sz, turn in ((1, -1, 0), (1, 1, 0), (1, 1, 1), (-1, 1, 1), (-1, 1, 0), (-1, -1, 0), (-1, -1, 1), (1, -1, 1))]
     P = np.array(ends(-x, b) + ends(-x + b, 0) + ends(x - b, 0) + ends(x, b) + [(-x, 0, 0), (x, 0, 0)])
     T = np.vstack((grid((4, 8), shut=True), [(32, (q + 1) % 8, q) for q in range(8)], [(33, 24 + q, 24 + (q + 1) % 8) for q in range(8)]))
     f = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])

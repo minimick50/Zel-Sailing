@@ -41,6 +41,10 @@ uniform bool tinted = false;
 uniform int bark_slot = -1;     // which of its colours is tree
 uniform int birch_slot = -1;    // and which is birch
 varying flat vec3 tint;
+// Afloat: the grain goes along with it, and isn't something it's sailing through.
+uniform bool afloat = false;
+varying vec3 own_pos;
+varying vec3 own_nrm;
 // A rock that's been sculpted with its own cracks says so in COLOR.a.
 varying flat int carved;
 varying flat int surf;
@@ -159,6 +163,8 @@ void vertex() {
 	rise = t;
 	world_pos = root;
 	world_nrm = NORMAL;
+	own_pos = root;
+	own_nrm = NORMAL;
 }
 #else
 void vertex() {
@@ -198,6 +204,8 @@ void vertex() {
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	own_pos = afloat ? VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz)) : world_pos;
+	own_nrm = afloat ? NORMAL : world_nrm;
 }
 #endif
 
@@ -538,7 +546,7 @@ vec3 painted(vec3 base, vec3 p, vec3 nrm, float dist, inout float hot, inout flo
 	} else if (surf == 4) {
 		// Wood: long grain streaks.
 		vec3 an = abs(nrm);
-		vec2 q = an.y > 0.6 ? p.xz : (an.x > an.z ? p.zy : p.xy);
+		vec2 q = an.y > 0.6 ? (afloat ? p.zx : p.xz) : (an.x > an.z ? p.zy : p.xy);
 		float g = vnoise(vec3(q.x * 0.8, q.y * 14.0, 0.0)) * 0.6 + vnoise(vec3(q.x * 2.5, q.y * 30.0, 3.0)) * 0.4;
 		col *= 0.95 + smoothstep(0.3, 0.8, g) * 0.08 * near;
 	}
@@ -735,7 +743,7 @@ void fragment() {
 	}
 	float lit_up = 0.0;
 	float bare = 0.0;
-	vec3 col = painted(base, world_pos, world_nrm, dist, lit_up, bare);
+	vec3 col = painted(base, own_pos, normalize(own_nrm), dist, lit_up, bare);
 	// Close to, bare rock's got some shape to it. It's all done with which way the light thinks it's facing.
 	float shape = bare * (1.0 - smoothstep(16.0, 48.0, dist));
 	if (shape > 0.0) {

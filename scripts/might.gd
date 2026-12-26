@@ -63,6 +63,9 @@ const GREAT := {
 # Even in matching gear, the common run of foes takes a bit more putting down further out.
 const HARDY := ["spinejack", "burrowmaw", "hushlight", "powdermonkey", "enemy", "crab", "shellback", "mossguard", "pirate", "musketeer", "rimewolf", "apprentice", "jackdaw", "lateshift", "snowman", "drummer"]
 
+# The way in, where that isn't the middle of the isle.
+const DOORS := {"mother": Vector3(-108.5, 1.85, -31.4)}
+
 var main: Node
 var grades := {"blade": 0, "coat": 0, "powder": 0, "cannon": 0}
 var iron := 0
@@ -372,6 +375,38 @@ func has_beaten(id: String) -> bool:
 
 func beaten() -> int:
 	return GREAT.keys().filter(has_beaten).size()
+
+
+func next_rung() -> Dictionary:
+	## What there is between you and being fitted out for one danger more: say (short), why (somebody telling you), and
+	## at and to, for the arrow. Nothing, if there's no more to be had.
+	var track := "blade" if grade("blade") <= grade("coat") else "coat"
+	var p := price(track)
+	if p.is_empty():
+		return {}
+	var thing := title(track, p.grade)
+	thing = "coat of Boiled Leather" if thing == "Boiled Leather" else thing
+	thing = thing if thing.begins_with("The ") or not thing.contains(" ") else "a " + thing
+	var ma: Vector3 = main.smithy.POS + Vector3(0, 1.85, 0)
+	if beaten() < p.proof:
+		var best := ""
+		for k in GREAT:
+			if GREAT[k][5] and GREAT[k][3] != null and not has_beaten(k) and (best == "" or GREAT[k][2] < GREAT[best][2]):
+				best = k
+		if best == "":
+			return {}
+		var who: Array = GREAT[best]
+		var place: String = who[4]
+		return {"say": "Get tougher: beat %s, %s" % [str(who[1]).replace("The ", "the "), place.get_slice(", ", place.count(", "))],
+			"why": "Ma Clinker won't make you anything better till you've beaten something DREADFUL. The fire wants it, she says. There's %s, in %s. That's dreadful." % [str(who[1]).replace("The ", "the "), place],
+			"at": DOORS.get(best, who[3]), "to": place.get_slice(", ", 0)}
+	if iron < p.iron:
+		return {"say": "Get tougher: %d more storm iron, off the hunt board" % (p.iron - iron), "at": ma, "to": "the hunt board",
+			"why": "Ma Clinker wants %d more storm iron for %s. The hunt board outside hers pays in it, and so does every isle you win." % [p.iron - iron, thing]}
+	if main.glass < p.coin:
+		return {"say": "Get tougher: Ma Clinker wants %d doubloons for %s" % [p.coin, thing], "at": ma, "to": "Ma Clinker",
+			"why": "Ma Clinker'd do you %s for %d doubloons, and you've got %d. There's always cargo wants carrying." % [thing, p.coin, main.glass]}
+	return {"say": "Get tougher: Ma Clinker can make you %s" % thing, "at": ma, "to": "Ma Clinker", "why": "Ma Clinker's got the fire hot, and you've got the iron. She could make you %s this minute." % thing}
 
 
 func _fish_out() -> void:

@@ -86,11 +86,11 @@ class Ship(Reef):
         for a in range(k):
             q = np.stack((R[:, a], R[:, (a + 1) % k]), 1)
             T = [f for i in range(n - 1) for f in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))]
-            self.lay(q.reshape(-1, 3), np.array(T), np.repeat(np.broadcast_to(lit, (n,)), 2))
+            self.lay(q.reshape(-1, 3), np.array(T)[:, ::-1], np.repeat(np.broadcast_to(lit, (n,)), 2))
         if ends:
             for e, flip in ((0, False), (-1, True)):
                 T = np.array([(0, i, i + 1) for i in range(1, k - 1)])
-                self.lay(R[e], T if flip else T[:, ::-1], np.broadcast_to(lit, (n,))[e])
+                self.lay(R[e], T[:, ::-1] if flip else T, np.broadcast_to(lit, (n,))[e])
 
 
 def planks(h, first, last, count, lap):

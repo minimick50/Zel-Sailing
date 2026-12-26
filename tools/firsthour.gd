@@ -212,8 +212,20 @@ func _brine() -> void:
 	await hear()
 	await wait(3.0)
 	await hear()
+	# If it says to go and beat something dreadful, take it as done. (It can't do a cellar. It can hardly do a door.)
+	var up: Dictionary = main.lease.tougher()
+	if up.get("say", "").contains("beat "):
+		for k in main.might.GREAT:
+			if up.why.contains(str(main.might.GREAT[k][1]).replace("The ", "the ")) and not main.might.has_beaten(k):
+				main.set(main.might.GREAT[k][0], true)
+				main.might.iron += 2 + int(main.might.GREAT[k][2])
+				print("[first] ----- went and beat %s" % main.might.GREAT[k][1])
+				break
+	elif up.get("say", "").contains("more storm iron"):
+		main.might.iron += 3
+		print("[first] ----- did a hunt")
 	# And whatever Ma Clinker'll do for what's in your pockets.
-	for track in ["blade", "coat", "blade"]:
+	for track in ["blade", "coat", "blade", "coat"]:
 		if main.might.forge(track): print("[first] ----- bought: %s. %d iron and %d doubloons left" % [main.might.title(track, main.might.grade(track)), main.might.iron, main.glass])
 	print("[first] ----- the job now says: %s" % main.objective_text())
 

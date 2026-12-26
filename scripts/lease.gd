@@ -30,6 +30,7 @@ const DEPOT := Vector3(300, 0, 238)      # where everything of theirs sets out f
 const CROSSING := 230.0                  # seconds a squadron's on its way
 const SUPPER := 200.0                    # and a supply ship
 const ENOUGH := 8                        # isles, before she'll come out herself
+const READY := 5                         # and what you want to be fitted out for before you let her
 const GUN := {"plank": 6, "iron": 2, "coin": 60}
 const LETTERS := {
 	2: ["A gull lands on your rail and drops a letter. It has a wax seal and smells of lavender.",
@@ -1360,11 +1361,20 @@ func objective() -> String:
 		return "Sink %s's supper  (%d of %d gone)" % [supper.to, int(starved.get(supper.to, 0)), ships(supper.to)]
 	if watching != "":
 		return "Get %s back" % watching + ("  (they're ready, ring the bell)" if with_you(watching) >= Leases.NEED else "")
-	if count() >= ENOUGH:
+	if count() >= ENOUGH and main.might.ready_for() >= READY:
 		return "The Admiral's waiting. Call the fleet out when you're ready  (%d of %d isles)" % [count(), Leases.ISLES.size()]
+	var up := tougher()
+	if not up.is_empty():
+		return up.say
 	# So many metres to WHERE, is what you want to know.
 	var next := next_isle()
 	return "Get the isles back%s  (%d of %d)" % ["" if next == "" else ": %s next" % next, count(), Leases.ISLES.size()]
+
+
+func tougher() -> Dictionary:
+	## The easiest one left's still more than you're fitted out for. Here's what'd help. (The first few let you off.)
+	var n := next_isle() if watching == "" and count() > 0 and not (count() >= ENOUGH and main.might.ready_for() >= READY) else ""
+	return {} if n == "" or danger(n) < 3 or danger(n) <= main.might.ready_for() else main.might.next_rung()
 
 
 var aim := ""         # the one it said last
@@ -1405,7 +1415,10 @@ func target() -> Array:
 		return [squad_at(squads[0]) if squads[0].ships.is_empty() else squads[0].ships[0].node.global_position if is_instance_valid(squads[0].ships[0].node) else _isle(squads[0].to).pos, "the squadron", false]
 	if is_instance_valid(supper.get("ship")):
 		return [supper.ship.global_position, "their supper", false]
-	n = watching if watching != "" else next_isle() if count() < ENOUGH else ""
+	var up := tougher()
+	if not up.is_empty():
+		return [up.at, up.to, false]
+	n = watching if watching != "" else next_isle() if count() < ENOUGH or main.might.ready_for() < READY else ""
 	return [sites[n].at if sites.has(n) else _isle(n).pos, n, false] if n != "" else []
 
 

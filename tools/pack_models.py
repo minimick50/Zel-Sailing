@@ -58,7 +58,7 @@ def read_glb(path):
     own = j["meshes"][node["mesh"]].get("extras") or {}
     if "tris" in own:
         ends = np.cumsum(own["tris"])
-        m["far"] = [(e, m["I"][a:b]) for e, a, b in zip(own["coarse"], ends[:-1], ends[1:])]
+        m["far"] = [(e, m["I"][a:b].copy()) for e, a, b in zip(own["coarse"], ends[:-1], ends[1:])]
         m["I"] = m["I"][:ends[0]]
     bones = []
     if "skin" in node:
@@ -123,7 +123,7 @@ def lods(P, N, group, T, care=CARE):
     whole = area(base)
     least = whole * np.where(whole < whole.sum() * 0.02, 0.3, KEEP)     # a button may shrink; a net may not
     out, had = [], len(T)
-    for part in (0.5, 0.2, 0.07) if len(T) < 4000 else (0.45, 0.17, 0.06, 0.02):
+    for part in (0.5, 0.2, 0.07) if len(T) < 4000 else (0.5, 0.2, 0.07, 0.02):
         goal = max(int(len(T) * part), 12) * 3
         dst, err = np.zeros(base.size, np.uint32), np.zeros(1, np.float32)
         n = mo.simplify(dst, base.ravel(), np.ascontiguousarray(W), target_index_count=goal, target_error=0.12, result_error=err)
@@ -146,9 +146,49 @@ def lods(P, N, group, T, care=CARE):
     return out
 
 
+def lumps(P, T):
+    """Which lump each triangle's part of. Points in the same place are the same point."""
+    _, at = np.unique(np.round(P / max(np.ptp(P, axis=0).max(), 1e-6) * 2e5).astype(np.int64), axis=0, return_inverse=True)
+    t = at.reshape(-1)[T]
+    root = np.arange(at.max() + 1)
+    while True:
+        low = root[t].min(1)
+        new = root.copy()
+        for c in range(3):
+            np.minimum.at(new, t[:, c], low)
+        new = new[new]
+        if (new == root).all():
+            return root[t[:, 0]], t
+        root = new
+
+
+def inside_out(P, T):
+    """Closed lumps with less than nothing in them: you'd be looking at the inside of the far wall. (its triangles, middle)"""
+    which, t = lumps(P, T)
+    order = np.argsort(which, kind="stable")
+    out = []
+    for ids in np.split(order, np.flatnonzero(np.diff(which[order])) + 1):
+        if len(ids) < 4:
+            continue
+        k, q = t[ids], P[T[ids]]
+        e = np.sort(np.concatenate((k[:, [0, 1]], k[:, [1, 2]], k[:, [2, 0]])), 1)
+        _, n = np.unique(e[:, 0].astype(np.int64) * (t.max() + 1) + e[:, 1], return_counts=True)
+        q = q - q.reshape(-1, 3).mean(0)
+        size = np.prod(np.maximum(np.ptp(q.reshape(-1, 3), axis=0), 1e-9))
+        if (n % 2 == 0).mean() > 0.80 and (q[:, 0] * np.cross(q[:, 1], q[:, 2])).sum() / 6 < -0.02 * size:
+            out.append((ids, P[T[ids]].reshape(-1, 3).mean(0)))
+    return out
+
+
 def pack(path):
     m, bones = read_glb(path)
-    P, N, T = m["POSITION"].astype(np.float64), m["NORMAL"].astype(np.float64), m["I"]
+    P, N, T = m["POSITION"].astype(np.float64), m["NORMAL"].astype(np.float64), m["I"].copy()
+    for t in [T] + [t for _, t in m.get("far", [])]:
+        for ids, _ in inside_out(P, t):
+            f = np.cross(P[t[ids, 1]] - P[t[ids, 0]], P[t[ids, 2]] - P[t[ids, 0]])
+            if t is T and (N[t[ids]].sum(1) * f).sum() > 0:
+                N[np.unique(t[ids])] *= -1
+            t[ids] = t[ids][:, ::-1]
     N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
     flat = not bones and "TEXCOORD_0" not in m
     lo, size = P.min(0), np.maximum(np.ptp(P, 0), 1e-5)
