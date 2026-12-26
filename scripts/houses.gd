@@ -710,6 +710,27 @@ const TALES := {
 	"Redsail Fort": "They've got a band at Redsail Fort. That's not a warning about the guns. That's about the band."}
 
 
+const HINTS := {
+	"brine": "Have you met Brine's mother? Go and meet Brine's mother.",
+	"light": "Nobody's seen the keeper on Home Isle in years. The lamp's lit, though. So who's lighting it?",
+	"mill": "Hobb wants somebody to watch his oven, up at the mill on Breezy. Somebody who can count to four.",
+	"pub": "Nobody's ever taken a game off Jem. He's only got the one eye. He says it saves time.",
+	"fitch": "Fitch has carved YOU, across the way. Three times. He's not happy with the ears.",
+	"zuzu": "There's a red button at Zuzu's. That's all I'm saying. It's RED.",
+	"granny": "If Granny Muckle offers you tea, say no. Then say no again. There's an art to it.",
+	"twins": "Morag's youngest has been playing hide and seek since the spring. Nobody's told him it's over.",
+	"goats": "There's a goat in Ishbel's that isn't Ishbel's. It's not anybody's. It's got its feet on the table.",
+	"cellar": "That Loft's dug himself a cellar. He asks people round to check the ceiling.",
+	"hall": "Big Inga. Up at the longhouse. Bring your own arm.",
+	"morel": "I heard a tune coming out of a mushroom, in the mire. I hummed it back. It corrected me.",
+	"shack": "What's yours called? Your boat. It's bad luck to have one with no name. Tamsin's lad'll do you one.",
+	"winnie": "Winnie Thatch, up the hill on Home Isle, has a roof that leaks in tune. She's after somebody with nine buckets' worth of patience.",
+	"ragna": "There's a bath-house up at Rimehold. You sit in it till you can't, and then she opens the OTHER door.",
+	"flo": "Auntie Flo's doing a jigsaw, over on the Mainland. It's all sky. There's bits missing, and the cat won't look at anybody.",
+	"joan": "Joan Halyard's dinner's on the end of a rope, in the rigging loft on Hookspire. There's five ropes. She's getting thin.",
+}
+
+
 func _gossip() -> void:
 	var fresh: Array = TALES.keys().filter(func(n): return not main.visited.has(n))
 	var says := ""
@@ -718,7 +739,7 @@ func _gossip() -> void:
 	else:
 		var left: Array = GIFTS.keys().filter(func(id): return not gifts.has(id))
 		if not left.is_empty():
-			says = {"brine": "Have you met Brine's mother? Go and meet Brine's mother.", "light": "Nobody's seen the keeper on Home Isle in years. The lamp's lit, though. So who's lighting it?", "mill": "Hobb wants somebody to watch his oven, up at the mill on Breezy. Somebody who can count to four.", "pub": "Nobody's ever taken a game off Jem. He's only got the one eye. He says it saves time.", "fitch": "Fitch has carved YOU, across the way. Three times. He's not happy with the ears.", "zuzu": "There's a red button at Zuzu's. That's all I'm saying. It's RED.", "granny": "If Granny Muckle offers you tea, say no. Then say no again. There's an art to it.", "twins": "Morag's youngest has been playing hide and seek since the spring. Nobody's told him it's over.", "goats": "There's a goat in Ishbel's that isn't Ishbel's. It's not anybody's. It's got its feet on the table.", "cellar": "That Loft's dug himself a cellar. He asks people round to check the ceiling.", "hall": "Big Inga. Up at the longhouse. Bring your own arm.", "morel": "I heard a tune coming out of a mushroom, in the mire. I hummed it back. It corrected me.", "shack": "What's yours called? Your boat. It's bad luck to have one with no name. Tamsin's lad'll do you one."}[left[main.rng.randi() % left.size()]]
+			says = HINTS[left[main.rng.randi() % left.size()]]
 		else:
 			says = "You've been in everybody's house, you. We talk about it. In a nice way."
 	main.open_dialog(["Port", "Starboard", "Fingers", "Somebody at the back"][main.rng.randi() % 4], [says])

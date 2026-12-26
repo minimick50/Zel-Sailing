@@ -32,6 +32,7 @@ func _ready():
 	p = main.player
 	I = main.indoors
 	H = I.houses
+	ok("the pub's got something to say about every house", H.GIFTS.keys().all(func(id): return H.HINTS.has(id)), str(H.GIFTS.keys().filter(func(id): return not H.HINTS.has(id))))
 	fit()
 	while not main.places.done:
 		await get_tree().process_frame

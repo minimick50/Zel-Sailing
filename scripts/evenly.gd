@@ -43,7 +43,8 @@ func _ready() -> void:
 
 
 func _met(n: Node) -> void:
-	if n is Node3D and n.get_script() != null and n.has_method("_physics_process") and n != main.cam_rig:
+	# (Anything that rolls belongs to the physics, which wouldn't thank you.)
+	if n is Node3D and n.get_script() != null and n.has_method("_physics_process") and n != main.cam_rig and not n is RigidBody3D:
 		var id := n.get_instance_id()
 		movers[id] = n
 		if not n.tree_exited.is_connected(_gone):
