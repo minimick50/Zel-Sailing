@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, move.x + pull.x, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, move.z + pull.z, 30.0 * delta)
 	pull = pull.move_toward(Vector3.ZERO, 40.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(10.0 * delta, 0.0, 1.0)) if mode != "asleep" else visual.rotation.y
 	_pose(delta)
 	if global_position.y < -3.0:

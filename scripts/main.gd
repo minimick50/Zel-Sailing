@@ -1421,6 +1421,10 @@ func _mix_palette() -> void:
 		pal = _mix_pal(pal, PALETTES["storm"], rain * 0.8 * (1.0 - night * 0.72))
 	if gloom > 0.0:
 		pal = _mix_pal(pal, PALETTES["storm"], gloom * (1.0 - night * 0.6))
+		# As black a sky as you like, but you've to be able to see what's jumping on you.
+		pal.amb_e += 0.42 * gloom
+		pal.energy += 0.42 * gloom
+		pal.amb = (pal.amb as Color).lerp(Color(0.56, 0.64, 0.86), 0.5 * gloom)
 	if in_cave and indoors.inside == "":
 		pal = pal.duplicate()
 		pal.amb = Color(0.55, 0.62, 0.85)

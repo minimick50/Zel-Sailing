@@ -15,6 +15,9 @@ const MUZZLE := Vector3(0, 0.085, -1.22)
 
 var rig: Node3D
 var j := {}
+var owed := randf() * 0.03
+static var _eye := Vector3.INF
+static var _seen_on := -1
 var who := ""
 var act := "idle"
 var watched := false          # through a telescope, from a very long way off
@@ -116,7 +119,26 @@ func _foot(thigh: float, shin: float) -> float:
 	return low.x - low.y * cos(thigh) - low.z * cos(f) - (0.15 * sin(-f) if f < 0.0 else 0.06 * sin(f))
 
 
+func _not_yet(delta: float) -> bool:
+	## Thirty metres off nobody can tell sixty a second from thirty, or fifty-five from twenty. It's kept count of, so they
+	## don't walk any slower, and somebody looking down a telescope gets the lot.
+	owed += delta
+	if _seen_on != Engine.get_process_frames():
+		_seen_on = Engine.get_process_frames()
+		var cam := get_viewport().get_camera_3d()
+		_eye = cam.global_position if cam != null and cam.fov > 40.0 else Vector3.INF
+	if watched or _eye == Vector3.INF:
+		return false
+	var far := _eye.distance_squared_to(global_position)
+	return far > 900.0 and owed < (0.030 if far < 3025.0 else 0.046)
+
+
 func animate(delta: float, what: String, speed: float) -> void:
+	if delta > 0.0 and is_inside_tree():
+		if _not_yet(delta) and what == act:
+			return
+		delta = owed
+		owed = 0.0
 	t += delta
 	act_t = act_t + delta if what == act else 0.0
 	act = what

@@ -388,7 +388,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, want.x, 30.0 * delta)
 		velocity.z = move_toward(velocity.z, want.z, 30.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	visual.rotation.y = atan2(facing.x, facing.z)
 	if mode != "windup" and mode != "snap" and mode != "pound_wind":
 		raise = lerpf(raise, 0.0, clampf(6.0 * delta, 0.0, 1.0))

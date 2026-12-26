@@ -164,7 +164,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(12.0 * delta, 0.0, 1.0))
 	_pose_beetle(delta, leg_speed)
 	var glow := clampf(hurt * 3.0, 0.0, 1.0)

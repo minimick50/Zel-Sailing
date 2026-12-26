@@ -162,7 +162,7 @@ func _job(id: String) -> void:
 					if o.length() < room: road[i] += o.normalized() * minf(room - o.length(), 4.0)
 	if id == "rockets":
 		# The west side's too narrow for a barge. You can see that on the chart. The ferry can't.
-		road = PackedVector3Array([thing.global_position * Vector3(1, 0, 1), Vector3(-66, 0, 4), Vector3(-58, 0, 22), Vector3(-66, 0, 44), Vector3(-72, 0, 56), Vector3(-79, 0, 67), Vector3(-76, 0, 88), Vector3(-83, 0, 110), Vector3(-90, 0, 131), Vector3(-110, 0, 137), to])
+		road = PackedVector3Array([thing.global_position * Vector3(1, 0, 1), Vector3(-66, 0, 4), Vector3(-58, 0, 22), Vector3(-66, 0, 44), Vector3(-72, 0, 56), Vector3(-79, 0, 67), Vector3(-76, 0, 88), Vector3(-80, 0, 100), to])
 	var upto := 1
 	var stood := Vector3.INF
 	print("      road ", Array(road).map(func(v): return Vector2i(int(v.x), int(v.z))), " to ", to)

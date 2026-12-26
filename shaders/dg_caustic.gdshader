@@ -18,7 +18,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (occluding(wpos, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy)) {
+	if (occluding(wpos, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy, -9.0)) {
 		discard;
 	}
 	vec2 p = abs(wnrm.y) > 0.6 ? wpos.xz : (abs(wnrm.x) > abs(wnrm.z) ? wpos.zy : wpos.xy);

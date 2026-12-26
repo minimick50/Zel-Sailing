@@ -119,10 +119,19 @@ func off_isle(n: String, deg: float, room := 7.0, out := 5.0) -> Vector3:
 		at.y = 0.0
 		if Land.afloat(at, room).distance_to(at) > 0.5 or at.distance_to(main.lease.berth(n)) < room + 8.0:
 			continue
+		if _swirls(at, room + out):
+			continue
 		q.transform.origin = at + Vector3.UP * 0.5
 		if space.intersect_shape(q, 2).is_empty():
 			return at
 	return Land.afloat(isl.pos + Vector3(cos(deg_to_rad(deg)), 0, sin(deg_to_rad(deg))) * 60.0, room)
+
+
+func _swirls(at: Vector3, room: float) -> bool:
+	for w in get_tree().get_nodes_in_group("whirlpools"):
+		if Vector2(at.x - w.global_position.x, at.z - w.global_position.z).length() < w.radius + room:
+			return true
+	return false
 
 
 func somewhere_deep(from: Vector3, far: float) -> Vector3:

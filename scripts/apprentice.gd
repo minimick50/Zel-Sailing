@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 				timer = randf_range(0.3, 0.9)
 	velocity.x = move_toward(velocity.x, move.x, 40.0 * delta)
 	velocity.z = move_toward(velocity.z, move.z, 40.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	if move.length() > 0.2:
 		step += delta * 11.0
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(10.0 * delta, 0.0, 1.0))

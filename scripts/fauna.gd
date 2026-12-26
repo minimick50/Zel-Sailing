@@ -101,6 +101,9 @@ var look_t := 0.0
 var names := {}                # by id
 var total := 0
 var told_shy := false
+var to_come: Array = []        # who's still on their way, a sort at a time
+var asks: Array = []           # things people press E on, round here. Nobody stands on those
+var rest := 0
 
 
 func build() -> void:
@@ -139,6 +142,9 @@ func _process(delta: float) -> void:
 	if look_t <= 0.0:
 		look_t = 0.6
 		_who_is_about(p)
+	rest -= 1
+	if rest <= 0 and not to_come.is_empty():
+		_get_on(1500)
 	near = null
 	var best := 1.95
 	for a in here:
@@ -157,9 +163,9 @@ func _process(delta: float) -> void:
 
 func _who_is_about(p: Vector3) -> void:
 	var want := ""
+	var best := NEAR
 	if not main.in_cave and main.state != "title" and p.y < 60.0:
 		# Whichever's nearest, and a bit of loyalty to the one you're on.
-		var best := NEAR
 		for isl in main.islands:
 			if WHO.has(isl.name):
 				var d := Vector2(p.x - isl.pos.x, p.z - isl.pos.z).length() - Land.reach(isl, p) - (16.0 if of == isl.name else 0.0)
@@ -174,74 +180,107 @@ func _who_is_about(p: Vector3) -> void:
 	queue.clear()
 	near = null
 	of = want
+	to_come.clear()
 	if want != "":
 		for isl in main.islands:
 			if isl.name == want:
 				_move_in(isl)
+				if best < 6.0:
+					# You've been put down in the middle of them. No time to be tactful.
+					while not to_come.is_empty(): _one_more()
 
 
 func _move_in(isl: Dictionary) -> void:
+	## Who's coming. Deciding where a cow would like to stand means trying ninety places, and a cow's a lot of bones, so it's
+	## done a bit at a time while you're still sailing up. All at once, the whole world stopped for a third of a second.
+	asks = []
+	for it in main.interactables:
+		if it != ask and Vector2(it.pos.x - isl.pos.x, it.pos.z - isl.pos.z).length() < float(isl.r) * 3.0 + 40.0:
+			asks.append(it)
 	for q in WHO[isl.name]:
-		var k: Dictionary = KINDS[q[0]]
 		var g := RandomNumberGenerator.new()
 		g.seed = hash(isl.name + q[0])
-		var mid := _patch(isl, k, g, q[2] if q.size() > 2 else null)
-		for n in q[1]:
-			var id := "%s:%s:%d" % [isl.name, q[0], n]
-			var a := AnimalScript.new()
-			a.main = main
-			a.fauna = self
-			a.kind = q[0]
-			a.k = k
-			a.id = id
-			a.title = names[id]
-			a.isl = isl
-			var at := Vector3.INF
-			for go in 30:
-				var r := g.randf() * TAU
-				var out := Vector2(cos(r), sin(r)) * (0.8 + g.randf() * (float(k.room) * 0.8 + go * 0.15))
-				at = _stand(isl, k, mid + out)
-				if at != Vector3.INF:
-					break
-			if at == Vector3.INF:
-				continue
-			a.home = at
-			add_child(a)
-			here.append(a)
+		var c := Vector2(isl.pos.x, isl.pos.z)
+		var land: Dictionary = isl.get("land", {})
+		to_come.append({"isl": isl, "kind": q[0], "k": KINDS[q[0]], "g": g, "many": q[1], "n": 0, "go": 90 if q.size() > 2 else 0,
+			"best": c + q[2] if q.size() > 2 else c, "score": -99.0, "rings": Land.coasts(land) if not land.is_empty() else []})
 
 
-func _patch(isl: Dictionary, k: Dictionary, g: RandomNumberGenerator, given: Variant) -> Vector2:
-	## The middle of where they like to be. The same every time.
+func _get_on(most: int) -> void:
+	## As much of it as fits in that many millionths of a second.
+	var began := Time.get_ticks_usec()
+	while not to_come.is_empty() and Time.get_ticks_usec() - began < most:
+		if _one_more():
+			rest = 3
+			return
+
+
+func _one_more() -> bool:
+	## One more place tried, or one more of them through the door, which is a bigger job: true for that.
+	var q: Dictionary = to_come[0]
+	if q.go < 90:
+		_try_a_place(q)
+		q.go += 1
+		return false
+	if q.n < q.many:
+		_let_in(q)
+		q.n += 1
+		return true
+	to_come.pop_front()
+	return false
+
+
+func _let_in(q: Dictionary) -> void:
+	var g: RandomNumberGenerator = q.g
+	var id := "%s:%s:%d" % [q.isl.name, q.kind, q.n]
+	var at := Vector3.INF
+	for go in 30:
+		var r := g.randf() * TAU
+		var out := Vector2(cos(r), sin(r)) * (0.8 + g.randf() * (float(q.k.room) * 0.8 + go * 0.15))
+		at = _stand(q.isl, q.k, q.best + out)
+		if at != Vector3.INF:
+			break
+	if at == Vector3.INF:
+		return
+	var a := AnimalScript.new()
+	a.main = main
+	a.fauna = self
+	a.kind = q.kind
+	a.k = q.k
+	a.id = id
+	a.title = names[id]
+	a.isl = q.isl
+	a.home = at
+	add_child(a)
+	here.append(a)
+
+
+func _try_a_place(q: Dictionary) -> void:
+	## Looking for the middle of where they like to be. It comes out the same every time.
+	var g: RandomNumberGenerator = q.g
+	var isl: Dictionary = q.isl
+	var where: String = q.k.get("where", "")
 	var c := Vector2(isl.pos.x, isl.pos.z)
-	if given != null:
-		return c + given
-	var where: String = k.get("where", "")
-	var land: Dictionary = isl.get("land", {})
-	var best := c
-	var score := -99.0
-	var rings: Array = Land.coasts(land) if not land.is_empty() else []
-	for go in 90:
-		var at := c + Vector2(g.randf_range(-1, 1), g.randf_range(-1, 1)) * (float(isl.r) * 1.7 + 12.0)
-		if where in ["water", "shallow", "beach", "wet"] and not rings.is_empty():
-			var ring: PackedVector2Array = rings[g.randi() % rings.size()]
-			if ring.is_empty():
-				continue
-			var e: Vector2 = ring[g.randi() % ring.size()]
-			at = c + e + e.normalized() * {"water": 5.0, "shallow": -0.1, "beach": -1.5, "wet": -2.0}[where]
-		var h := _stand(isl, k, at)
-		if h == Vector3.INF:
-			continue
-		var s := g.randf()
-		if where == "high":
-			s += h.y * 0.5
-		# Room for the rest of them.
-		for q in 6:
-			if _stand(isl, k, at + Vector2(cos(q * 1.05), sin(q * 1.05)) * 2.4) != Vector3.INF:
-				s += 0.5
-		if s > score:
-			score = s
-			best = at
-	return best
+	var at := c + Vector2(g.randf_range(-1, 1), g.randf_range(-1, 1)) * (float(isl.r) * 1.7 + 12.0)
+	if where in ["water", "shallow", "beach", "wet"] and not q.rings.is_empty():
+		var ring: PackedVector2Array = q.rings[g.randi() % q.rings.size()]
+		if ring.is_empty():
+			return
+		var e: Vector2 = ring[g.randi() % ring.size()]
+		at = c + e + e.normalized() * {"water": 5.0, "shallow": -0.1, "beach": -1.5, "wet": -2.0}[where]
+	var h := _stand(isl, q.k, at)
+	if h == Vector3.INF:
+		return
+	var s := g.randf()
+	if where == "high":
+		s += h.y * 0.5
+	# Room for the rest of them.
+	for i in 6:
+		if _stand(isl, q.k, at + Vector2(cos(i * 1.05), sin(i * 1.05)) * 2.4) != Vector3.INF:
+			s += 0.5
+	if s > q.score:
+		q.score = s
+		q.best = at
 
 
 func _limits(k: Dictionary) -> Vector2:
@@ -273,8 +312,8 @@ func _stand(isl: Dictionary, k: Dictionary, at: Vector2) -> Vector3:
 	var lim := _limits(k)
 	if hit.is_empty() or hit.normal.y < 0.82 or hit.position.y < lim.x or hit.position.y > lim.y or hit.position.y > low:
 		return Vector3.INF
-	for it in main.interactables:
-		if it != ask and Vector2(it.pos.x - at.x, it.pos.z - at.y).length_squared() < 2.2:
+	for it in asks:
+		if Vector2(it.pos.x - at.x, it.pos.z - at.y).length_squared() < 2.2:
 			return Vector3.INF
 	return hit.position
 

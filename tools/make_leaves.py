@@ -882,5 +882,5 @@ if __name__ == "__main__":
     pine_tier()
     snow_pine()
     regrow("mangrove", 6, 0.215, 0.092, -0.55)
-    regrow("tr_cypress", 6, 0.46, 0.185, 1.2, core=0.14)
+    regrow("tr_cypress", 6, 0.33, 0.118, 1.5, core=0.14, wide=0.62)
     regrow("wind_pine", 6, 0.142, 0.050, 0.9, core=0.05, wide=0.58)

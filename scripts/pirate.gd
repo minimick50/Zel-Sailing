@@ -177,7 +177,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	var off := global_position - home
 	off.y = 0.0
 	if off.length() > home_radius:
@@ -291,7 +291,7 @@ func _run_off(delta: float) -> void:
 	var away: Vector3 = (global_position - player.global_position) * Vector3(1, 0, 1)
 	var way := away.normalized() if away.length() > 0.1 else Vector3.FORWARD
 	velocity = Vector3(way.x * 6.4, velocity.y - 24.0 * delta, way.z * 6.4)
-	move_and_slide()
+	main.might.step(self)
 	face = way
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-way.x, -way.z), clampf(12.0 * delta, 0.0, 1.0))
 	body.animate(delta, "idle", 6.4)

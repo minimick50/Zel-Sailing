@@ -5,6 +5,7 @@ extends Node3D
 ## time for the quoit at the bottom.
 
 const Toon = preload("res://scripts/toon.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 const Join = preload("res://scripts/join.gd")
 const Land = preload("res://scripts/land.gd")
 const Beasts = preload("res://scripts/beasts.gd")
@@ -133,17 +134,13 @@ func _board(h: Dictionary, isl: Dictionary) -> void:
 	var face := Node3D.new()
 	face.position = Vector3(0, 1.62, 0.13)
 	n.add_child(face)
-	Toon.add(face, Toon.box(Vector3(1.15, 0.92, 0.09)), Color(0.20, 0.36, 0.42), Vector3.ZERO)
-	Toon.add(face, Toon.box(Vector3(1.27, 0.10, 0.12)), wood.lightened(0.1), Vector3(0, 0.49, 0))
-	Toon.add(face, Toon.box(Vector3(1.27, 0.10, 0.12)), wood.lightened(0.1), Vector3(0, -0.49, 0))
-	# The Society's arms: somebody, falling, looking pleased.
-	var pale := Color(0.95, 0.90, 0.78)
-	Toon.add(face, Toon.sphere(0.085, 14, 8), pale, Vector3(0.10, 0.19, 0.06), Vector3.ZERO, Vector3(1, 1, 0.3))
-	for q in [[Vector3(0.0, 0.02, 0.06), 38.0, 0.30], [Vector3(-0.17, 0.10, 0.06), 100.0, 0.22], [Vector3(0.13, -0.06, 0.06), 160.0, 0.22], [Vector3(-0.17, -0.18, 0.06), 20.0, 0.24], [Vector3(-0.07, -0.22, 0.06), 62.0, 0.24]]:
-		Toon.add(face, Toon.box(Vector3(0.055, q[2], 0.02)), pale, q[0], Vector3(0, 0, -q[1]))
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model("fl_board")
+	mi.material_override = BoatScript.paint({1: Color(0.20, 0.36, 0.42)}, false)
+	face.add_child(mi)
 	var pips: Array = []
 	for i in 3:
-		pips.append(Toon.add(face, Toon.sphere(0.055, 14, 8), TINTS[0], Vector3(0.40, 0.24 - i * 0.22, 0.05), Vector3.ZERO, Vector3(1, 1, 0.4)))
+		pips.append(Toon.add(face, Toon.model("fl_pip"), TINTS[0], Vector3(0.44, 0.24 - i * 0.16, 0.044)))
 	boards[h.id] = pips
 	_paint(h.id)
 	main._collider(isl.body, at - isl.pos + Vector3(0, 0.8, 0), main._box_shape(Vector3(0.3, 1.6, 0.3)))

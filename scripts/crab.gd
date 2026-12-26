@@ -100,7 +100,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	raise = move_toward(raise, 0.0, delta * 3.0)
 	pose_crab(rig, t, clampf(Vector2(velocity.x, velocity.z).length() / 3.0, 0.0, 1.0), raise)
 	mat.set_shader_parameter("flash", Color(1, 1, 1, clampf(hurt_timer * 3.0, 0.0, 1.0)))

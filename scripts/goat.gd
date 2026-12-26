@@ -66,7 +66,7 @@ func _physics_process(delta: float) -> void:
 		_: want = _loaf(delta, 0.0 if state == "out" else 2.6)
 	velocity.x = move_toward(velocity.x, want.x, 40.0 * delta)
 	velocity.z = move_toward(velocity.z, want.z, 40.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	if global_position.y < -3.0:
 		_pop_up() if state == "follow" else _go(home if state == "out" else den.pen_spot(slot))
 	if not ask.is_empty():

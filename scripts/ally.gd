@@ -85,7 +85,7 @@ func _physics_process(delta: float) -> void:
 	move = _round(move, delta)
 	velocity.x = move_toward(velocity.x, move.x, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, move.z, 30.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	if mate and is_on_wall() and is_on_floor() and move.length() > 1.0:
 		velocity.y = 7.4
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(12.0 * delta, 0.0, 1.0))

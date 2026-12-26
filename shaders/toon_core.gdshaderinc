@@ -726,7 +726,7 @@ void fragment() {
 #else
 void fragment() {
 	// The sun looks through a box, not a lens, so this leaves shadows whole.
-	if (can_fade && PROJECTION_MATRIX[3][3] < 0.5 && occluding(world_pos, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy)) {
+	if (can_fade && PROJECTION_MATRIX[3][3] < 0.5 && occluding(world_pos, INV_VIEW_MATRIX[3].xyz, FRAGCOORD.xy, surface == 7 ? normalize(world_nrm).y : -9.0)) {
 		discard;
 	}
 	float dist = length(world_pos - INV_VIEW_MATRIX[3].xyz);

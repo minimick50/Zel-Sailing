@@ -2,6 +2,7 @@ extends "res://scripts/trial.gd"
 ## Grandmother Stone is having five minutes. She's dropped her wool. There's a basket for it, and you
 ## can carry three. If you're moving when she looks up, whatever's in your arms goes back where it was.
 
+const BoatScript = preload("res://scripts/boat.gd")
 const TINTS := [Color(0.82, 0.28, 0.24), Color(0.20, 0.50, 0.56), Color(0.92, 0.72, 0.28), Color(0.52, 0.36, 0.60)]
 const TUNE := [1.0, 1.122, 1.26, 1.0, 1.26, 1.335, 1.498, 1.26, 1.122, 1.0]
 
@@ -18,6 +19,14 @@ var grace := 0.0
 var caught := 0
 var looks := 0
 var eyes: OmniLight3D
+
+
+func _piece(to: Node3D, model: String, over: Dictionary) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model)
+	mi.material_override = BoatScript.paint(over)
+	to.add_child(mi)
+	return mi
 
 
 func set_up() -> void:
@@ -44,18 +53,16 @@ func set_up() -> void:
 		add_child(n)
 		n.position = Vector3(cos(a) * r, 0.24, sin(a) * r)
 		var c: Color = TINTS[i % TINTS.size()]
-		Toon.add(n, Toon.sphere(0.23, 14, 9), c)
-		for k in 3:
-			Toon.add(n, Toon.torus(0.20, 0.25, 18, 5), c.lightened(0.18), Vector3.ZERO, Vector3(40 * k, 70 * k, 20 * k))
+		_piece(n, "tr_wool", {10: c})
 		# The end of it, going off towards her. She'll know.
-		Toon.add(n, Toon.box(Vector3(0.025, 0.02, maxf(r - 1.4, 0.3))), c.lightened(0.1), Vector3(-cos(a), 0, -sin(a)) * (r - 1.4) * 0.5 + Vector3(0, -0.22, 0), Vector3(0, rad_to_deg(atan2(cos(a), sin(a))), 0))
+		var end := _piece(n, "lf_line", {10: c.lightened(0.1)})
+		end.position = Vector3(0, -0.215, 0)
+		end.basis = Basis.looking_at(Vector3(-cos(a), 0, -sin(a))) * Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3(0.7, maxf(r - 1.4, 0.3), 0.7))
 		wool.append({"at": n.position, "node": n, "got": false, "home": false})
 	basket = Node3D.new()
 	add_child(basket)
 	basket.position = Vector3(0, 0, EDGE - 0.5)
-	Toon.add(basket, Toon.cyl(0.62, 0.46, 0.46, 18), Color(0.70, 0.52, 0.30), Vector3(0, 0.23, 0))
-	Toon.add(basket, Toon.torus(0.55, 0.67, 24, 6), Color(0.56, 0.40, 0.22), Vector3(0, 0.46, 0))
-	Toon.add(basket, Toon.torus(0.52, 0.58, 24, 5), Color(0.56, 0.40, 0.22), Vector3(0, 0.46, 0), Vector3(90, 0, 0))
+	_piece(basket, "tr_basket", {12: Color(0.70, 0.52, 0.30), 1: Color(0.52, 0.34, 0.50)})
 	beam(basket.global_position, Color(1.0, 0.82, 0.45), 4.0)
 
 

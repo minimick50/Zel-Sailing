@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 	if hurt <= 0.0:
 		velocity.x = 0.0
 		velocity.z = 0.0
-	move_and_slide()
+	main.might.step(self)
 	if sees:
 		var to: Vector3 = (player.global_position - global_position) * Vector3(1, 0, 1)
 		if to.length() > 0.2:

@@ -77,7 +77,7 @@ func tread(move: Vector3, grip: float, delta: float) -> void:
 	velocity.x = move_toward(velocity.x, move.x, grip * delta)
 	velocity.z = move_toward(velocity.z, move.z, grip * delta)
 	velocity.y -= 24.0 * delta
-	move_and_slide()
+	main.might.step(self)
 	var off := global_position - home
 	off.y = 0.0
 	if off.length() > home_radius:

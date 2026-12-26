@@ -175,6 +175,16 @@ func earn(n: int, why := "") -> void:
 
 # ---------------------------------------------------------------- how bad it is out there
 
+func step(b: CharacterBody3D) -> void:
+	## move_and_slide, for somebody who's as likely as not stood still. Being pushed against the floor sixty times a second in
+	## case you've moved costs more than thinking does, and there can be thirty of them about, so if they've not, it's a tenth.
+	var v := b.velocity
+	if v.y <= 0.0 and v.x * v.x + v.z * v.z < 0.0004 and b.is_on_floor() and (Engine.get_physics_frames() + b.get_instance_id()) % 6 != 0:
+		b.velocity = Vector3.ZERO
+		return
+	b.move_and_slide()
+
+
 func my_turn(foe: Node3D) -> bool:
 	## On the soft isles they don't all come at you at once. Two of them do, or three, and the rest wait to see how it goes.
 	var most := base_danger(foe.global_position) + 1

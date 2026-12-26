@@ -142,7 +142,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	var off := global_position - home
 	off.y = 0.0
 	if off.length() > home_radius:

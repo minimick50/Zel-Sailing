@@ -60,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	face = _turn(face, dir, clampf(8.0 * delta, 0.0, 1.0))
 	velocity.x = move_toward(velocity.x, dir.x * pace, 30.0 * delta)
 	velocity.z = move_toward(velocity.z, dir.z * pace, 30.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	# Trees, mostly. Round it or over it.
 	slow = slow + delta if Vector2(velocity.x, velocity.z).length() < pace * 0.4 else 0.0
 	if slow > 0.35:

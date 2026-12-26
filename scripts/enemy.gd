@@ -102,7 +102,7 @@ func _physics_process(delta: float) -> void:
 			face_dir = dir
 			var spd := 4.5 / sqrt(size)
 			velocity = dir * spd + Vector3.UP * 6.5
-	move_and_slide()
+	main.might.step(self)
 
 	# Never leave the island: bounce back from the edge.
 	var off := global_position - home

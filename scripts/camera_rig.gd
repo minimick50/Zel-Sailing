@@ -151,6 +151,9 @@ func _thin() -> bool:
 	var side := spring.global_basis.x * THIN
 	var back := spring.global_basis.z * spring.spring_length
 	for s in [side, -side]:
+		# If there isn't even room to stand there, it's a cliff and you're up against it.
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(global_position, global_position + s, spring.collision_mask)).is_empty():
+			return false
 		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + s, global_position + s + back, spring.collision_mask)).is_empty():
 			return false
 	return true

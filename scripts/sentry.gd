@@ -112,7 +112,7 @@ func _physics_process(delta: float) -> void:
 			face = _turn(face, way.normalized(), clampf(5.0 * delta, 0.0, 1.0))
 	velocity.x = move_toward(velocity.x, move.x, 20.0 * delta)
 	velocity.z = move_toward(velocity.z, move.z, 20.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	visual.rotation.y = lerp_angle(visual.rotation.y, atan2(-face.x, -face.z), clampf(8.0 * delta, 0.0, 1.0))
 	body.animate(delta, "idle", Vector2(velocity.x, velocity.z).length())
 	hum_t -= delta

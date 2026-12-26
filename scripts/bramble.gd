@@ -2,7 +2,7 @@ extends StaticBody3D
 ## A thick bush of thorny vines. Swords bounce off; it wants fire, and a rope from the nearest one will do.
 
 const Toon = preload("res://scripts/toon.gd")
-const Join = preload("res://scripts/join.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 
 var main: Node
 var bramble_id := ""
@@ -10,6 +10,8 @@ var radius := 2.4
 var size := 1.6
 var burning := false
 var warned := false
+var bush: MeshInstance3D
+var mat: ShaderMaterial
 
 
 func _ready() -> void:
@@ -26,29 +28,13 @@ func _ready() -> void:
 	cs.shape = shape
 	cs.position.y = 1.5
 	add_child(cs)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(bramble_id)
-	var vine := Color(0.32, 0.22, 0.2)
-	var leaf := Color(0.35, 0.45, 0.22)
-	for i in 22:
-		var a := rng.randf() * TAU
-		var d := radius * rng.randf_range(0.55, 1.0)
-		var h := rng.randf_range(1.6, 2.9)
-		var p := Vector3(cos(a) * d, h * 0.45, sin(a) * d)
-		var tilt := Vector3(rng.randf_range(-35, 35), rng.randf() * 360.0, rng.randf_range(-35, 35))
-		Toon.add(self, Toon.cyl(0.05, 0.12, h, 5), vine, p, tilt)
-	for i in 14:
-		var a := rng.randf() * TAU
-		var d := radius * rng.randf_range(0.6, 1.0)
-		var p := Vector3(cos(a) * d, rng.randf_range(0.6, 2.4), sin(a) * d)
-		Toon.add(self, Toon.sphere(rng.randf_range(0.35, 0.6), 8, 4), leaf.darkened(rng.randf() * 0.2), p, Vector3.ZERO, Vector3(1, 0.7, 1))
-	for i in 18:
-		var a := rng.randf() * TAU
-		var p := Vector3(cos(a) * radius * 1.02, rng.randf_range(0.4, 2.6), sin(a) * radius * 1.02)
-		var thorn := Toon.add(self, Toon.cyl(0.0, 0.07, 0.3, 4), Color(0.85, 0.8, 0.65), p)
-		thorn.look_at_from_position(p, p + Vector3(cos(a), 0.2, sin(a)), Vector3.UP)
-		thorn.rotate_object_local(Vector3.RIGHT, -PI * 0.5)
-	Join.run(self, [], 100.0)
+	mat = BoatScript.paint({0: Color(0.40, 0.24, 0.22), 1: Color(0.30, 0.43, 0.20), 8: Color(0.88, 0.80, 0.62), 5: Color(0.20, 0.12, 0.26), 10: Color(0.62, 0.12, 0.22)}).duplicate()
+	bush = MeshInstance3D.new()
+	bush.mesh = Toon.model("bramble")
+	bush.material_override = mat
+	bush.rotation.y = float(hash(bramble_id) % 628) * 0.01
+	bush.scale = Vector3.ONE * radius / 2.4
+	add_child(bush)
 
 
 func hit(_dir: Vector3, _dmg: int) -> void:
@@ -103,9 +89,11 @@ func burn() -> void:
 	var tw := create_tween()
 	tw.tween_interval(0.9)
 	tw.tween_callback(func(): collision_layer = 0)
-	for c in get_children():
-		if c is MeshInstance3D:
-			tw.parallel().tween_property(c, "scale", Vector3.ONE * 0.05, 1.2).set_delay(0.3)
+	# It goes up all at once, blackens, and falls in on itself.
+	var glow := create_tween()
+	glow.tween_method(func(k: float): mat.set_shader_parameter("emission_color", Color(1.0, 0.42, 0.12, k)), 0.0, 1.1, 0.5)
+	glow.tween_method(func(k: float): mat.set_shader_parameter("emission_color", Color(0.75, 0.16, 0.05, k)), 1.1, 0.35, 1.0)
+	tw.parallel().tween_property(bush, "scale", Vector3(bush.scale.x * 1.04, 0.03, bush.scale.z * 1.04), 1.2).set_delay(0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func(): fire.emitting = false)
 	tw.tween_interval(1.0)
 	tw.tween_callback(queue_free)

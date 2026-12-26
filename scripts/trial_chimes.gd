@@ -2,6 +2,7 @@ extends "res://scripts/trial.gd"
 ## It plays you something. You play it back. Then it plays you a bit more of it, because it's started
 ## now. You can hit them with anything you like, including from over there.
 
+const BoatScript = preload("res://scripts/boat.gd")
 const NOTES := [0.75, 0.891, 1.0, 1.122, 1.335, 1.498]
 const MOST := 10
 
@@ -40,7 +41,7 @@ class Bell:
 	func _process(delta: float) -> void:
 		deaf -= delta
 		lit = maxf(lit - delta * 1.9, 0.0)
-		mat.set_shader_parameter("emission_color", Color(tint, 0.35 + 2.4 * lit))
+		mat.set_shader_parameter("emission_color", Color(tint, 0.12 + 1.9 * lit))
 		orb.scale = Vector3.ONE * (1.0 + 0.45 * lit)
 		orb.rotation.z = 0.35 * sin(lit * 22.0) * lit
 		lamp.light_energy = 2.6 * lit
@@ -67,20 +68,18 @@ func set_up() -> void:
 		b.orb = Node3D.new()
 		b.orb.position.y = 2.22
 		b.add_child(b.orb)
-		b.mat = Toon.mat_unique(b.tint)
-		if q.look == "star":
-			for k in 3:
-				Toon.add(b.orb, Toon.box(Vector3.ONE * 0.34), b.tint, Vector3.ZERO, Vector3(45 * k, 30 * k, 45 - 20 * k)).material_override = b.mat
-		else:
+		b.mat = BoatScript.paint({3: b.tint if q.look != "star" else Color(0.80, 0.62, 0.30), 13: Color(b.tint, 0.9)}).duplicate()
+		var shape := MeshInstance3D.new()
+		shape.mesh = Toon.model("tr_star" if q.look == "star" else "tr_bell")
+		shape.material_override = b.mat
+		b.orb.add_child(shape)
+		if q.look != "star":
 			# Hung up properly, between two sticks, where the wind can get at it.
-			b.orb.position.y = 2.75
-			for q_ in [[0.13, 0.10, 0.16, 0.0], [0.24, 0.13, 0.22, -0.18], [0.33, 0.24, 0.20, -0.38]]:
-				Toon.add(b.orb, Toon.cyl(q_[1], q_[0], q_[2], 18), b.tint, Vector3(0, q_[3], 0)).material_override = b.mat
-			Toon.add(b.orb, Toon.torus(0.29, 0.39, 22, 6), b.tint, Vector3(0, -0.49, 0)).material_override = b.mat
-			Toon.add(b.orb, Toon.sphere(0.09, 10, 6), Color(0.30, 0.26, 0.20), Vector3(0, -0.60, 0))
-			for s_ in [-1.0, 1.0]:
-				Toon.add(b, Toon.cyl(0.05, 0.06, 1.7, 8), Color(0.42, 0.30, 0.20), Vector3(0.52 * s_, 2.05, 0), Vector3(0, 0, 4 * s_))
-			Toon.add(b, Toon.cyl(0.06, 0.06, 1.36, 8), Color(0.42, 0.30, 0.20), Vector3(0, 2.90, 0), Vector3(0, 0, 90))
+			b.orb.position.y = 2.82
+			var sticks := MeshInstance3D.new()
+			sticks.mesh = Toon.model("tr_frame")
+			sticks.material_override = BoatScript.paint({3: Color(0.80, 0.62, 0.30)}, false)
+			b.add_child(sticks)
 		b.lamp = OmniLight3D.new()
 		b.lamp.light_color = b.tint
 		b.lamp.omni_range = 5.0

@@ -147,7 +147,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, 14.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 14.0 * delta)
-	move_and_slide()
+	main.might.step(self)
 	visual.rotation.y = atan2(-face.x, -face.z)
 	if mode == "aim":
 		var up := aim_at - (global_position + Vector3.UP * 1.35)

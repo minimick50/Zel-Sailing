@@ -215,7 +215,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, 10.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, 10.0 * delta)
 	var before := global_position
-	move_and_slide()
+	main.might.step(self)
 	var moved := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	if move.length() > 1.0 and moved < move.length() * delta * 0.25 and hurt <= 0.0:
 		stuck += delta
