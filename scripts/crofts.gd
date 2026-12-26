@@ -5,6 +5,7 @@ extends RefCounted
 
 const Toon = preload("res://scripts/toon.gd")
 const Places = preload("res://scripts/places.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 
 # whose, which isle, what sort of building, about where it is, where you'd knock, and what it says
 const DOORS := [
@@ -391,6 +392,8 @@ func _find(id: String) -> void:
 
 const ROPE := [Color(0.76, 0.24, 0.20), Color(0.90, 0.72, 0.32), Color(0.24, 0.48, 0.62), Color(0.86, 0.82, 0.70), Color(0.40, 0.58, 0.34)]
 const NAMES := ["red", "yellow", "blue", "white", "green"]
+const CEILING := 3.56
+const PLAIN := Color(0.76, 0.64, 0.44)      # what's on the far ends is all the same rope, or anybody could do it
 
 func _joan() -> void:
 	r.against(2, "rm_workbench", -2.1, Vector3(1.9, 0.95, 0.75))
@@ -407,6 +410,7 @@ func _joan() -> void:
 	# Five ropes through five blocks, and what's on the other end of them is Joan's business.
 	var order: Array = [["hamper", "bell", "bucket", "lamp", "bed"], ["bed", "lamp", "bucket", "bell", "hamper"]][int(h.st.get("ropes", randi())) % 2]
 	h.bits["ropes"] = []
+	h.bits["lines"] = []
 	for i in 5:
 		var x := -1.7 + i * 0.85
 		var n := Node3D.new()
@@ -414,36 +418,49 @@ func _joan() -> void:
 		r.room.add_child(n)
 		var line := Node3D.new()
 		n.add_child(line)
-		Toon.add(line, Toon.cyl(0.028, 0.028, 2.5, 8), ROPE[i], Vector3(0, 2.35, 0))
-		Toon.add(line, Toon.sphere(0.085, 12, 8), ROPE[i].darkened(0.2), Vector3(0, 1.10, 0))
-		Toon.add(line, Toon.cyl(0.05, 0.09, 0.20, 8), ROPE[i].lightened(0.1), Vector3(0, 0.97, 0))
-		Toon.add(n, Toon.cyl(0.11, 0.11, 0.09, 16), Color(0.46, 0.32, 0.20), Vector3(0, 3.35, 0), Vector3(0, 0, 90))
+		_hung(line, "lf_line", Vector3(0, 1.10, 0), {10: ROPE[i]}).scale.y = 2.7
+		_hung(line, "lf_pull", Vector3(0, 1.12, 0), {10: ROPE[i]})
+		_hung(n, "lf_block", Vector3(0, 3.35, 0))
 		h.bits.ropes.append({"n": n, "line": line, "does": order[i], "t": 0.0})
 		r.ask(Vector3(x, 0.7, -0.35), 0.44, "E  Pull the %s one" % NAMES[i], _pull.bind(i))
 	# The other ends.
 	var ham := Node3D.new()
 	ham.position = Vector3(0.9, 2.95, 0.9)
 	r.room.add_child(ham)
-	Toon.add(ham, Toon.box(Vector3(0.62, 0.36, 0.42)), Color(0.72, 0.54, 0.32))
-	Toon.add(ham, Toon.box(Vector3(0.66, 0.05, 0.46)), Color(0.58, 0.42, 0.24), Vector3(0, 0.19, 0))
-	Toon.add(ham, Toon.cyl(0.02, 0.02, 1.4, 6), ROPE[3], Vector3(0, 0.9, 0))
+	_hung(ham, "lf_hamper", Vector3.ZERO, {12: Color(0.72, 0.54, 0.32)})
+	_line(ham, Vector3(0, 0.62, 0), PLAIN)
 	h.bits["hamper"] = ham
 	ham.visible = not h.gifts.has("joan")
 	var bed := Node3D.new()
 	bed.position = Vector3(2.35, 2.75, 1.1)
 	r.room.add_child(bed)
-	Toon.add(bed, Toon.cyl(0.42, 0.42, 1.8, 14), Color(0.86, 0.80, 0.66), Vector3.ZERO, Vector3(90, 0, 0), Vector3(1, 1, 0.45))
-	Toon.add(bed, Toon.sphere(0.17, 12, 8), Color(0.84, 0.62, 0.50), Vector3(0, 0.16, -0.62))
-	Toon.add(bed, Toon.sphere(0.18, 12, 8), Color(0.56, 0.40, 0.24), Vector3(0, 0.22, -0.66), Vector3.ZERO, Vector3(1, 0.7, 1))
+	_hung(bed, "lf_hammock", Vector3.ZERO, {1: Color(0.42, 0.30, 0.44), 12: Color(0.66, 0.50, 0.30), 4: Color(0.84, 0.62, 0.50)})
+	for e in [-1.0, 1.0]: _line(bed, Vector3(0, 0.49, 1.22 * e), PLAIN)
 	h.bits["bed"] = bed
 	var pail := Node3D.new()
 	pail.position = Vector3(-0.6, 2.9, 0.7)
 	r.room.add_child(pail)
-	Toon.add(pail, Toon.cyl(0.19, 0.14, 0.30, 16), Color(0.52, 0.55, 0.60))
+	_hung(pail, "lf_pail", Vector3.ZERO)
+	_line(pail, Vector3(0, 0.40, 0), PLAIN)
 	h.bits["bucket"] = pail
 	r.person({"person": "tamsin", "name": "Joan Halyard", "at": Vector3(-2.45, 0, 0.2), "yaw": -PI * 0.5 - 0.4, "act": "idle", "near": 1.6, "look": {0: Color(0.44, 0.29, 0.21), 1: Color(0.12, 0.09, 0.09), 2: Color(0.72, 0.42, 0.20), 12: Color(0.86, 0.82, 0.70)}, "talk": _talk_joan})
 	r.look("bench", r.on(2, -2.1, 0.9, 1.1), 0.9, "Look at the bench", ["Eleven knots on a board, with labels. The last one's label says \"HOW\".", "A splice, half done. It's so neat you can't see which half."])
 	r.look("shelves", r.on(2, 2.4, 0.9, 1.0), 0.9, "Look along the shelves", ["Rope, sorted by length. Then by width. Then by how much she likes it.", "A jar marked ENDS. It's full. It's full of ends."])
+
+
+func _hung(to: Node3D, model: String, at: Vector3, over := {}) -> MeshInstance3D:
+	## Off tools/make_tub.py.
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model)
+	mi.material_override = BoatScript.paint(over)
+	mi.position = at
+	to.add_child(mi)
+	return mi
+
+
+func _line(to: Node3D, at: Vector3, tint: Color) -> void:
+	## From there to the ceiling, however far that is just now.
+	h.bits.lines.append([to, at, _hung(to, "lf_line", at, {10: tint})])
 
 
 func _talk_joan() -> void:
@@ -487,6 +504,9 @@ func _pull(i: int) -> void:
 
 
 func _live_joan(_lp: Vector3, delta: float) -> void:
+	for q in h.bits.lines:
+		q[2].scale.y = maxf(CEILING - q[0].position.y - q[1].y, 0.05)
+		q[2].rotation.z = -q[0].rotation.z
 	for q in h.bits.ropes:
 		q.t = maxf(q.t - delta * (0.45 if q.does != "hamper" else 0.25), 0.0)
 		var pull := sin(minf(1.0 - q.t, 1.0) * PI) if q.t > 0.0 else 0.0

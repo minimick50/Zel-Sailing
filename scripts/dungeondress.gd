@@ -286,7 +286,7 @@ func _pipe_drop(w: Wall, x: float, y0: float, y1: float, z := -0.24) -> void:
 
 
 func _gem(model: String, p: Vector3, s: float, lit := 0.0) -> void:
-	at(model, p, rng.randf() * TAU, Vector3.ONE * s, mat({5: Color(0.30, 0.62, 1.0, 2.1), 1: PALS.cave[1]}))
+	at(model, p, rng.randf() * TAU, Vector3.ONE * s, Toon.crystal(Color(0.34, 0.66, 1.0), PALS.cave[1]))
 	if lit > 0.0:
 		lamp(p + Vector3(0, 1.1 * s, 0), GEM, lit, 6.5)
 

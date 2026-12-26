@@ -177,8 +177,7 @@ func _cavern(track: Node3D, seed_: int) -> void:
 	for i in 3:
 		_scatter(Landform.rock_mesh(7.0 + 11.0 * i), stone[i], Toon.mat_surface(Color(0.40, 0.36, 0.44).lerp(Color(0.44, 0.40, 0.38), i * 0.5), 3))
 		var tint: Color = [Color(0.35, 0.95, 0.90), Color(0.75, 0.50, 1.0), Color(1.0, 0.70, 0.32)][i]
-		var m := Toon.mat_unique(tint.darkened(0.15))
-		m.set_shader_parameter("emission_color", Color(tint, 0.75))
+		var m := Toon.crystal(tint, Color(0.40, 0.36, 0.44), 1.2)
 		_scatter(Toon.model("dg_crystal_" + ["a", "b", "a"][i]), gems[i], m)
 		for k in gems[i].size():
 			if k % 3 == 0:

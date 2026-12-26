@@ -432,6 +432,16 @@ static func capsule(r: float, h: float) -> CapsuleMesh:
 	return c
 
 
+static func crystal(tint: Color, stone := Color(0.30, 0.26, 0.38), power := 1.0) -> ShaderMaterial:
+	## For dg_crystal_a and _b: a light in them, and faces.
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/crystal.gdshader")
+	m.set_shader_parameter("tint", tint)
+	m.set_shader_parameter("stone", stone)
+	m.set_shader_parameter("power", power)
+	return m
+
+
 static func unshaded(color: Color, transparent := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -3,6 +3,7 @@ extends Node3D
 ## back brakes, jump hops the breaks in the line, roll ducks, and your guns work as they always do.
 
 const Toon = preload("res://scripts/toon.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 const SEAT := 0.34
 
 var main: Node
@@ -31,28 +32,26 @@ var hopped := false
 var on_event := Callable()     # told "hop", "land", "lost", "beam", "end"
 
 
+func _part(to: Node3D, model: String, at: Vector3) -> MeshInstance3D:
+	## Off tools/make_tub.py. Oak that's had coal in it.
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model)
+	mi.material_override = BoatScript.paint({0: Color(0.50, 0.34, 0.21), 5: Color(0.30, 0.21, 0.15), 6: Color(0.30, 0.30, 0.34), 10: Color(0.62, 0.20, 0.15)})
+	mi.position = at
+	to.add_child(mi)
+	return mi
+
+
 func _ready() -> void:
 	tub = Node3D.new()
 	add_child(tub)
-	var wood := Color(0.50, 0.34, 0.21)
-	var iron := Color(0.30, 0.30, 0.34)
-	Toon.add(tub, Toon.box(Vector3(1.0, 0.10, 1.66)), wood.darkened(0.3), Vector3(0, 0.30, 0))
-	for side in [-1.0, 1.0]:
-		for k in 3:
-			Toon.add(tub, Toon.box(Vector3(0.08, 0.27, 1.78 + 0.08 * k)), wood.darkened(0.06 * ((k + int(side)) % 2)), Vector3(side * (0.55 + 0.055 * k), 0.44 + 0.265 * k, 0), Vector3(0, 0, side * -11.0)).material_override = Toon.mat_surface(wood.darkened(0.06 * (k % 2)), 4)
-			Toon.add(tub, Toon.box(Vector3(1.10 + 0.11 * k, 0.27, 0.08)), wood, Vector3(0, 0.44 + 0.265 * k, side * (0.88 + 0.045 * k)), Vector3(side * 9.0, 0, 0)).material_override = Toon.mat_surface(wood.darkened(0.05 * ((k + 1) % 2)), 4)
-		for z in [-0.62, 0.62]:
-			Toon.add(tub, Toon.box(Vector3(0.05, 0.90, 0.13)), iron, Vector3(side * 0.665, 0.68, z), Vector3(0, 0, side * -11.0))
-	for q in [[Vector3(1.50, 0.07, 0.09), Vector3(0, 1.12, -1.03)], [Vector3(1.50, 0.07, 0.09), Vector3(0, 1.12, 1.03)], [Vector3(0.09, 0.07, 2.1), Vector3(-0.73, 1.12, 0)], [Vector3(0.09, 0.07, 2.1), Vector3(0.73, 1.12, 0)]]:
-		Toon.add(tub, Toon.box(q[0]), iron, q[1])
+	_part(tub, "mt_tub", Vector3.ZERO)
 	for side in [-1.0, 1.0]:
 		for z in [-0.55, 0.55]:
 			var w := Node3D.new()
 			w.position = Vector3(side * 0.46, 0.22, z)
 			add_child(w)
-			Toon.add(w, Toon.cyl(0.22, 0.22, 0.09, 14), iron.darkened(0.1), Vector3.ZERO, Vector3(0, 0, 90))
-			Toon.add(w, Toon.box(Vector3(0.10, 0.34, 0.06)), iron.lightened(0.15))
-			Toon.add(w, Toon.box(Vector3(0.10, 0.06, 0.34)), iron.lightened(0.15))
+			_part(w, "mt_wheel", Vector3.ZERO).rotation.y = PI if side > 0.0 else 0.0
 			wheels.append(w)
 	# Its own lamp, so you can see what's about to happen to you.
 	Toon.add(tub, Toon.model("lantern_frame"), Color(0.2, 0.2, 0.22), Vector3(0, 1.32, -1.12), Vector3.ZERO, Vector3.ONE * 1.25)

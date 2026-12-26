@@ -156,7 +156,7 @@ func _furnish() -> void:
 func _stand(lot: StaticBody3D, model: String, xf: Transform3D, over := {}, solid := Vector3.ZERO) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Toon.model(model)
-	mi.material_override = kit.mat(over)
+	mi.material_override = kit.mat(over) if not model.begins_with("dg_crystal") else Toon.crystal(Color(0.58, 0.68, 1.0), Color(0.24, 0.24, 0.42))
 	mi.transform = xf
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lot.add_child(mi)
