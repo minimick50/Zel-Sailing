@@ -1,6 +1,6 @@
 # Polish log
 
-**State:** FINISHED - session 5 (last published: p7, built from `284fc14`).
+**State:** RUNNING - session 6: finding what needs it most (last published: p7, built from `284fc14`).
 
 One line, kept true: `RUNNING - session N: what's being done right now`, or `FINISHED - session N: what was published`.
 
