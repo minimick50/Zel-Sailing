@@ -4,6 +4,7 @@ extends Node3D
 ## to people you know, and there's Mothilda, who's been eating the jumpers.
 
 const Toon = preload("res://scripts/toon.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 const Join = preload("res://scripts/join.gd")
 const Gear = preload("res://scripts/gear.gd")
 const Beasts = preload("res://scripts/beasts.gd")
@@ -457,54 +458,28 @@ func _lost() -> void:
 		things[i] = n
 
 
+# Each has its own idea of what colour things are. The numbers are tools/make_boat.py's; the bear's got his own.
+const TINTS := {
+	"bottle": {1: Color(0.16, 0.45, 0.56), 10: Color(0.62, 0.22, 0.17), 4: Color(0.72, 0.54, 0.36)},
+	"hat": {1: Color(0.13, 0.18, 0.38), 3: Color(0.94, 0.72, 0.30, 1.6)},
+	"needle": {1: Color(0.20, 0.50, 0.56), 6: Color(0.52, 0.55, 0.62, 1.7), 10: Color(0.80, 0.26, 0.24)},
+	"letter": {2: Color(0.95, 0.90, 0.78), 10: Color(0.72, 0.15, 0.17, 1.4)},
+	"egg": {2: Color(0.93, 0.89, 0.79), 3: Color(0.90, 0.66, 0.28, 1.7)},
+	"map": {2: Color(0.90, 0.80, 0.58), 1: Color(0.24, 0.46, 0.54), 0: Color(0.36, 0.23, 0.15)},
+	"shadow": {9: Color(0.115, 0.105, 0.185), 8: Color(0.80, 0.67, 0.44)},
+}
+const BEAR := [Color(0.62, 0.41, 0.24), Color(0.84, 0.68, 0.47), Color(0.74, 0.17, 0.17), Color(0.95, 0.88, 0.70), Color(0.66, 0.13, 0.13, 1.3), Color(0.09, 0.07, 0.08, 1.4), Color(0.96, 0.94, 0.88), Color(0.92, 0.70, 0.32, 1.7)]
+
+
 static func _make_thing(n: Node3D, what: String) -> void:
-	var brass := Color(0.92, 0.70, 0.32)
-	match what:
-		"bottle":
-			var g := Toon.add(n, Toon.sphere(0.30, 16, 10), Color.WHITE, Vector3(0, 0.75, 0), Vector3.ZERO, Vector3(1.5, 0.9, 0.9))
-			g.material_override = Toon.unshaded(Color(0.70, 0.92, 0.88, 0.38), true)
-			var neck := Toon.add(n, Toon.cyl(0.09, 0.12, 0.30, 10), Color.WHITE, Vector3(0.55, 0.75, 0), Vector3(0, 0, 90))
-			neck.material_override = g.material_override
-			Toon.add(n, Toon.cyl(0.08, 0.08, 0.12, 8), Color(0.62, 0.42, 0.26), Vector3(0.74, 0.75, 0), Vector3(0, 0, 90))
-			Toon.add(n, Toon.box(Vector3(0.40, 0.09, 0.13)), Color(0.46, 0.29, 0.20), Vector3(0, 0.66, 0))
-			Toon.add(n, Toon.box(Vector3(0.02, 0.26, 0.20)), Color(0.96, 0.92, 0.82), Vector3(0.02, 0.82, 0))
-		"hat":
-			Toon.add(n, Toon.cyl(0.30, 0.30, 0.03, 18), Color(0.16, 0.22, 0.42), Vector3(0, 0.62, 0), Vector3(8, 0, 0))
-			Toon.add(n, Toon.cyl(0.17, 0.19, 0.20, 16), Color(0.16, 0.22, 0.42), Vector3(0, 0.73, 0.01), Vector3(8, 0, 0))
-			Toon.add(n, Toon.torus(0.17, 0.21, 16, 6), brass, Vector3(0, 0.66, 0), Vector3(8, 0, 0))
-		"needle":
-			Toon.add(n, Toon.cyl(0.035, 0.012, 1.3, 8), Color(0.78, 0.80, 0.86), Vector3(0, 0.75, 0), Vector3(0, 0, 38))
-			Toon.add(n, Toon.sphere(0.085, 10, 6), Color(0.80, 0.24, 0.24), Vector3(-0.42, 1.27, 0))
-			Toon.add(n, Toon.sphere(0.24, 14, 8), Color(0.24, 0.52, 0.58), Vector3(0.24, 0.46, 0))
-		"bear":
-			var fur := Color(0.66, 0.45, 0.27)
-			Toon.add(n, Toon.sphere(0.24, 14, 8), fur, Vector3(0, 0.56, 0), Vector3.ZERO, Vector3(1, 1.1, 0.9))
-			Toon.add(n, Toon.sphere(0.20, 14, 8), fur, Vector3(0, 0.93, 0))
-			Toon.add(n, Toon.sphere(0.25, 14, 8), Color(0.78, 0.22, 0.20), Vector3(0, 0.44, 0), Vector3.ZERO, Vector3(1, 0.62, 0.95))
-			Toon.add(n, Toon.sphere(0.09, 10, 6), Color(0.86, 0.70, 0.50), Vector3(0, 0.88, -0.16))
-			for s in [-1.0, 1.0]:
-				Toon.add(n, Toon.sphere(0.08, 10, 6), fur, Vector3(0.15 * s, 1.09, 0))
-				Toon.add(n, Toon.sphere(0.10, 10, 6), fur, Vector3(0.26 * s, 0.66, -0.06), Vector3(0, 0, 30 * s), Vector3(0.8, 1.6, 0.8))
-				Toon.add(n, Toon.sphere(0.11, 10, 6), fur, Vector3(0.13 * s, 0.30, -0.14), Vector3.ZERO, Vector3(0.9, 0.9, 1.4))
-				Toon.add(n, Toon.sphere(0.024, 8, 4), Color(0.08, 0.06, 0.08), Vector3(0.07 * s, 0.97, -0.18))
-		"letter":
-			Toon.add(n, Toon.box(Vector3(0.62, 0.42, 0.03)), Color(0.95, 0.90, 0.78), Vector3(0, 0.75, 0), Vector3(12, 0, 8))
-			Toon.add(n, Toon.box(Vector3(0.16, 0.14, 0.035)), Color(0.24, 0.17, 0.14), Vector3(0.25, 0.60, 0), Vector3(12, 0, 24))
-			Toon.add(n, Toon.sphere(0.07, 10, 6), Color(0.80, 0.18, 0.20), Vector3(-0.02, 0.77, -0.03), Vector3.ZERO, Vector3(1, 1, 0.4))
-		"egg":
-			Toon.add(n, Toon.sphere(0.27, 16, 10), Color(0.93, 0.89, 0.78), Vector3(0, 0.70, 0), Vector3.ZERO, Vector3(0.88, 1.2, 0.88))
-			Toon.add(n, Toon.torus(0.22, 0.27, 20, 6), brass, Vector3(0, 0.70, 0))
-			Toon.add(n, Toon.cyl(0.11, 0.11, 0.05, 14), brass, Vector3(0, 0.80, -0.21), Vector3(78, 0, 0))
-			Toon.add(n, Toon.cyl(0.02, 0.02, 0.16, 6), brass, Vector3(0, 1.08, 0))
-			Toon.add(n, Toon.box(Vector3(0.18, 0.05, 0.03)), brass, Vector3(0, 1.15, 0))
-		"map":
-			Toon.add(n, Toon.box(Vector3(0.66, 0.50, 0.02)), Color(0.88, 0.78, 0.56), Vector3(0, 0.76, 0), Vector3(10, 0, -7))
-			Toon.add(n, Toon.box(Vector3(0.34, 0.03, 0.03)), Color(0.30, 0.46, 0.52), Vector3(-0.05, 0.80, -0.02), Vector3(10, 0, 14))
-			Toon.add(n, Toon.box(Vector3(0.24, 0.03, 0.03)), Color(0.30, 0.46, 0.52), Vector3(0.08, 0.68, -0.02), Vector3(10, 0, -18))
-		"shadow":
-			for k in 4:
-				Toon.add(n, Toon.box(Vector3(0.56 - 0.02 * k, 0.05, 0.42)), Color(0.13, 0.12, 0.20).lightened(0.04 * (k % 2)), Vector3(0.01 * k, 0.58 + k * 0.062, 0), Vector3(0, 6.0 * k, 0))
-			Toon.add(n, Toon.box(Vector3(0.06, 0.28, 0.46)), Color(0.78, 0.66, 0.44), Vector3(0, 0.67, 0), Vector3(0, 10, 0))
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model("lost_" + what)
+	mi.material_override = Toon.mat_pal(BEAR) if what == "bear" else BoatScript.paint(TINTS[what])
+	n.add_child(mi)
+	if what == "bottle":
+		var glass := Toon.add(n, Toon.model("lost_glass"), Color.WHITE)
+		glass.material_override = Toon.unshaded(Color(0.70, 0.92, 0.88, 0.22), true)
+		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _pick_up(i: int) -> void:

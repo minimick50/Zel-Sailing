@@ -1,6 +1,6 @@
-# The Attic: Mothilda, who lives there. The small ones are the same, only small. Everything faces -z.
+# The Attic: Mothilda, who lives there, and a bear in shorts, who doesn't. The small ones are the same, only small. Everything faces -z.
 # Slots: 0 fluff, 1 pale fluff, 2 wing, 3 wing band, 4 eyespot, 5 eyespot middle, 6 leg, 7 eye (lit), 8 feeler, 9 hind wing, 10 dark, 11 scarf, 15 white.
-#   blender -b --python make_attic.py
+#   blender -b --python make_attic.py -- --only lost_bear
 import os
 import sys
 
@@ -93,7 +93,62 @@ def mothilda():
     m.bake(reach=0.35).save()
 
 
+
+def lost_bear():
+    """Mr Punch. Undefeated. One eye's a button, and he's been mended by somebody with big hands and no patience.
+    Slots: 0 fur, 1 where it's worn, 2 shorts, 3 trim, 4 gloves, 5 black, 6 stitches, 7 brass."""
+    m = Model("lost_bear")
+    fuzz = lambda f, a=0.0035: f.plus(lambda p: -a * np.abs(np.sin(p[:, 0] * 61 + p[:, 1] * 23) * np.sin(p[:, 1] * 57 - p[:, 2] * 31) * np.sin(p[:, 2] * 53 + p[:, 0] * 19)))
+    fluffy = lambda p: 0.90 + 0.14 * np.sin(p[:, 0] * 47 + p[:, 2] * 29) * np.sin(p[:, 1] * 51)
+    body = U(ell((0, 0.555, 0.0), (0.205, 0.225, 0.185)), ell((0, 0.45, -0.005), (0.215, 0.150, 0.195)), k=0.06)
+    m.add(fuzz(body), 0, vox=0.0105, tris=1500, tone=fluffy)
+    m.add(both(body.grow(0.004), ell((0, 0.585, -0.150), (0.125, 0.150, 0.100)), k=0.01), 1, vox=0.0095, tris=420, tone=flat(1.0))
+    head = U(ell((0, 0.915, -0.005), (0.185, 0.168, 0.165)), ell((0, 0.800, 0.0), (0.115, 0.070, 0.110)), k=0.05)
+    ears = U(both(ell((0.142, 1.052, 0.012), (0.070, 0.070, 0.040), (0, 0, -20)), ell((0.142, 1.052, 0.012), (0.070, 0.070, 0.040), (0, 0, -20)).grow(0.02)), k=0.0).sym()
+    m.add(fuzz(U(head, ears, k=0.022)), 0, vox=0.0100, tris=1900, tone=fluffy)
+    m.add(ell((0.146, 1.052, -0.020), (0.044, 0.045, 0.018), (0, 0, -20)), 1, vox=0.0075, tris=160, mirror=True)
+    snout = ell((0, 0.880, -0.150), (0.088, 0.068, 0.070))
+    m.add(snout.plus(lambda p: 0.004 * np.exp(-(p[:, 0] / 0.006) ** 2) * (p[:, 1] < 0.895)), 1, vox=0.0080, tris=520, tone=flat(1.06))
+    m.add(U(ell((0, 0.918, -0.208), (0.032, 0.022, 0.018)), k=0.0), 5, vox=0.0055, tris=200)
+    # A mouth that's a straight line, turned down where it stops.
+    m.add(lock([(-0.044, 0.848, -0.197), (-0.020, 0.858, -0.214), (0.0, 0.860, -0.219), (0.020, 0.858, -0.214), (0.044, 0.848, -0.197)], [0.0045, 0.0055, 0.0055, 0.0055, 0.0045], n=11), 5, vox=0.0042, tris=180)
+    m.add(ell((0.072, 0.955, -0.148), (0.020, 0.022, 0.014)), 5, vox=0.0052, tris=140)
+    but = cyl((-0.072, 0.955, -0.152), 0.028, 0.006, 0.004, "z", (0, 14, 0))
+    holes = U(*[cyl((-0.072 + dx, 0.955 + dy, -0.158), 0.0045, 0.02, 0.0, "z") for dx in (-0.009, 0.009) for dy in (-0.009, 0.009)])
+    m.add(cut(but, holes), 7, vox=0.0042, tris=420)
+    m.add(U(lock([(0.040, 0.996, -0.142), (0.072, 0.990, -0.156), (0.104, 1.000, -0.142)], [0.006, 0.009, 0.004], n=9), lock([(-0.040, 0.996, -0.142), (-0.072, 1.006, -0.150), (-0.104, 1.012, -0.134)], [0.006, 0.009, 0.004], n=9)), 5, vox=0.0048, tris=220)
+    # Arms up. He's always got his arms up.
+    arm = lock([(0.165, 0.690, -0.010), (0.265, 0.640, -0.060), (0.270, 0.720, -0.160)], [0.072, 0.066, 0.058], n=13)
+    m.add(fuzz(arm), 0, vox=0.0100, tris=560, mirror=True, tone=fluffy)
+    glove = U(ell((0.262, 0.795, -0.205), (0.092, 0.092, 0.098)), ell((0.185, 0.790, -0.225), (0.034, 0.058, 0.040), (0, 0, 14)), k=0.02)
+    m.add(glove, 4, vox=0.0095, tris=620, mirror=True, tone=lambda p: 0.94 + 0.10 * sm(0.74, 0.86, p[:, 1]))
+    m.add(tor((0.268, 0.728, -0.165), 0.062, 0.017, "y", (28, 0, 0)), 3, vox=0.0080, tris=300, mirror=True)
+    # Shorts, with a stripe, a belt, and a champion's buckle that says so.
+    leg = lock([(0.105, 0.440, -0.030), (0.140, 0.375, -0.140), (0.150, 0.360, -0.230)], [0.100, 0.092, 0.078], n=13)
+    pants = U(both(body.grow(0.016), below(0.525)), both(leg.grow(0.022), F(lambda p: -0.205 - p[:, 2])).sym(), k=0.03)
+    m.add(both(pants, F(lambda p: 0.300 - p[:, 1]), k=0.01).plus(lambda p: -0.005 * np.abs(np.sin(p[:, 0] * 38 + p[:, 2] * 16))), 2, vox=0.0100, tris=1300, tone=lambda p: 0.88 + 0.16 * np.abs(np.sin(p[:, 0] * 38 + p[:, 2] * 16)))
+    m.add(both(both(pants.grow(0.004), F(lambda p: np.abs(p[:, 2] + 0.02 - 0.9 * (p[:, 1] - 0.44)) - 0.022)), both(F(lambda p: 0.14 - np.abs(p[:, 0])), above(0.37))), 3, vox=0.0085, tris=360)
+    m.add(both(body.grow(0.026), band(0.515, 0.558), k=0.006), 3, vox=0.0090, tris=460)
+    m.add(ext((0, 0.536, -0.212), [(np.cos(a) * r, np.sin(a) * r * 0.82) for a, r in ((k * np.pi / 8, 0.062 if k % 2 == 0 else 0.050) for k in range(16))], 0.010, 0.005), 7, vox=0.0060, tris=420)
+    foot = U(lock([(0.150, 0.352, -0.225), (0.158, 0.350, -0.275)], [0.074, 0.070], n=6), ell((0.160, 0.385, -0.295), (0.070, 0.090, 0.048)), k=0.03)
+    m.add(fuzz(foot), 0, vox=0.0100, tris=460, mirror=True, tone=fluffy)
+    m.add(ell((0.161, 0.385, -0.330), (0.044, 0.058, 0.016)), 1, vox=0.0078, tris=140, mirror=True)
+    # Mended, twice: an ear, and all the way down the front.
+    st = []
+    for k in range(7):
+        y = 0.60 + 0.030 * k
+        z = -0.183 + 0.75 * max(y - 0.62, 0) ** 1.4 * 0.8
+        st += [cap((-0.013, y - 0.005, z - 0.010), (0.013, y + 0.005, z - 0.010), 0.0036)]
+    for k in range(4):
+        st += [cap((-0.200 + 0.018 * k, 1.032 - 0.016 * k, -0.045 - 0.012 * k), (-0.186 + 0.018 * k, 1.052 - 0.016 * k, -0.045 - 0.012 * k), 0.0036)]
+    m.add(U(*st), 6, vox=0.0040, tris=420)
+    m.bake(reach=0.22).save()
+
+
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mothilda()
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else []
+    for f in (mothilda, lost_bear):
+        if not only or f.__name__ in only:
+            f()
     print("ATTIC DONE")
