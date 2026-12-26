@@ -32,6 +32,7 @@ func stood(at: Vector3, secs: float, sort := "toad") -> Dictionary:
 	for i in int(secs * 60.0):
 		p.global_position = Vector3(at.x, p.global_position.y, at.z)
 		main.state = "play"
+		main.at_peace = false       # (with the guards gone it can think there's a row on, and beasts keep out of those)
 		await get_tree().physics_frame
 		if p.health < last: blows += 1
 		last = p.health

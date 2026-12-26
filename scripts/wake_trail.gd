@@ -17,6 +17,7 @@ var collar_mat: ShaderMaterial
 var am := ArrayMesh.new()
 var last_pos := Vector3.ZERO
 var speed := 0.0
+var foam := 0.0
 var collar_scale := 1.0
 
 
@@ -148,7 +149,16 @@ func _physics_process(delta: float) -> void:
 		pts.pop_front()
 	if k > 0.02 and (pts.is_empty() or (pts[-1][0] as Vector3).distance_to(stern) > STEP):
 		pts.append([stern, fwd.cross(Vector3.UP).normalized(), 0.0, k])
-	_rebuild(stern, fwd, k)
+	foam = k
+
+
+func _process(_delta: float) -> void:
+	# Drawn as often as the ship is, or the near end of it shakes.
+	if not is_instance_valid(src) or not src.is_inside_tree():
+		return
+	var fwd := -src.global_transform.basis.z * Vector3(1, 0, 1)
+	fwd = fwd.normalized()
+	_rebuild((src.global_position - fwd * back) * Vector3(1, 0, 1), fwd, foam)
 
 
 func _rebuild(stern: Vector3, fwd: Vector3, k: float) -> void:

@@ -85,6 +85,17 @@ func _ready() -> void:
 		main.hud.toast("Something glints under the water. Marked on your chart.", "c_wreck")
 		await wait(1.6)
 		await snap("card")
+	if "keys" in want:
+		main.set_paused(true)
+		main.hud.menu._pick("controls")
+		await wait(0.8)
+		load("res://scripts/key_names.gd").move("E", KEY_F)
+		main.hud.menu.slots.pick(main.hud.menu.slots.get_child(4))
+		await wait(0.2)
+		await snap("keys")
+		main.hud.menu.slots.stop()
+		load("res://scripts/key_names.gd").put_back()
+		main.set_paused(false)
 	for p in ["pause2", "settings", "controls"]:
 		if p in want:
 			main.set_paused(true)

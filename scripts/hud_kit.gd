@@ -23,6 +23,7 @@ const EDGE := {"plaque": 44, "card": 20, "row": 20, "inkrow": 20, "keycap": 22, 
 
 ## The big sheet is kept as the small picture it was saved as, and unpacked once.
 static var parchment := _parchment()
+static var under := Transform2D.IDENTITY
 
 
 static func _parchment() -> ImageTexture:
@@ -38,9 +39,16 @@ static func icon(ci: CanvasItem, piece: String, center: Vector2, zoom := 1.0, ti
 	if turn == 0.0:
 		ci.draw_texture_rect_region(TEX, Rect2(center - size * 0.5, size), src, tint)
 		return
-	ci.draw_set_transform(center, turn)
+	ci.draw_set_transform_matrix(under * Transform2D(turn, center))
 	ci.draw_texture_rect_region(TEX, Rect2(-size * 0.5, size), src, tint)
-	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_set_transform_matrix(under)
+
+
+static func lay(ci: CanvasItem, at := Vector2.ZERO, zoom := 1.0) -> void:
+	## Everything after this goes there, that size, till you say otherwise. (Setting it on the page yourself won't do: the
+	## pieces with corners need it for themselves, and put it back to this.)
+	under = Transform2D(0.0, Vector2.ONE * zoom, 0.0, at)
+	ci.draw_set_transform_matrix(under)
 
 
 static func rect(ci: CanvasItem, r: Rect2, tint: Color) -> void:
@@ -57,18 +65,18 @@ static func bar(ci: CanvasItem, r: Rect2, tint: Color) -> void:
 static func panel(ci: CanvasItem, piece: String, r: Rect2, tint := Color.WHITE) -> void:
 	var e: float = EDGE[piece]
 	var tile := RenderingServer.NINE_PATCH_TILE if piece == "plaque" else RenderingServer.NINE_PATCH_STRETCH
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.5, 0.5))
+	ci.draw_set_transform_matrix(under.scaled_local(Vector2(0.5, 0.5)))
 	RenderingServer.canvas_item_add_nine_patch(ci.get_canvas_item(), Rect2(r.position * 2.0, r.size * 2.0), Atlas.R[piece], TEX.get_rid(),
 		Vector2(e, e), Vector2(e, e), tile, tile, true, tint)
-	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_set_transform_matrix(under)
 
 
 static func strip(ci: CanvasItem, r: Rect2, tint := Color.WHITE) -> void:
 	## The dark ribbon behind a line of text; it fades out past both ends.
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.5, 0.5))
+	ci.draw_set_transform_matrix(under.scaled_local(Vector2(0.5, 0.5)))
 	RenderingServer.canvas_item_add_nine_patch(ci.get_canvas_item(), Rect2(r.position * 2.0, r.size * 2.0), Atlas.R["strip"], TEX.get_rid(),
 		Vector2(64, 10), Vector2(64, 10), RenderingServer.NINE_PATCH_STRETCH, RenderingServer.NINE_PATCH_STRETCH, true, tint)
-	ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_set_transform_matrix(under)
 
 
 static func text(ci: CanvasItem, pos: Vector2, s: String, size: int, col := PARCH, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0, font: Font = BODY, outline := 0) -> void:

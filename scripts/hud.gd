@@ -993,11 +993,11 @@ func _draw_helm_board() -> void:
 	Kit.panel(c, "plaque", Rect2(o, Vector2(200, 186)))
 	Kit.panel(c, "frame", Rect2(inner + Vector2(-1, 44), Vector2(162, 16)))
 	Kit.panel(c, "frame", Rect2(inner + Vector2(29, 102), Vector2(132, 19)))
-	var hint := Keys.one("R") if b.anchored else (Keys.one("W") if b.sail_level == 0 else "")
+	var hint := Keys.one("R", true) if b.anchored else (Keys.one("W", true) if b.sail_level == 0 else "")
 	if hint != "":
 		Kit.key(c, inner + Vector2(161 - Kit.key_width(hint), 14), hint, Color.WHITE, Keys.pad)
 	var ammo_key: bool = main.chain_shot > 0 or main.fire_shot > 0 or main.ammo != "round"
-	var bk := Keys.one("B", true)
+	var bk := Keys.one("B", true).replace("D-pad ", "D-")
 	if ammo_key:
 		Kit.key(c, inner + Vector2(161 - Kit.key_width(bk), 147), bk, Color.WHITE, Keys.pad)
 	if under:

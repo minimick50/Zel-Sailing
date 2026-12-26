@@ -167,3 +167,5 @@ trimtest
 crowdtest
 ports
 rungtest
+steadytest
+keystest

@@ -8,6 +8,8 @@ const Keys = preload("res://scripts/key_names.gd")
 const Controls = preload("res://scripts/controls_list.gd")
 const Row = preload("res://scripts/hud_row.gd")
 const Papers = preload("res://scripts/hud_papers.gd")
+const Slots = preload("res://scripts/key_slots.gd")
+const FRAMES_SAY := ["As fast as your screen, and no faster.", "Sixty at the most. Quieter, and kinder to a laptop.", "As many as it can. The picture may tear."]
 const PAGE := Vector2(860, 650)
 const RED := Color(0.50, 0.14, 0.10)
 const GFX := ["Low", "Medium", "High"]
@@ -21,6 +23,8 @@ var page := "log"
 var list: VBoxContainer
 var sheet: Control
 var rows: VBoxContainer
+var slots: GridContainer
+var slots_say := ""
 var papers: Control
 var from_title := false
 var buttons := {}
@@ -43,15 +47,26 @@ func _ready() -> void:
 	add_child(sheet)
 	rows = VBoxContainer.new()
 	rows.position = Vector2(76, 119)
-	rows.add_theme_constant_override("separation", 3)
+	rows.add_theme_constant_override("separation", 2)
 	sheet.add_child(rows)
+	slots = Slots.new()
+	slots.position = Vector2(76, 124)
+	slots.visible = false
+	slots.said.connect(func(s: String):
+		slots_say = s
+		sheet.queue_redraw())
+	slots.changed.connect(func():
+		main.save_settings()
+		main.play_sfx("tick"))
+	sheet.add_child(slots)
 	papers = Papers.new()
 	papers.main = main
 	sheet.add_child(papers)
 	for q in [["Mouse and stick speed", "sens", 0.2, 3.0, [], 1.0], ["Music", "Music", 0.0, 1.0, [], 0.8], ["Sounds", "SFX", 0.0, 1.0, [], 0.8],
-			["Look up and down", "invert_y", 0.0, 1.0, ["Normal", "Inverted"], 0.0], ["Blows you take", "toughness", 0.0, 2.0, ["Gentle", "Fair", "Cruel"], 1.0], ["Damage numbers", "numbers", 0.0, 1.0, ["Off", "On"], 1.0], ["Cutscenes", "scenes", 0.0, 1.0, ["Off", "On"], 1.0], ["Voices", "voices", 0.0, 1.0, ["Off", "On"], 1.0], ["Graphics", "gfx", 0.0, 2.0, GFX, 1.0], ["Window", "full", 0.0, 1.0, ["Window", "Full screen"], 0.0]]:
+			["Look up and down", "invert_y", 0.0, 1.0, ["Normal", "Inverted"], 0.0], ["Blows you take", "toughness", 0.0, 2.0, ["Gentle", "Fair", "Cruel"], 1.0], ["Damage numbers", "numbers", 0.0, 1.0, ["Off", "On"], 1.0], ["Cutscenes", "scenes", 0.0, 1.0, ["Off", "On"], 1.0], ["Voices", "voices", 0.0, 1.0, ["Off", "On"], 1.0], ["Graphics", "gfx", 0.0, 2.0, GFX, 1.0], ["Pictures a second", "frames", 0.0, 2.0, ["Match", "60", "No limit"], 0.0], ["How much you see", "view", 0.0, 2.0, ["Less", "Normal", "More"], 1.0], ["Window", "full", 0.0, 1.0, ["Window", "Full screen"], 0.0]]:
 		var r := Row.new(q[0], float(main.settings.get(q[1], q[5])), q[2], q[3], q[4])
 		r.percent = q[1] != "sens"
+		r.focus_entered.connect(sheet.queue_redraw)
 		if q[1] == "full":
 			fullscreen_row = r
 			r.changed.connect(func(v: float): main.set_fullscreen(v > 0.5))
@@ -126,6 +141,10 @@ func _pick(what: String) -> void:
 		"settings":
 			show_page(what)
 			rows.get_child(0).grab_focus()
+		"controls":
+			slots_say = "Pick one, then press the key you'd like it on."
+			show_page("keys")
+			slots.get_child(0).grab_focus()
 		"renown":
 			show_page(what)
 			papers.first().grab_focus()
@@ -139,6 +158,9 @@ func _pick(what: String) -> void:
 func show_page(p: String) -> void:
 	page = p
 	rows.visible = p == "settings"
+	slots.visible = p == "keys"
+	if p != "keys":
+		slots.stop()
 	papers.show_page(p)
 	sheet.queue_redraw()
 
@@ -170,9 +192,14 @@ func _draw_sheet() -> void:
 		"settings":
 			_heading("Settings")
 			var g := clampi(int(main.settings.get("gfx", 1.0)), 0, 2)
-			Kit.text(sheet, Vector2(114, 590), GFX_SAY[g], 17, Kit.FADED)
+			var on := get_viewport().gui_get_focus_owner()
+			var say: String = FRAMES_SAY[clampi(int(main.settings.get("frames", 0.0)), 0, 2)] if on is Row and on.label == "Pictures a second" else GFX_SAY[g]
+			Kit.text(sheet, Vector2(114, 610), say, 17, Kit.FADED)
 		"controls":
 			_draw_controls()
+		"keys":
+			_heading("Your Keys")
+			Kit.text(sheet, Vector2(84, 594), slots_say, 18, Kit.SEPIA)
 
 
 func _heading(s: String) -> void:
@@ -182,19 +209,22 @@ func _heading(s: String) -> void:
 
 func _draw_controls() -> void:
 	_heading("Controls")
+	if not Keys.pad:
+		Kit.text(sheet, Vector2(484, 96), "Press it to choose your own", 18, Kit.FADED, HORIZONTAL_ALIGNMENT_RIGHT, 300)
 	for side in 2:
 		var x := 76.0 + side * 366.0
-		var y := 128.0
+		var y := 122.0
 		Kit.text(sheet, Vector2(x, y + 18), ["On foot", "At the helm"][side], 26, Kit.SEPIA, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.TITLE)
-		y += 32.0
+		y += 28.0
 		# There's a good many of them these days. They budge up.
 		var list: Array = Controls.rows(main, side == 1, true)
-		var k: float = minf((572.0 - y) / (33.0 * maxi(list.size(), Controls.rows(main, side == 0, true).size())), 1.0)
-		sheet.draw_set_transform(Vector2(x, y), 0.0, Vector2.ONE * k)
+		var each: float = minf((584.0 - y) / maxi(list.size(), Controls.rows(main, side == 0, true).size()), 33.0)
+		var k := minf((each - 1.5) / 27.0, 1.0)
 		for i in list.size():
-			_control_line(Vector2(0, 33.0 * i), Controls.caps(list[i][0], side == 1), list[i][1])
-		sheet.draw_set_transform(Vector2.ZERO)
-	var y2 := 576.0
+			Kit.lay(sheet, Vector2(x, y + each * i), k)
+			_control_line(Vector2.ZERO, Controls.caps(list[i][0], side == 1), list[i][1])
+		Kit.lay(sheet)
+	var y2 := 592.0
 	var x2 := 76.0
 	for r in [["M", "Sea chart"], ["K", "Renown"], ["Esc", "Pause"], ["F1", "Controls while you play"]]:
 		var k := Keys.one(r[0])

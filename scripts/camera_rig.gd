@@ -1,5 +1,7 @@
 extends Node3D
-## Third-person orbit camera with collision.
+## Third-person orbit camera. It comes in for a wall or a cliff, and takes a moment over it, and goes back out in its own
+## time. It doesn't come in for a tree or a post: whatever's between it and you dissolves (occlude.gdshaderinc), and a
+## camera that jumps at every trunk in a wood is worse than a tree you can see through.
 
 var target: Node3D
 var yaw := 0.0
@@ -19,11 +21,21 @@ var zooming := false
 var aiming := false
 var aim := 0.0
 var indoors := false
+var wide := 65.0               # how much of the world you get, top to bottom, in degrees
 var roll := 0.0                # the horizon, when it isn't level
 var squeezed := false          # your back's to the wall, and all there'd be to see is the back of your head
 
-var spring: SpringArm3D
+const THIN := 0.95             # anything you could see past both sides of, this far out from the middle, is thin
+
+var spring: SpringArm3D        # finds out how much room there is
+var arm: Node3D                # and this is what the camera's on
 var cam: Camera3D
+var lost := 0.0                # how much nearer than it would like
+var lost_v := 0.0
+var room := 99.0
+var clear_t := 0.0
+var settle := 3
+var fresh := true              # just been put somewhere, so go straight there
 
 
 func _ready() -> void:
@@ -35,9 +47,11 @@ func _ready() -> void:
 	spring.shape = sh
 	add_child(spring)
 	cam = Camera3D.new()
-	cam.fov = 65.0
+	cam.fov = wide
 	cam.far = 900.0
-	spring.add_child(cam)
+	arm = Node3D.new()
+	add_child(arm)
+	arm.add_child(cam)
 	cam.make_current()
 
 
@@ -84,22 +98,67 @@ func _process(delta: float) -> void:
 	zoom = move_toward(zoom, 1.0 if zooming else 0.0, delta * 4.0)
 	aim = move_toward(aim, 1.0 if aiming else 0.0, delta * 6.0)
 	pitch = clampf(pitch, -1.25, maxf(lerpf(-0.04, 0.45, zoom), 0.95 * aim))
-	cam.fov = lerpf(lerpf(65.0, 54.0, aim), 16.0, zoom)
+	cam.fov = lerpf(lerpf(wide, wide * 0.83, aim), 16.0, zoom)
 	# Indoors there is nothing worth drawing past the walls.
 	cam.far = 240.0 if indoors else lerpf(900.0, 2600.0, zoom)
 	var goal := target.global_position + Vector3.UP * (height + 0.15 * aim)
 	global_position = global_position.lerp(goal, clampf(10.0 * delta, 0.0, 1.0))
 	rotation = Vector3(0, yaw, 0)
 	spring.rotation = Vector3(pitch, 0, 0)
+	arm.rotation = spring.rotation
 	cam.rotation.z = roll
 	spring.spring_length = lerpf(spring.spring_length, lerpf(lerpf(distance, 2.9, aim), 0.6, zoom), clampf((12.0 if zooming or aiming else 4.0) * delta, 0.0, 1.0))
-	squeezed = cam.current and not orbit_mode and spring.get_hit_length() < (1.15 if squeezed else 0.95)
+	var want := maxf(spring.spring_length - room, 0.0)
+	if fresh:
+		lost = want
+		lost_v = 0.0
+	else:
+		if want < lost and clear_t < 0.25:
+			want = lost
+		_ease(want, 0.11 if want > lost else 0.42, delta)
+	cam.position.z = maxf(spring.spring_length - lost, 0.05)
+	squeezed = cam.current and not orbit_mode and cam.position.z < (1.15 if squeezed else 0.95)
 	shake = maxf(shake - delta * 1.5, 0.0)
 	cam.h_offset = randf_range(-1, 1) * shake * 0.4 + 0.85 * aim
 	cam.v_offset = randf_range(-1, 1) * shake * 0.4
 
 
+func _ease(to: float, time: float, delta: float) -> void:
+	## There in about that long, and it neither starts nor stops with a jerk.
+	var w := 2.0 / time
+	var x := w * delta
+	var k := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var off := lost - to
+	var t := (lost_v + w * off) * delta
+	lost_v = (lost_v - w * t) * k
+	lost = to + (off + t) * k
+
+
+func _physics_process(delta: float) -> void:
+	var was := room
+	room = spring.get_hit_length()
+	if room < spring.spring_length - 0.15 and _thin():
+		room = spring.spring_length
+	clear_t = 0.0 if room < was - 0.05 else clear_t + delta
+	if fresh:
+		settle -= 1
+		fresh = settle > 0
+
+
+func _thin() -> bool:
+	## Whether you can see down both sides of whatever it is.
+	var space := get_world_3d().direct_space_state
+	var side := spring.global_basis.x * THIN
+	var back := spring.global_basis.z * spring.spring_length
+	for s in [side, -side]:
+		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + s, global_position + s + back, spring.collision_mask)).is_empty():
+			return false
+	return true
+
+
 func snap() -> void:
+	fresh = true
+	settle = 3
 	if target:
 		global_position = target.global_position + Vector3.UP * height
 	spring.spring_length = distance

@@ -73,7 +73,7 @@ func build() -> void:
 
 func ask() -> void:
 	var b := float(works.marks.get(id, 0.0))
-	main.open_dialog("", ["(There's a cushion. There's a rope going back over your shoulder, and somebody on the end of it.)", "\"When it lets go, it lets go. Press SPACE just as you touch the water and you'll skip. Leave it late and you'll sink. Your best's %s.\"" % ("nothing yet" if b <= 0.0 else "%d metres" % int(b))], ["Let go of it", "Climb out"], func(c: int):
+	main.open_dialog("", ["(There's a cushion. There's a rope going back over your shoulder, and somebody on the end of it.)", "\"When it lets go, it lets go. Press Space just as you touch the water and you'll skip. Leave it late and you'll sink. Your best's %s.\"" % ("nothing yet" if b <= 0.0 else "%d metres" % int(b))], ["Let go of it", "Climb out"], func(c: int):
 		if c == 0:
 			begin.call_deferred())
 

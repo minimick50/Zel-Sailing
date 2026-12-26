@@ -179,6 +179,9 @@ const WarmupScript = preload("res://scripts/warmup.gd")
 const DEEP_DYE := [Color(0.13, 0.20, 0.30), Color(0.52, 0.86, 1.0)]
 const ENSIGN_DYE := [Color(0.97, 0.96, 0.93), Color(0.72, 0.12, 0.14)]
 const SAVE_PATH := "user://seaward_trials_save.json"
+const SETTINGS_PATH := "user://settings.json"
+const Keep = preload("res://scripts/keep.gd")
+const Keys = preload("res://scripts/key_names.gd")
 const STORM_CENTER := Vector3(0, 0, -215)
 const OCEAN_SHADER = preload("res://shaders/ocean.gdshader")
 const CLOUD_SHADER = preload("res://shaders/cloud.gdshader")
@@ -242,6 +245,7 @@ var quiet_pearls: Array = []
 var has_fins := false
 var quiet: Node3D
 var stair: Node3D
+var evenly: Node
 var might: Node
 var smithy: Node3D
 var lenswick: Node3D
@@ -534,6 +538,7 @@ const BOTTLES_TOTAL := 5
 var swift_sail := false
 var boss_defeated := false
 var has_save := false
+var rescued := false            # your last save was in bits, and this is the one before
 var offered: Variant = null     # what E would do, last time anybody looked
 var settings := {"sens": 1.0, "Music": 0.8, "SFX": 0.8, "invert_y": 0.0, "gfx": 1.0, "numbers": 1.0, "toughness": 1.0}
 var storm_clouds: Array[Node3D] = []
@@ -630,6 +635,9 @@ const PALETTES := {
 
 func _ready() -> void:
 	add_child(preload("res://scripts/nearby.gd").new())
+	evenly = preload("res://scripts/evenly.gd").new()
+	evenly.main = self
+	add_child(evenly)
 	renown = RenownScript.new()
 	renown.main = self
 	add_child(renown)
@@ -736,6 +744,7 @@ func _ready() -> void:
 	add_child(hunts)
 	rng.seed = 20261221
 	_load_game()
+	_load_settings()
 	_setup_input()
 	recording_spawns = true
 	rope = RopeScript.new()
@@ -1129,7 +1138,8 @@ func _setup_input() -> void:
 			InputMap.add_action(action, 0.25)
 		for k in keys[action]:
 			var ev := InputEventKey.new()
-			ev.physical_keycode = k
+			ev.set_meta("slot", k)
+			ev.physical_keycode = Keys.now(k)
 			InputMap.action_add_event(action, ev)
 	var mb := InputEventMouseButton.new()
 	mb.button_index = MOUSE_BUTTON_LEFT
@@ -1145,7 +1155,7 @@ func _setup_input() -> void:
 	InputMap.action_add_event("aim", mbr)
 	var buttons := {"jump": JOY_BUTTON_A, "attack": JOY_BUTTON_X, "roll": JOY_BUTTON_B,
 		"interact": JOY_BUTTON_Y, "anchor": JOY_BUTTON_RIGHT_SHOULDER, "map": JOY_BUTTON_BACK,
-		"shove": JOY_BUTTON_LEFT_SHOULDER, "warp": JOY_BUTTON_DPAD_UP, "spyglass": JOY_BUTTON_DPAD_DOWN, "rope": JOY_BUTTON_DPAD_LEFT, "weapon_next": JOY_BUTTON_DPAD_RIGHT, "shield": JOY_BUTTON_RIGHT_SHOULDER, "repair": JOY_BUTTON_LEFT_STICK, "swap_arm": JOY_BUTTON_LEFT_STICK, "harpoon": JOY_BUTTON_DPAD_LEFT, "pause": JOY_BUTTON_START}
+		"shove": JOY_BUTTON_LEFT_SHOULDER, "warp": JOY_BUTTON_DPAD_UP, "spyglass": JOY_BUTTON_DPAD_DOWN, "rope": JOY_BUTTON_DPAD_LEFT, "weapon_next": JOY_BUTTON_DPAD_RIGHT, "shield": JOY_BUTTON_RIGHT_SHOULDER, "repair": JOY_BUTTON_LEFT_STICK, "swap_arm": JOY_BUTTON_LEFT_STICK, "pause": JOY_BUTTON_START}
 	for action in buttons:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = buttons[action]
@@ -1165,10 +1175,12 @@ func _setup_input() -> void:
 		jm.axis = axes[action][0]
 		jm.axis_value = axes[action][1]
 		InputMap.action_add_event(action, jm)
+	Keys.fit()
 
 
 func new_game() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	save_settings()
+	Keep.start_again(SAVE_PATH)
 	get_tree().reload_current_scene()
 
 
@@ -1194,7 +1206,7 @@ func start_game() -> void:
 		add_child(opening)
 		opening.begin()
 	elif not old_voyage:
-		hud.show_message("Welcome back, sailor!" + ("\nStill in the hold: %s for %s." % [cargo.job.goods, cargo.job.to] if resume_aboard else ""), 3.0)
+		hud.show_message("Welcome back, sailor!" + ("\nThe last page of your log got wet. This is from the page before." if rescued else "") + ("\nStill in the hold: %s for %s." % [cargo.job.goods, cargo.job.to] if resume_aboard else ""), 3.0)
 	if resume_aboard:
 		_board_boat()
 		cam_rig.yaw = boat.heading
@@ -2797,6 +2809,8 @@ func _spawn_actors() -> void:
 	boat.position = BOAT_DOCK
 	boat.heading = -PI / 2.0
 	add_child(boat)
+	for n in [player, player.visual, boat, boat.visual]:
+		evenly.keep(n)
 
 	title_target = Node3D.new()
 	title_target.position = Vector3(8, 4, 0)
@@ -6638,7 +6652,12 @@ func progress_rows() -> Array:
 	]
 
 
+var mode_changed := -9999
+
+
 func set_fullscreen(on: bool) -> void:
+	mode_changed = Time.get_ticks_msec()
+	settings["full"] = 1.0 if on else 0.0
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 
 
@@ -6653,6 +6672,12 @@ func set_setting(key: String, v: float) -> void:
 		cam_rig.invert_y = v > 0.5
 	elif key == "gfx":
 		_apply_gfx(int(v))
+	elif key == "view":
+		cam_rig.wide = [57.0, 65.0, 76.0][clampi(int(v), 0, 2)]
+	elif key == "frames":
+		if DisplayServer.get_name() != "headless":
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED if v > 1.5 else DisplayServer.VSYNC_ENABLED)
+			Engine.max_fps = 60 if int(v) == 1 else 0
 	else:
 		var idx := AudioServer.get_bus_index(key)
 		if idx >= 0:
@@ -6679,17 +6704,33 @@ func _fit_gfx() -> void:
 	get_viewport().scaling_3d_scale = minf(0.75, 720.0 / tall) if level == 0 else clampf((1440.0 if level > 1 else 900.0) / tall, 0.5, 1.0)
 
 
+var kept_settings := ""
+
+
 func save_settings() -> void:
-	## From the title screen: keep a voyage already on disk, change only its settings.
-	if not has_save or not FileAccess.file_exists(SAVE_PATH):
-		return
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
-	if typeof(data) != TYPE_DICTIONARY:
-		return
-	data["settings"] = settings
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data))
+	## They're yours, not the voyage's, so they're kept by themselves, and a new game doesn't lose them.
+	var all := settings.duplicate()
+	all["keys"] = Keys.pack()
+	var text := JSON.stringify(all)
+	if text != kept_settings and Keep.put(SETTINGS_PATH, text):
+		kept_settings = text
+
+
+func _load_settings() -> void:
+	var fresh: bool = not has_save and not FileAccess.file_exists(SETTINGS_PATH)
+	var all := Keep.take(SETTINGS_PATH)
+	for k in all:
+		if k == "keys":
+			Keys.unpack(all.keys)
+		elif typeof(all[k]) in [TYPE_FLOAT, TYPE_INT]:
+			settings[k] = float(all[k])
+	kept_settings = JSON.stringify(all) if not all.is_empty() else ""
+	if get_parent() == get_tree().root and DisplayServer.get_name() != "headless":
+		# The first time ever, it fills the screen. After that it's however you left it.
+		if fresh:
+			settings["full"] = 1.0
+		if float(settings.get("full", 0.0)) > 0.5:
+			set_fullscreen(true)
 
 
 func save_game() -> void:
@@ -6708,9 +6749,8 @@ func save_game() -> void:
 		"boss_defeated": boss_defeated, "settings": settings,
 		"sail_lesson": sail_lesson, "brine_heard": brine_heard, "tips_told": tips_told,
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(data))
+	Keep.put(SAVE_PATH, JSON.stringify(data))
+	save_settings()
 
 
 func _bring_voyage_over() -> void:
@@ -6730,15 +6770,11 @@ func _bring_voyage_over() -> void:
 
 func _load_game() -> void:
 	_bring_voyage_over()
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if not f:
-		return
-	var data = JSON.parse_string(f.get_as_text())
-	if typeof(data) != TYPE_DICTIONARY:
+	var data := Keep.take(SAVE_PATH)
+	if data.is_empty():
 		return
 	has_save = true
+	rescued = Keep.rescued
 	glass = int(data.get("glass", 0))
 	var rent: Variant = data.get("lease", {})
 	lease.unpack(rent if typeof(rent) == TYPE_DICTIONARY else {})
@@ -6958,6 +6994,10 @@ func save_and_quit() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != "title":
 		save_game()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == "play" and not get_tree().paused and get_parent() == get_tree().root and not photo.on \
+			and Time.get_ticks_msec() - mode_changed > 1500:
+		# Gone to look at something else. Nobody gets bitten while they're away.
+		set_paused(true)
 
 
 # ---------------------------------------------------------------- audio

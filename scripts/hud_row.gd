@@ -22,7 +22,7 @@ func _init(what := "", now := 0.0, lo := 0.0, hi := 1.0, words: Array = []) -> v
 	low = lo
 	high = hi
 	choices = words
-	custom_minimum_size = Vector2(700, 41)
+	custom_minimum_size = Vector2(700, 37)
 	focus_mode = Control.FOCUS_ALL
 	mouse_entered.connect(grab_focus)
 	focus_entered.connect(queue_redraw)
@@ -96,7 +96,7 @@ func _draw() -> void:
 		var w := (size.x - 300.0 - 16.0) / choices.size()
 		for i in choices.size():
 			var on := i == int(round(value))
-			var r := Rect2(300.0 + i * w + 4, 6, w - 8, size.y - 12)
+			var r := Rect2(300.0 + i * w + 4, 4, w - 8, size.y - 8)
 			if on:
 				Kit.panel(self, "card", r)
 			Kit.text(self, Vector2(r.position.x, size.y * 0.5 + 7), choices[i], 19, Kit.GOLD if on else Kit.FADED, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)

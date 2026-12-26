@@ -9,6 +9,7 @@ const DressScript = preload("res://scripts/dress.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Kit = preload("res://scripts/hud_kit.gd")
 const Keys = preload("res://scripts/key_names.gd")
+const Controls = preload("res://scripts/controls_list.gd")
 const FX = preload("res://scripts/fx.gd")
 const Land = preload("res://scripts/land.gd")
 const TEAL := Color(0.16, 0.42, 0.50)
@@ -256,11 +257,22 @@ func glow(at: Vector3, col := Color(1.0, 0.72, 0.38), far := 7.0, much := 1.4) -
 # ---------------------------------------------------------------- and to draw with
 
 func says(ci: Control, words: String, y := 118.0) -> void:
-	## A line of what to press, along the bottom.
-	var t: String = Keys.line(words)
-	var w := Kit.width(t, 21)
-	Kit.strip(ci, Rect2((ci.size.x - w) * 0.5 - 56, ci.size.y - y, w + 112, 40))
-	Kit.text(ci, Vector2(0, ci.size.y - y + 27), t, 21, PARCH, HORIZONTAL_ALIGNMENT_CENTER, ci.size.x)
+	## A line of what to press, along the bottom, with the keys drawn as keys.
+	var bits: Array = Keys.split_prompt(words).map(func(b): return [Controls.caps(b[0], false), Keys.line(b[1])])
+	var w := -30.0
+	for b in bits:
+		for k in b[0]: w += Kit.key_width(k) + 5.0
+		w += Kit.width(b[1], 21) + 30.0 + (4.0 if not b[0].is_empty() else 0.0)
+	var x := (ci.size.x - w) * 0.5
+	Kit.strip(ci, Rect2(x - 56, ci.size.y - y, w + 112, 40))
+	for b in bits:
+		for k in b[0]:
+			Kit.key(ci, Vector2(x, ci.size.y - y + 6.5), k, Color.WHITE, Keys.pad)
+			Kit.key_text(ci, Vector2(x, ci.size.y - y + 6.5), k)
+			x += Kit.key_width(k) + 5.0
+		if not b[0].is_empty(): x += 4.0
+		Kit.text(ci, Vector2(x, ci.size.y - y + 27), b[1], 21, PARCH)
+		x += Kit.width(b[1], 21) + 30.0
 
 
 func gauge(ci: Control, at: float, good: Vector2, words := "", y := 186.0, col := Color(0.45, 0.82, 0.45)) -> void:
