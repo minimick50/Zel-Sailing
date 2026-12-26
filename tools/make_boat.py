@@ -222,7 +222,7 @@ def hull():
         for u, r, slot, out in ((EDGE[2], 0.013, GOLD, LAP + 0.004), (EDGE[4], 0.030, TRIM, LAP + 0.006)):
             line = [z for z in zs if wide(z) > 0.02]
             slim = np.array([max(clamp(wide(z) / 0.5), 0.35) for z in line])
-            path = np.array([skin(z, u - 0.006, out * f) for z, f in zip(line, slim)])
+            path = np.array([skin(z, u - 0.006, LAP * clamp(wide(z) / 0.35) + out - LAP) for z in line])
             h.bar(path, r * 1.5 * slim, r * 2 * slim, UP_, slot, 1.0, 1.0, 0.6, both=True)
         # A rope all the way round, under the rail, for coming alongside a bit harder than you meant to.
         path = np.array([skin(z, 0.030, 0.034) for z in far] )
@@ -260,10 +260,10 @@ def backbone(h, zs):
         return
     # What the seabird sits on: a bracket, with a curl to it, let into the stem.
     k = [16, 8][lod]
-    knee = bendy([(0, 0.62, -3.30), (0, 0.80, -3.50), (0, 0.93, -3.70), (0, 1.05, -3.92), (0, 1.17, -4.00), (0, 1.20, -3.93), (0, 1.14, -3.90)], k + 6)
+    knee = bendy([(0, 0.70, -2.98), (0, 0.83, -3.26), (0, 0.92, -3.52), (0, 0.99, -3.76), (0, 1.09, -3.91), (0, 1.17, -3.88), (0, 1.14, -3.80)], k + 6)
     h.bar(knee, 0.075, np.linspace(0.17, 0.045, len(knee)), (1, 0, 0), DARK, np.linspace(0.8, 1.0, len(knee)), 1.0, 0.4)
     for m in (1, -1):
-        rib = bendy([(m * 0.055, 0.90, -3.42), (m * 0.050, 0.98, -3.62), (m * 0.045, 1.07, -3.84), (m * 0.040, 1.17, -3.97)], k)
+        rib = bendy([(m * 0.040, 0.80, -3.20), (m * 0.038, 0.91, -3.48), (m * 0.034, 0.985, -3.74), (m * 0.026, 1.09, -3.905)], k)
         h.tube(rib, np.linspace(0.016, 0.010, k), [7, 5][lod], GOLD, 1.0)
 
 
@@ -330,8 +330,11 @@ def deck():
                 rib = [skin(z, u, -0.088) for u in np.linspace(0.0, 0.42, [6, 3][lod])]
                 h.bar(rib, 0.060, 0.045, (0, 0, 1), HULL, np.linspace(0.95, 0.66, len(rib)), 1.55, 0.35, both=True)
             h.bar([skin(z, 0.085, -0.105) for z in zs if z < 1.25], 0.030, 0.075, UP_, TRIM, 0.90, 0.95, 0.35, both=True)
-        planks(h, FLOOR, -3.0, 1.30, 0.115, 7)
-        planks(h, FLOOR + 0.30, 1.33, 2.76, 0.115, 11)
+        # Down in the bow, past the end of the deck, where it's dark.
+        low = [z for z in zs if z < -1.9]
+        h.strip([[skin(z, u, -0.030) for u in (0.40, 0.60, 0.80, 0.985)] for z in low], HULL, [[0.55, 0.36, 0.28, 0.25]] * len(low), 1.2)
+        planks(h, FLOOR, -2.95, 1.30, 0.105, 7)
+        planks(h, FLOOR + 0.30, 1.33, 2.76, 0.105, 11)
         step(h)
         hatch(h)
         # The back of the stern.
@@ -340,11 +343,18 @@ def deck():
     h.done("my_deck")
 
 
+def inside(z, y):
+    """How far out her side is, that high up. Under the bow there isn't any side."""
+    top, low = sheer(z), keel(z)
+    s = (top - y) / (top - low)
+    return wide(z) * np.sqrt(max(1 - s * s, 0.0)) if s < 1 else 0.0
+
+
 def planks(h, y, z0, z1, inset, seed):
     """Laid fore and aft, butted anyhow, nailed at the ends, and a board round the edge to finish it off."""
     lod = h.level
     g = np.random.default_rng(seed)
-    edge = lambda z: skin(z, 0.14, 0)[0] - inset
+    edge = lambda z: inside(z, y - 0.02) - inset
     zs = np.linspace(z0, z1, [24, 12, 6][lod])
     zs = np.array([z for z in zs if edge(z) > 0.05])
     h.strip([[(edge(z), y - 0.020, z), (-edge(z), y - 0.020, z)] for z in zs], HOLE if lod == 0 else DECK, 0.75 if lod else 0.6, 1.0, turn=False, both=False)
@@ -597,7 +607,7 @@ def sprit(h):
     e = a + d * (L - 0.10)
     h.lathe([(0.048, 0.0), (0.078, 0.008), (0.084, 0.050), (0.078, 0.092), (0.048, 0.100)], 18, GOLD, [0.6, 0.9, 1, 1, 0.7], 1.0, e, d)
     # A chain down to the stem, to stop it going up in the air.
-    end = np.array((0, 0.33, -3.12))
+    end = np.array((0, 0.37, -2.74))
     n = [34, 12, 2][lod]
     line = np.array([e + (end - e) * t + UP_ * -0.10 * np.sin(t * np.pi) + (0, -0.06 * (1 - t), 0) for t in np.linspace(0, 1, n)])
     if lod == 0:

@@ -19,7 +19,7 @@ const STARBURST_PRICE := 240
 const STARS_EACH := 3
 const CARVE_PRICE := 40
 const FIGURES := {
-	"Seabird": {"model": "", "perk": "the one she was launched with"},
+	"Seabird": {"model": "fig_gull", "perk": "the one she was launched with"},
 	"Narwhal": {"model": "fig_narwhal", "perk": "sails closer to the wind"},
 	"Dragon": {"model": "fig_dragon", "perk": "the cannon reloads faster"},
 	"Turtle": {"model": "fig_turtle", "perk": "a third of all hits just bounce off"},

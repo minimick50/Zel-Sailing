@@ -162,8 +162,9 @@ def lumps(P, T):
         root = new
 
 
-def inside_out(P, T):
-    """Closed lumps with less than nothing in them: you'd be looking at the inside of the far wall. (its triangles, middle)"""
+def inside_out(P, T, shut=1.0):
+    """Closed lumps with less than nothing in them: you'd be looking at the inside of the far wall. (its triangles, middle)
+    One with an open end might be a lining, and meant: shut=0.8 finds those too, but somebody'll have to look."""
     which, t = lumps(P, T)
     order = np.argsort(which, kind="stable")
     out = []
@@ -175,7 +176,7 @@ def inside_out(P, T):
         _, n = np.unique(e[:, 0].astype(np.int64) * (t.max() + 1) + e[:, 1], return_counts=True)
         q = q - q.reshape(-1, 3).mean(0)
         size = np.prod(np.maximum(np.ptp(q.reshape(-1, 3), axis=0), 1e-9))
-        if (n % 2 == 0).mean() > 0.80 and (q[:, 0] * np.cross(q[:, 1], q[:, 2])).sum() / 6 < -0.02 * size:
+        if (n % 2 == 0).mean() >= shut and (q[:, 0] * np.cross(q[:, 1], q[:, 2])).sum() / 6 < -0.02 * size:
             out.append((ids, P[T[ids]].reshape(-1, 3).mean(0)))
     return out
 

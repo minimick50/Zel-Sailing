@@ -271,7 +271,7 @@ func part1() -> Array:
 		_shot("So some people came who were good with their hands, and they decided that the wind was the problem.", func():
 			waves(0.8, 0.5, INK, 0.05)
 			var boat := puppet(Vector3.ZERO, Callable(), 2)
-			cutout(boat, "skiff_hull", Vector3(0, 0.25, 0), 0.30, PI * 0.5)
+			cutout(boat, "my_hull", Vector3(0, 0.25, 0), 0.30, PI * 0.5)
 			cut_poly(boat, [Vector2(-0.1, 0.5), Vector2(-0.1, 2.0), Vector2(0.95, 0.75)])
 			_on(boat, Vector3(-5.4, 1.0, 0), Vector3(0.2, 1.0, 0), 5.5, 0.2, 0.05, 0.07)
 			for k in 3:
@@ -360,7 +360,7 @@ func part2() -> Array:
 		_shot("It was lovely. It was so lovely that nobody asked where they'd put it all.", func():
 			waves(0.8, 0.06, INK, 0.05, 0.03)
 			var boat := puppet(Vector3(-1.2, 1.0, 0), Callable(), 2)
-			cutout(boat, "skiff_hull", Vector3(0, 0.25, 0), 0.30, PI * 0.5)
+			cutout(boat, "my_hull", Vector3(0, 0.25, 0), 0.30, PI * 0.5)
 			cut_poly(boat, [Vector2(-0.1, 0.5), Vector2(-0.1, 2.0), Vector2(0.18, 0.7)])
 			var p := person(Vector3(-1.5, 1.36, 0), "ollie", "sit", 1.0, 0.42)
 			p.get_child(1).rotation.z = 0.0

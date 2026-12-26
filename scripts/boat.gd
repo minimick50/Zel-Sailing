@@ -67,7 +67,6 @@ var harpoon_gun: Node3D
 var harpoon_kick := 0.0
 var figure := "Seabird"
 var fig_node: Node3D
-var bird_parts: Array = []
 var side_guns: Array = []
 var catch_nodes: Array = []
 
@@ -83,6 +82,7 @@ func _ready() -> void:
 	cs.position = Vector3(0, 0.6, -0.1)
 	add_child(cs)
 	_build_model()
+	set_figure(figure)
 	bilge = MeshInstance3D.new()
 	var bm := PlaneMesh.new()
 	bm.size = Vector2(2.1, 4.6)
@@ -189,12 +189,6 @@ func _build_model() -> void:
 	for m in ["my_hull", "my_deck", "my_rails", "my_rig"]:
 		_mine(visual, m)
 	_mine(visual, "my_shrouds", Vector3.ZERO, false)
-	# Seabird figurehead under the bowsprit.
-	bird_parts.append(Toon.part(visual, "figure_bird", Color(0.96, 0.95, 0.9)))
-	bird_parts.append(Toon.part(visual, "figure_beak", Color(0.96, 0.62, 0.2), Vector3.ZERO, -1, false))
-	bird_parts.append(Toon.part(visual, "figure_tips", Color(0.28, 0.33, 0.42), Vector3.ZERO, -1, false))
-	for side in [-1, 1]:
-		bird_parts.append(Toon.add(visual, Toon.sphere(0.035, 8, 4), Toon.EYE, Vector3(0.105 * side, 1.38, -3.93), Vector3(0, -62 * side, 0)))
 	# Rudder: swings with the helm.
 	rudder_node = Node3D.new()
 	rudder_node.position = Vector3(0, 0.5, 2.84)
@@ -238,11 +232,13 @@ func _build_model() -> void:
 	Toon.add(visual, Toon.model("barrel_hoops"), Color(0.3, 0.28, 0.28), Vector3(0.62, DECK_Y + 0.31, 0.6), Vector3.ZERO, Vector3(0.55, 0.62, 0.55))
 	Toon.add(visual, Toon.model("crate_frame"), Color(0.58, 0.42, 0.26), Vector3(-0.6, DECK_Y + 0.25, 0.75), Vector3(0, 12, 0), Vector3.ONE * 0.5)
 	Toon.add(visual, Toon.model("crate_frame"), Color(0.62, 0.47, 0.3), Vector3(-0.62, DECK_Y + 0.67, 0.78), Vector3(0, -8, 0), Vector3.ONE * 0.34)
-	for q in [[Vector3(-0.42, FLOOR, -2.12), 0.4], [Vector3(0.62, FLOOR + 0.30, 2.22), 2.6]]:
-		_mine(visual, "my_coil", q[0], false).rotation.y = q[1]
+	for q in [[Vector3(-0.16, FLOOR, -2.14), 0.4, 0.84], [Vector3(0.58, FLOOR + 0.30, 2.22), 2.6, 1.0]]:
+		var c := _mine(visual, "my_coil", q[0], false)
+		c.rotation.y = q[1]
+		c.scale = Vector3.ONE * q[2]
 	for k in 2:
-		var oar := _mine(visual, "my_oar", Vector3(-0.83 + 0.11 * k, FLOOR + 0.045 + 0.02 * k, -0.42 + 0.10 * k), false)
-		oar.rotation = Vector3(0, 0.115, 0)
+		var oar := _mine(visual, "my_oar", Vector3(-0.83 + 0.11 * k, FLOOR + 0.045 + 0.02 * k, -0.10 + 0.05 * k), false)
+		oar.rotation = Vector3(0, -0.115, 0)
 	# The anchor hangs off its cathead, and goes over the side when you stop.
 	anchor_node = Node3D.new()
 	anchor_node.position = Vector3(_half_width(-2.0) + 0.33, _sheer(-2.0) - 0.42, -2.0)
@@ -345,7 +341,7 @@ func _build_model() -> void:
 	churn.scale_amount_curve = c
 	churn.position = Vector3(0, 0.22, -3.35)
 	add_child(churn)
-	Join.run(visual, bird_parts, 100.0, 4000)
+	Join.run(visual, [], 100.0, 4000)
 	Join.run(cannon, [], 100.0, 4000)
 
 
@@ -646,12 +642,7 @@ func set_figure(f: String) -> void:
 	if fig_node:
 		fig_node.queue_free()
 		fig_node = null
-	var model: String = main.driftmarket.FIGURES.get(f, {}).get("model", "")
-	for b in bird_parts:
-		b.visible = model == ""
-	if model == "":
-		return
-	fig_node = Gear.make(visual, model)
+	fig_node = Gear.make(visual, "fig_gull" if f == "Seabird" else "fig_" + f.to_lower())
 	fig_node.position = Vector3(0, 1.22, -3.50)
 	fig_node.scale = Vector3.ONE * 1.22
 

@@ -4,6 +4,7 @@ extends Node3D
 ## it lives, but it always goes home.
 
 const Toon = preload("res://scripts/toon.gd")
+const BoatScript = preload("res://scripts/boat.gd")
 const Kit = preload("res://scripts/hud_kit.gd")
 const Land = preload("res://scripts/land.gd")
 const BombScript = preload("res://scripts/bomb.gd")
@@ -48,7 +49,7 @@ var adrift := 0.0              # nobody in it, and it's not on the ground
 var warned := 0.0
 var t := 0.0
 var hull: Node3D               # everything that swings
-var flame: MeshInstance3D
+var flame: CPUParticles3D
 var fire: OmniLight3D
 var skin: ShaderMaterial
 var kites := {}
@@ -116,31 +117,21 @@ func _make() -> void:
 	bag.mesh = _bag()
 	bag.material_override = skin
 	hull.add_child(bag)
-	var wicker := Color(0.66, 0.48, 0.29)
-	Toon.add(hull, Toon.box(Vector3(1.75, 0.12, 1.75)), wicker.darkened(0.35), Vector3(0, 0.06, 0))
-	for side in 4:
-		var turn := Basis(Vector3.UP, side * PI * 0.5)
-		for k in 4:
-			var slat := Toon.add(hull, Toon.box(Vector3(1.80, 0.235, 0.10)), wicker.darkened(0.10 * (k % 2)), Vector3.ZERO)
-			slat.transform = Transform3D(turn, turn * Vector3(0, 0.22 + k * 0.235, 0.86))
-			slat.material_override = Toon.mat_surface(wicker.darkened(0.10 * (k % 2)), 4)
-		for k in 6:
-			Toon.add(hull, Toon.box(Vector3(0.09, 0.98, 0.13)), wicker.darkened(0.24), Vector3.ZERO).transform = Transform3D(turn, turn * Vector3(-0.75 + k * 0.30, 0.58, 0.87))
-		Toon.add(hull, Toon.cyl(0.075, 0.075, 1.92, 8), Color(0.62, 0.22, 0.18), Vector3.ZERO).transform = Transform3D(turn * Basis(Vector3.BACK, PI * 0.5), turn * Vector3(0, 1.10, 0.87))
-		# Ropes up, and a sack of sand at each corner.
-		var foot := turn * Vector3(0.84, 1.08, 0.84)
-		var head := turn * Vector3(0.52, 3.55, 0.52)
-		var line := Toon.add(hull, Toon.cyl(0.022, 0.022, foot.distance_to(head), 5), Color(0.78, 0.66, 0.46), (foot + head) * 0.5)
-		line.basis = Basis(Quaternion(Vector3.UP, (head - foot).normalized()))
-		Toon.add(hull, Toon.sphere(0.20, 10, 7), Color(0.74, 0.64, 0.46), turn * Vector3(0.98, 0.72, 0.45), Vector3.ZERO, Vector3(0.8, 1.25, 0.8))
-	# The stove.
-	Toon.add(hull, Toon.cyl(0.20, 0.26, 0.42, 12), Color(0.30, 0.30, 0.34), Vector3(0, 2.38, 0))
-	Toon.add(hull, Toon.torus(0.20, 0.27, 16, 6), Color(0.86, 0.62, 0.30), Vector3(0, 2.60, 0))
-	for s in [-1.0, 1.0]:
-		Toon.add(hull, Toon.box(Vector3(1.1, 0.05, 0.05)), Color(0.30, 0.30, 0.34), Vector3(0, 2.30, 0), Vector3(0, 45.0 * s, 0))
-	flame = Toon.add(hull, Toon.cyl(0.0, 0.17, 1.0, 10), Color.WHITE, Vector3(0, 3.1, 0))
-	flame.material_override = Toon.unshaded(Color(1.0, 0.78, 0.36))
+	_piece(hull, "up_basket")
+	_piece(hull, "up_stove")
+	flame = CPUParticles3D.new()
+	flame.position = Vector3(0, 2.58, 0)
+	flame.amount = 14
+	flame.lifetime = 0.42
+	flame.local_coords = true
+	flame.direction = Vector3.UP
+	flame.spread = 7.0
+	flame.gravity = Vector3.ZERO
+	flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	flame.emission_sphere_radius = 0.06
+	flame.mesh = Toon.fire(0.34)
 	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hull.add_child(flame)
 	fire = OmniLight3D.new()
 	fire.light_color = Color(1.0, 0.70, 0.36)
 	fire.omni_range = 9.0
@@ -154,16 +145,32 @@ func fit_screw() -> void:
 	## Bolted on the back. It was made for something a good deal bigger.
 	if screw != null or hull == null:
 		return
-	Toon.add(hull, Toon.cyl(0.07, 0.07, 0.9, 8), Color(0.30, 0.29, 0.34), Vector3(0, 0.78, 1.25), Vector3(90, 0, 0))
-	Toon.add(hull, Toon.box(Vector3(0.5, 0.42, 0.42)), Color(0.72, 0.42, 0.28), Vector3(0, 0.78, 1.05))
+	_piece(hull, "up_engine", Vector3(0, 0.78, 1.95))
 	screw = Node3D.new()
-	screw.position = Vector3(0, 0.78, 1.72)
+	screw.position = Vector3(0, 0.78, 1.97)
 	hull.add_child(screw)
-	for k in 3:
-		var turn := Basis(Vector3.BACK, k * TAU / 3.0)
-		var blade := Toon.add(screw, Toon.box(Vector3(0.26, 0.92, 0.05)), Color(0.80, 0.56, 0.32), Vector3.ZERO)
-		blade.transform = Transform3D(turn * Basis(Vector3.UP, 0.45), turn * Vector3(0, 0.52, 0))
-	Toon.add(screw, Toon.sphere(0.13, 10, 6), Color(0.92, 0.68, 0.28), Vector3(0, 0, 0.05))
+	_piece(screw, "up_screw")
+
+
+static var _basket_paint: ShaderMaterial
+
+
+func _piece(to: Node3D, model: String, at := Vector3.ZERO) -> void:
+	if _basket_paint == null:
+		# As the boat's, but the wood's willow and there's a fire in it.
+		var list: Array = BoatScript.PALETTE.duplicate()
+		list[2] = Color(0.80, 0.72, 0.54)
+		list[4] = Color(0.76, 0.54, 0.31)
+		list[10] = Color(0.66, 0.20, 0.16)
+		list.append(Color(1.0, 0.62, 0.24, 2.0))
+		_basket_paint = Toon.mat_pal(list)
+		_basket_paint.set_shader_parameter("surface", -1)
+		_basket_paint.set_shader_parameter("afloat", true)
+	var mi := MeshInstance3D.new()
+	mi.mesh = Toon.model(model)
+	mi.material_override = _basket_paint
+	mi.position = at
+	to.add_child(mi)
 
 
 static func _bag() -> ArrayMesh:
@@ -514,8 +521,10 @@ func _ground() -> void:
 
 func _place() -> void:
 	hull.rotation = Vector3(clampf(v.z * 0.012, -0.12, 0.12) + 0.02 * sin(t * 0.9), 0, clampf(-v.x * 0.012, -0.12, 0.12) + 0.02 * sin(t * 1.1))
-	flame.scale = Vector3(1, 0.25 + burn * (0.9 + 0.25 * sin(t * 47.0)), 1)
-	flame.position.y = 2.62 + 0.5 * flame.scale.y
+	flame.initial_velocity_min = 0.35 + 1.5 * burn
+	flame.initial_velocity_max = 0.55 + 2.4 * burn
+	flame.scale_amount_min = 0.40 + 0.55 * burn
+	flame.scale_amount_max = 0.60 + 0.95 * burn
 	fire.light_energy = 0.5 + 2.6 * burn
 	skin.set_shader_parameter("emission_color", Color(1.0, 0.62, 0.30, 0.03 + (0.05 + 0.20 * main.night) * burn + 0.10 * main.night))
 	if screw != null:

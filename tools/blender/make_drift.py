@@ -549,6 +549,61 @@ def fig_stag():
     m.bake(reach=0.25).save()
 
 
+def scallops(p, d, n, across, wide):
+    """Rows of rounded feathers over a thing: 0 at the root of each, 1 at its edge."""
+    s = p @ np.array(d) * n
+    row = np.floor(s)
+    x = p @ np.array(across) * wide + 0.5 * (row % 2)
+    return np.clip((s - row) + 0.55 * (np.abs(x - np.round(x)) * 2) ** 2 - 0.10, 0, 1)
+
+
+def fig_gull():
+    """The one she was launched with. Whoever carved it had met a gull, and hadn't forgiven it."""
+    m = Model("fig_gull")
+    scroll_base(m)
+    body = U(lock([(0, 0.02, 0.30), (0, 0.06, 0.02), (0, 0.17, -0.20), (0, 0.34, -0.33)], [0.080, 0.150, 0.158, 0.092], n=20), k=0.03)
+    head = U(ell((0, 0.455, -0.400), (0.092, 0.090, 0.118)), ell((0, 0.440, -0.480), (0.058, 0.052, 0.060)), k=0.05)
+    whole = U(body, head, k=0.075)
+    chest = lambda p: scallops(p, (0, -0.80, 0.60), 15.0, (1.0, 0.0, 0.0), 13.0)
+    low = lambda p: sm(0.40, 0.30, p[:, 1])
+    m.add(whole.plus(lambda p: -0.0075 * chest(p) * low(p)), 15, vox=0.0092, tris=3600, tone=lambda p: 1.02 - 0.20 * (1 - chest(p)) * low(p) - 0.10 * sm(0.10, -0.12, p[:, 1]))
+    # A proper beak: hooked, with a red spot on the bottom of it, and a line where it opens. It's not smiling.
+    up = lock([(0, 0.452, -0.510), (0, 0.462, -0.585), (0, 0.448, -0.655), (0, 0.405, -0.690)], [0.040, 0.033, 0.024, 0.006], n=18)
+    m.add(both(up, F(lambda p: 0.436 - p[:, 1] - 0.30 * (p[:, 2] + 0.66) * (p[:, 2] < -0.66)), k=0.004), G_BRASS, vox=0.0056, tris=760)
+    dn = lock([(0, 0.424, -0.500), (0, 0.418, -0.580), (0, 0.420, -0.645)], [0.032, 0.025, 0.008], n=12)
+    m.add(both(dn, F(lambda p: p[:, 1] - 0.430), k=0.003), G_BRASS, vox=0.0056, tris=360, tone=flat(0.90))
+    m.add(ell((0, 0.404, -0.600), (0.020, 0.011, 0.018)), G_ACC, vox=0.0046, tris=90)
+    # Eyes with rings round, under a brow.
+    m.add(tor((0.081, 0.476, -0.452), 0.021, 0.0062, "x", (0, 24, 0)), G_ACC, vox=0.0042, tris=220, mirror=True)
+    m.add(ell((0.081, 0.476, -0.452), (0.010, 0.019, 0.019), (0, 24, 0)), G_BRASS, vox=0.0042, tris=140, mirror=True)
+    m.add(ell((0.089, 0.475, -0.456), (0.006, 0.0095, 0.0095), (0, 24, 0)), G_DARK, vox=0.0034, tris=90, mirror=True)
+    m.add(lock([(0.066, 0.506, -0.496), (0.090, 0.505, -0.452), (0.086, 0.494, -0.400)], [0.006, 0.013, 0.004], 0.6, (0.3, 1, 0), 9), 15, vox=0.0050, tris=200, mirror=True, tone=flat(0.94))
+    # Wings, laid back along the bow: three rows, each on top of the one behind.
+    root, back = np.array((0.128, 0.235, -0.150)), np.array((0.20, 0.10, 1.0))
+    back = back / np.linalg.norm(back)
+    face = (1.0, 0.10, -0.20)
+    down = np.array((0.04, -1.0, 0.10))
+
+    def fan(n, start, long_, wide, out, spread, sag, slot, tone_, vox, tris):
+        fs = []
+        for i in range(n):
+            t = i / (n - 1)
+            a = root + down * (start[0] + (start[1] - start[0]) * t) + back * (start[2] * (1 - 0.5 * t)) + np.array((out, 0, 0))
+            d = back + down * (spread[0] + (spread[1] - spread[0]) * t)
+            d = d / np.linalg.norm(d)
+            L = long_[0] + (long_[1] - long_[0]) * t
+            b, c = a + d * L * 0.55 + np.array((0.018, -sag * 0.4, 0)), a + d * L + np.array((0.004, -sag, 0))
+            fs.append(lock([tuple(a), tuple(b), tuple(c)], [wide * 0.72, wide, wide * 0.30], 0.26, face, 9))
+        m.add(U(*fs), slot, vox=vox, tris=tris, tone=tone_(fs), mirror=True)
+    fan(6, (-0.075, 0.085, 0.10), (0.660, 0.400), 0.044, 0.004, (-0.12, 0.16), 0.012, G_DARK, lambda fs: clumps(fs, 0.16, 5, 1.25), 0.0080, 1500)
+    fan(7, (-0.085, 0.105, 0.05), (0.470, 0.300), 0.043, 0.024, (-0.10, 0.18), 0.010, G_STEEL, lambda fs: clumps(fs, 0.10, 8, 0.94), 0.0080, 1500)
+    fan(6, (-0.080, 0.100, 0.00), (0.290, 0.210), 0.046, 0.042, (-0.08, 0.16), 0.006, G_STEEL, lambda fs: clumps(fs, 0.10, 11, 1.10), 0.0080, 1100)
+    fan(5, (-0.070, 0.085, -0.05), (0.160, 0.130), 0.050, 0.052, (-0.05, 0.14), 0.0, 15, lambda fs: clumps(fs, 0.07, 4, 0.98), 0.0080, 800)
+    # A tail, for what shows of it.
+    m.add(U(*[lock([(x * 0.5, 0.10, 0.26), (x, 0.115, 0.42), (x * 1.5, 0.10, 0.54)], [0.030, 0.034, 0.012], 0.3, (0, 1, 0.1), 8) for x in (-0.07, -0.025, 0.025, 0.07)]), 15, vox=0.0085, tris=420, tone=flat(0.92))
+    m.bake(reach=0.25).save()
+
+
 # ------------------------------------------------------------------ market
 B_WOOD, B_DARK, B_CAN, B_CAN2, B_ROPE, B_LAMP, B_SIL, B_RED, B_BRASS, B_PAINT, B_INK, B_IRON, B_PALE, B_FRUIT, B_WEED = range(15)
 
@@ -683,7 +738,7 @@ def mermaid_sign():
 
 
 tavern_sign = mermaid_sign
-CAST = (grett, fitch, zuzu, otter, gildfin, marlin, moonfish, hermit, bow_harpoon, starburst, fig_narwhal, fig_dragon, fig_turtle, fig_stag, hull_house, stall_fish, stall_goods, scale_crane, fallen_star, tavern_sign)
+CAST = (grett, fitch, zuzu, otter, gildfin, marlin, moonfish, hermit, bow_harpoon, starburst, fig_narwhal, fig_dragon, fig_turtle, fig_stag, fig_gull, hull_house, stall_fish, stall_goods, scale_crane, fallen_star, tavern_sign)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

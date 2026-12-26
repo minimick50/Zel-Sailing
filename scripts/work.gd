@@ -4,6 +4,7 @@ extends Node3D
 
 const Toon = preload("res://scripts/toon.gd")
 const Beasts = preload("res://scripts/beasts.gd")
+const Bird = preload("res://scripts/divebird.gd")
 const DressScript = preload("res://scripts/dress.gd")
 const Fighter = preload("res://scripts/fighter.gd")
 const Kit = preload("res://scripts/hud_kit.gd")
@@ -207,12 +208,12 @@ func who(person: String, act: String, at: Vector3, yaw := 0.0, over := {}) -> No
 
 
 func gull() -> Node3D:
+	## Sat down, wings in, waiting to see if you've got chips.
 	var g := Node3D.new()
-	var box := Toon.model("figure_bird").get_aabb()
-	var foot := Vector3(box.get_center().x, box.position.y, box.get_center().z)
-	for q in [["figure_bird", Color(0.95, 0.95, 0.92)], ["figure_beak", Color(0.95, 0.72, 0.26)], ["figure_tips", Color(0.30, 0.30, 0.34)]]:
-		Toon.part(g, q[0], q[1], -foot).visibility_range_end = 90.0
-	g.scale = Vector3.ONE * 0.62
+	var rig: Node3D = Beasts.make(g, "divebird", {0: Color(0.60, 0.65, 0.71), 1: Color(0.93, 0.92, 0.88), 2: Color(0.24, 0.26, 0.31), 8: Color(0.95, 0.70, 0.22), 5: Color(0.95, 0.94, 0.90)})
+	rig.scale = Vector3.ONE * 0.56
+	rig.position.y = 0.20
+	Bird.pose_bird(rig, -0.35, 1.0, 1.0, 0.0, randf() * 9.0)
 	return g
 
 

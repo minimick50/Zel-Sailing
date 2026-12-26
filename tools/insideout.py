@@ -19,8 +19,9 @@ if __name__ == "__main__":
     for n in names:
         m, _ = pack_models.read_glb(os.path.join(HERE, n + ".glb"))
         P, T = m["POSITION"].astype(float), m["I"].astype(np.int64)
-        bad = pack_models.inside_out(P, T)
+        sure = pack_models.inside_out(P, T)
+        bad = pack_models.inside_out(P, T, 0.80)
         if bad:
             total += 1
-            print("%-22s %4d lumps inside out, %5d of %6d triangles, e.g. round %s" % (n, len(bad), sum(len(i) for i, _ in bad), len(T), np.round(bad[0][1], 2)))
+            print("%-22s %4d lumps inside out, %5d of %6d triangles, %d of them open at an end (a lining?), e.g. round %s" % (n, len(bad), sum(len(i) for i, _ in bad), len(T), len(bad) - len(sure), np.round(bad[0][1], 2)))
     print("%d of %d models have something inside out" % (total, len(names)))
