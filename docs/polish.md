@@ -1,6 +1,6 @@
 # Polish log
 
-**State:** FINISHED - session 4: published as p6, built from `e2ae601`.
+**State:** RUNNING - session 5: isles six to ten as somebody new, then the last things made of bare shapes (last published: p6, built from `e2ae601`).
 
 One line, kept true: `RUNNING - session N: what's being done right now`, or `FINISHED - session N: what was published`.
 
